@@ -38,9 +38,9 @@ where
     if validate(p, base).is_err() {
         return Vec::new();
     }
-    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_scene::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_scene::GltfCreateScenePayload { position: u32::try_from(p.index).unwrap_or(u32::MAX), scene: Some(Box::new(base.document.scenes[p.index].clone())) })];
+    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_scene::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_scene::GltfCreateScenePayload { restoring: crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::check_scene(&base.document.scenes[p.index], &crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::GltfLengths::of(base)).is_err(), position: u32::try_from(p.index).unwrap_or(u32::MAX), scene: Some(Box::new(base.document.scenes[p.index].clone())) })];
     if base.document.scene == Some(p.index) {
-        rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_default_scene::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_default_scene::GltfBindDefaultScenePayload { scene: p.index }));
+        rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_default_scene::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_default_scene::GltfBindDefaultScenePayload { restoring: false, scene: p.index }));
     }
     rows.reverse();
     rows

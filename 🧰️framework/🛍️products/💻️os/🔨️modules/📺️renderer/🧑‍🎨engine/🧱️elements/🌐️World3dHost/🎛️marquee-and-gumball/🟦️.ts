@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { type GumballHandleKind, type GumballPose, type SelectionMarqueePoint } from "@semio-tech/ui-react";
 import { type WorldGumballEvent, worldGumballStep } from "../🧮️gumball-math/🟦️.ts";
 import { mergeIdSet, mergeMarqueeInstanceIds, raycastWorldPlanePoint, resolveClickInstanceId, resolveMarqueeComponentIds, resolveMarqueeInstanceIds, mergeReferencedMarqueeComponents, resolveReferencedMarqueeComponents } from "../🎯️marquee-and-bridges/🟦️.tsx";
+import { worldDrawnScene } from "../🎞️rig/🔲️drawn/🟦️.ts";
 import { clearWorldCatalogueDropPreview, clearWorldSelectionPreview, setWorldCatalogueDropPreview, setWorldSelectionPreview, world3dRelocateDispatchArgsV1, world3dRelocateDragTargetV1, type World3dRelocateSession } from "../🗂️catalogue-drop/🟦️.tsx";
 import type { WorldCore5 } from "../🔀️paint-and-projection/🟦️.ts";
 import { worldVisibleComponentsV1 } from "../🫥️occlusion/🧩️components/🟦️.ts";
@@ -17,24 +18,25 @@ import { world3dMarqueeAnsweredV1 } from "../🖱️interaction-domain-args/🟦
  * 🧯️ Host aborts of a live gesture whose ticks opened the app's tool transaction: window blur and unmount.
  */
 export function useWorldMarqueeAndGumball(core: WorldCore5) {
-  const { cameraRef, dispatchSettled, gestureRecognizer, gridFactor, gridSnapEnabled, gumballDragChainRef, gumballGestureRef, gumballLiveDispatch, hostRef, instances, instancesRef, marqueeCommitHold, marqueeCoverage, marqueeDragActive, marqueeMergeMode, marqueePath, marqueeStartRef, meshes, meshesRef, method, modellingOptions, node, relocateMode, relocateSessionRef, selection, selectionArgs, selectionMode, setFaceDragSession, setMarqueeCommitHold, setMarqueePath, sharedSelectionPreview, wasMarqueeDragRef, windowInstanceId } = core;
+  const { cameraRef, dispatchSettled, gestureRecognizer, gridFactor, gridSnapEnabled, gumballDragChainRef, gumballGestureRef, gumballLiveDispatch, hostRef, instances, instancesGroupRef, instancesRef, marqueeCommitHold, marqueeCoverage, marqueeDragActive, marqueeMergeMode, marqueePath, marqueeStartRef, meshes, meshesRef, method, modellingOptions, node, relocateMode, relocateSessionRef, selection, selectionArgs, selectionMode, setFaceDragSession, setMarqueeCommitHold, setMarqueePath, sharedSelectionPreview, wasMarqueeDragRef, windowInstanceId } = core;
   const projectMarqueeSelection = useCallback((path: readonly SelectionMarqueePoint[], mergeMode: typeof marqueeMergeMode, coverage: typeof marqueeCoverage) => {
     if (!hostRef.current || !cameraRef.current) return { mergedComponentIds: null, mergedInstanceIds: null };
     const rect = hostRef.current.getBoundingClientRect();
     const camera = cameraRef.current;
+    const { instances: drawnInstances, meshes: drawnMeshes } = worldDrawnScene(instancesGroupRef.current, instances, meshes);
     const section = modellingOptions?.section;
     if (selectionMode === "mesh" || selectionMode === "object") {
-      const hits = resolveMarqueeInstanceIds(instances, meshes, path, rect, camera, method, coverage, section);
-      return { mergedComponentIds: null, mergedInstanceIds: mergeMarqueeInstanceIds(mergeMode, instances, selection.ids ?? [], hits) };
+      const hits = resolveMarqueeInstanceIds(drawnInstances, drawnMeshes, path, rect, camera, method, coverage, section);
+      return { mergedComponentIds: null, mergedInstanceIds: mergeMarqueeInstanceIds(mergeMode, drawnInstances, selection.ids ?? [], hits) };
     }
-    const referenced = resolveReferencedMarqueeComponents(instances, meshes, selectionMode, path, rect, camera, method, coverage, section);
-    if (referenced) return { mergedComponentIds: null, mergedInstanceIds: null, mergedComponentTargets: mergeReferencedMarqueeComponents(instances, meshes, selectionMode, mergeMode, selection.ids ?? [], referenced).map((component) => component.target) };
-    let hits = resolveMarqueeComponentIds(instances, meshes, selectionMode, selection.activeObjectId ?? undefined, path, rect, camera, method, coverage, section);
-    const active = selection.marqueeVisibleOnly ? instances.find((instance) => instance.id === selection.activeObjectId || instance.interactionId === selection.activeObjectId) : undefined;
-    const activeMesh = active ? meshes.find((mesh) => mesh.id === (active.meshId ?? active.id))?.data : undefined;
+    const referenced = resolveReferencedMarqueeComponents(drawnInstances, drawnMeshes, selectionMode, path, rect, camera, method, coverage, section);
+    if (referenced) return { mergedComponentIds: null, mergedInstanceIds: null, mergedComponentTargets: mergeReferencedMarqueeComponents(drawnInstances, drawnMeshes, selectionMode, mergeMode, selection.ids ?? [], referenced).map((component) => component.target) };
+    let hits = resolveMarqueeComponentIds(drawnInstances, drawnMeshes, selectionMode, selection.activeObjectId ?? undefined, path, rect, camera, method, coverage, section);
+    const active = selection.marqueeVisibleOnly ? drawnInstances.find((instance) => instance.id === selection.activeObjectId || instance.interactionId === selection.activeObjectId) : undefined;
+    const activeMesh = active ? drawnMeshes.find((mesh) => mesh.id === (active.meshId ?? active.id))?.data : undefined;
     if (active && activeMesh) hits = worldVisibleComponentsV1(active, activeMesh, selectionMode, hits, camera, rect);
     return { mergedComponentIds: mergeIdSet(mergeMode, selection.componentIds ?? [], hits), mergedInstanceIds: null };
-  }, [cameraRef, hostRef, instances, meshes, method, modellingOptions?.section, selection.activeObjectId, selection.componentIds, selection.ids, selection.marqueeVisibleOnly, selectionMode]);
+  }, [cameraRef, hostRef, instances, instancesGroupRef, meshes, method, modellingOptions?.section, selection.activeObjectId, selection.componentIds, selection.ids, selection.marqueeVisibleOnly, selectionMode]);
   const marqueePreview = useMemo(() => marqueeDragActive
     ? projectMarqueeSelection(marqueePath, marqueeMergeMode, marqueeCoverage)
     : { mergedComponentIds: null, mergedInstanceIds: null },
@@ -93,7 +95,7 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
    * skipped delta is logged as a PERMANENT record, not a `[TRACE]` trace: a drag whose pose never moved along its handle
    * commits NOTHING — it once synthesized a fixed 0.5 translate along the handle's axis instead, a document edit the user
    * never made (ticket 26/09/02/PUZZLE-3D-END-TO-END wave B31) — so the cause is read off the gesture. */
-  const stepGumballGestureRef = useRef<(event: WorldGumballEvent) => void>(() => undefined);
+  const stepGumballGestureRef = useRef<(event: WorldGumballEvent) => Promise<boolean> | undefined>(() => undefined);
   stepGumballGestureRef.current = (event: WorldGumballEvent) => {
     const step = worldGumballStep(gumballGestureRef.current, event);
     gumballGestureRef.current = step.gesture;
@@ -102,14 +104,14 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
     }
     const sent = step.dispatch;
     if (!sent) return;
-    gumballDragChainRef.current = gumballDragChainRef.current
-      .then(async () => {
-        await dispatchSettled(sent.action, sent.args);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (sent.args.phase === "stream") stepGumballGestureRef.current({ kind: "settled" });
-      });
+    const dispatched = gumballDragChainRef.current.then(async () => {
+      const outcome: unknown = await dispatchSettled(sent.action, sent.args);
+      return !(outcome && typeof outcome === "object" && "kind" in outcome && outcome.kind === "refused");
+    }).catch(() => false);
+    gumballDragChainRef.current = dispatched.then(() => {
+      if (sent.args.phase === "stream") stepGumballGestureRef.current({ kind: "settled" });
+    });
+    return dispatched;
   };
 
   const handleGumballDragStart = useCallback(
@@ -137,7 +139,7 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
   const handleGumballDragEnd = useCallback(
     (kind: GumballHandleKind, before: GumballPose, after: GumballPose) => {
       hostRef.current?.removeAttribute("data-gumball-drag-handle");
-      stepGumballGestureRef.current({ kind: "release", handle: kind, before, after, targets: selectionArgs() });
+      return stepGumballGestureRef.current({ kind: "release", handle: kind, before, after, targets: selectionArgs() });
     },
     [hostRef, selectionArgs],
   );

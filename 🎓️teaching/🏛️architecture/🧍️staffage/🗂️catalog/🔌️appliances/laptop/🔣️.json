@@ -4202,9 +4202,9 @@
             "material": "alu-anodised",
             "role": "body",
             "tone": 0.58,
-            "size": [0.218, 0.0105, 0.313],
+            "size": [0.218, 0.0125, 0.313],
             "transform": {
-              "translation": [0.109, 0.00725, 0.0]
+              "translation": [0.109, 0.00825, 0]
             }
           },
           {
@@ -4260,12 +4260,13 @@
             "material": "alu-anodised",
             "role": "body",
             "tone": 0.5,
-            "size": [0.218, 0.00525, 0.313],
+            "size": [0.218, 0.0012, 0.313],
             "transform": {
-              "translation": [0.109, 0.004625, 0.0]
+              "translation": [0.109, 0.0026, 0]
             },
             "region": "underside",
-            "sectionFaces": ["+v"]
+            "sectionFaces": ["+v"],
+            "layer": "bottom-shell"
           },
           {
             "id": "th-deck",
@@ -4274,12 +4275,13 @@
             "material": "alu-anodised",
             "role": "body",
             "tone": 0.62,
-            "size": [0.218, 0.00525, 0.313],
+            "size": [0.218, 0.0012, 0.313],
             "transform": {
-              "translation": [0.109, 0.009875, 0.0]
+              "translation": [0.109, 0.0139, 0]
             },
             "region": "deck",
-            "sectionFaces": ["-v"]
+            "sectionFaces": ["-v"],
+            "layer": "deck-shell"
           },
           {
             "id": "th-lid",
@@ -4343,9 +4345,9 @@
             "material": "alu-anodised",
             "role": "body",
             "tone": 0.6,
-            "size": [0.208, 0.004, 0.303],
+            "size": [0.208, 0.0125, 0.303],
             "transform": {
-              "translation": [0.109, 0.004, 0.0]
+              "translation": [0.109, 0.00825, 0]
             },
             "member": "base",
             "part": "member"
@@ -4357,7 +4359,7 @@
             "material": "alu-anodised",
             "role": "detail",
             "tone": 0.6,
-            "radii": [0.025, 0.005, 0.045],
+            "radii": [0.025, 0.00625, 0.045],
             "transform": {
               "translation": [0.109, 0.0074, 0.0]
             },
@@ -4371,9 +4373,9 @@
             "material": "alu-anodised",
             "role": "body",
             "tone": 0.6,
-            "size": [0.2105, 0.003, 0.307],
+            "size": [0.2105, 0.0065, 0.307],
             "transform": {
-              "translation": [0.10525, 0.003, 0.0]
+              "translation": [0.10525, 0.00325, 0]
             },
             "member": "lid",
             "part": "member"
@@ -4399,7 +4401,7 @@
             "material": "alu-anodised",
             "role": "detail",
             "tone": 0.6,
-            "radii": [0.025, 0.003, 0.045],
+            "radii": [0.025, 0.00325, 0.045],
             "transform": {
               "translation": [0.1, 0.0008, 0.0]
             },

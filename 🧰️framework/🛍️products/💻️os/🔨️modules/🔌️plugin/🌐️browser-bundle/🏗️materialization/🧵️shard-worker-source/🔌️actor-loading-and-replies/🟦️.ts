@@ -2,9 +2,11 @@
 import { SHARD_RUNTIME_DIAGNOSTICS_KEY, SHARD_WORKER_DIAGNOSTICS_PARAM, SHARD_FAULT_INJECTION_KEY, SHARD_WORKER_FAULT_INJECTION_PARAM } from "../../🧾️contract/🟦️.ts";
 import { BOOT_PROGRESS_CHANNEL, trackBootDownload } from "../../../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import { setWasmMemoryMaximumV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
+import { boundedCoreInputV1 } from "../../../📦️distribution/🗜️cores/🚿️bounded-input/🟦️.ts";
 import { createPackedCoreLoaderV1, PACKED_LOAD_SCOPE_PREFIX } from "../../../📦️distribution/🗜️packed/📥️loader/🟦️.ts";
 import packedSchema from "../../../📦️distribution/🗜️packed/🧬️schema/🔣️.json" with { type: "json" };
 import { ShardCoreModules } from "../../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🧊️core-modules/🟦️.ts";
+import { compilePublishedCoreModuleV1 } from "../../../../../🧑‍💻dev/🚚️distribution/🗜️payload/🟦️.ts";
 
 /** 📦 Returns the worker text of the reply helpers, the runtime diagnostics and the actor loading and closing. */
 export function shardWorkerActorLoadingSource(): string {
@@ -131,6 +133,7 @@ ${ShardCoreModules.toString()}
 ${trackBootDownload.toString()}
 const setWasmMemoryMaximum = ${setWasmMemoryMaximumV1.toString()};
 const coreMemoryGrants = new Map();
+const compilePublishedCoreModule = ${compilePublishedCoreModuleV1.toString()};
 ${createPackedCoreLoaderV1.toString()}
 const shardLocation = self.location?.href;
 const shardAssetRoot = shardLocation && /^https?:/.test(shardLocation) ? new URL("../../", shardLocation).pathname : "/";
@@ -138,14 +141,14 @@ const packedCores = createPackedCoreLoaderV1(${JSON.stringify(packedSchema.$defs
 const coreModules = new ShardCoreModules(async (url) => {
   const memoryBytes = coreMemoryGrants.get(url);
   const compile = memoryBytes === undefined ? (bytes) => WebAssembly.compileStreaming(bytes) : async (bytes) => WebAssembly.compile(setWasmMemoryMaximum(new Uint8Array(await bytes.arrayBuffer()), memoryBytes));
-  const packed = await packedCores.load(url, compile, memoryBytes === undefined ? (bytes) => WebAssembly.compile(bytes) : undefined);
+  const address = new URL(url);
+  const packed = self.__semioRoutes?.(address) ? null : await packedCores.load(url, compile, memoryBytes === undefined ? (bytes) => WebAssembly.compile(bytes) : undefined);
   if (packed !== null) return packed;
   const response = await trackBootDownload(url, fetch(url), ${JSON.stringify(BOOT_PROGRESS_CHANNEL)});
-  const gzipped = new URL(url).pathname.endsWith(".wasm.gz.bin");
+  const gzipped = address.pathname.endsWith(".wasm.gz.bin");
   if (!gzipped && memoryBytes === undefined) return WebAssembly.compileStreaming(response);
-  if (!response.ok || !response.body) throw new Error("Component core fetch failed (" + response.status + "): " + url);
-  const bytes = new Response(gzipped ? response.body.pipeThrough(new DecompressionStream("gzip")) : response.body, { headers: { "Content-Type": "application/wasm" } });
-  return compile(bytes);
+  const source = gzipped && response.ok && response.body ? new Response((${boundedCoreInputV1.toString()})(response.body)) : response;
+  return compilePublishedCoreModule(source, url, memoryBytes, setWasmMemoryMaximum);
 });
 const coreModuleHolder = (actorId, activationGeneration) => actorId + "#" + activationGeneration;
 function actorCoreModules(actorId, activationGeneration, seeds, memoryBytes) {

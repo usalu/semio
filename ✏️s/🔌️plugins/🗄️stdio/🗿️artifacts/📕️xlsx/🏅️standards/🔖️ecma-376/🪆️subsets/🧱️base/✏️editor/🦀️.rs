@@ -291,6 +291,14 @@ pub fn draft_preview_query(_snapshot: &XlsxSnapshot, revision: u64, capability: 
 }
 
 impl ArtifactEditor for XlsxEditor {
+    fn examples() -> Vec<semio_plugin::ExampleSource> {
+        vec![crate::examples::demo::source()]
+    }
+
+    fn empty_example_birth() -> Option<fn() -> Result<XlsxSnapshot, Fault>> {
+        Self::reference_birth()
+    }
+
     fn document_query(snapshot: &Self::Snapshot, revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
         draft_preview_query(snapshot, revision, capability, payload, output, admit)
     }

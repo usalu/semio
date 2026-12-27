@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 use directory::os_directory::ArtifactFrontier;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::collections::HashMap;
 use semio_hub_inference::{InferenceOperationControlV1, InferencePrivateBytesV1, sha256};
 use crate::approval_contract::InferenceRouteErrorV1;
@@ -63,14 +63,100 @@ pub struct RetainedInferenceRunV1 {
 /// 🛡️ The process-owned admission, cancellation and join authority for GIS inference.
 pub struct RetainedInferenceRunSupervisorV1 {
     pub closing: AtomicBool,
+    admission_state: AtomicU8,
     pub capacity: Arc<Semaphore>,
     pub operations: Mutex<HashMap<String, RetainedInferenceRunV1>>,
 }
 
+/// 🚧️ Reversible pause of run admission; this does not prove committer or ledger quiescence.
+pub struct InferenceRunAdmissionPauseV1 {
+    supervisor: Arc<RetainedInferenceRunSupervisorV1>,
+    retained: bool,
+}
+
+impl InferenceRunAdmissionPauseV1 {
+    /// 📌️ Leaves run admission parked until the owner explicitly resumes it.
+    pub fn commit(mut self) {
+        self.supervisor.admission_state.store(2, Ordering::Release);
+        self.retained = false;
+    }
+}
+
+impl Drop for InferenceRunAdmissionPauseV1 {
+    fn drop(&mut self) {
+        if self.retained { self.supervisor.admission_state.store(0, Ordering::Release); }
+    }
+}
+
 impl RetainedInferenceRunSupervisorV1 {
     pub fn new() -> Self {
-        Self { closing: AtomicBool::new(false), capacity: Arc::new(Semaphore::new(OPERATION_CAPACITY)), operations: Mutex::new(HashMap::new()) }
+        Self { closing: AtomicBool::new(false), admission_state: AtomicU8::new(0), capacity: Arc::new(Semaphore::new(OPERATION_CAPACITY)), operations: Mutex::new(HashMap::new()) }
     }
+
+    /// ⏸️ Pauses run admission only when no retained operation or competing admission exists.
+    pub fn try_pause_runs(self: &Arc<Self>) -> Result<Option<InferenceRunAdmissionPauseV1>, InferenceRouteErrorV1> {
+        let operations = match self.operations.try_lock() {
+            Ok(operations) => operations,
+            Err(std::sync::TryLockError::WouldBlock) => return Ok(None),
+            Err(std::sync::TryLockError::Poisoned(_)) => return Err(InferenceRouteErrorV1::Storage),
+        };
+        if self.closing.load(Ordering::Acquire) || !operations.is_empty() || self.admission_state.compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire).is_err() { return Ok(None); }
+        Ok(Some(InferenceRunAdmissionPauseV1 { supervisor: self.clone(), retained: true }))
+    }
+
+    /// ▶️ Reopens a committed pause after the replacement generation has been published.
+    pub fn resume_runs(&self) -> Result<bool, InferenceRouteErrorV1> {
+        let _operations = match self.operations.try_lock() {
+            Ok(operations) => operations,
+            Err(std::sync::TryLockError::WouldBlock) => return Ok(false),
+            Err(std::sync::TryLockError::Poisoned(_)) => return Err(InferenceRouteErrorV1::Storage),
+        };
+        if self.closing.load(Ordering::Acquire) { return Ok(false); }
+        Ok(self.admission_state.compare_exchange(2, 0, Ordering::AcqRel, Ordering::Acquire).is_ok())
+    }
+
+    /// ▶️ Ensures admission is open or reopens a committed park without disturbing a provisional pause.
+    pub fn ensure_runs_open(&self) -> Result<bool, InferenceRouteErrorV1> {
+        let _operations = match self.operations.try_lock() {
+            Ok(operations) => operations,
+            Err(std::sync::TryLockError::WouldBlock) => return Ok(false),
+            Err(std::sync::TryLockError::Poisoned(_)) => return Err(InferenceRouteErrorV1::Storage),
+        };
+        if self.closing.load(Ordering::Acquire) { return Ok(false); }
+        match self.admission_state.load(Ordering::Acquire) {
+            0 => Ok(true),
+            2 => Ok(self.admission_state.compare_exchange(2, 0, Ordering::AcqRel, Ordering::Acquire).is_ok()),
+            _ => Ok(false),
+        }
+    }
+
+    /// 🧹️ Closes an empty open supervisor whose candidate was never published.
+    pub fn finish_unpublished(&self) -> Result<bool, InferenceRouteErrorV1> {
+        let operations = match self.operations.try_lock() {
+            Ok(operations) => operations,
+            Err(std::sync::TryLockError::WouldBlock) => return Ok(false),
+            Err(std::sync::TryLockError::Poisoned(_)) => return Err(InferenceRouteErrorV1::Storage),
+        };
+        if !operations.is_empty() || self.admission_state.load(Ordering::Acquire) != 0 { return Ok(false); }
+        Ok(self.closing.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire).is_ok())
+    }
+
+    /// 🧹️ Closes a parked, empty supervisor without starting work or publishing a checkpoint.
+    pub fn finish_parked(&self) -> Result<bool, InferenceRouteErrorV1> {
+        let operations = match self.operations.try_lock() {
+            Ok(operations) => operations,
+            Err(std::sync::TryLockError::WouldBlock) => return Ok(false),
+            Err(std::sync::TryLockError::Poisoned(_)) => return Err(InferenceRouteErrorV1::Storage),
+        };
+        if !operations.is_empty() || self.admission_state.load(Ordering::Acquire) != 2 { return Ok(false); }
+        Ok(self.closing.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire).is_ok())
+    }
+
+    /// ⏸️ Reports a committed park after the publisher has stopped.
+    pub fn runs_are_parked(&self) -> bool { self.admission_state.load(Ordering::Acquire) == 2 }
+
+    /// 🚦️ Checks admission while the caller owns the operation map lock.
+    pub fn runs_paused(&self) -> bool { self.admission_state.load(Ordering::Acquire) != 0 }
 
     pub async fn reap_finished_operations(&self) -> Result<(), InferenceRouteErrorV1> {
         let finished = {
@@ -117,3 +203,7 @@ pub enum InferenceOperationAdmissionV1 {
     Unclaimed,
 }
 
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

@@ -40,6 +40,13 @@ pub async fn whole_document_media(port: &str, schema: String, archive: &protocol
     })
 }
 
+/// 🚚️ Moves a structured payload's text into the artifact instead of copying it, so a drawing's size is never measured against one turn's grant; only the port and schema names are copied.
+pub fn structured_media_artifact(port:&str,media_type:MediaType,schema:&str,json:&mut String,owner:&mut semio_os_kernel::io::control::NativeSnapshotEncodeOwner<'_ ,'_>)->Result<MediaArtifact,ValueError>{
+    let(port,schema,_)=copy_media_text_parts(port,schema,"",owner)?;
+    owner.record_progress(semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<String>(),..Default::default()})?;
+    Ok(MediaArtifact{descriptor:MediaArtifactDescriptor{edge_id:None,port_id:Some(port),kind_id:None,media_type:Some(media_type),wire:MediaWireFormat::Binary{format_kind:schema},blob_hash:None},data:std::mem::take(json).into_bytes()})
+}
+
 impl MediaArtifact {
     /// 🎞️ Owns exact intrinsic bytes and descriptor text from one borrowed media owner.
     pub fn encode_intrinsic(port:&str,media_type:MediaType,schema:&str,value:&DslValue,owner:&mut semio_os_kernel::io::control::NativeSnapshotEncodeOwner<'_ ,'_>)->Result<Self,MediaArtifactError>{

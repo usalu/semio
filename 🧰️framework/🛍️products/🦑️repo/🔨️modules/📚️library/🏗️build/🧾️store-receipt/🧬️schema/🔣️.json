@@ -28,10 +28,59 @@
     "Entry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "kind", "bytes", "files", "sha256"],
-      "allOf": [{ "if": { "properties": { "store": { "const": "rust" } }, "required": ["store"] }, "then": { "properties": { "path": { "$ref": "#/definitions/RustPath" }, "kind": { "const": "directory" } } } }],
-      "if": { "properties": { "kind": { "const": "file" } } },
-      "then": { "properties": { "files": { "const": 1 } } },
+      "required": [
+        "path",
+        "kind",
+        "bytes",
+        "files",
+        "sha256"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "store": {
+                "const": "rust"
+              }
+            },
+            "required": [
+              "store"
+            ]
+          },
+          "then": {
+            "properties": {
+              "path": {
+                "$ref": "#/definitions/RustPath"
+              },
+              "kind": {
+                "const": "directory"
+              }
+            },
+            "not": {
+              "required": [
+                "executables"
+              ],
+              "properties": {
+                "executables": {}
+              }
+            }
+          }
+        }
+      ],
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "file"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "files": {
+            "const": 1
+          }
+        }
+      },
       "properties": {
         "path": {
           "description": "Workspace-relative POSIX path of the store content.",
@@ -40,62 +89,145 @@
           "maxLength": 224,
           "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*/$)[^\\\\\\u0000-\\u001f\\u007f]+$"
         },
-        "store": { "const": "rust" },
-        "kind": { "enum": ["file", "directory"] },
-        "bytes": { "type": "integer", "minimum": 0 },
-        "files": { "type": "integer", "minimum": 0 },
-        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        "store": {
+          "const": "rust"
+        },
+        "kind": {
+          "enum": [
+            "file",
+            "directory"
+          ]
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "executables": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4096,
+          "uniqueItems": true,
+          "items": {
+            "description": "Workspace-relative POSIX path of an attested executable.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 224,
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*/$)[^\\\\\\u0000-\\u001f\\u007f]+$"
+          }
+        }
       }
     },
     "Link": {
       "description": "A symbolic link the task bound to published content: `path` must be a symbolic link that resolves to `target`.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "target"],
+      "required": [
+        "path",
+        "target"
+      ],
       "properties": {
-        "path": { "$ref": "#/definitions/Entry/properties/path" },
-        "target": { "$ref": "#/definitions/Entry/properties/path" }
+        "path": {
+          "$ref": "#/definitions/Entry/properties/path"
+        },
+        "target": {
+          "$ref": "#/definitions/Entry/properties/path"
+        }
       }
     },
     "Receipt": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "project", "target", "entries", "links"],
+      "required": [
+        "version",
+        "project",
+        "target",
+        "entries",
+        "links"
+      ],
       "properties": {
-        "version": { "const": 1 },
-        "project": { "type": "string", "minLength": 1, "maxLength": 256 },
-        "target": { "$ref": "#/definitions/Target" },
+        "version": {
+          "const": 1
+        },
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "target": {
+          "$ref": "#/definitions/Target"
+        },
         "entries": {
           "type": "array",
           "minItems": 1,
           "maxItems": 4096,
           "uniqueItems": true,
-          "items": { "$ref": "#/definitions/Entry" }
+          "items": {
+            "$ref": "#/definitions/Entry"
+          }
         },
         "links": {
           "type": "array",
           "maxItems": 16,
           "uniqueItems": true,
-          "items": { "$ref": "#/definitions/Link" }
+          "items": {
+            "$ref": "#/definitions/Link"
+          }
         }
       }
     },
     "Finding": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "reason"],
+      "required": [
+        "path",
+        "reason"
+      ],
       "properties": {
-        "path": { "type": "string" },
-        "reason": { "enum": ["absent", "kind", "size", "digest", "unreadable", "link"] }
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "absent",
+            "kind",
+            "size",
+            "digest",
+            "unreadable",
+            "link"
+          ]
+        }
       }
     },
     "Verdict": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["state", "findings"],
+      "required": [
+        "state",
+        "findings"
+      ],
       "properties": {
-        "state": { "enum": ["valid", "invalid", "unwritten", "malformed"] },
-        "findings": { "type": "array", "items": { "$ref": "#/definitions/Finding" } }
+        "state": {
+          "enum": [
+            "valid",
+            "invalid",
+            "unwritten",
+            "malformed"
+          ]
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Finding"
+          }
+        }
       }
     },
     "Repair": {
@@ -103,7 +235,10 @@
       "type": "object",
       "const": {
         "command": "run",
-        "arguments": ["--skip-nx-cache", "--excludeTaskDependencies"],
+        "arguments": [
+          "--skip-nx-cache",
+          "--excludeTaskDependencies"
+        ],
         "task": "^[^\\s:]+:[A-Za-z0-9][A-Za-z0-9._-]*(?::[A-Za-z0-9][A-Za-z0-9._-]*)?$"
       }
     }

@@ -87,6 +87,12 @@ pub fn detach_buffer_uris(snapshot: &GltfSnapshot) -> GltfSnapshot {
 fn align4(len: usize) -> usize {
     (len + 3) & !3
 }
+/// 📏️ The total container length, refused when it does not fit the 32-bit header fields.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn glb_length(json_padded: usize, bin: Option<usize>) -> Result<u32, String> {
+    let bin = bin.map_or(Some(0), |length| length.checked_add(3).map(|length| (length & !3) + 8));
+    bin.and_then(|bin| bin.checked_add(json_padded)).and_then(|length| length.checked_add(20)).and_then(|length| u32::try_from(length).ok()).ok_or_else(|| "glb: the document exceeds the 4 GiB limit of the container; save it as .gltf instead".to_string())
+}
 /// 📤️ Encodes a `.glb` binary container: 12-byte header (magic/version/total length) then a JSON
 /// chunk (type `0x4E4F534A`, space-padded `0x20` to 4-byte alignment) and, when `buffers[0]` is
 /// present and `document.buffers[0]` declares no `uri`, a BIN chunk (type `0x004E4942`,
@@ -96,6 +102,13 @@ fn align4(len: usize) -> usize {
 pub fn encode_glb(snapshot: &GltfSnapshot) -> Result<Vec<u8>, String> {
     validate_document(&snapshot.document)?;
     let mut document = snapshot.document.clone();
+    for (index, buffer) in document.buffers.iter_mut().enumerate().skip(1) {
+        if buffer.uri.is_none() {
+            if let Some(bytes) = snapshot.buffers.get(index) {
+                buffer.uri = Some(encode_data_uri("application/octet-stream", bytes));
+            }
+        }
+    }
     let embed_bin = document.buffers.first().is_some_and(|b| b.uri.is_none());
     let bin: Option<&[u8]> = if embed_bin { snapshot.buffers.first().map(|v| v.as_slice()) } else { None };
 
@@ -113,8 +126,9 @@ pub fn encode_glb(snapshot: &GltfSnapshot) -> Result<Vec<u8>, String> {
 
     let json = semio_framework_pack_json::to_json_string(&document).into_bytes();
     let json_padded_len = align4(json.len());
+    let total_length = glb_length(json_padded_len, bin.map(<[u8]>::len))?;
 
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(total_length as usize);
     out.extend_from_slice(GLB_MAGIC);
     out.extend_from_slice(&GLB_VERSION.to_le_bytes());
     out.extend_from_slice(&[0u8; 4]);
@@ -131,8 +145,7 @@ pub fn encode_glb(snapshot: &GltfSnapshot) -> Result<Vec<u8>, String> {
         out.extend(std::iter::repeat_n(0x00u8, bin_padded_len - bin_bytes.len()));
     }
 
-    let total = out.len() as u32;
-    out[8..12].copy_from_slice(&total.to_le_bytes());
+    out[8..12].copy_from_slice(&total_length.to_le_bytes());
     Ok(out)
 }
 //#endregion 🔖️GlbContainer

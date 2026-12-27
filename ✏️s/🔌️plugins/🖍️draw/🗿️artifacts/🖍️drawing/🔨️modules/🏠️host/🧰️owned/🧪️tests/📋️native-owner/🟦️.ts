@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 import {resolve, join} from "node:path";
 import {applyPatch,type Operation} from "fast-json-patch";
 import {createHash} from "node:crypto";
+import {PNG} from "pngjs";
 import {semioSchemaAjvV1} from "@semio-tech/framework/schema/oracles/validator";
 import { frameworkSourcePath } from "@semio-tech/framework/test/source-text";
 import { readRetirementCopyDemandLaw, retirementCopyDemand } from "@semio-tech/framework/value/retirement/testing/fixtures";
@@ -22,6 +23,8 @@ const ownerSlice=(owner:string,from:string,to?:string):string=>{
 };
 
 const patched=(document:Record<string,any>,operations:Operation[]):Record<string,any>=>applyPatch(document,operations,true,false).newDocument;
+
+const picture=(width:number,height:number,rgba:number[])=>{const file=PNG.sync.write(Object.assign(new PNG({width,height}),{data:Buffer.from(rgba)}),{deflateLevel:0});return {width,height,mediaType:"image/png",source:{kind:"inline",hash:createHash("sha256").update(file).digest("hex"),data:file.toString("base64")}};};
 
 test("Drawing initializer closes the original catalog one exactly admitted page at a time",()=>{
   const owner=resolve(import.meta.dir,"../..");
@@ -298,7 +301,7 @@ test("Drawing root and asset census reads original native field owners once",()=
   const root=resolve(owner,"../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema");
   const input=JSON.parse(readFileSync(resolve(owner, "../../../🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-layer/🚫️removes/📸️snapshot/⬅️before/🔣️.json"),"utf8"));
   const long=law.text.repeat(law.repeat)+"\0";
-  input.id=input.title=long;input.assets={[long]:{width:long.length,height:1,samples:Array.from({length:long.length},()=>[1,2,3,4])}};
+  input.id=input.title=long;input.assets={[long]:picture(long.length,1,Array.from({length:long.length},()=>[1,2,3,4]).flat())};
   const validate=semioSchemaAjvV1({allErrors:true}).addSchema(JSON.parse(readFileSync(join(root,"🔣️.json"),"utf8"))).compile(JSON.parse(readFileSync(join(root,"📸️snapshot/🔣️.json"),"utf8")));
   expect(validate(input)).toBe(true);
   const copied=patched({},[{op:"add",path:"/snapshot",value:structuredClone(input)}]).snapshot;
@@ -310,7 +313,7 @@ test("Drawing root and asset census reads original native field owners once",()=
     for(const field of law.recordFootprint.assetTexts)database.query("INSERT INTO fields VALUES (?, ?, ?)").run("asset",field,Buffer.byteLength(field==="key"?long:input.assets[long][field],"utf8"));
     expect(database.query("SELECT scope, COUNT(*) AS count FROM fields GROUP BY scope ORDER BY scope").all()).toEqual([{scope:"asset",count:1},{scope:"snapshot",count:3}]);
     expect((database.query("SELECT SUM(bytes) AS bytes FROM fields WHERE scope = ?").get("asset") as {bytes:number}).bytes).toBe(Buffer.byteLength(long,"utf8"));
-    database.exec("CREATE TABLE samples(ordinal INTEGER PRIMARY KEY, r INTEGER NOT NULL,g INTEGER NOT NULL,b INTEGER NOT NULL,a INTEGER NOT NULL)");for(const [index,sample]of input.assets[long].samples.entries())database.query("INSERT INTO samples VALUES (?,?,?,?,?)").run(index,...sample);expect((database.query("SELECT COUNT(*) AS count FROM samples").get()as{count:number}).count).toBe(long.length);
+    database.exec("CREATE TABLE picture(data BLOB NOT NULL)");database.query("INSERT INTO picture VALUES (?)").run(Buffer.from(input.assets[long].source.data,"base64"));expect(PNG.sync.read(Buffer.from((database.query("SELECT data FROM picture").get()as{data:Uint8Array}).data)).width).toBe(long.length);
 
   }finally{database.close();}
   expect(law.recordFootprint.inlineBytesCountedByParent).toBe(true);
@@ -441,13 +444,13 @@ test("Drawing initial snapshot copying retains native paged assets and separate 
   const law=JSON.parse(readFileSync(join(owner, "🧪️tests/🧫️fixtures/📋️native-owner/🔣️.json"),"utf8"));
   const input=JSON.parse(readFileSync(resolve(owner, "../../../🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-layer/🚫️removes/📸️snapshot/⬅️before/🔣️.json"),"utf8"));
   const long=law.text.repeat(law.repeat)+"\0";
-  input.id=long;input.title=long;input.assets={[long]:{width:long.length,height:1,samples:Array.from({length:long.length},()=>[1,2,3,4])}};
+  input.id=long;input.title=long;input.assets={[long]:picture(long.length,1,Array.from({length:long.length},()=>[1,2,3,4]).flat())};
   const schema=resolve(owner,"../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema");
   const validate=semioSchemaAjvV1({allErrors:true}).addSchema(JSON.parse(readFileSync(join(schema,"🔣️.json"),"utf8"))).compile(JSON.parse(readFileSync(join(schema,"📸️snapshot/🔣️.json"),"utf8")));
   expect(validate(input)).toBe(true);
   const copied=patched({},[{op:"add",path:"/snapshot",value:structuredClone(input)}]).snapshot;
   expect(copied).toEqual(input);expect(validate(copied)).toBe(true);
-  expect(copied.assets[long].samples.length*law.recordFootprint.assetSampleComponents).toBeGreaterThan(law.bodyBytes);
+  expect(Buffer.from(copied.assets[long].source.data,"base64").length).toBeGreaterThan(law.bodyBytes);
   expect(patched({snapshot:copied},[{op:"remove",path:"/snapshot"}])).toEqual({});
   const source=ownerSource(owner);
   expect(source).toContain("pub fn initial_snapshot_clone_grant");
@@ -488,7 +491,7 @@ test("Drawing native paged owner preserves semantic snapshot and UTF-8 keys", ()
   const law = JSON.parse(readFileSync(join(owner, "🧪️tests/🧫️fixtures/📋️native-owner/🔣️.json"), "utf8"));
   const input = JSON.parse(readFileSync(resolve(owner, "../../../🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-layer/🚫️removes/📸️snapshot/⬅️before/🔣️.json"), "utf8"));
   const text = law.text.repeat(law.repeat);
-  input.id = text; input.title = text; input.assets = {[text]:{width:1,height:1,samples:[[1,2,3,4]]}};
+  input.id = text; input.title = text; input.assets = {[text]:picture(1,1,[1,2,3,4])};
   const longLayerText = text + "\0";
   input.layers[1].children[0].id = longLayerText; input.layers[1].children[0].name = longLayerText; input.layers[1].children[0].content = longLayerText;
   const schemaRoot = resolve(owner, "../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema");

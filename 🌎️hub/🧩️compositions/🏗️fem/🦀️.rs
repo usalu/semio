@@ -66,6 +66,7 @@ pub fn plugin() -> Result<Plugin<FemApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native("FEM", "FEM"))
         .version("0.1.0")
         .package_id("semio:fem")
+        .tags(["3d-artifacts"])
         .declare_artifact(semio_s_artifact_fem_2d::artifact::<FemApps>())
         .declare_artifact(semio_s_artifact_fem_3d::artifact::<FemApps>())
         .editor_mutation_roster::<semio_s_artifact_fem_2d_editor::editor::fem2d::Fem2dPlayApp>()

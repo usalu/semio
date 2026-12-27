@@ -127,6 +127,7 @@ mod ui_node_wire_format_tests {
                         presentation_json: None,
                         chunking_json: None,
                         environment_json: None,
+                        rig_json: None,
                         frame_json: None,
                         fit_json: None,
                         terrain_json: None,
@@ -407,7 +408,7 @@ mod ui_node_wire_format_tests {
     #[semio_framework_async_macros::async_test]
     async fn scene_records_serialize_to_golden_json() {
         let scenes = (
-            Canvas2dScene { framing: None, camera_x: 1.0, camera_y: 2.0, zoom: 1.5, layers_json: "[]".into(), snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() },
+            Canvas2dScene { framing: None, camera_x: 1.0, camera_y: 2.0, zoom: 1.5, layers_json: "[]".into(), snapshot: None, tool_run_trace: None, selection_outline_json: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() },
             TableScene::base("[]", "[]"),
             Paint2dScene {
                 document_sync_json: "{}".into(),

@@ -24,12 +24,16 @@ pub enum IdfImportError {
 }
 
 impl IdfImportError {
+    pub const NOT_UTF8_CODE: &str = "energy.idf.not-utf8";
+    pub const MALFORMED_CODE: &str = "energy.idf.malformed";
+    pub const UNREPRESENTABLE_CODE: &str = "energy.idf.unrepresentable";
+
     /// 🔑️ The stable fault code of the refusal.
     pub fn code(&self) -> &'static str {
         match self {
-            Self::NotUtf8(_) => "energy.idf.not-utf8",
-            Self::Malformed(_) => "energy.idf.malformed",
-            Self::Unrepresentable(_) => "energy.idf.unrepresentable",
+            Self::NotUtf8(_) => Self::NOT_UTF8_CODE,
+            Self::Malformed(_) => Self::MALFORMED_CODE,
+            Self::Unrepresentable(_) => Self::UNREPRESENTABLE_CODE,
         }
     }
 

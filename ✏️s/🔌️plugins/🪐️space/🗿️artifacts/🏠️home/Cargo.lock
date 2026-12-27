@@ -12059,6 +12059,7 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-hash",
  "semio-framework-job",
+ "semio-framework-job-receiving",
  "semio-framework-pack-json",
  "semio-framework-schema-registry",
  "semio-framework-trace",
@@ -15335,6 +15336,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-ui-retained-tree-content"
+version = "0.1.0"
+dependencies = [
+ "semio-ui-contract",
+ "semio-ui-scene",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-ui-retained-tree-reveal-grace"
 version = "0.1.0"
 
@@ -15349,6 +15360,7 @@ dependencies = [
  "semio-ui-declaration",
  "semio-ui-layout",
  "semio-ui-locale",
+ "semio-ui-retained-tree-content",
  "semio-ui-retained-tree-reveal-grace",
  "semio-ui-scene",
  "semio-ui-select-behavior",
@@ -18375,6 +18387,12 @@ dependencies = [
 
 [[package]]
 name = "zlib-rs"
+version = "0.6.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aa76918995d776d9dd34d371030be228d021137449771493d56e29f77e4148ac"
+
+[[package]]
+name = "zlib-rs"
 version = "0.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e4ed0bf7436019eef56a2c8f4a7a7b420b63852ef94040b93a82877682feb14"
@@ -18384,6 +18402,18 @@ name = "zmij"
 version = "1.0.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b8848ee67ecc8aedbaf3e4122217aff892639231befc6a1b58d29fff4c2cabaa"
+
+[[package]]
+name = "zopfli"
+version = "0.8.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f05cd8797d63865425ff89b5c4a48804f35ba0ce8d125800027ad6017d2b5249"
+dependencies = [
+ "bumpalo",
+ "crc32fast",
+ "log",
+ "simd-adler32",
+]
 
 [[package]]
 name = "zopfli"

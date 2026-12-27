@@ -120,5 +120,54 @@
   "held": [],
   "file": "PK",
   "refused": true
+ },
+ {
+  "name": "first held identity remains authoritative",
+  "held": [
+   {
+    "id": "a",
+    "submittedAt": 1,
+    "definitionVersion": "1",
+    "answers": [
+     {
+      "questionId": "q",
+      "label": "Q",
+      "kind": "text",
+      "value": "first"
+     }
+    ]
+   },
+   {
+    "id": "a",
+    "submittedAt": 1,
+    "definitionVersion": "1",
+    "answers": [
+     {
+      "questionId": "q",
+      "label": "Q",
+      "kind": "text",
+      "value": "later"
+     }
+    ]
+   }
+  ],
+  "file": "{\"schema\":\"forms.answers\",\"responses\":[{\"id\":\"a\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Q\",\"kind\":\"text\",\"value\":\"first\"}]},{\"id\":\"b\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Q\",\"kind\":\"text\",\"value\":\"new\"}]},{\"id\":\"b\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Q\",\"kind\":\"text\",\"value\":\"new\"}]},{\"id\":\"b\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Q\",\"kind\":\"text\",\"value\":\"different\"}]},{\"id\":\"c\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Q\",\"kind\":\"text\",\"value\":\"last\"}]}]}",
+  "added": [
+   "b",
+   "c"
+  ],
+  "present": [
+   "a",
+   "b"
+  ],
+  "conflicting": [
+   "b"
+  ]
+ },
+ {
+  "name": "a later invalid response refuses the entire file",
+  "held": [],
+  "file": "{\"schema\":\"forms.answers\",\"responses\":[{\"id\":\"valid\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[]},{\"id\":\"\",\"submittedAt\":1,\"definitionVersion\":\"1\",\"answers\":[]}]}",
+  "refused": true
  }
 ]

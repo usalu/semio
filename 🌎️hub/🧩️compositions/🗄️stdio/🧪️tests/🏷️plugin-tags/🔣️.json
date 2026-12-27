@@ -1,0 +1,8 @@
+{
+  "owners": {
+    "🎥️mp4": "stdio-video", "📼️avi": "stdio-video",
+    "🎵️mp3": "stdio-media", "🔊️wav": "stdio-media",
+    "📕️xlsx": "stdio-office", "📊️csv": "stdio-office", "📑️tsv": "stdio-office", "📜️docx": "stdio-documents", "📽️pptx": "stdio-documents", "📚️idml": "stdio-documents"
+  },
+  "tags": { "stdio-video": ["stdio", "video"], "stdio-office": ["stdio", "spreadsheets"], "stdio-semio": ["stdio", "semio-artifacts"], "stdio-bim": ["stdio", "3d-artifacts"] }
+}

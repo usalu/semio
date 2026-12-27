@@ -77,7 +77,8 @@
     "Protocol": {
       "const": {
         "manifest": "🔣️runtime.json",
-        "namespace": "native"
+        "namespace": "native",
+        "head": "head.json"
       }
     }
   }

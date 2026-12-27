@@ -20,6 +20,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-schema-registry = { path = "../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }
 semio-plugin = { workspace = true }
 semio-hub-stdio-catalog-projection = { workspace = true }

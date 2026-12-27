@@ -33,13 +33,13 @@ macro_rules! one {
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn refuse(what: impl std::fmt::Display) -> Fault {
-    Fault::from(format!("stdio.snapshot-edit.unsupported: {what}"))
+fn refuse(key: &str) -> Fault {
+    crate::viewer::gltf::surface::faults::refuse(key)
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn decode<T: FromValue>(value: &DslValue) -> Result<T, Fault> {
-    T::from_value(value.clone()).map_err(|error| Fault::from(format!("stdio.snapshot-edit.schema-invalid: {error}")))
+    T::from_value(value.clone()).map_err(|_| refuse("edit value does not fit"))
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -52,12 +52,12 @@ fn optional<T: FromValue>(ctx: &Ctx<'_>) -> Result<Option<T>, Fault> {
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn required<T: FromValue>(ctx: &Ctx<'_>) -> Result<T, Fault> {
-    optional(ctx)?.ok_or_else(|| refuse("a required glTF field cannot be removed"))
+    optional(ctx)?.ok_or_else(|| refuse("edit field is required"))
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn row<T: Clone>(items: &[T], index: usize) -> Result<T, Fault> {
-    items.get(index).cloned().ok_or_else(|| refuse(format!("row {index} does not exist")))
+    items.get(index).cloned().ok_or_else(|| refuse("edit row does not exist"))
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -70,7 +70,7 @@ where
     left.sort();
     right.sort();
     if left != right {
-        return Err(refuse("a reference list changes its members; use the bind/unbind pointer of one entry"));
+        return Err(refuse("edit reference list changes members"));
     }
     Ok((current != order.as_slice()).then_some(order))
 }
@@ -94,13 +94,13 @@ fn transform(ctx: &Ctx<'_>, field: &str) -> Rows {
     let (mut translation, mut rotation, mut scale) = (node.translation, node.rotation, node.scale);
     let transform = match field {
         "matrix" => match optional::<[f64; 16]>(ctx)? {
-            Some(matrix) if translation.is_some() || rotation.is_some() || scale.is_some() => return Err(refuse(format!("a node holding both a matrix {matrix:?} and translation/rotation/scale"))),
+            Some(_) if translation.is_some() || rotation.is_some() || scale.is_some() => return Err(refuse("edit node holds matrix and transform")),
             Some(matrix) => kinds::change_node_transform::GltfNodeTransform::Matrix { matrix },
             None => kinds::change_node_transform::GltfNodeTransform::Trs { translation, rotation, scale },
         },
         other => {
             if node.matrix.is_some() {
-                return Err(refuse("a node holding both a matrix and translation/rotation/scale"));
+                return Err(refuse("edit node holds matrix and transform"));
             }
             match other {
                 "translation" => translation = optional(ctx)?,
@@ -125,7 +125,7 @@ static FIELDS: &[FieldRule] = &[
     FieldRule {
         path: "document/scene",
         resolve: |c| match optional::<usize>(c)? {
-            Some(scene) => one!(bind_default_scene, GltfBindDefaultScenePayload { scene }),
+            Some(scene) => one!(bind_default_scene, GltfBindDefaultScenePayload { restoring: false, scene }),
             None => one!(unbind_default_scene, GltfUnbindDefaultScenePayload {}),
         },
     },
@@ -154,21 +154,21 @@ static FIELDS: &[FieldRule] = &[
     FieldRule {
         path: "document/nodes/*/mesh",
         resolve: |c| match optional::<usize>(c)? {
-            Some(mesh) => one!(bind_node_mesh, GltfBindNodeMeshPayload { node: c.ix[0], mesh }),
+            Some(mesh) => one!(bind_node_mesh, GltfBindNodeMeshPayload { restoring: false, node: c.ix[0], mesh }),
             None => one!(unbind_node_mesh, GltfUnbindNodeMeshPayload { node: c.ix[0] }),
         },
     },
     FieldRule {
         path: "document/nodes/*/camera",
         resolve: |c| match optional::<usize>(c)? {
-            Some(camera) => one!(bind_node_camera, GltfBindNodeCameraPayload { node: c.ix[0], camera }),
+            Some(camera) => one!(bind_node_camera, GltfBindNodeCameraPayload { restoring: false, node: c.ix[0], camera }),
             None => one!(unbind_node_camera, GltfUnbindNodeCameraPayload { node: c.ix[0] }),
         },
     },
     FieldRule {
         path: "document/nodes/*/skin",
         resolve: |c| match optional::<usize>(c)? {
-            Some(skin) => one!(bind_node_skin, GltfBindNodeSkinPayload { node: c.ix[0], skin }),
+            Some(skin) => one!(bind_node_skin, GltfBindNodeSkinPayload { restoring: false, node: c.ix[0], skin }),
             None => one!(unbind_node_skin, GltfUnbindNodeSkinPayload { node: c.ix[0] }),
         },
     },
@@ -188,14 +188,14 @@ static FIELDS: &[FieldRule] = &[
     FieldRule {
         path: "document/meshes/*/primitives/*/material",
         resolve: |c| match optional::<usize>(c)? {
-            Some(material) => one!(bind_primitive_material, GltfBindPrimitiveMaterialPayload { mesh: c.ix[0], primitive: c.ix[1], material }),
+            Some(material) => one!(bind_primitive_material, GltfBindPrimitiveMaterialPayload { restoring: false, mesh: c.ix[0], primitive: c.ix[1], material }),
             None => one!(unbind_primitive_material, GltfUnbindPrimitiveMaterialPayload { mesh: c.ix[0], primitive: c.ix[1] }),
         },
     },
     FieldRule {
         path: "document/meshes/*/primitives/*/indices",
         resolve: |c| match optional::<usize>(c)? {
-            Some(accessor) => one!(bind_primitive_indices, GltfBindPrimitiveIndicesPayload { mesh: c.ix[0], primitive: c.ix[1], accessor }),
+            Some(accessor) => one!(bind_primitive_indices, GltfBindPrimitiveIndicesPayload { restoring: false, mesh: c.ix[0], primitive: c.ix[1], accessor }),
             None => one!(unbind_primitive_indices, GltfUnbindPrimitiveIndicesPayload { mesh: c.ix[0], primitive: c.ix[1] }),
         },
     },
@@ -206,7 +206,7 @@ static FIELDS: &[FieldRule] = &[
         resolve: |c| {
             let semantic = c.key.clone().unwrap_or_default();
             match optional::<usize>(c)? {
-                Some(accessor) => one!(bind_primitive_attribute, GltfBindPrimitiveAttributePayload { mesh: c.ix[0], primitive: c.ix[1], semantic, accessor }),
+                Some(accessor) => one!(bind_primitive_attribute, GltfBindPrimitiveAttributePayload { restoring: false, mesh: c.ix[0], primitive: c.ix[1], semantic, accessor }),
                 None => one!(unbind_primitive_attribute, GltfUnbindPrimitiveAttributePayload { mesh: c.ix[0], primitive: c.ix[1], semantic }),
             }
         },
@@ -216,7 +216,7 @@ static FIELDS: &[FieldRule] = &[
         resolve: |c| {
             let semantic = c.key.clone().unwrap_or_default();
             match optional::<usize>(c)? {
-                Some(accessor) => one!(bind_morph_target_attribute, GltfBindMorphTargetAttributePayload { mesh: c.ix[0], primitive: c.ix[1], target: c.ix[2], semantic, accessor }),
+                Some(accessor) => one!(bind_morph_target_attribute, GltfBindMorphTargetAttributePayload { restoring: false, mesh: c.ix[0], primitive: c.ix[1], target: c.ix[2], semantic, accessor }),
                 None => one!(unbind_morph_target_attribute, GltfUnbindMorphTargetAttributePayload { mesh: c.ix[0], primitive: c.ix[1], target: c.ix[2], semantic }),
             }
         },
@@ -254,7 +254,7 @@ static LISTS: &[ListRule] = &[
         path: "document/accessors",
         insert: Some(|_, _, at, value| {
             let record: GltfAccessor = decode(value)?;
-            one!(create_accessor, GltfCreateAccessorPayload { position: at, component_type: record.component_type, count: record.count, kind: record.kind, accessor: Some(Box::new(record)) })
+            one!(create_accessor, GltfCreateAccessorPayload { restoring: false, position: at, component_type: record.component_type, count: record.count, kind: record.kind, accessor: Some(Box::new(record)) })
         }),
         remove: None,
         relocate: |_, _, from, to| one!(move_accessor, GltfMoveAccessorPayload { index: from, position: to }),
@@ -263,14 +263,14 @@ static LISTS: &[ListRule] = &[
         path: "document/bufferViews",
         insert: Some(|_, _, at, value| {
             let record: GltfBufferView = decode(value)?;
-            one!(create_buffer_view, GltfCreateBufferViewPayload { position: at, buffer: record.buffer, byte_offset: record.byte_offset, byte_length: record.byte_length, buffer_view: Some(Box::new(record)) })
+            one!(create_buffer_view, GltfCreateBufferViewPayload { restoring: false, position: at, buffer: record.buffer, byte_offset: record.byte_offset, byte_length: record.byte_length, buffer_view: Some(Box::new(record)) })
         }),
         remove: None,
         relocate: |_, _, from, to| one!(move_buffer_view, GltfMoveBufferViewPayload { index: from, position: to }),
     },
     ListRule {
         path: "document/buffers",
-        insert: Some(|_, _, _, _| Err(refuse("a buffer's bytes live in the container, so a buffer entry cannot be inserted through its JSON record"))),
+        insert: Some(|_, _, _, _| Err(refuse("edit buffer record"))),
         remove: None,
         relocate: |_, _, from, to| one!(move_buffer, GltfMoveBufferPayload { index: from, position: to }),
     },
@@ -377,7 +377,7 @@ pub static RULES: EditRules = EditRules {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn tokens(pointer: &str) -> Result<Vec<String>, Fault> {
     let Some(rest) = pointer.strip_prefix('/') else {
-        return Err(refuse(format!("'{pointer}' is not a pointer into the snapshot")));
+        return Err(refuse("edit pointer names nothing"));
     };
     rest.split('/').map(|raw| Ok(raw.replace("~1", "/").replace("~0", "~"))).collect()
 }
@@ -400,11 +400,27 @@ fn capture(pattern: &str, tokens: &[String]) -> Option<(Vec<usize>, Option<Strin
     Some((ix, key))
 }
 
+/// 🚧️ Refuses a typed value glTF does not allow; the mutations store any value, so that every undo applies.
+fn admit(base: &GltfSnapshot, path: &str, ctx: &Ctx<'_>) -> Result<(), Fault> {
+    let targets = |mesh: usize, count: usize| count == 0 || base.document.meshes.get(mesh).is_some_and(|mesh| mesh.primitives.iter().all(|primitive| primitive.targets.len() == count));
+    let admitted = match path {
+        "document/meshes/*/primitives/*/mode" => optional::<u64>(ctx)?.is_none_or(|mode| mode <= 6),
+        "document/meshes/*/weights" => targets(ctx.ix[0], required::<Vec<f64>>(ctx)?.len()),
+        "document/nodes/*/weights" => {
+            let count = required::<Vec<f64>>(ctx)?.len();
+            count == 0 || row(&base.document.nodes, ctx.ix[0])?.mesh.is_some_and(|mesh| targets(mesh, count))
+        }
+        _ => true,
+    };
+    admitted.then_some(()).ok_or_else(|| refuse("edit value does not fit"))
+}
+
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn field(base: &GltfSnapshot, pointer: &str, value: Option<&DslValue>) -> Result<Option<Vec<GltfMutation>>, Fault> {
     let path = tokens(pointer)?;
     let Some((rule, ix, key)) = FIELDS.iter().find_map(|rule| capture(rule.path, &path).map(|(ix, key)| (rule, ix, key))) else { return Ok(None) };
     if value.is_some_and(|value| !matches!(value, DslValue::Null)) && RULE_SETS.contains(&rule.path) {
+        admit(base, rule.path, &Ctx { base, ix, key, value })?;
         return Ok(None);
     }
     (rule.resolve)(&Ctx { base, ix, key, value }).map(Some)
@@ -416,7 +432,7 @@ fn element(pointer: &str, len: impl Fn(&ListRule, &[usize]) -> usize) -> Result<
     let Some((last, parent)) = path.split_last() else { return Ok(None) };
     for rule in LISTS {
         if let Some((ix, _)) = capture(rule.path, parent) {
-            let at = if last == "-" { len(rule, &ix) } else { last.parse().map_err(|_| refuse(format!("'{pointer}' does not address a row")))? };
+            let at = if last == "-" { len(rule, &ix) } else { last.parse().map_err(|_| refuse("edit pointer names nothing"))? };
             return Ok(Some((rule, ix, at)));
         }
     }
@@ -449,61 +465,11 @@ fn length(base: &GltfSnapshot, rule: &ListRule, ix: &[usize]) -> usize {
     }
 }
 
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-/// 📐️ The gesture moves the scene roots (the default scene, else every scene) as one rigid group: matrix nodes are left-multiplied, TRS nodes keep their TRS form and a shear-producing request is refused.
-fn transform_roots(base: &GltfSnapshot, transform: &super::editing::Transform) -> Rows {
-    let scenes = &base.document.scenes;
-    let mut roots: Vec<usize> = match base.document.scene {
-        Some(index) => scenes.get(index).ok_or_else(|| refuse(format!("default scene {index} does not exist")))?.nodes.clone(),
-        None => scenes.iter().flat_map(|scene| scene.nodes.iter().copied()).collect(),
-    };
-    roots.sort_unstable();
-    roots.dedup();
-    if roots.is_empty() {
-        return Err(refuse("the document has no scene root to transform"));
-    }
-    let rotation = transform.rotation();
-    let linear: [[f64; 3]; 3] = std::array::from_fn(|row| std::array::from_fn(|col| rotation[row][col] * transform.scale[col]));
-    let uniform = transform.scale[0] == transform.scale[1] && transform.scale[1] == transform.scale[2];
-    let offset: [f64; 3] = std::array::from_fn(|row| transform.pivot[row] + transform.translate[row] - (0..3).map(|col| linear[row][col] * transform.pivot[col]).sum::<f64>());
-    roots.into_iter().map(|index| {
-        let node = row(&base.document.nodes, index)?;
-        let payload = match node.matrix {
-            Some(matrix) => {
-                let at = |row: usize, col: usize| matrix[col * 4 + row];
-                let mut next = matrix;
-                for col in 0..4 {
-                    for r in 0..3 {
-                        next[col * 4 + r] = (0..3).map(|k| linear[r][k] * at(k, col)).sum::<f64>() + if col == 3 { offset[r] } else { 0.0 };
-                    }
-                }
-                kinds::change_node_transform::GltfNodeTransform::Matrix { matrix: next }
-            }
-            None => {
-                let turned = node.rotation.is_some_and(|quaternion| quaternion != [0.0, 0.0, 0.0, 1.0]);
-                if !uniform && (transform.rotate_degrees != [0.0; 3] || turned) {
-                    return Err(refuse(format!("a non-uniform scale with rotation would shear node {index}")));
-                }
-                let scale = node.scale.unwrap_or([1.0; 3]);
-                kinds::change_node_transform::GltfNodeTransform::Trs {
-                    translation: Some(transform.point(node.translation.unwrap_or([0.0; 3]))),
-                    rotation: if transform.rotate_degrees == [0.0; 3] { node.rotation } else { Some(transform.quaternion(node.rotation.unwrap_or([0.0, 0.0, 0.0, 1.0]))) },
-                    scale: if transform.scale == [1.0; 3] { node.scale } else { Some(std::array::from_fn(|axis| scale[axis] * transform.scale[axis])) },
-                }
-            }
-        };
-        Ok(kinds::change_node_transform::mutation(kinds::change_node_transform::GltfTransformNodePayload { node: index, transform: payload }))
-    }).collect()
-}
-
 /// 🎯️ The gestures [`RULES`] cannot express because the payload is computed from the addressed entry (a bind or unbind chosen by the new value, a
-/// removal by value, a move, a transform composed from the node's other components): the ONE concrete kind they raise, reading only the addressed
+/// removal by value, a move, a node transform composed from its other components): the ONE concrete kind they raise, reading only the addressed
 /// entry of `base`. `None` hands the edit to [`RULES`].
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn resolve_special(base: &GltfSnapshot, event: &SnapshotEditEvent) -> Result<Option<Vec<GltfMutation>>, Fault> {
-    if let Some(transform) = super::editing::Transform::from_event(event) {
-        return transform_roots(base, &transform?).map(Some);
-    }
     let measure = |rule: &ListRule, ix: &[usize]| length(base, rule, ix);
     match event {
         SnapshotEditEvent::SetValue { path, value } => field(base, path, Some(value)),

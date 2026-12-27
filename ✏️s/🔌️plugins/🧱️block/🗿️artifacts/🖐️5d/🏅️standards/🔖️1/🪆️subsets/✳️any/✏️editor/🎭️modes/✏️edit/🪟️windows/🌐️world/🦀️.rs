@@ -1,19 +1,10 @@
-//! 🌐️ Block 5D play app — the world window: a lightweight 3D-projection summary surface.
+//! 🌐️ Block 5D play app — the world window: the part representation and grip templates in 3D.
 
 use semio_s_artifact_block_5d_model::Block5dSnapshot;
 use crate::terminology::Block5dLabels;
-use crate::ui_label;
-use semio_plugin::{Buildable, HasBase, HasChildren};
-use semio_plugin::BuiltNode;
+use semio_plugin::{BuiltNode, SurfaceKind, UiAssemblyResult, WindowKindDefinition, WindowOptions, World3dScene};
+use semio_ui_contract::SurfaceKind as ContractSurfaceKind;
 use semio_ui_locale::LocalizedLabel;
-use semio_plugin::PluginAssemblyError;
-use semio_plugin::SurfaceKind;
-use semio_plugin::UiAssemblyResult;
-use semio_plugin::WindowKindDefinition;
-use semio_plugin::WindowOptions;
-// 🚧️ SDK GAP: the block crate has no direct `semio-ui-contract` dependency (unlike puzzle/
-// lowpoly), so the contract's node builders are reached through the plugin SDK's own re-export.
-use semio_plugin::plugin_app_close_prelude as ui;
 
 //#region 🔖️Constants
 pub const BLOCK5D_WINDOW_WORLD: &str = "block5d-world";
@@ -44,21 +35,16 @@ pub fn definition() -> WindowKindDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-fn world_error(stage: &'static str) -> PluginAssemblyError {
-    PluginAssemblyError::new("ui.fixed-capacity", format!("block5d world admission failed at {stage}"))
-}
-
-/// 🪧️ One summary line. The id is NOT decoration: two sibling nodes without one project to the same
-/// key and the whole body is refused with `duplicate-key` before it reaches a renderer.
-fn line(id: &str, value: &str, stage: &'static str) -> UiAssemblyResult<BuiltNode> {
-    ui::text(ui_label(value)?).try_id(id).map_err(|_| world_error(stage))?.try_build().map_err(|_| world_error(stage))
+/// 🌍️ Projects the shared authored world.
+pub fn world_scene(document: &Block5dSnapshot) -> World3dScene {
+    semio_s_artifact_block_5d_model::world_scene(document, true)
 }
 
 pub fn render(definition: &Block5dSnapshot, labels: &Block5dLabels) -> UiAssemblyResult<BuiltNode> {
-    let mesh_url = definition.representations.first().and_then(|representation| representation.mesh_url.as_deref()).unwrap_or("—");
-    let summary = line("block5d-play-world.summary", &format!("{}: {}", labels.summary.as_str(), if definition.part_kind.label.is_empty() { "—" } else { &definition.part_kind.label }), "summary")?;
-    let mesh = line("block5d-play-world.mesh", &format!("mesh: {mesh_url}"), "mesh")?;
-    ui::column().try_id("block5d-play-world.body").map_err(|_| world_error("id"))?.try_children([summary, mesh]).map_err(|_| world_error("children"))?.try_build().map_err(|_| world_error("build"))
+    semio_plugin::scene_surface("block5d-play-world", ContractSurfaceKind::World3d, &world_scene(definition), labels.window_world.as_str(), None)
 }
 //#endregion 🔖️Render
 
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;

@@ -1,6 +1,7 @@
-import {ImageDecodeJob} from "@semio-tech/framework/pixels/image/decode";
+import {base64StandardDecode} from "@semio-tech/framework/io/base64";
+import {admitPicture,assetName,probePicture} from "../../../../../../../../🧬️schema/🖼️picture-pixels/🟦️.ts";
 import {DrawingAssetsOwner} from '../../../../../../../../🧬️schema/🟦️.ts';
-import {drawingFontFamilyFromCatalog} from "../../../../../../../../🧬️schema/📝️text/🔤️family/🟦️.ts";
+import {drawingFontFamilyFromCatalog,drawingFontHasFace} from "../../../../../../../../🧬️schema/📝️text/🔤️family/🟦️.ts";
 /** 📄️ Incrementally construct an editable SVG hierarchy; what Draw cannot represent is left out and counted. */
 import type {DrawingSnapshot} from "../../../../../../../../🧬️schema/📸️snapshot/🟦️.ts";
 import {binary64} from "@semio-tech/framework/value/ieee754";
@@ -10,7 +11,7 @@ import {canonicalCompositing,MAX_EFFECT_BLUR,MAX_SHADOW_OFFSET,type DrawingCompo
 import {parseFillRule} from "../../../../../../../../🧬️schema/🎨️fill/🌀️rule/🟦️.ts";
 import {drawingMatrixToTransform,drawingTransformToMatrix,drawingTransformToWords} from "../../../../../../../../🧬️schema/🧮️geometry/↗️affine/🟦️.ts";
 import {multiply,segmentBounds,type Matrix,type Point} from "../../../../../../../../🧬️schema/🧮️geometry/🟦️.ts";
-import {parseEditableSvgPathPrefix} from "../🛤️path/🟦️.ts";
+import {EditableSvgPathCursor} from "../🛤️path/🧵️cursor.ts";
 import {parseEditableSvgTransform} from "../↗️transform/🟦️.ts";
 import {admitSvgSource,SVG_IMPORT_LIMITS} from "./🧾️source/🟦️.ts";
 import {svgColor,svgDeclaredStyle,svgFraction,svgLength,svgNumber,svgStylesheet,type SvgRule,type SvgStyle} from "./🎨️style/🟦️.ts";
@@ -18,7 +19,7 @@ import type {SvgDropped,SvgDroppedKind} from "./📢️report/🟦️.ts";
 import {canonicalTextTypography} from "../../../../../../../../🧬️schema/📝️text/📐️typography/🟦️.ts";
 import {drawingWordsOf} from "../../../../../../../../🧬️schema/🔢️words/🟦️.ts";
 type Layer=DrawingLayerNode&{id:string;children?:Layer[]};
-type Pending={element:Element;style:SvgStyle;id:string;parent:Layer[];depth:number;viewport:readonly[number,number];uses:readonly Element[];used?:{width:string|undefined;height:string|undefined};wrapped?:number;clip?:boolean;source?:{mode:DrawingMaskMode;matrix:Matrix}};
+type Pending={element:Element;style:SvgStyle;id:string;parent:Layer[];depth:number;viewport:readonly[number,number];uses:readonly Element[];used?:{width:string|undefined;height:string|undefined};wrapped?:number;clip?:boolean;source?:{mode:DrawingMaskMode;matrix:Matrix};resume?:()=>void};
 export interface SvgImportProgress {readonly completed:number;readonly pending:number;readonly done:boolean}
 const inherited=["fill","fill-rule","fill-opacity","stroke","stroke-width","stroke-opacity","stroke-linecap","stroke-linejoin","stroke-dasharray","stroke-dashoffset","stroke-miterlimit","clip-rule","visibility","font-size","font-family","font-weight","font-style","letter-spacing","word-spacing","text-anchor","color","marker","marker-start","marker-mid","marker-end","paint-order"];
 const skipped=new Set(["title","desc","metadata","defs","linearGradient","radialGradient","stop","style","clipPath","mask","filter","pattern","marker","symbol","view","cursor","color-profile","font","font-face"]);
@@ -167,7 +168,7 @@ function nonnegative(value:number):number {if(!(value>=0))throw new RangeError("
 function geometry(element:Element,n:Extent,truncated:()=>void):PathGeometrySegment[] {
   const tag=element.localName;
   const m=(x:number,y:number):PathGeometrySegment=>({kind:"move",to:[x,y]}),l=(x:number,y:number):PathGeometrySegment=>({kind:"line",to:[x,y]}),close:PathGeometrySegment={kind:"close"};
-  if(tag==="path"){const parsed=parseEditableSvgPathPrefix(element.getAttribute("d")??"");if(parsed.error){if(!parsed.segments.length)throw parsed.error;truncated();}return parsed.segments;}
+  if(tag==="path"){const cursor=new EditableSvgPathCursor(element.getAttribute("d")??"");cursor.advance(Number.MAX_SAFE_INTEGER);const {segments,error}=cursor.finish();if(error){if(!segments.length)throw error;truncated();}return segments;}
   if(tag==="line")return [m(n("x1",0),n("y1",1)),l(n("x2",0),n("y2",1))];
   if(tag==="rect"){
     const x=n("x",0),y=n("y",1),w=nonnegative(n("width",0)),h=nonnegative(n("height",1));
@@ -291,16 +292,13 @@ function stopColor({ids,rules}:Definitions,id:string,alpha:number):Rgba|undefine
   }
   return undefined;
 }
-function decodeImage(data:string,remaining:number):DrawingImageAsset|undefined {
-  const funding={maximumItems:1<<16,maximumCopyBytes:2**30,maximumCapacityBytes:2**30,maximumReleaseBytes:2**30,maximumDepth:64};
+/** 🖼️ The admitted file of one embedded PNG or JPEG that fits the pixels left. */
+function embeddedPicture(data:string,remaining:number):DrawingImageAsset|undefined {
+  const header=/^data:image\/(?:png|jpeg);base64,/.exec(data)?.[0];
+  if(header===undefined)return;
   try{
-    const head=Uint8Array.from(atob(data.slice(22,54)),char=>char.charCodeAt(0));
-    if(head.length<24||new DataView(head.buffer).getUint32(16)*new DataView(head.buffer).getUint32(20)>remaining)return;
-    const job=new ImageDecodeJob({mime:"image/png",data,maxSourceBytes:Math.min(data.length,268439552),maxBytes:67108864,maxPixels:Math.min(Math.max(remaining,1),16777216),maxChunks:65536});
-    for(;;){const step=job.advance(data,funding);if(step.progress.done)break;if(!step.receipt.copiedItems)return;}
-    const image=job.takeResult(funding)?.value;if(!image)return;
-    const samples:[number,number,number,number][]=[];for(let at=0;at<image.pixels.length;at+=4)samples.push([image.pixels[at]!,image.pixels[at+1]!,image.pixels[at+2]!,image.pixels[at+3]!]);
-    return {width:image.width,height:image.height,samples};
+    const file=base64StandardDecode(data.slice(header.length)),{width,height}=probePicture(file);
+    return width*height>Math.min(remaining,16_777_216)?undefined:admitPicture(file);
   }catch{return;}
 }
 type Run={x:number;y:number;style:SvgStyle;content:string;preserve:boolean};
@@ -370,8 +368,9 @@ export class SvgImportJob {
     if(this.cancelled||this.failed||!this.document)throw new Error("SVG import is not available");
     if(!Number.isSafeInteger(budget)||budget<=0)throw new Error("SVG import budget must be positive");
     try {for(let i=0;i<budget&&this.pending.length;i++){
-      this.visit(this.pending.pop()!);
-      if(++this.completed>SVG_IMPORT_LIMITS.elements)throw new Error("drawing.import.svg-references-expand-to-too-many-elements");
+      const work=this.pending.pop()!;
+      this.visit(work);
+      if(!work.resume&&++this.completed>SVG_IMPORT_LIMITS.elements)throw new Error("drawing.import.svg-references-expand-to-too-many-elements");
     }}
     catch(error){this.failed=true;this.release();throw error;}
     return {completed:this.completed,pending:this.pending.length,done:this.pending.length===0};
@@ -382,7 +381,7 @@ export class SvgImportJob {
   }
   /** 🧱️ An element that cannot be drawn as written is left out and counted; only hostile sizes and structure fail the import. */
   private visit(work:Pending){
-    try{if(work.source)this.source(work,work.source);else this.build(work);}catch(error){
+    try{if(work.resume)work.resume();else if(work.source)this.source(work,work.source);else this.build(work);}catch(error){
       if(work.id===this.rootId||(error instanceof Error&&/limit|too many/.test(error.message)))throw error;
       this.definitions.report("invalid-geometry");
     }
@@ -460,28 +459,38 @@ export class SvgImportJob {
     }
     if(tag==="image"){this.image(element,base,matrix,n,parent);return;}
     if(tag==="text"){this.text(element,base,matrix,style,work.viewport,parent);return;}
-    const numeric=geometry(element,n,()=>this.definitions.report("invalid-geometry"));
-    this.painted(base.attributes,style,numeric,work.viewport,id);
-    parent.push({kind:"path",...base,segments:numeric.map(drawingPathFromGeometry)});
+    const draw=(numeric:PathGeometrySegment[])=>{
+      this.painted(base.attributes,style,numeric,work.viewport);
+      parent.push({kind:"path",...base,segments:numeric.map(drawingPathFromGeometry)});
+    };
+    if(tag!=="path"){draw(geometry(element,n,()=>this.definitions.report("invalid-geometry")));return;}
+    const cursor=new EditableSvgPathCursor(element.getAttribute("d")??"");
+    const resume=()=>{
+      if(!cursor.advance(1)){this.pending.push({...work,resume});return;}
+      const {segments,error}=cursor.finish();
+      if(error){if(!segments.length)throw error;this.definitions.report("invalid-geometry");}
+      draw(segments);
+    };
+    this.pending.push({...work,resume});
   }
   /** 🎨️ Resolves the referenced paint servers of one element; without `segments` there is no bounding box to resolve against. */
-  private painted(result:DrawingAttributes,style:SvgStyle,segments:PathGeometrySegment[]|undefined,viewport:readonly[number,number],id:string){
+  private painted(result:DrawingAttributes,style:SvgStyle,segments:PathGeometrySegment[]|undefined,viewport:readonly[number,number]){
     if(style.fill?.startsWith("url(")){
       const alpha=Number(style["fill-opacity"]??1),fill=paint(style.fill,style,alpha,this.definitions.report);
       if(fill){
-        const resolved="url" in fill?this.server(fill.url,segments,viewport,alpha,`${id}.fill`):solid(fill.color);
+        const resolved="url" in fill?this.server(fill.url,segments,viewport,alpha):solid(fill.color);
         if(resolved)result.fill=resolved;else if(resolved===null&&"url" in fill&&fill.fallback)result.fill=solid(fill.fallback);
       }
     }
-    const stroke=style.stroke?.startsWith("url(")?this.serverStroke(style,segments,viewport,`${id}.stroke`):undefined;
+    const stroke=style.stroke?.startsWith("url(")?this.serverStroke(style,segments,viewport):undefined;
     if(stroke)result.stroke=stroke;
   }
   /** 🖍️ A stroke painted by a referenced server: a gradient or pattern stays paint, anything else becomes its stand-in colour. */
-  private serverStroke(style:SvgStyle,segments:PathGeometrySegment[]|undefined,viewport:readonly[number,number],key:string) {
+  private serverStroke(style:SvgStyle,segments:PathGeometrySegment[]|undefined,viewport:readonly[number,number]) {
     const alpha=Number(style["stroke-opacity"]??1),line=paint(style.stroke!,style,alpha,this.definitions.report);
     if(!line)return undefined;
     if(!("url" in line))return strokeOf(style,words(line.color));
-    const resolved=this.server(line.url,segments,viewport,alpha,key);
+    const resolved=this.server(line.url,segments,viewport,alpha);
     if(resolved===undefined)return undefined;
     if(resolved===null)return line.fallback&&strokeOf(style,words(line.fallback));
     if(resolved.kind==="solid")return strokeOf(style,resolved.color);
@@ -489,16 +498,16 @@ export class SvgImportJob {
     return {...strokeOf(style,stand),paint:resolved};
   }
   /** 🌈️ A referenced paint server as a Draw paint; `null` asks for the fallback colour, `undefined` paints nothing. */
-  private server(id:string,segments:PathGeometrySegment[]|undefined,viewport:readonly[number,number],alpha:number,key:string):DrawingFill|null|undefined {
+  private server(id:string,segments:PathGeometrySegment[]|undefined,viewport:readonly[number,number],alpha:number):DrawingFill|null|undefined {
     const element=this.definitions.ids.get(id),report=this.definitions.report;
     if(element?.localName!=="pattern")return gradientFill(id,this.definitions,segments,viewport,alpha);
-    const conic=exactConic(element),resolved=conic?conicFill(element.getAttribute("data-semio-conic")!,alpha):this.tile(element,segments,viewport,key);
+    const conic=exactConic(element),resolved=conic?conicFill(element.getAttribute("data-semio-conic")!,alpha):this.tile(element,segments,viewport);
     if(!resolved){report("pattern");return null;}
     if(!conic&&alpha!==1)report("style");
     return resolved;
   }
-  /** 🧩️ A `pattern` that covers its whole tile with exactly one embedded PNG, directly or through one `use`; `undefined` for anything else. */
-  private tile(pattern:Element,segments:PathGeometrySegment[]|undefined,viewport:readonly[number,number],key:string):DrawingFill|undefined {
+  /** 🧩️ A `pattern` that covers its whole tile with exactly one embedded picture, directly or through one `use`; `undefined` for anything else. */
+  private tile(pattern:Element,segments:PathGeometrySegment[]|undefined,viewport:readonly[number,number]):DrawingFill|undefined {
     const {ids,rules}=this.definitions,attrs:Record<string,string>={},seen=new Set<Element>();let content:Element[]=[];
     for(let element:Element|undefined=pattern;element?.localName==="pattern"&&!seen.has(element);){
       seen.add(element);
@@ -529,7 +538,7 @@ export class SvgImportJob {
       if(Math.abs(matrix[1])>1e-9||Math.abs(matrix[2])>1e-9||!(matrix[0]>0&&matrix[3]>0))return;
       const data=reference(image).replace(/\s+/g,"");if(!data.startsWith("data:"))return;
       const n=extents(image,{},scaled?[1,1]:[width,height]),aspect=image.hasAttribute("preserveAspectRatio")?image.getAttribute("preserveAspectRatio"):null;
-      const found=this.asset(data,key,asset=>{
+      const found=this.asset(data,asset=>{
         const wide=nonnegative(n("width",0,asset.width)),high=nonnegative(n("height",1,asset.height));
         const [sx,,,sy,dx,dy]=fit(aspect,[0,0,asset.width,asset.height],wide,high);
         if(aspect?.includes("slice")&&Math.abs(sx*asset.width-wide)+Math.abs(sy*asset.height-high)>1e-6*(wide+high))return false;
@@ -544,7 +553,7 @@ export class SvgImportJob {
     const report=this.definitions.report,href=reference(element);
     if(!href.startsWith("data:")){report("external-reference");return;}
     const data=href.replace(/\s+/g,"");
-    const found=this.asset(data,base.id as string);
+    const found=this.asset(data);
     if(!found){report("image");return;}
     const {key,asset}=found;
     let width=nonnegative(n("width",0,asset.width)),height=nonnegative(n("height",1,asset.height)),x=n("x",0),y=n("y",1);
@@ -556,16 +565,18 @@ export class SvgImportJob {
     const {compositing}=base.attributes as DrawingAttributes;
     parent.push({...base,kind:"image",transform,attributes:{fillRule:"nonzero",...(compositing?{compositing}:{})},imageKey:key,width:binary64(width),height:binary64(height)} as Layer);
   }
-  /** 🗃️ The stored asset of one embedded PNG, kept only when `accept` takes it; every decode is charged against the pixel budget. */
-  private asset(data:string,fresh:string,accept:(asset:DrawingImageAsset)=>boolean=()=>true):{key:string;asset:DrawingImageAsset}|undefined{
+  /** 🗃️ The stored asset of one embedded picture, named by its content and kept only when `accept` takes it; every picture is charged against the pixel budget. */
+  private asset(data:string,accept:(asset:DrawingImageAsset)=>boolean=()=>true):{key:string;asset:DrawingImageAsset}|undefined{
     const known=this.images.get(data),stored=this.assets.find(entry=>entry[0]===known)?.[1];
     if(known!==undefined&&stored)return accept(stored)?{key:known,asset:stored}:undefined;
-    const asset=data.startsWith("data:image/png;base64,")?decodeImage(data,SVG_IMPORT_LIMITS.imagePixels-this.pixels):undefined;
+    const asset=embeddedPicture(data,SVG_IMPORT_LIMITS.imagePixels-this.pixels);
     if(!asset)return;
     this.pixels+=asset.width*asset.height;
     if(!accept(asset))return;
-    this.assets.push([fresh,asset]);this.images.set(data,fresh);
-    return {key:fresh,asset};
+    const key=assetName(asset);
+    if(!this.assets.some(([held])=>held===key))this.assets.push([key,asset]);
+    this.images.set(data,key);
+    return {key,asset};
   }
   /** ✂️ A nested `svg` that only windows one stretched image is a cropped image, as the export writes it. */
   private cropView(element:Element,outer:readonly[number,number],id:string):{key:string;width:number;height:number;crop?:{x:number;y:number;width:number;height:number}}|undefined{
@@ -578,7 +589,7 @@ export class SvgImportJob {
     const inner=extents(image,{},[box[2],box[3]]),placed=[inner("x",0),inner("y",1)],spread=[inner("width",0),inner("height",1)];
     const data=reference(image).replace(/\s+/g,"");
     if(!width||!height||!(spread[0]!>0&&spread[1]!>0)||!data.startsWith("data:"))return;
-    const found=this.asset(data,`${id}.0`);if(!found)return;
+    const found=this.asset(data);if(!found)return;
     const size=[found.asset.width,found.asset.height],scale=[size[0]!/spread[0]!,size[1]!/spread[1]!];
     const raw=[(box[0]-placed[0]!)*scale[0]!,(box[1]-placed[1]!)*scale[1]!,box[2]*scale[0]!,box[3]*scale[1]!],slack=1e-6*Math.max(size[0]!,size[1]!);
     if(![0,1].every(axis=>raw[axis]!>=-slack&&raw[axis]!+raw[axis+2]!<=size[axis]!+slack))return;
@@ -593,6 +604,7 @@ export class SvgImportJob {
       for(const name of [value,...value.split(",")])try{return drawingFontFamilyFromCatalog(name.trim().replace(/^["']|["']$/g,""));}catch{}
       fontMissing=true;return "anta";
     };
+    const bold=(value:SvgStyle)=>["bold","700"].includes(value["font-weight"]??"")&&drawingFontHasFace(family(value["font-family"]),700,false);
     const span=elements(element).find(child=>child.localName==="textPath");
     const href=span?reference(span):"",target=href.startsWith("#")?this.definitions.ids.get(href.slice(1)):undefined;
     if(span&&target&&shapes.has(target.localName)){
@@ -603,9 +615,9 @@ export class SvgImportJob {
         const offset=authored===undefined||authored.endsWith("%")?undefined:svgLength(authored,viewport[0],size);
         if(authored!==undefined&&offset===undefined)report("text-formatting");
         const align=own["text-anchor"]==="end"?"end" as const:own["text-anchor"]==="middle"?"center" as const:"start" as const;
-        const typography=canonicalTextTypography({align,letterSpacing:svgLength(own["letter-spacing"]??"0",viewport[0],size)??0,italic:own["font-style"]==="italic"});
+        const typography=canonicalTextTypography({align,letterSpacing:svgLength(own["letter-spacing"]??"0",viewport[0],size)??0,italic:own["font-style"]==="italic",weight:bold(own)?700:400});
         const attributes=this.attributesOf(unreferenced(own)),unpainted={...attributes};delete unpainted.fill;delete unpainted.stroke;
-        this.painted(attributes,own,undefined,viewport,base.id);
+        this.painted(attributes,own,undefined,viewport);
         const {compositing}=base.attributes as DrawingAttributes;if(compositing)attributes.compositing=compositing;
         const id=`${base.id}.path`,placed=multiply(matrix,drawingTransformToMatrix(parseEditableSvgTransform(target.getAttribute("transform")??"")));
         parent.push({kind:"path",id,name:"path",visible:true,locked:false,opacity:binary64(1),blendMode:"normal",transform:drawingTransformToWords(drawingMatrixToTransform(placed)),attributes:unpainted,segments:segments.map(drawingPathFromGeometry)} as Layer);
@@ -617,12 +629,12 @@ export class SvgImportJob {
       }
     }else if(span)report("reference");
     const parts=runs(element,style,this.definitions,viewport);
-    const formatted=(value:SvgStyle)=>!["start","middle","end",undefined].includes(value["text-anchor"])||!["normal","400",undefined].includes(value["font-weight"])||!["normal","italic",undefined].includes(value["font-style"])||!["normal","0",undefined].includes(value["word-spacing"])||!["none",undefined].includes(value["text-decoration"]);
+    const formatted=(value:SvgStyle)=>!["start","middle","end",undefined].includes(value["text-anchor"])||!["normal","400",undefined].includes(value["font-weight"])&&!bold(value)||!["normal","italic",undefined].includes(value["font-style"])||!["normal","0",undefined].includes(value["word-spacing"])||!["none",undefined].includes(value["text-decoration"]);
     if([style,...parts.map(run=>run.style)].some(formatted))report("text-formatting");
     const own=element.hasAttribute("data-line-height")&&parts.every(run=>run.x===parts[0]!.x)?element:undefined,boxWidth=Number(own?.getAttribute("data-box-width")??0);
     const typographyOf=(run:Run)=>{
       const align=run.style["text-anchor"]==="end"?"end" as const:run.style["text-anchor"]==="middle"?"center" as const:"start" as const,spacing=svgLength(run.style["letter-spacing"]??"0",viewport[0],Number(run.style["font-size"]??16))??0;
-      return canonicalTextTypography({align,letterSpacing:spacing,italic:run.style["font-style"]==="italic",...(boxWidth>0?{boxWidth}:{}),...(own?{lineHeight:Number(own.getAttribute("data-line-height"))}:{})});
+      return canonicalTextTypography({align,letterSpacing:spacing,italic:run.style["font-style"]==="italic",weight:bold(run.style)?700:400,...(boxWidth>0?{boxWidth}:{}),...(own?{lineHeight:Number(own.getAttribute("data-line-height"))}:{})});
     };
     const lines=own?elements(own).filter(child=>child.localName==="tspan"):[];
     if(lines.length){
@@ -632,7 +644,7 @@ export class SvgImportJob {
     const layer=(run:Run,id:string,name:string,shared:Record<string,any>):Layer=>{
       const typography=typographyOf(run),size=Number(run.style["font-size"]??16);
       const attributes=this.attributesOf(unreferenced(run.style));
-      this.painted(attributes,run.style,undefined,viewport,id);
+      this.painted(attributes,run.style,undefined,viewport);
       if(parts.length===1&&base.attributes.compositing)attributes.compositing=base.attributes.compositing;
       return {...shared,kind:"text",id,name,attributes,fontFamily:family(run.style["font-family"]),...(typography?{typography:drawingWordsOf(typography)}:{}),x:binary64(run.x-boxWidth*(typography?.align==="end"?1:typography?.align==="center"?0.5:0)),y:binary64(run.y-size),content:run.content,size:binary64(size)} as Layer;
     };

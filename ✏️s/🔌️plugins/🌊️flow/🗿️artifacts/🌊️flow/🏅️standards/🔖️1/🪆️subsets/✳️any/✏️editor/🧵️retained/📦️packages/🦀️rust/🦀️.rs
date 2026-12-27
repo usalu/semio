@@ -105,6 +105,7 @@ impl<A> FlowApp for A where A: semio_plugin::ArtifactEditor<Snapshot = FlowSnaps
 #[path = "../../../🕹️flow-command/🦀️.rs"]
 mod flow_command;
 pub use flow_command::FlowCommand;
+pub use flow_command::set_preview_outline_page;
 
 #[path = "../../🏠️instance-owner/🦀️.rs"]
 mod instance_owner;

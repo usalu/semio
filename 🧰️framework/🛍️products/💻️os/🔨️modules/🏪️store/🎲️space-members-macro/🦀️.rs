@@ -59,6 +59,12 @@ macro_rules! space_members {
             fn close_diagnostic(&self) -> &'static str {
                 match self { $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::close_diagnostic(open.as_ref()),)+ Self::ReturningSource(_) => "returning-source", Self::Closed => "closed" }
             }
+            fn next_open_demand(&self, body: usize) -> Result<::semio_framework_value::RetirementDemand, ::semio_framework_value::ValueError> {
+                match self {
+                    $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::next_open_demand(open.as_ref(), body),)+
+                    Self::ReturningSource(_) | Self::Closed => Ok(Default::default()),
+                }
+            }
             fn next_copy_byte_demand(&self) -> Result<usize, ::semio_framework_value::ValueError> {
                 match self { $(Self::$variant(open) if !open.payload_terminal_is_empty() => $crate::os_store::MemberOpenOperation::next_copy_byte_demand(open.as_ref()),)+ _ => Ok(0) }
             }
@@ -461,6 +467,9 @@ macro_rules! space_member_groups {
             }
             fn close_diagnostic(&self) -> &'static str {
                 match self { $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::close_diagnostic(open)),+ }
+            }
+            fn next_open_demand(&self, body: usize) -> Result<::semio_framework_value::RetirementDemand, ::semio_framework_value::ValueError> {
+                match self { $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::next_open_demand(open, body)),+ }
             }
             fn next_copy_byte_demand(&self) -> Result<usize, ::semio_framework_value::ValueError> {
                 match self { $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::next_copy_byte_demand(open)),+ }

@@ -21,10 +21,15 @@ async fn viewer_declares_the_main_window() {
 #[semio_framework_async_macros::async_test]
 async fn viewer_displays_numbers_with_the_locale_decimal_separator_and_keeps_canonical_values() {
     let number = XlsxCellValue::Number(1.5);
-    assert_eq!(render_xlsx_cell_value(&number, &[], semio_ui_locale::Locale::En), "1.5");
-    assert_eq!(render_xlsx_cell_value(&number, &[], semio_ui_locale::Locale::De), "1,5");
+    assert_eq!(render_xlsx_cell_value(&number, &[], None, semio_ui_locale::Locale::En), "1.5");
+    assert_eq!(render_xlsx_cell_value(&number, &[], None, semio_ui_locale::Locale::De), "1,5");
     let cached = XlsxCellValue::Formula { expr: "A1*3".into(), cached: Some(Box::new(number)) };
-    assert_eq!(render_xlsx_cell_value(&cached, &[], semio_ui_locale::Locale::De), "=A1*3 (1,5)");
+    assert_eq!(render_xlsx_cell_value(&cached, &[], None, semio_ui_locale::Locale::De), "1,5");
+    let uncached = XlsxCellValue::Formula { expr: "A1*3".into(), cached: None };
+    assert_eq!(render_xlsx_cell_value(&uncached, &[], None, semio_ui_locale::Locale::En), "=A1*3");
+    assert_eq!(render_xlsx_cell_value(&XlsxCellValue::Boolean(true), &[], None, semio_ui_locale::Locale::En), "TRUE");
+    let format = semio_s_artifact_stdio_xlsx_base_number_format::XlsxCellNumberFormat { style_index: 1, format_id: 10, format_code: Some("0.00%".into()), base_style_index: None, apply_number_format: None, date_system: None };
+    assert_eq!(render_xlsx_cell_value(&cached, &[], Some(&format), semio_ui_locale::Locale::De), "150,00%");
 }
 
 #[semio_framework_async_macros::async_test]

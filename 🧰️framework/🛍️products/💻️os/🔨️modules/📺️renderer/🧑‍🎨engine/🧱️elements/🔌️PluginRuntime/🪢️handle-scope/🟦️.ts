@@ -171,15 +171,19 @@ export function createInstanceTable(scope: PluginHandleScope) {
   return { requireActorId, releaseInstanceMaps, submitTurn };
 }
 
+let nextRequestActorId = 0;
+
 /** 📥️ Phase 5 of {@link loadPluginModule}: the lazily activated inbound-request actor of this handle. */
-export function createRequestActor(scope: PluginHandleScope) {
+export function createRequestActor(scope: PluginHandleScope, isPublished: () => boolean = () => true) {
   const { pluginId, registry, state } = scope;
+  const requestActorId = `${pluginId}#request-${nextRequestActorId++}`;
   /** 📥️ This handle's inbound-request actor — see {@link PluginWasmHandle.invoke}. Activated on the
    * first call so a program nobody ever calls into costs no worker residency at all. */
   const ensureRequestActor = (): Promise<string> => {
     if (state.disposing) return Promise.reject(new Error("plugin-handle.closed"));
+    if (!isPublished()) return Promise.reject(new Error("plugin-handle.unpublished"));
     state.requestActor ??= (async () => {
-      const actorId = `${pluginId}#request`;
+      const actorId = requestActorId;
       await registry.activate(pluginId, actorId, "manual" satisfies ActivationReason);
       return actorId;
     })().catch((error: unknown) => {

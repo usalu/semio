@@ -99,7 +99,7 @@ pub fn document_open_catalog_for_descriptor(descriptor: &DocumentDescriptor) -> 
 }
 
 pub fn install_document_open_catalog_for_test(state: &mut HubState, descriptor: &DocumentDescriptor) {
-    state.openable_catalog = Some(document_open_catalog_for_descriptor(descriptor));
+    state.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(document_open_catalog_for_descriptor(descriptor)));
     state.readiness = Arc::new(hub_readiness(HubMode::Development, "loopback", "00112233445566778899aabbccddeeff".into(), true, true, true, true, true, true, false, false, "trusted-catalog-never-published-in-this-data-root"));
 }
 

@@ -10,9 +10,11 @@ use semio_framework_value_derive::{FromValue, ToValue};
 #[dsl(keyword = "setWindowRepresentations")]
 pub struct SetWindowRepresentations {
     pub window_id: String,
-    pub representation_ids: Vec<String>,
+    pub representation_ids: Option<Vec<String>>,
 }
 
-pub fn handle(payload: &SetWindowRepresentations, _doc: &ArtifactView<'_, Block3dSnapshot>, _cfg: &ConfigView<'_, Block3dConfig>) -> Result<Emit<Block3dMutation, Block3dConfigMutation>, Fault> {
-    Ok(Emit::config(vec![Block3dConfigMutation::SetWindowRepresentations { window_id: payload.window_id.clone(), representation_ids: payload.representation_ids.clone() }]))
+pub fn handle(payload: &SetWindowRepresentations, doc: &ArtifactView<'_, Block3dSnapshot>, _cfg: &ConfigView<'_, Block3dConfig>) -> Result<Emit<Block3dMutation, Block3dConfigMutation>, Fault> {
+    let Some(representation_ids) = &payload.representation_ids else { return Ok(Emit::default()); };
+    let hidden_representation_ids = if representation_ids.is_empty() { Vec::new() } else { doc.snapshot.representations.iter().filter(|representation| !representation_ids.contains(&representation.id)).map(|representation| representation.id.clone()).collect() };
+    Ok(Emit::config(vec![Block3dConfigMutation::SetWindowHiddenRepresentations { window_id: payload.window_id.clone(), hidden_representation_ids }]))
 }

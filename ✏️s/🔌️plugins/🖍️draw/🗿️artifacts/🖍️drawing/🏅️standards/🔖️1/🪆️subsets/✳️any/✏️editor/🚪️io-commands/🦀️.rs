@@ -27,6 +27,10 @@ pub const DRAWING_IMPORT_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPubl
 //#region 🪢️TaxonomyMounts
 #[path = "../🎮️commands/📤️export-document/🧵️export/🦀️.rs"]
 pub mod export;
+#[path = "../🎮️commands/📥️import-image/🧵️stream/🦀️.rs"]
+pub mod image_stream;
+#[path = "../🎮️commands/📥️import-document/🧵️stream/🦀️.rs"]
+pub mod document_stream;
 #[path = "../🎮️commands/📥️import-document/🧵️admission/🦀️.rs"]
 pub mod import;
 //#endregion 🪢️TaxonomyMounts

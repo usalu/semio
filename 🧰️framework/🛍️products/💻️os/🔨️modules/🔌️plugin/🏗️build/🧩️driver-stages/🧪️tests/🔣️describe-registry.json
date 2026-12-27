@@ -1,0 +1,47 @@
+[
+  {
+    "name": "direct retained describe",
+    "cut": false,
+    "proof": false,
+    "mode": "write",
+    "wrongRoot": false,
+    "scope": true,
+    "build": true
+  },
+  {
+    "name": "wrong scope root refused",
+    "cut": false,
+    "proof": false,
+    "mode": "write",
+    "wrongRoot": true,
+    "scope": true,
+    "build": false
+  },
+  {
+    "name": "prepared cut",
+    "cut": true,
+    "proof": false,
+    "mode": "write",
+    "wrongRoot": false,
+    "scope": false,
+    "build": true
+  },
+  {
+    "name": "provided source proof",
+    "cut": false,
+    "proof": true,
+    "mode": "write",
+    "wrongRoot": false,
+    "scope": false,
+    "build": true
+  },
+  {
+    "name": "non-describe run",
+    "cut": false,
+    "proof": false,
+    "mode": "verify",
+    "wrongRoot": false,
+    "scope": false,
+    "build": true
+  }
+]

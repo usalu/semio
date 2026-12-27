@@ -65,8 +65,10 @@
       "prefix": ""
     }
   ],
+  "runtimeHost": "stdio-text",
   "nativeFactories": [
     {
+      "owner": "stdio-text",
       "factoryId": "stdio.native.html.v1",
       "definitionPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/📜️artifact-definition.json",
       "protocolPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio"

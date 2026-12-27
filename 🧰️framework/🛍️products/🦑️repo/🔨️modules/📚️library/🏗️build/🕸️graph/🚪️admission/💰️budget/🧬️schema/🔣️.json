@@ -25,6 +25,7 @@
     {"project": "@semio-tech/framework-os-dev", "target": "dev-bim-react-prototype", "owners": 1450},
     {"project": "@semio-tech/framework-os-dev", "target": "activate-generation3d-react-prototype", "owners": 1450, "observedAtRefusal": 1347},
     {"project": "os-hub", "target": "dev", "owners": 2000, "observedAtRefusal": 1556},
+    {"project": "semio-hub-flow-component", "target": "build-site", "owners": 1380, "observedAtRefusal": 1291},
     {"project": "semio-hub-stdio-component", "target": "component", "owners": 1450, "measured": 1351},
     {"project": "semio-hub-procedural-component", "target": "component", "owners": 1250, "observedAtRefusal": 1097},
     {"project": "@semio-tech/stdio-plugin", "target": "composition-prepare", "owners": 1500, "observedAtRefusal": 1443},

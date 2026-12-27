@@ -245,7 +245,12 @@ export function nodeGraphSurfaceSelectionDomV1(scene: NodeGraphScene | undefined
 //#endregion Helpers
 
 //#region Component
-export function NodeGraphHost({ node, onAction: onDocumentAction, requestContextMenu }: ComponentSceneHostProps) {
+export function NodeGraphHost(props: ComponentSceneHostProps) {
+  const language = useUiTranslation().i18n.language;
+  return language ? <LocalizedNodeGraphHost {...props} language={language} /> : null;
+}
+
+function LocalizedNodeGraphHost({ node, onAction: onDocumentAction, requestContextMenu, language }: ComponentSceneHostProps & { readonly language: string }) {
   const appCatalogue = useAppCatalogue();
   const levels = useClusterLevels(node.nodeGraph, appCatalogue?.operators, onDocumentAction, node.controllerId, node.surfaceId);
   const { scene, onAction } = levels;
@@ -261,7 +266,6 @@ export function NodeGraphHost({ node, onAction: onDocumentAction, requestContext
   const graphLabel = useLabel("ui.diagram.label");
   const graphRoleDescriptionLabel = useLabel("ui.diagram.roleDescription");
   const graphKeyboardHelpLabel = useLabel("ui.nodeGraph.keyboardHelp");
-  const language = useUiTranslation().i18n.language;
   const extensionTexts = useMemo(() => ({ translations: catalogueTranslations(appCatalogue), language }), [appCatalogue, language]);
   const outlineLabels: GraphOutlineLabels = {
     nodes: useLabel("ui.nodeGraph.nodes"), wires: useLabel("ui.nodeGraph.wires"), problems: useLabel("ui.nodeGraph.problems"), input: useLabel("ui.nodeGraph.input"), output: useLabel("ui.nodeGraph.output"), open: useLabel("ui.nodeGraph.unconnected"), value: useLabel("ui.nodeGraph.value"), result: useLabel("ui.nodeGraph.result"), items: useLabel("ui.nodeGraph.items"), more: useLabel("ui.nodeGraph.more"), previous: useLabel("ui.nodeGraph.previousEntries"), next: useLabel("ui.nodeGraph.nextEntries"), of: useLabel("ui.nodeGraph.entriesOf"), all: useLabel("ui.nodeGraph.allConnections"),
@@ -400,6 +404,11 @@ type FlowCore = FlowCoreAfterFlowPickAndSpotlight;
 //#region 🔖️flow-graph-canvas-host
 //#region FlowGraphCanvasHost
 export function FlowGraphCanvasHost(props: FlowGraphCanvasHostProps) {
+  const language = useUiTranslation().i18n.language;
+  return language ? <LocalizedFlowGraphCanvasHost {...props} language={language} /> : null;
+}
+
+function LocalizedFlowGraphCanvasHost(props: FlowGraphCanvasHostProps & { readonly language: string }) {
   const core = {} as FlowCore;
   Object.assign(core, useFlowSurfaceState(props));
   Object.assign(core, useFlowDispatchAndGestures(core));
@@ -421,7 +430,7 @@ export function FlowGraphCanvasHost(props: FlowGraphCanvasHostProps) {
   } = core;
   const { exactEntry, noteEntry, closeNoteEntry } = useFlowKeys(core);
   const appCatalogue = useAppCatalogue();
-  const language = useUiTranslation().i18n.language;
+  const { language } = props;
   const viewTools = useFlowViewTools(core, language, useLabel("ui.nodeGraph.tidySelection"));
   const noteLabel = useLabel("ui.nodeGraph.noteText");
   const clusterNameLabel = useLabel("ui.nodeGraph.clusterName");

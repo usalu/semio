@@ -53,7 +53,7 @@ async fn document_open_plan_authority_for_session(state: &HubState, fixture: &Do
     authority.artifact.kind = authority.descriptor.artifact_kind.clone();
     authority.artifact.schema = authority.descriptor.artifact_schema.clone();
     authority.artifact.pack_schema_hash = authority.descriptor.pack_schema_hash.clone();
-    if let Some(catalog) = &state.openable_catalog {
+    if let Some(catalog) = state.catalog_generation().openable_catalog {
         let selected = catalog.resolve_document_open(&authority.descriptor, None, matches!(role, SpaceRole::Author)).expect("test catalog selection");
         authority.catalog.generation_id = catalog.generation_id().into();
         authority.package = selected.package;

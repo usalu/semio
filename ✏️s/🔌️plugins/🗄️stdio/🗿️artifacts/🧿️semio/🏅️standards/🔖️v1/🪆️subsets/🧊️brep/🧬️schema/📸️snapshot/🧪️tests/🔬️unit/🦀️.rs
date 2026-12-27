@@ -88,3 +88,19 @@ async fn demo_snapshot_round_trips_pack_and_dsl() {
     let text = <SemioBrepSnapshot as pack::snapshot::ArtifactDsl>::print_dsl(&demo);
     assert_eq!(<SemioBrepSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&text).expect("parse"), demo);
 }
+
+#[test]
+fn source_face_ids_map_to_exact_native_faces() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪪️face-map.json")).unwrap();
+    let mut snapshot = SemioBrepSnapshot::default();
+    snapshot.faces = fixture["faces"].as_array().unwrap().iter().map(|row| BrepFace { id: row["id"].as_str().unwrap().into(), orientation: row["orientation"].as_bool().unwrap(), surface: BrepSurface::Plane { origin: SemioPoint3::default(), normal: SemioPoint3 { x: 0.0, y: 0.0, z: 1.0 } }, ..BrepFace::default() }).collect();
+    let (body, faces) = crate::schema::snapshot::body::body_from_snapshot_with_face_ids(&snapshot).unwrap();
+    assert_eq!(faces.len(), snapshot.faces.len());
+    for (row, (source_id, native_id)) in snapshot.faces.iter().zip(&faces) {
+        assert_eq!(source_id, &row.id);
+        assert_eq!(body.faces.get(*native_id).unwrap().flipped, !row.orientation);
+    }
+    assert_ne!(faces[0].1, faces[1].1);
+    snapshot.faces[1].id = snapshot.faces[0].id.clone();
+    assert!(crate::schema::snapshot::body::body_from_snapshot_with_face_ids(&snapshot).is_err());
+}

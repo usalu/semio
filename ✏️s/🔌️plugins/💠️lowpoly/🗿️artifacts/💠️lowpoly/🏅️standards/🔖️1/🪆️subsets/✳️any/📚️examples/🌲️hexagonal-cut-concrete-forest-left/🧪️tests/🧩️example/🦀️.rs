@@ -22,3 +22,18 @@ async fn inference_default_law() {
     assert_eq!(semio_s_artifact_lowpoly_lowpoly_inferences::LowpolyInference::infer(&semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot::default()).expect("valid materialized inference fixture"), semio_s_artifact_lowpoly_lowpoly_inferences::LowpolyInference::default(),);
 }
 //#endregion 🧪️InferenceLaws
+
+
+#[test]
+fn catalogue_example_owns_its_drawable_mesh() {
+    let source = crate::source();
+    let body = source.document_json();
+    let dialect = semio_plugin::io::ArtifactDialect { artifact_kind: "s.lowpoly.lowpoly".into(), standard: "1".into(), subset: "*".into() };
+    let registered = source.into_example_definition(dialect);
+    assert!(registered.artifact_json.is_empty(), "deferred example resolves its body on selection");
+    let snapshot = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::parse_dsl(&body).expect("forest catalogue document");
+    let object = &snapshot.objects[0];
+    let state = object.mesh_state.as_ref().expect("catalogue mesh state");
+    assert_eq!(object.mesh.as_ref(), Some(&semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&object.id, state)));
+    assert_eq!((state.vertices.len(), state.faces.len()), (71, 57));
+}

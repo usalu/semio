@@ -31,10 +31,16 @@ export function droppedPassIsPersonsV1(records: readonly Pick<InputLedgerRecordV
   return record === undefined || PERSONS_ORIGINS.includes(record.origin);
 }
 
+/** 🔀️ Whether the person replaced the shown document since a pass's owner was captured (`made`), or is doing so now: what
+ * the pass still asks for belongs to a view they left on purpose. */
+export function leftByChoiceV1(made: number | undefined, mark: Readonly<{ running: boolean; made: number }>): boolean {
+  return mark.running || (made !== undefined && made !== mark.made);
+}
+
 /** 🧾️ Reports the discarded effects: through the shell notice channel when a person's work is lost, on the console only
- * otherwise; a pass with no effect reports nothing. */
-export function reportDroppedHostEffectsV1(effects: readonly unknown[], persons: boolean, locale: string, notice: (text: string, kind: "warning", code: string) => void): boolean {
-  if (effects.length === 0) return false;
+ * otherwise; a pass with no effect to lose, or one the person left by choice, reports nothing. */
+export function reportDroppedHostEffectsV1(effects: readonly unknown[], persons: boolean, locale: string, notice: (text: string, kind: "warning", code: string) => void, leftByChoice = false): boolean {
+  if (leftByChoice || effects.every((effect) => effect === "requestSync")) return false;
   if (!persons) {
     console.debug(`[os-shell] ${DROPPED_HOST_EFFECTS_CODE_V1}: ${effects.length} effect(s) of a pass no person caused`);
     return false;

@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { lstat, readFile } from "node:fs/promises";
 import { isAbsolute, resolve, sep } from "node:path";
+import { Readable } from "node:stream";
+import { createGunzip } from "node:zlib";
 
 const root = resolve(process.argv[2] ?? ".");
 const manifest = JSON.parse(await readFile(resolve(root, ".semio-site.json"), "utf8")) as {
@@ -11,7 +13,7 @@ const manifest = JSON.parse(await readFile(resolve(root, ".semio-site.json"), "u
   files: { path: string; bytes: number; sha256: string }[];
 };
 assert.equal(manifest.version, 1);
-const published = new Set<string>();
+const published = new Map<string, { bytes: number; sha256: string }>();
 let totalBytes = 0;
 for (const entry of manifest.files) {
   const relative = entry.path;
@@ -19,7 +21,7 @@ for (const entry of manifest.files) {
   const target = resolve(root, relative);
   assert(target.startsWith(root + sep), relative);
   assert(!published.has(relative), "Repeated file " + relative);
-  published.add(relative);
+  published.set(relative, entry);
   const stat = await lstat(target);
   assert(stat.isFile(), relative);
   assert.equal(stat.size, entry.bytes, relative);
@@ -29,6 +31,59 @@ for (const entry of manifest.files) {
   totalBytes += stat.size;
 }
 for (const page of [".nojekyll", "index.html", "404.html"]) assert(published.has(page), page);
+const guestDirectory = "🔌️plugin-modules/💠️lowpoly/";
+const isGuestCore = (path: string) => path.startsWith(guestDirectory) && path.endsWith(".core.wasm");
+const packed = JSON.parse(await readFile(resolve(root, "🧾️packed.json"), "utf8")) as {
+  schema: string;
+  files: { path: string; bytes: number; sha256: string; encoding: string; encodedBytes: number; parts: { path: string; bytes: number; sha256: string }[] }[];
+};
+assert.equal(packed.schema, "semio.web.packed-files/v1");
+assert(published.has("🧾️packed.json"), "The packed index is outside the site receipt");
+const coreFiles = [...published.keys()].filter(isGuestCore);
+const packedCores = packed.files.filter(file => isGuestCore(file.path));
+assert(coreFiles.length + packedCores.length > 0, "The Lowpoly WebAssembly core is missing");
+
+async function verifyCore(stream: AsyncIterable<Buffer>, bytes: number, sha256: string) {
+  const digest = createHash("sha256");
+  let size = 0;
+  let header = Buffer.alloc(0);
+  for await (const chunk of stream) {
+    if (header.length < 8) header = Buffer.concat([header, chunk.subarray(0, 8 - header.length)]);
+    size += chunk.length;
+    digest.update(chunk);
+  }
+  assert.deepEqual([...header], [0, 97, 115, 109, 1, 0, 0, 0], "Invalid core WebAssembly header");
+  assert.equal(size, bytes, "Lowpoly WebAssembly size");
+  assert.equal(digest.digest("hex"), sha256, "Lowpoly WebAssembly digest");
+}
+
+for (const path of coreFiles) {
+  const entry = published.get(path)!;
+  await verifyCore(createReadStream(resolve(root, path)), entry.bytes, entry.sha256);
+}
+for (const file of packedCores) {
+  assert.equal(file.encoding, "gzip");
+  assert(file.parts.length > 0, file.path);
+  let encodedBytes = 0;
+  const seen = new Set<string>();
+  for (const part of file.parts) {
+    const entry = published.get(part.path);
+    assert(entry, "Missing published component chunk " + part.path);
+    assert(!seen.has(part.path), "Repeated component chunk " + part.path);
+    seen.add(part.path);
+    assert.equal(part.bytes, entry.bytes, part.path);
+    assert.equal(part.sha256, entry.sha256, part.path);
+    encodedBytes += part.bytes;
+  }
+  assert.equal(encodedBytes, file.encodedBytes, file.path);
+  const input = Readable.from((async function* () {
+    for (const part of file.parts) yield* createReadStream(resolve(root, part.path));
+  })());
+  const output = input.pipe(createGunzip());
+  input.once("error", error => output.destroy(error));
+  await verifyCore(output, file.bytes, file.sha256);
+}
+
 const expectedDomain = process.argv[3];
 if (expectedDomain) assert.equal((await readFile(resolve(root, "CNAME"), "utf8")).trim(), expectedDomain);
 console.log("Verified " + published.size + " files and " + totalBytes + " bytes");

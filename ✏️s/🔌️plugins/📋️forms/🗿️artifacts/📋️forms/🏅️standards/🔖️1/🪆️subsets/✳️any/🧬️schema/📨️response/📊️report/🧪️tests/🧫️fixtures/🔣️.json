@@ -1037,5 +1037,51 @@
         }
       ]
     }
-  ]
+  ],
+  "previewColumns": {
+    "definition": {
+      "steps": [
+        {
+          "id": "s",
+          "title": "S",
+          "blocks": [
+            {
+              "id": "q1",
+              "label": "Name",
+              "kind": "text"
+            },
+            {
+              "id": "note",
+              "label": "Help",
+              "kind": "note"
+            },
+            {
+              "id": "q2",
+              "label": "Hi {{ q1 }} / {{note}} / {{absent}} / {{ }}",
+              "kind": "text"
+            },
+            {
+              "id": "q1",
+              "label": "Duplicate",
+              "kind": "text"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": [
+      {
+        "id": "q1",
+        "label": "Name"
+      },
+      {
+        "id": "q2",
+        "label": "Hi [Name] / [Help] / [?] / {{ }}"
+      },
+      {
+        "id": "q1",
+        "label": "Duplicate"
+      }
+    ]
+  }
 }

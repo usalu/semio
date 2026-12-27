@@ -39,7 +39,7 @@ export function OperationDocumentLoadBand({ loads, locale }: { readonly loads: L
     const text = localizedLabelTextV1({ en: `Loading document: ${counted}`, de: `Dokument wird geladen: ${counted}` }, locale);
     return <SharedBorderRow key={`${row.pluginId}:${row.operation.instanceId}:${id}:${row.operation.generation}`} data-operation-handoff="" role="status" aria-live="polite">
       <SharedBorderRowCell><span id={`${id}.status`}>{row.label}: {text}</span></SharedBorderRowCell>
-      <SharedBorderRowCell><Button id={`${id}.cancel`} disabled={row.cancelling} onClick={() => { void loads.cancel(row.pluginId, row.operation); }}>{localizedLabelTextV1({ en: "Cancel", de: "Abbrechen" }, locale)}</Button></SharedBorderRowCell>
+      <SharedBorderRowCell><Button id={`${id}.cancel`} icon="x" type="button" text={localizedLabelTextV1({ en: "Cancel", de: "Abbrechen" }, locale)} aria-describedby={`${id}.status`} disabled={row.cancelling} onClick={() => { void loads.cancel(row.pluginId, row.operation); }} /></SharedBorderRowCell>
     </SharedBorderRow>;
   })}</>;
 }

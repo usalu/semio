@@ -1,6 +1,8 @@
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import axe from "axe-core";
+import dockAria from "./dock-aria.json";
 import { ModeDropPlaces } from "../🧲️drop-places/🟦️.tsx";
 import { ModeDockStack, ModeDockContext, type ModeDockContextValue } from "../⚓️dock/🟦️.tsx";
 import { DragGhost } from "../../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
@@ -89,4 +91,29 @@ describe("🫳️ the tab rows of a stack while a window travels", () => {
     const traveling = mount(dock({ dragKind: "tab", windowId: "x", stackPath: [1], tabIndex: 0, pointerId: 1, ghostLabel: "X", x: 0, y: 0 }));
     expect(at(traveling.container).hasAttribute("data-drop-place")).toBe(true);
   });
+});
+
+it("keeps tab ownership separate from named dock actions while preserving keyboard and drag", async () => {
+  if (!globalThis.ResizeObserver) vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  const activate = vi.fn(), close = vi.fn(), maximize = vi.fn(), drag = vi.fn();
+  const value: ModeDockContextValue = { dragState: null, tabInsertPreview: null, draggedInsertTabs: [], registerStackDropTargets: () => undefined, startTabDrag: drag, clearPendingDrag: () => undefined, closeWindow: close, activateWindow: activate, deactivateActiveWindow: () => undefined, maximizedStackPath: null, canMaximize: true, toggleMaximize: maximize };
+  const node = { kind: "stack" as const, activeWindowId: "a", children: ["a", "b"].map(windowKindId => ({ kind: "window" as const, windowKindId })) };
+  const windows = new Map(["a", "b"].map(id => [id, { iconId: "app-window", title: id.toUpperCase(), children: null } as never]));
+  const view = render(<ModeDockContext.Provider value={value}><ModeDockStack stackPath={[0]} node={node} windowsById={windows} activeWindowId="a" /></ModeDockContext.Provider>);
+  const list = view.container.querySelector('[role="tablist"]')!;
+  const tabs = Array.from(view.container.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  expect(tabs.map(tab => tab.textContent)).toEqual(dockAria.tabNames);
+  expect(list.getAttribute("aria-owns")?.split(" ")).toEqual(tabs.map(tab => tab.id));
+  expect(list.querySelectorAll("button")).toHaveLength(0);
+  tabs[0]!.focus(); fireEvent.keyDown(tabs[0]!, {key: "ArrowRight"}); expect(document.activeElement).toBe(tabs[1]);
+  fireEvent.keyDown(tabs[1]!, {key: "Enter"}); expect(activate).toHaveBeenCalledWith("b");
+  const focus = view.container.querySelector<HTMLButtonElement>('[data-slot="mode-dock-tab-focus"]')!;
+  const dismiss = view.container.querySelector<HTMLButtonElement>('[data-slot="mode-dock-tab-close"]')!;
+  const grip = view.container.querySelector<HTMLElement>('[data-slot="drag-handle"]')!;
+  expect(focus.getAttribute("aria-label")).toBeTruthy(); expect(dismiss.getAttribute("aria-label")).toBeTruthy(); expect(grip.getAttribute("aria-label")).toBeTruthy();
+  fireEvent.click(focus); fireEvent.click(dismiss); fireEvent.pointerDown(grip, {button: 0});
+  expect(maximize).toHaveBeenCalled(); expect(close).toHaveBeenCalledWith("a"); expect(drag).toHaveBeenCalled();
+  const audit = await axe.run(view.container, {runOnly: {type: "rule", values: dockAria.rules.values}});
+  expect(audit.violations).toEqual([]);
+  vi.unstubAllGlobals();
 });

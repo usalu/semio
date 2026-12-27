@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "pluginId": "stdio-image",
+  "packageId": "semio:stdio-image",
+  "version": "0.1.0",
+  "nativeCodecs": [
+    {
+      "artifactKind": "s.stdio.bmp",
+      "artifactSchema": "stdio.bmp",
+      "packSchemaHash": "2a06f793b2efde7a3cce95eacb152fe562bc4ce3e7ad4ebb7e41c624a5c56f78",
+      "factoryId": "stdio.native.bmp.v1",
+      "extension": "bmp",
+      "protocolSourceSha256": "2a06f793b2efde7a3cce95eacb152fe562bc4ce3e7ad4ebb7e41c624a5c56f78"
+    },
+    {
+      "artifactKind": "s.stdio.gif",
+      "artifactSchema": "stdio.gif",
+      "packSchemaHash": "8153c839b3d18595c3de0997cb9b3ed9762d28f02d2539cafea2e01695f8e07f",
+      "factoryId": "stdio.native.gif.87a.v1",
+      "extension": "gif",
+      "protocolSourceSha256": "8153c839b3d18595c3de0997cb9b3ed9762d28f02d2539cafea2e01695f8e07f"
+    },
+    {
+      "artifactKind": "s.stdio.gif",
+      "artifactSchema": "stdio.gif.89a",
+      "packSchemaHash": "a599ebc7a40f24e96e2da48d4b6e78713736c32be12694301b3436fde084f75b",
+      "factoryId": "stdio.native.gif.89a.v1",
+      "extension": "gif",
+      "protocolSourceSha256": "a599ebc7a40f24e96e2da48d4b6e78713736c32be12694301b3436fde084f75b"
+    },
+    {
+      "artifactKind": "s.stdio.jpg",
+      "artifactSchema": "stdio.jpg",
+      "packSchemaHash": "c243665f7783cf5feb236fb92a7613c5a3ff10c4b30e26b138f7cbe2bca0d38f",
+      "factoryId": "stdio.native.jpg.v1",
+      "extension": "jpg",
+      "protocolSourceSha256": "65fe81f12ad7c4f2d39e9d3f43cb69f147ef60960beb1e5976c065b587ed5c55"
+    },
+    {
+      "artifactKind": "s.stdio.png",
+      "artifactSchema": "stdio.png",
+      "packSchemaHash": "cbc02a85fcf9bada1be49ad554972160f148cad24f78aad32ceae57d510d633b",
+      "factoryId": "stdio.native.png.v1",
+      "extension": "png",
+      "protocolSourceSha256": "cbc02a85fcf9bada1be49ad554972160f148cad24f78aad32ceae57d510d633b"
+    },
+    {
+      "artifactKind": "s.stdio.svg",
+      "artifactSchema": "stdio.svg",
+      "packSchemaHash": "ce3f048645a3b7b1ce7910c2d2145528ab1e3e4178c8472116e06bb3d16240a8",
+      "factoryId": "stdio.native.svg.v1",
+      "extension": "svg",
+      "protocolSourceSha256": "ce3f048645a3b7b1ce7910c2d2145528ab1e3e4178c8472116e06bb3d16240a8"
+    },
+    {
+      "artifactKind": "s.stdio.tiff",
+      "artifactSchema": "stdio.tiff",
+      "packSchemaHash": "a03332233369d8b4fe73673352f9eed2c828468b800bec3ab54a47f0d29f5327",
+      "factoryId": "stdio.native.tiff.v1",
+      "extension": "tiff",
+      "protocolSourceSha256": "a03332233369d8b4fe73673352f9eed2c828468b800bec3ab54a47f0d29f5327"
+    }
+  ],
+  "openTargets": [],
+  "publication": "committed",
+  "hubBundle": "withheld",
+  "componentAdmission": {
+    "status": "absent",
+    "limitBytes": 1073741824
+  }
+}

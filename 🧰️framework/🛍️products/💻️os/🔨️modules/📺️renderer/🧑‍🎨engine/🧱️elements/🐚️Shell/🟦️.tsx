@@ -15,6 +15,7 @@ import { createRoot } from "../⚛️react-port/🟦️.ts";
 import { bootstrapElementsSurfaceChromeDocument } from "@semio-tech/ui-react";
 import { createBrowserStoragePort, createMemoryStoragePort, type AppRole, type ShellBrand } from "@semio-tech/framework";
 import { FrameworkOsShell } from "../🏛️ShellHost/🟦️.tsx";
+import { installStorageFallbackV1 } from "./🧯️blocked-storage/🟦️.ts";
 import { ShellSiteContext, shellSiteNavigationItem, type ShellSiteNavigationV1 } from "../🧭️SiteNavigation/🟦️.tsx";
 import { readUiPreferences } from "../🎚️UiPreferences/🟦️.ts";
 import { clearDurableShellStorage, type FrameworkOsDefaults, type FrameworkOsLocks, isEphemeralShellBrand, mergeShellLockSources, resolveBootAppRole, resolveShellDefaults, resolveShellLocks } from "./🔒️boot-and-locks/🟦️.ts";
@@ -52,6 +53,7 @@ export async function bootFrameworkOs(options: FrameworkOsBootOptions, execution
   const composition = resolveFrameworkOsCatalogConfigurationV1(execution.hostPorts?.catalogAdmission, options.catalog, options.plugin || undefined, { maxBytes: 2097152, maxRows: 512, maxEdges: 4096, maxWork: 65536, deadlineMs: performance.now() + 30000, now: () => performance.now(), cancelled: () => false, progress: () => {} });
   const root = document.getElementById(options.rootId ?? "root");
   if (!root) throw new Error("missing #root");
+  installStorageFallbackV1();
   const locks = resolveShellLocks(mergeShellLockSources(options.brand?.locks, options.locks));
   const defaults = resolveShellDefaults(options.brand, options.defaults);
   const ephemeral = isEphemeralShellBrand(options.brand);

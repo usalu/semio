@@ -5,10 +5,10 @@ import {codeDigestV1} from "../../../🩺️attest/🟦️.ts";
 import {sealCodeV1} from "../../../🛡️resilience/🟦️.ts";
 import {applyQueue,closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,runV1,seedV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../../🟦️.ts";
 import {admitEntryScriptV1,entryDirectoryV1,entryGuardedV1,entryScriptPathV1,maintainEntryV1,migrateAgentV1,readEntryStateV1,requireEntryShapeV1} from "../🟦️.ts";
-import {running,scratch,relative,temp,put,cleanEnvironment,until,inProcessInstallV1} from "./🧰️support.ts";
+import {endSandboxesV1,running,scratch,relative,temp,put,cleanEnvironment,until,inProcessInstallV1} from "./🧰️support.ts";
 
 setDefaultTimeout(180_000);
-afterAll(()=>{for(const proc of running)try{proc.kill("SIGKILL");}catch{}for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+afterAll(endSandboxesV1);
 
 /** 🔏️ The digest of a pristine copy of the module: every copy is the same bytes, so the first test computes it and the others share it. */
 let pristineDigest:Promise<string>|undefined;

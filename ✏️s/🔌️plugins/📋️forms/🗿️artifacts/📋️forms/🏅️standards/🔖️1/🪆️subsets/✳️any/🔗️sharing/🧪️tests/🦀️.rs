@@ -43,3 +43,24 @@ fn exact_integers_survive_shared_link_and_answer_file() {
     let answers = semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::answer_file(fixture["answer"].as_str().expect("answer")).expect("answer file").expect("responses");
     assert_eq!(answers[0].answers[0].value, DslValue::uint(9_007_199_254_740_993));
 }
+
+#[test]
+fn response_identity_treats_signed_and_unsigned_values_as_the_same() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️merge-equivalence.json")).expect("fixture");
+    let responses = semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::answer_file(fixture["file"].as_str().expect("file")).expect("answer file").expect("responses");
+    let mut held = responses[0].clone();
+    held.answers[0].value = DslValue::int(fixture["signed"].as_str().unwrap().parse().unwrap());
+    assert_eq!(held, responses[0]);
+    held.definition_version = fixture["changedVersion"].as_str().unwrap().into();
+    assert_ne!(held, responses[0]);
+}
+
+#[test]
+fn response_identity_distinguishes_signed_float_zero() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️merge-equivalence.json")).expect("fixture");
+    let responses = semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::answer_file(fixture["negativeZeroFile"].as_str().expect("file")).expect("answer file").expect("responses");
+    let mut held = responses[0].clone();
+    assert_eq!(held.answers[0].value, DslValue::float(-0.0));
+    held.answers[0].value = DslValue::float(0.0);
+    assert_ne!(held, responses[0]);
+}

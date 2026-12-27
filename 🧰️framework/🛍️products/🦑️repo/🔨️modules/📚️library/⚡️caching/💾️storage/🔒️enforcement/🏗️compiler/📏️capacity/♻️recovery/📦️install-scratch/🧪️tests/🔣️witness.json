@@ -1,0 +1,344 @@
+{
+  "cases": [
+    {
+      "name": "cargo binaries and matching library",
+      "installs": {
+        "wasm-bindgen-cli 0.2.106 (registry+test)": {
+          "bins": [
+            "wasm-bindgen",
+            "wasm-bindgen-test-runner",
+            "wasm2es6js"
+          ]
+        },
+        "trunk 0.21.14 (registry+test)": {
+          "bins": [
+            "trunk"
+          ]
+        }
+      },
+      "entries": [
+        {
+          "name": "wasm-bindgen.d",
+          "kind": "file"
+        },
+        {
+          "name": "wasm-bindgen-test-runner.d",
+          "kind": "file"
+        },
+        {
+          "name": "wasm2es6js.d",
+          "kind": "file"
+        },
+        {
+          "name": "trunk.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.rlib",
+          "kind": "file"
+        }
+      ],
+      "valid": true,
+      "binaries": 4
+    },
+    {
+      "name": "missing library output",
+      "installs": {
+        "wasm-bindgen-cli 0.2.106 (registry+test)": {
+          "bins": [
+            "wasm-bindgen",
+            "wasm-bindgen-test-runner",
+            "wasm2es6js"
+          ]
+        },
+        "trunk 0.21.14 (registry+test)": {
+          "bins": [
+            "trunk"
+          ]
+        }
+      },
+      "entries": [
+        {
+          "name": "wasm-bindgen.d",
+          "kind": "file"
+        },
+        {
+          "name": "wasm-bindgen-test-runner.d",
+          "kind": "file"
+        },
+        {
+          "name": "wasm2es6js.d",
+          "kind": "file"
+        },
+        {
+          "name": "trunk.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.d",
+          "kind": "file"
+        }
+      ],
+      "valid": false,
+      "binaries": 0
+    },
+    {
+      "name": "library output is symlink",
+      "installs": {
+        "wasm-bindgen-cli 0.2.106 (registry+test)": {
+          "bins": [
+            "wasm-bindgen",
+            "wasm-bindgen-test-runner",
+            "wasm2es6js"
+          ]
+        },
+        "trunk 0.21.14 (registry+test)": {
+          "bins": [
+            "trunk"
+          ]
+        }
+      },
+      "entries": [
+        {
+          "name": "wasm-bindgen.d",
+          "kind": "file"
+        },
+        {
+          "name": "wasm-bindgen-test-runner.d",
+          "kind": "file"
+        },
+        {
+          "name": "wasm2es6js.d",
+          "kind": "file"
+        },
+        {
+          "name": "trunk.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.rlib",
+          "kind": "symlink"
+        }
+      ],
+      "valid": false,
+      "binaries": 0
+    },
+    {
+      "name": "unknown library",
+      "installs": {
+        "wasm-bindgen-cli 0.2.106 (registry+test)": {
+          "bins": [
+            "wasm-bindgen",
+            "wasm-bindgen-test-runner",
+            "wasm2es6js"
+          ]
+        },
+        "trunk 0.21.14 (registry+test)": {
+          "bins": [
+            "trunk"
+          ]
+        }
+      },
+      "entries": [
+        {
+          "name": "wasm-bindgen.d",
+          "kind": "file"
+        },
+        {
+          "name": "wasm-bindgen-test-runner.d",
+          "kind": "file"
+        },
+        {
+          "name": "wasm2es6js.d",
+          "kind": "file"
+        },
+        {
+          "name": "trunk.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.rlib",
+          "kind": "file"
+        },
+        {
+          "name": "libforeign.d",
+          "kind": "file"
+        },
+        {
+          "name": "libforeign.rlib",
+          "kind": "file"
+        }
+      ],
+      "valid": false,
+      "binaries": 0
+    },
+    {
+      "name": "orphan library has no installed binary",
+      "installs": {
+        "wasm-bindgen-cli 0.2.106 (registry+test)": {
+          "bins": [
+            "wasm-bindgen",
+            "wasm-bindgen-test-runner",
+            "wasm2es6js"
+          ]
+        },
+        "trunk 0.21.14 (registry+test)": {
+          "bins": [
+            "trunk"
+          ]
+        }
+      },
+      "entries": [
+        {
+          "name": "libwasm_bindgen_cli.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.rlib",
+          "kind": "file"
+        }
+      ],
+      "valid": false,
+      "binaries": 0
+    },
+    {
+      "name": "unknown binary depfile",
+      "installs": {
+        "wasm-bindgen-cli 0.2.106 (registry+test)": {
+          "bins": [
+            "wasm-bindgen",
+            "wasm-bindgen-test-runner",
+            "wasm2es6js"
+          ]
+        },
+        "trunk 0.21.14 (registry+test)": {
+          "bins": [
+            "trunk"
+          ]
+        }
+      },
+      "entries": [
+        {
+          "name": "wasm-bindgen.d",
+          "kind": "file"
+        },
+        {
+          "name": "wasm-bindgen-test-runner.d",
+          "kind": "file"
+        },
+        {
+          "name": "wasm2es6js.d",
+          "kind": "file"
+        },
+        {
+          "name": "trunk.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.rlib",
+          "kind": "file"
+        },
+        {
+          "name": "other.d",
+          "kind": "file"
+        }
+      ],
+      "valid": false,
+      "binaries": 0
+    },
+    {
+      "name": "symlink depfile",
+      "installs": {
+        "wasm-bindgen-cli 0.2.106 (registry+test)": {
+          "bins": [
+            "wasm-bindgen",
+            "wasm-bindgen-test-runner",
+            "wasm2es6js"
+          ]
+        },
+        "trunk 0.21.14 (registry+test)": {
+          "bins": [
+            "trunk"
+          ]
+        }
+      },
+      "entries": [
+        {
+          "name": "wasm-bindgen.d",
+          "kind": "file"
+        },
+        {
+          "name": "wasm-bindgen-test-runner.d",
+          "kind": "file"
+        },
+        {
+          "name": "wasm2es6js.d",
+          "kind": "file"
+        },
+        {
+          "name": "trunk.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.rlib",
+          "kind": "file"
+        },
+        {
+          "name": "evil.d",
+          "kind": "symlink"
+        }
+      ],
+      "valid": false,
+      "binaries": 0
+    },
+    {
+      "name": "empty package is not an install receipt",
+      "installs": {
+        "wasm-bindgen-cli 0.2.106 (registry+test)": {
+          "bins": []
+        },
+        "trunk 0.21.14 (registry+test)": {
+          "bins": [
+            "trunk"
+          ]
+        }
+      },
+      "entries": [
+        {
+          "name": "trunk.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.d",
+          "kind": "file"
+        },
+        {
+          "name": "libwasm_bindgen_cli.rlib",
+          "kind": "file"
+        }
+      ],
+      "valid": false,
+      "binaries": 0
+    }
+  ]
+}

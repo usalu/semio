@@ -44,6 +44,11 @@ export function folderPersistenceBinding(path: string): Extract<PersistenceBindi
   return { kind: "folder", path, dataClass: "persistedLocalOnly" };
 }
 
+/** 🌐️ Documents kept by this browser itself; the document id is the only address. */
+export function browserPersistenceBinding(): Extract<PersistenceBinding, { kind: "browser" }> {
+  return { kind: "browser", dataClass: "persistedLocalOnly" };
+}
+
 export function ephemeralLocalPersistenceBinding(): Extract<PersistenceBinding, { kind: "ephemeral"; dataClass: "ephemeralLocalOnly" }> {
   return { kind: "ephemeral", dataClass: "ephemeralLocalOnly" };
 }
@@ -62,6 +67,7 @@ export function hubPersistenceBinding(
 
 export type PersistenceBinding =
   | { readonly kind: "folder"; readonly path: string; readonly dataClass: "persistedLocalOnly" }
+  | { readonly kind: "browser"; readonly dataClass: "persistedLocalOnly"; readonly key?: string; readonly epoch?: number }
   /** ☁️ A hub binding states which surface it would like (`requestedSurfaceId`) and, when a previous
    * verified installation is already known, the complete {@link DocumentExecutionTargetLeaseFieldsV1}
    * to compare the next plan against. Neither is byte ownership: a non-`react` renderer target is

@@ -17,3 +17,14 @@ fn distances_match_the_shared_cases() {
         assert_eq!(line.map(|line| line.to), row["to"].as_array().map(|_| point(&row["to"])), "{row}");
     }
 }
+
+#[test]
+fn spans_match_the_shared_cases() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
+    for row in fixture["spans"].as_array().unwrap() {
+        let point = |key: &str| [row[key][0].as_f64().unwrap(), row[key][1].as_f64().unwrap()];
+        let measured = span(point("from"), point("to"));
+        let rounded = [measured.length, measured.angle, measured.width, measured.height].map(|value| (value * 100.0).round() / 100.0);
+        assert_eq!(rounded, ["length", "angle", "width", "height"].map(|key| row[key].as_f64().unwrap()), "{row}");
+    }
+}

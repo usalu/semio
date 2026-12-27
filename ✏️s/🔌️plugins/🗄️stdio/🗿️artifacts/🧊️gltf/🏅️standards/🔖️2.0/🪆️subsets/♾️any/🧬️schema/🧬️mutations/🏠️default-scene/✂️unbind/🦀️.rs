@@ -31,7 +31,7 @@ where
         return Vec::new();
     }
     match base.document.scene {
-        Some(current) => vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_default_scene::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_default_scene::GltfBindDefaultScenePayload { scene: current })],
+        Some(current) => vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_default_scene::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_default_scene::GltfBindDefaultScenePayload { restoring: current >= base.document.scenes.len(), scene: current })],
         None => Vec::new(),
     }
 }

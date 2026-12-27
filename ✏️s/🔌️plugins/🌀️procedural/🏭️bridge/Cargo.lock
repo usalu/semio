@@ -2318,6 +2318,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-vector",
  "semio-framework-3d-collision",
+ "semio-framework-3d-inertia",
  "semio-framework-3d-mesh-clipping",
  "semio-framework-3d-mesh-contract",
  "semio-framework-3d-mesh-document",
@@ -2973,6 +2974,7 @@ dependencies = [
  "semio-framework-3d-mesh-contract",
  "semio-framework-3d-mesh-document",
  "semio-framework-3d-mesh-operations-kernel",
+ "semio-framework-3d-mesh-reconstruction",
  "semio-framework-value",
 ]
 
@@ -2988,6 +2990,7 @@ dependencies = [
 name = "semio-framework-3d-mesh-quality"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-3d-inertia",
  "semio-framework-3d-mesh-document",
  "semio-framework-value",
  "semio-framework-value-derive",
@@ -11722,6 +11725,7 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-hash",
  "semio-framework-job",
+ "semio-framework-job-receiving",
  "semio-framework-pack-json",
  "semio-framework-schema-registry",
  "semio-framework-trace",
@@ -17024,6 +17028,7 @@ name = "semio-s-artifact-stdio-gltf-model"
 version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-reference",
+ "semio-framework-deflate",
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
@@ -17033,6 +17038,7 @@ dependencies = [
  "semio-framework-schema-composition",
  "semio-framework-schema-registry",
  "semio-framework-schema-state",
+ "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-s-artifact-stdio-gltf-exports-graphql",
@@ -17048,6 +17054,7 @@ dependencies = [
  "semio-s-artifact-stdio-gltf-model-wire",
  "semio-s-artifact-stdio-gltf-model-wire-2",
  "semio-s-artifact-stdio-json",
+ "semio-ui-locale",
  "serde",
  "serde_json",
 ]
@@ -21730,7 +21737,6 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
  "semio-s-artifact-stdio-dwg-write",
  "semio-s-artifact-stdio-dxf",
- "semio-s-artifact-stdio-png",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-document",
  "semio-s-artifact-stdio-semio-drawing",
@@ -21739,8 +21745,6 @@ dependencies = [
  "semio-s-artifact-stdio-semio-drawing-svg-export",
  "semio-s-artifact-stdio-semio-image",
  "semio-s-artifact-stdio-semio-image-export",
- "semio-s-artifact-stdio-svg",
- "semio-s-artifact-stdio-xml",
 ]
 
 [[package]]
@@ -24991,6 +24995,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-ui-retained-tree-content"
+version = "0.1.0"
+dependencies = [
+ "semio-ui-contract",
+ "semio-ui-scene",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-ui-retained-tree-reveal-grace"
 version = "0.1.0"
 
@@ -25005,6 +25019,7 @@ dependencies = [
  "semio-ui-declaration",
  "semio-ui-layout",
  "semio-ui-locale",
+ "semio-ui-retained-tree-content",
  "semio-ui-retained-tree-reveal-grace",
  "semio-ui-scene",
  "semio-ui-select-behavior",

@@ -909,6 +909,7 @@
     {
       "id": "owned-export",
       "selection": {
+        "owner": "stdio-fixture",
         "factoryId": "neutral.alpha.native.v1",
         "definitionPath": "alpha/definition.json",
         "protocolPath": "alpha/protocol.semio"
@@ -942,6 +943,7 @@
     {
       "id": "extension-changed",
       "selection": {
+        "owner": "stdio-fixture",
         "factoryId": "neutral.alpha.native.v1",
         "definitionPath": "alpha/definition.json",
         "protocolPath": "alpha/protocol.semio"
@@ -975,6 +977,7 @@
     {
       "id": "opaque-identity-changed",
       "selection": {
+        "owner": "stdio-fixture",
         "factoryId": "neutral.alpha.native.v1",
         "definitionPath": "alpha/definition.json",
         "protocolPath": "alpha/protocol.semio"
@@ -1008,6 +1011,7 @@
     {
       "id": "source-only-changed",
       "selection": {
+        "owner": "stdio-fixture",
         "factoryId": "neutral.alpha.native.v1",
         "definitionPath": "alpha/definition.json",
         "protocolPath": "alpha/protocol.semio"

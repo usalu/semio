@@ -36,6 +36,9 @@ pub const DRAWING_BOUNDED_TOOL_IDS: &[&str] = &[
     "deleteLayer",
     "duplicateLayer",
     "toggleLayerVisible",
+    "toggleLayerLocked",
+    "newDrawing",
+    "newDrawingAnswer",
     "combineBoolean",
     "patchLayer",
     "patchLayers",
@@ -100,12 +103,15 @@ const DRAWING_BOUNDED_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublica
     semio_plugin::ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[semio_plugin::ArtifactToolPublicationLane::Interaction] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "setSelectedOpacity", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "engagementSubmit", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "newDrawing", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "newDrawingAnswer", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "dropLayerKind", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "moveLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "dropOnLayerTree", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "deleteLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "duplicateLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "toggleLayerVisible", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "toggleLayerLocked", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "editFill", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "editPath", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "copyStyle", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },
@@ -291,6 +297,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
             }
             _ => emit = input.command.dispatch(&doc, &cfg, &mut session)?,
         }
+        semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot, &emit.artifact_mutations)?;
         cx.consume_fuel(session.identity_checkpoints.min(cx.fuel_remaining()));
         session.identity_cancel=None;
         self.completed = true;

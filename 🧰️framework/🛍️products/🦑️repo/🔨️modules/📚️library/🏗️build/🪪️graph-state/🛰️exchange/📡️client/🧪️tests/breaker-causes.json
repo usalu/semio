@@ -1,0 +1,24 @@
+[
+  {
+    "kind": "network",
+    "code": "unreachable",
+    "status": null
+  },
+  {
+    "kind": "status",
+    "value": 503,
+    "code": "server-error",
+    "status": 503
+  },
+  {
+    "kind": "status",
+    "value": 403,
+    "code": "denied",
+    "status": 403
+  },
+  {
+    "kind": "timeout",
+    "code": "no-answer",
+    "status": null
+  }
+]

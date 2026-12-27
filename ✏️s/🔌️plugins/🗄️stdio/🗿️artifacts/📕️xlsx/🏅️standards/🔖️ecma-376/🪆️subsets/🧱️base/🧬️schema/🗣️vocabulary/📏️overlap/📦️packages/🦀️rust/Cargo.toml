@@ -4,10 +4,10 @@ name = "semio-s-artifact-stdio-xlsx-base-rectangle-overlap"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "📏️ Grant-driven worksheet rectangle overlap validation."
+description = "📏️ SpreadsheetML rectangle overlap validation."
 
 [package.metadata.semio]
-role = "artifact"
+role = "library"
 
 [lints]
 workspace = true

@@ -18,7 +18,7 @@ export function TreeRenameInput({ value, label, onDone }: { readonly value: stri
       aria-label={renameLabel({ name: label })}
       placeholder={label}
       value={draft}
-      className="w-full min-w-0 rounded border bg-transparent px-single"
+      className="w-full min-w-0 border bg-transparent px-single"
       onFocus={(event) => event.target.select()}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => finish(draft, false)}

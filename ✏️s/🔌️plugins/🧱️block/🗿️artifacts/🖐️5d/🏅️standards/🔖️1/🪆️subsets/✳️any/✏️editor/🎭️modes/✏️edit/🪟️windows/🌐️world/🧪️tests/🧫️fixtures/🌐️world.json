@@ -1,0 +1,20 @@
+{
+  "meshUrl": "/mesh/part.glb",
+  "partId": "part",
+  "grip": {
+    "id": "socket",
+    "kind": "socket-kind",
+    "position": [
+      1,
+      2,
+      3
+    ],
+    "direction": [
+      0,
+      1,
+      0
+    ],
+    "radius": 0.25,
+    "color": "#ff0000"
+  }
+}

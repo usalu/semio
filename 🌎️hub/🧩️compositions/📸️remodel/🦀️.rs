@@ -30,6 +30,7 @@ pub fn plugin() -> Result<Plugin<RemodelApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native("Remodel", "Umbau"))
         .version("0.1.0")
         .package_id("semio:remodel")
+        .tags(["3d-artifacts"])
         .declare_artifact(crate::artifacts::remodeling::artifact())
         .editor_mutation_roster::<crate::editor::remodeling::RemodelingPlayApp>()
         .viewer_mutation_roster::<crate::viewer::remodeling::RemodelingViewer>()

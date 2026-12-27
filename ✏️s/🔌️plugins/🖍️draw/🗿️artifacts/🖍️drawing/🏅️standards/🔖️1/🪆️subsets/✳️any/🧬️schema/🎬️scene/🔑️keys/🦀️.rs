@@ -57,10 +57,10 @@ fn walk(node:&DrawingLayerNode,depth:usize,build:&mut RootBuild)->bool{
  }
  true
 }
-/// 🔑️ Resumable scan that keys a snapshot one root (or one asset chunk) per step; it only reads the snapshot and is bounded by the scene limits.
-pub struct SceneKeyScan{keys:SceneKeys,ids:HashMap<String,usize>,refs:Vec<(usize,String)>,soft:Vec<(usize,String)>,assets:SourceDigest,at:usize,asset_at:usize,sample_at:usize,phase:u8,max_nodes:usize,max_references:usize}
+/// 🔑️ Resumable scan that keys a snapshot one root (or one asset) per step; it only reads the snapshot and is bounded by the scene limits.
+pub struct SceneKeyScan{keys:SceneKeys,ids:HashMap<String,usize>,refs:Vec<(usize,String)>,soft:Vec<(usize,String)>,assets:SourceDigest,at:usize,asset_at:usize,phase:u8,max_nodes:usize,max_references:usize}
 impl SceneKeyScan{
- pub fn new(max_nodes:usize,max_references:usize)->Self{Self{keys:SceneKeys::default(),ids:HashMap::new(),refs:Vec::new(),soft:Vec::new(),assets:SourceDigest::start(),at:0,asset_at:0,sample_at:0,phase:0,max_nodes,max_references}}
+ pub fn new(max_nodes:usize,max_references:usize)->Self{Self{keys:SceneKeys::default(),ids:HashMap::new(),refs:Vec::new(),soft:Vec::new(),assets:SourceDigest::start(),at:0,asset_at:0,phase:0,max_nodes,max_references}}
  /// 🔑️ Performs one bounded step and returns whether the scan is complete and the approximate cpu work units the step spent.
  pub fn step(&mut self,document:&DrawingSnapshot)->(bool,u64){match self.phase{
   0=>{
@@ -82,14 +82,11 @@ impl SceneKeyScan{
    self.phase=2;(false,cost)
   }
   2=>{
-   if self.asset_at==0&&self.sample_at==0{self.assets.word(document.asset_count() as u64);}
+   if self.asset_at==0{self.assets.word(document.asset_count() as u64);}
    let Some((key,asset))=document.asset_at(self.asset_at)else{self.phase=3;return(true,1);};
-   if self.sample_at==0{self.assets.text(key);self.assets.word(u64::from(asset.width));self.assets.word(u64::from(asset.height));self.assets.word(asset.samples.len() as u64);}
-   let end=(self.sample_at+4096).min(asset.samples.len());
-   for index in self.sample_at..end{if let Some(sample)=asset.samples.get(index){self.assets.word(u64::from(u32::from_le_bytes(*sample)));}}
-   let cost=((end-self.sample_at)/64+1)as u64;
-   if end==asset.samples.len(){self.asset_at+=1;self.sample_at=0;}else{self.sample_at=end;}
-   (false,cost)
+   self.assets.text(key);self.assets.word(u64::from(asset.width));self.assets.word(u64::from(asset.height));
+   for word in semio_s_artifact_draw_drawing_model::picture_pixels::key(asset).chunks_exact(8){self.assets.word(u64::from_le_bytes(word.try_into().unwrap_or_default()));}
+   self.asset_at+=1;(false,1)
   }
   _=>(true,1),
  }}

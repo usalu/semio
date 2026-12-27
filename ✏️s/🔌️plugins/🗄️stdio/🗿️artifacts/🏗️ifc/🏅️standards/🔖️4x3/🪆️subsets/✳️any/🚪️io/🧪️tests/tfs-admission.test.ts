@@ -1,5 +1,6 @@
+import { pinnedTextHash } from './pinned-text-hash.ts';
 /** 🔺️ Actual triangulation admission preserves source carriers and distinct optional topology claims. */
-import {expect,test} from 'bun:test';
+import {expect,test,spyOn} from 'bun:test';
 import type {IfcValue} from '../../🧬️schema/📸️snapshot/🟦️.ts';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
@@ -16,7 +17,7 @@ import {ifcMutationDiff,inverseIfcMutation,applyIfcMutation} from '../../🧬️
 import {applyIfcDiff,inverseIfcDiff} from '../../🧬️schema/🔺️diff/🟦️.ts';
 import {ifc4x3ToGltf,writeIfcGltfGlb,readIfcGltfGlb,gltfToIfc4x3} from '../gltf.ts';
 const triangleOracle=(source:IfcTfsCase['source'])=>{const geometry=new BufferGeometry();geometry.setAttribute('position',new BufferAttribute(new Float64Array(source.points.flat()),3));geometry.setIndex(source.triangles.flat().map(raw=>(source.pnIndex?source.pnIndex[raw-1]!:raw)-1));const points=geometry.getAttribute('position'),indices=geometry.index!,result=Array.from({length:indices.count/3},(_,at)=>[0,1,2].map(k=>{const i=indices.getX(at*3+k);return[points.getX(i),points.getY(i),points.getZ(i)];}));geometry.dispose();return result;};
-test('closed triangulation32 source contract retains pinned independent evidence',async()=>{const validate=new Ajv({strict:true}).compile(schema);expect(validate(cases)).toBe(true);expect(validate({...cases,fullMvd:true})).toBe(false);expect(cases.cases).toHaveLength(32);for(const[name,hash]of [['tfs-admission-cases.json','09395563333c29049d82b1d71c0e2dd5a57191a815cc8e1986bb17098701c5a2'],['tfs-admission.schema.json','f977bfa34e47e218af33c2a521e015fb7947c665b87164a875dfefcbdb95adcc']])expect(createHash('sha256').update(await readFile(new URL(name!,import.meta.url))).digest('hex')).toBe(hash!);});
+test('closed triangulation32 source contract retains pinned independent evidence',async()=>{const validate=new Ajv({strict:true}).compile(schema);expect(validate(cases)).toBe(true);expect(validate({...cases,fullMvd:true})).toBe(false);expect(cases.cases).toHaveLength(32);for(const[name,hash]of [['tfs-admission-cases.json','09395563333c29049d82b1d71c0e2dd5a57191a815cc8e1986bb17098701c5a2'],['tfs-admission.schema.json','f977bfa34e47e218af33c2a521e015fb7947c665b87164a875dfefcbdb95adcc']])expect(await pinnedTextHash(new URL(name!,import.meta.url))).toBe(hash!);});
 for(const row of cases.cases)test('actual triangulation source admission '+row.id,async()=>{const fixture=ifcTfsFixture(row),before=structuredClone(fixture.snapshot),result=await extractIfc4x3Triangles(fixture.snapshot,{batchSize:4096});expect(fixture.snapshot).toEqual(before);if(row.expected==='refuse'){expect(result.artifact??[]).toEqual([]);expect(result.diagnostics.some(d=>d.severity==='error')).toBe(true);return;}expect(result.diagnostics).toEqual([]);expect(result.artifact).toHaveLength(1);const mesh=result.artifact![0]!,reference=triangleOracle(row.source);expect(mesh.entityId).toBe(fixture.faceSet.id);expect(mesh.productId).toBe(fixture.product.id);expect(mesh.indices).toHaveLength(reference.length*3);for(let at=0;at<reference.length;at++)for(let corner=0;corner<3;corner++)for(let axis=0;axis<3;axis++)expect(mesh.positions[mesh.indices[at*3+corner]!]![axis]).toBeCloseTo(reference[at]![corner]![axis]!,12);const step=await writeIfc4x3Step(fixture.snapshot,{batchSize:4096}),restored=await parseIfc4x3Step(step,{batchSize:4096});expect(await writeIfc4x3Step(restored,{batchSize:4096})).toBe(step);expect((await extractIfc4x3Triangles(restored,{batchSize:4096})).diagnostics).toEqual([]);const converted=await ifc4x3ToGltf(fixture.snapshot,{batchSize:4096}),bytes=await writeIfcGltfGlb(converted.artifact!,{batchSize:4096}),imported=await gltfToIfc4x3(await readIfcGltfGlb(bytes,{batchSize:4096}),{batchSize:4096}),roundtrip=(await extractIfc4x3Triangles(imported.artifact!,{batchSize:4096})).artifact![0]!;expect(roundtrip.indices).toHaveLength(mesh.indices.length);expect(converted.diagnostics.some(d=>d.message.includes('normals'))).toBe(true);});
 for(const row of [
  {file:'triangulated-item.ifc',hash:'935acf08d1f1c93035c9f2454928f8ff7ba89378f60e6560fcc07c82f7eb8fd1',faceSet:1021,vertices:8,triangles:12},
@@ -41,4 +42,17 @@ test('integer TFS coordinate carriers require explicit canonical REAL repair and
  expect(out.diagnostics).toEqual([]);expect(out.artifact).toHaveLength(1);const mesh=out.artifact![0]!,reference=triangleOracle(row.source);for(let triangle=0;triangle<reference.length;triangle++)for(let corner=0;corner<3;corner++)for(let axis=0;axis<3;axis++)expect(mesh.positions[mesh.indices[triangle*3+corner]!]![axis]).toBeCloseTo(reference[triangle]![corner]![axis]!,12);
  const repairedStep=await writeIfc4x3Step(changed,{batchSize:4096});expect(repairedStep).not.toBe(originalStep);expect(await writeIfc4x3Step(await parseIfc4x3Step(repairedStep,{batchSize:4096}),{batchSize:4096})).toBe(repairedStep);expect(source).toEqual(before);expect(applyIfcMutation(changed,inverseIfcMutation(source,mutation))).toEqual(source);const restored=applyIfcDiff(changed,inverseIfcDiff(source,diff));expect(restored).toEqual(source);expect(await writeIfc4x3Step(restored,{batchSize:4096})).toBe(originalStep);
  const gltf=await ifc4x3ToGltf(changed,{batchSize:4096}),bytes=await writeIfcGltfGlb(gltf.artifact!,{batchSize:4096}),imported=await gltfToIfc4x3(await readIfcGltfGlb(bytes,{batchSize:4096}),{batchSize:4096}),roundtrip=await extractIfc4x3Triangles(imported.artifact!,{batchSize:4096});expect(roundtrip.diagnostics).toEqual([]);expect(roundtrip.artifact).toHaveLength(1);expect(roundtrip.artifact![0]!.indices.length).toBe(mesh.indices.length);
+});
+
+test('extraction selects the retained writer only for closed sets without authored normals',async()=>{
+ const spy=spyOn(IfcTriangulatedFaceWork.prototype,'writerSession');
+ try{
+  const phases:string[]=[];const plain=ifcTfsFixture(cases.cases.find(row=>row.id==='closed-tetra')!).snapshot;
+  const result=await extractIfc4x3Triangles(plain,{batchSize:1,progress:event=>phases.push(event.phase)});
+  expect(result.diagnostics).toEqual([]);expect(result.artifact).toHaveLength(1);expect(spy).toHaveBeenCalledTimes(1);
+  for(const phase of ['vertices','triangulation-normals','pn-indices','triangles','triangulation-validation'])expect(phases).toContain(phase);
+  const withNormals=ifcTfsFixture(cases.cases.find(row=>row.id==='normals-valid')!).snapshot;
+  const normalResult=await extractIfc4x3Triangles(withNormals,{batchSize:4096});expect(normalResult.diagnostics).toEqual([]);expect(normalResult.artifact![0]!.normals).toHaveLength(4);expect(normalResult.artifact![0]!.normalIndices).toHaveLength(12);expect(spy).toHaveBeenCalledTimes(1);
+  const open=ifcTfsFixture(cases.cases.find(row=>row.id==='open-single-triangle')!).snapshot;expect((await extractIfc4x3Triangles(open,{batchSize:4096})).artifact).toHaveLength(1);expect(spy).toHaveBeenCalledTimes(1);
+ }finally{spy.mockRestore();}
 });

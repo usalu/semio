@@ -1,0 +1,124 @@
+{
+  "recorded": {
+    "directory": {
+      "dev": "7",
+      "ino": "10",
+      "mode": 16832
+    },
+    "root": {
+      "dev": "7",
+      "ino": "11",
+      "mode": 16832
+    }
+  },
+  "cases": [
+    {
+      "name": "exact",
+      "current": {
+        "directory": {
+          "dev": "7",
+          "ino": "10",
+          "mode": 16832
+        },
+        "root": {
+          "dev": "7",
+          "ino": "11",
+          "mode": 16832
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "consistent rebound",
+      "current": {
+        "directory": {
+          "dev": "9",
+          "ino": "10",
+          "mode": 16832
+        },
+        "root": {
+          "dev": "9",
+          "ino": "11",
+          "mode": 16832
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "guarded mount",
+      "current": {
+        "directory": {
+          "dev": "9",
+          "ino": "10",
+          "mode": 16832
+        },
+        "root": {
+          "dev": "9",
+          "ino": "11",
+          "mode": 16704
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "split device",
+      "current": {
+        "directory": {
+          "dev": "9",
+          "ino": "10",
+          "mode": 16832
+        },
+        "root": {
+          "dev": "8",
+          "ino": "11",
+          "mode": 16832
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "changed inode",
+      "current": {
+        "directory": {
+          "dev": "7",
+          "ino": "10",
+          "mode": 16832
+        },
+        "root": {
+          "dev": "7",
+          "ino": "12",
+          "mode": 16832
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "changed mode",
+      "current": {
+        "directory": {
+          "dev": "7",
+          "ino": "10",
+          "mode": 16832
+        },
+        "root": {
+          "dev": "7",
+          "ino": "11",
+          "mode": 16877
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "missing root",
+      "current": {
+        "directory": {
+          "dev": "7",
+          "ino": "10",
+          "mode": 16832
+        },
+        "root": null
+      },
+      "valid": false
+    }
+  ]
+}

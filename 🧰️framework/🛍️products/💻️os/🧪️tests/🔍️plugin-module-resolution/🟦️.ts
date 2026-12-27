@@ -103,7 +103,10 @@ describe("🔍️ hub program resolution", () => {
     expect(indexOracle(fixture.index), JSON.stringify(indexOracle.errors)).toBe(true);
     const index = validateTrustedPluginModuleIndexV1(fixture.index);
     for (const row of fixture.ownerCases) expect(hubCatalogOwnerOfDialectV1(index, row.artifactKind)?.pluginId ?? null, row.artifactKind).toBe(row.owner);
-    for (const row of fixture.closureCases) expect(hubCatalogClosureV1(index, row.pluginId)?.map((entry) => entry.pluginId) ?? null, row.id).toEqual(row.closure);
+    for (const row of fixture.closureCases) {
+      const candidate = row.versionOverride ? { ...index, modules: index.modules.map(entry => entry.pluginId === row.versionOverride.pluginId ? { ...entry, version: row.versionOverride.version } : entry) } : index;
+      expect(hubCatalogClosureV1(candidate, row.pluginId)?.map(entry => entry.pluginId) ?? null, row.id).toEqual(row.closure);
+    }
   });
 
   it("lists every hub plugin this device's build lacks, never an extension, pinned to its generation's bundle", () => {

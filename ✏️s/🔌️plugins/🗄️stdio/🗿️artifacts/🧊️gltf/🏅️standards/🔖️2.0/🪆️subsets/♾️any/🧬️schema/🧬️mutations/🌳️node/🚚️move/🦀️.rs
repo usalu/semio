@@ -2,7 +2,6 @@
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::diff::*;
 use crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level::rejection_outcome;
 use crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::*;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfNode;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSnapshot;
 pub const ID: &str = "s.stdio.gltf.mutation.move-node.v1";
 pub const TOUCHED_PATHS: &[&str] = &["document/nodes"];
@@ -28,10 +27,11 @@ pub fn plan(p: &GltfMoveNodePayload, base: &GltfSnapshot) -> Result<GltfDiff, Gl
     validate(p, base)?;
     let mut remap = after_move(p.index, p.position);
     let mut diff = rewire(base, GltfTopLevelFamily::Nodes, &mut remap);
-    let source = &base.document.nodes[p.index];
-    let item = GltfNode { children: source.children.iter().filter_map(|child| remap(*child)).collect(), ..source.clone() };
+    let item = rewired_node(base, p.index, &mut remap);
     let slot = diff.nodes.get_or_insert_with(Default::default);
     slot.modified.retain(|entry| entry.index != p.index);
+    slot.removed.retain(|index| *index != p.index);
+    slot.added.retain(|entry| entry.index != p.position);
     slot.removed.push(p.index);
     slot.added.push(GltfAdded { index: p.position, item });
     Ok(diff)

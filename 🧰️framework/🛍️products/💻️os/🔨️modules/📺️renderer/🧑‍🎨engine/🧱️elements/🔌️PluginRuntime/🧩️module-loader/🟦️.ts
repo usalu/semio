@@ -46,6 +46,7 @@ import { guestMemoryQuotasV1 } from "../../../../../../../../🔨️modules/⏱�
 import { createMountedActorTimerOwner } from "../🧵️turn-dispatch/actor-timers.ts";
 import { createRequestActorTimerOwner } from "../🧵️turn-dispatch/request-timers.ts";
 import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
+import { commandStallWatch } from "../🧵️turn-dispatch/🟦️.ts";
 import { createNaturalSourceRuntimeV1 } from "../📚️natural-source/🚪️runtime/🟦️.ts";
 import type { ShardInstanceOpenPurpose, ShardNaturalSourceDeclaration } from "@semio-tech/framework/actor/shard-client/wire";
 import { driveInboundRequest, wireTurnStatusTag } from "@semio-tech/framework/actor/wire-turn";
@@ -78,6 +79,7 @@ import {
 } from "../🪢️handle-scope/🟦️.ts";
 import { createRetainedUiIntake } from "../🧺️handle-ui-intake/🟦️.ts";
 import { createSpawnedJobDriver, createTurnPump } from "../🚚️handle-turn-drive/🟦️.ts";
+import { captureManifestPublicationBatchV1, createManifestPublication, type ManifestPublicationBatchV1, type ManifestPublicationV1 } from "./manifest-publication.ts";
 
 //#region 🔖️plugin-runtime
 /** 🚦️ Resolves the small descriptor request before starting the shard-worker module graph, keeping
@@ -87,10 +89,9 @@ export async function resolveDescriptorBeforeRuntime<TManifest, TRuntime>(loadDe
   return { manifest, runtime: initializeRuntime() };
 }
 
-/** 🚦️ Phase 1 of {@link loadPluginModule}: resolves the descriptor manifest and registers it with the shared
- * `ActivationRegistry`. Returns the in-flight load promise itself (never an `async` wrapper around it), so
+/** 🚦️ Phase 1 of {@link loadPluginModule}: resolves the descriptor and prepares an activation entry. Returns the in-flight load promise itself (never an `async` wrapper around it), so
  * the caller's `await` costs exactly the microtask hops the inline form did. */
-function resolvePluginDescriptorAndRegistry(pluginId: string, moduleUrl: string, signal: AbortSignal | undefined, manifestPluginId: string) {
+function resolvePluginDescriptorAndEntry(pluginId: string, moduleUrl: string, signal: AbortSignal | undefined, manifestPluginId: string) {
   moduleUrl = publishedPageUrl(moduleUrl);
   return withPluginLoadInFlightV1(pluginId, async () => {
     const resolved = await resolveDescriptorBeforeRuntime(
@@ -101,15 +102,15 @@ function resolvePluginDescriptorAndRegistry(pluginId: string, moduleUrl: string,
     const assets = descriptorPackageAssets(resolved.manifest);
     const components = descriptorPackageComponents(resolved.manifest);
     const memory = descriptorPackageMemory(resolved.manifest);
-    resolved.runtime.registerManifest({ pluginId, moduleUrl, caps: [], ...(manifestPluginId === pluginId ? {} : { manifestPluginId }), ...(assets.length === 0 ? {} : { assets }), ...(components === undefined ? {} : { components }), ...(memory === undefined ? {} : { memory }) });
+    const entry = { pluginId, moduleUrl, caps: [], ...(manifestPluginId === pluginId ? {} : { manifestPluginId }), ...(assets.length === 0 ? {} : { assets }), ...(components === undefined ? {} : { components }), ...(memory === undefined ? {} : { memory }) };
     notePluginLoadProgress(pluginId);
-    return resolved;
+    return { ...resolved, entry };
   });
 }
 
 /** 🧬️ Phase 8 of {@link loadPluginModule}: the kernel `PluginWasmHandle` this module constructs — instance creation,
  * retirement, the `enqueue`/`outcomes` turn ABI and disposal. */
-function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, requestActors: ReturnType<typeof createRequestActor>, turns: ReturnType<typeof createTurnPump>, jobs: ReturnType<typeof createSpawnedJobDriver>, mediaImportSignals: ReadonlyMap<number, AbortSignal>) {
+function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, requestActors: ReturnType<typeof createRequestActor>, turns: ReturnType<typeof createTurnPump>, jobs: ReturnType<typeof createSpawnedJobDriver>, mediaImportSignals: ReadonlyMap<number, AbortSignal>, isPublished: () => boolean) {
   const { pluginId, manifest, registry, shardClient, turnOutcomes, state, actorIdByInstance, appIdByInstance, closingInstances, openingInstances, retiringInstances, documentBindings, lifecycleByInstance, uiOwnerByInstance, uiSurfaceByInstance, uiIntakesByInstance, uiReadsByInstance } = scope;
   const { requireActorId, releaseInstanceMaps } = instances;
   const { acceptUiPatches, retireInstanceLifecycle } = ui;
@@ -119,6 +120,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
   const disposeActorTimers = (instanceId: number, actorId: string): void => { const owner = actorTimers.get(instanceId); if (owner?.actorId === actorId) { actorTimers.delete(instanceId); owner.dispose(); } };
   const openInstance = (appId: string, actor: Parameters<KernelPluginWasmHandle["createApp"]>[1], purpose: ShardInstanceOpenPurpose): Promise<number> => {
       if (state.disposing) return Promise.reject(new Error("plugin-handle.closed"));
+      if (!isPublished()) return Promise.reject(new Error("plugin-handle.unpublished"));
       const instanceId = takeNextGlobalInstanceId();
       const actorId = `${pluginId}#${instanceId}`;
       actorIdByInstance.set(instanceId, actorId);
@@ -200,6 +202,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
       const actorId = actorIdByInstance.get(instanceId);
       if (!actorId) return Promise.resolve();
       closingInstances.add(instanceId);
+      commandStallWatch.retire(actorId);
       disposeActorTimers(instanceId, actorId);
       jobs.retireHostDocumentEffects(instanceId);
       scope.linkedReads.retire?.(instanceId);
@@ -239,8 +242,8 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
       const retirements = [...actorIdByInstance.keys()].map(instanceId => handle.destroyApp(instanceId));
       state.disposal = Promise.allSettled([...retirements, retireRequestActor()]).then(results => {
         const failures = results.filter((result): result is PromiseRejectedResult => result.status === "rejected");
-        if (failures.length) throw new AggregateError(failures.map(result => result.reason), "plugin-handle.retirement-failed");
         turnOutcomes.complete();
+        if (failures.length) throw new AggregateError(failures.map(result => result.reason), "plugin-handle.retirement-failed");
       });
       return state.disposal;
     },
@@ -643,20 +646,42 @@ function createInstanceQuery(
  * 🪪️ `pluginId` is the PROGRAM id every host structure keys this module by; `manifestPluginId` is the plugin id its own
  * descriptor must name. They differ only for a hub document's catalog-resolved program (`🌎️hub-source/🔍️resolution`),
  * which runs beside the device's own program of the same plugin. */
-export async function loadPluginModule(pluginId: string, moduleUrl: string, signal?: AbortSignal, manifestPluginId: string = pluginId): Promise<PluginWasmHandle> {
-  const { manifest, runtime: registry } = await resolvePluginDescriptorAndRegistry(pluginId, moduleUrl, signal, manifestPluginId);
+export type PreparedPluginModule = { readonly handle: PluginWasmHandle; publish(): void };
+const preparedPublications = new WeakMap<PreparedPluginModule, ManifestPublicationV1>();
+const handlePublications = new WeakMap<PluginWasmHandle, ManifestPublicationV1>();
+
+/** 🔁️ Claims exact predecessors for a set of locally prepared modules. */
+export function capturePreparedPluginModuleBatchV1(modules: readonly PreparedPluginModule[], predecessors?: readonly (PluginWasmHandle | undefined)[]): ManifestPublicationBatchV1 {
+  const publications = modules.map(module => {
+    const publication = preparedPublications.get(module);
+    if (!publication) throw new Error("plugin-publication.unknown-owner");
+    return publication;
+  });
+  const previous = predecessors?.map(handle => {
+    if (!handle) return undefined;
+    const publication = handlePublications.get(handle);
+    if (!publication) throw new Error("plugin-publication.unknown-predecessor");
+    return publication;
+  });
+  return captureManifestPublicationBatchV1(publications, previous);
+}
+
+/** 🧰️ Builds a handle without publishing its activation entry. */
+export async function preparePluginModule(pluginId: string, moduleUrl: string, signal?: AbortSignal, manifestPluginId: string = pluginId): Promise<PreparedPluginModule> {
+  const { manifest, runtime: registry, entry } = await resolvePluginDescriptorAndEntry(pluginId, moduleUrl, signal, manifestPluginId);
+  const publication = createManifestPublication(registry, entry);
   const scope = createPluginHandleScope(pluginId, manifest, registry);
   const instances = createInstanceTable(scope);
   const ui = createRetainedUiIntake(scope, instances);
-  const requestActors = createRequestActor(scope);
+  const requestActors = createRequestActor(scope, () => publication.published());
   const inbound = createInboundInvoke(scope, instances, requestActors);
   const ownedRequestActors = { ...requestActors, retireRequestActor: async () => { inbound.dispose(); await requestActors.retireRequestActor(); } };
   const jobs = createSpawnedJobDriver(scope, instances, ui, { drainTypedOperations: (instanceId) => turns.drainTypedOperations(instanceId) });
   const turns = createTurnPump(scope, instances, ui, jobs);
   const mediaImportSignals = new Map<number, AbortSignal>();
-  const handle = createKernelHandle(scope, instances, ui, ownedRequestActors, turns, jobs, mediaImportSignals);
+  const handle = createKernelHandle(scope, instances, ui, ownedRequestActors, turns, jobs, mediaImportSignals, () => publication.published());
 
-  const richHandle = await adaptPluginHandle(pluginId, { handle, release: handle.dispose }, instances.requireActorId);
+  const richHandle = await adaptPluginHandle(pluginId, { handle, release: async () => { publication.beginDispose(); try { await handle.dispose(); } finally { publication.release(); } } }, instances.requireActorId);
   const importAppMedia = richHandle.importAppMedia;
   /** 📥️ Supplies cancellation only during MediaIn's synchronous enqueue. The queued turn retains the signal until it settles. */
   const importMedia: typeof importAppMedia = importAppMedia && (async (instanceId, port, descriptor, data, signal) => {
@@ -688,6 +713,20 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
   const bindDocumentPort = createDocumentPortBinder(scope, instances, ui, jobs);
   const queryInstance = createInstanceQuery(scope, instances, ui, jobs);
 
-  return { ...richHandle, importAppMedia: importMedia, openNaturalSource, sendNaturalSourceAction, openOriginalMediaIngress: turns.openOriginalMediaIngress, hostDocumentCancellationSignal: jobs.hostDocumentCancellationSignal, refreshUi, captureExtensionCompletion, invoke, queryInstance, bindDocumentPort, subscribeSpawnedJobProgress: jobs.subscribeSpawnedJobProgress, subscribeUnsolicitedHostEffects: scope.unsolicitedHostEffects.subscribe,acquireOwnedUiSurface:ui.acquireOwnedUiSurface };
+  const prepared: PreparedPluginModule = {
+    handle: { ...richHandle, committed: turns.commitOrder.committed, commitSettled: turns.commitOrder.settled, commitHold: turns.commitOrder.hold, commitTurn: turns.commitOrder.turn, calmAfterLoad: turns.calmAfterLoad, importAppMedia: importMedia, openNaturalSource, sendNaturalSourceAction, openOriginalMediaIngress: turns.openOriginalMediaIngress, hostDocumentCancellationSignal: jobs.hostDocumentCancellationSignal, refreshUi, captureExtensionCompletion, invoke, queryInstance, bindDocumentPort, subscribeSpawnedJobProgress: jobs.subscribeSpawnedJobProgress, subscribeUnsolicitedHostEffects: scope.unsolicitedHostEffects.subscribe,acquireOwnedUiSurface:ui.acquireOwnedUiSurface },
+    publish: () => publication.publish(),
+  };
+  preparedPublications.set(prepared, publication);
+  handlePublications.set(prepared.handle, publication);
+  return prepared;
+}
+
+/** 🔌️ Prepares and publishes an ordinary plugin load. */
+export async function loadPluginModule(pluginId: string, moduleUrl: string, signal?: AbortSignal, manifestPluginId: string = pluginId): Promise<PluginWasmHandle> {
+  const prepared = await preparePluginModule(pluginId, moduleUrl, signal, manifestPluginId);
+  if (signal?.aborted) { await prepared.handle.dispose(); signal.throwIfAborted(); }
+  try { prepared.publish(); } catch (error) { await prepared.handle.dispose(); throw error; }
+  return prepared.handle;
 }
 //#endregion 🔖️plugin-runtime

@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "status": "acceptance-contract-not-implemented",
+  "sourceDialect": "s.stdio.semio@v1/brep",
+  "previewDialect": "s.stdio.gltf@2.0/*",
+  "cases": [
+    {
+      "id": "unit-box-metre-z-up",
+      "source": {
+        "generator": "make_box",
+        "dimensions": [
+          1,
+          1,
+          1
+        ],
+        "unit": "m",
+        "frame": "right-handed-z-up"
+      },
+      "expected": {
+        "sourceRetained": true,
+        "previewFrame": "right-handed-y-up",
+        "sourcePoint": [
+          1,
+          0,
+          1
+        ],
+        "previewPoint": [
+          1,
+          1,
+          0
+        ],
+        "approximationNotice": true,
+        "refusedFaceCount": 0
+      }
+    },
+    {
+      "id": "asymmetric-millimetre-frame",
+      "source": {
+        "generator": "make_box",
+        "dimensions": [
+          2000,
+          3000,
+          4000
+        ],
+        "unit": "mm",
+        "frame": "right-handed-z-up"
+      },
+      "expected": {
+        "sourceRetained": true,
+        "previewUnit": "m",
+        "previewFrame": "right-handed-y-up",
+        "sourcePoint": [
+          2000,
+          3000,
+          4000
+        ],
+        "previewPoint": [
+          2,
+          4,
+          -3
+        ],
+        "approximationNotice": true
+      }
+    },
+    {
+      "id": "unknown-unit-or-frame",
+      "source": {
+        "unit": null,
+        "frame": null
+      },
+      "expected": {
+        "result": "refused",
+        "documentChanged": false
+      }
+    },
+    {
+      "id": "partial-tessellation",
+      "source": {
+        "faces": "some-tessellation-refused"
+      },
+      "expected": {
+        "sourceRetained": true,
+        "previewStatus": "partial",
+        "refusedFaceCountPositive": true,
+        "lossNotice": true
+      }
+    },
+    {
+      "id": "invalid-or-no-faces",
+      "source": {
+        "faces": "invalid-or-none-tessellated"
+      },
+      "expected": {
+        "result": "refused",
+        "documentChanged": false
+      }
+    },
+    {
+      "id": "cancel-before-publication",
+      "source": {
+        "generator": "make_sphere",
+        "radius": 1,
+        "unit": "m",
+        "frame": "right-handed-z-up"
+      },
+      "expected": {
+        "result": "cancelled",
+        "documentChanged": false,
+        "previewPublished": false
+      }
+    },
+    {
+      "id": "save-reopen-export-source",
+      "source": {
+        "generator": "make_box",
+        "dimensions": [
+          1,
+          1,
+          1
+        ],
+        "unit": "m",
+        "frame": "right-handed-z-up"
+      },
+      "expected": {
+        "canonicalSourceUnchanged": true,
+        "sourceReferenceStable": true,
+        "previewRebuildable": true
+      }
+    }
+  ]
+}

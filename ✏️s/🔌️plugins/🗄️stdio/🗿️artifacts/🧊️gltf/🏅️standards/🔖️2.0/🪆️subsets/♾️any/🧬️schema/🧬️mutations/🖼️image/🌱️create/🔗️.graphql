@@ -5,5 +5,6 @@ scalar GltfImageRecordV1
 input GltfCreateImagePayloadV1 {
   position: Int!
   image: GltfImageRecordV1
+  restoring: Boolean
 }
 type GltfCreateImageMutationV1 { id: ID!, version: Int!, touchedPaths: [String!]!, payload: GltfCreateImagePayloadV1! }

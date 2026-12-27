@@ -4,6 +4,7 @@ use super::{piped, placeholders, preview, PipeAnchor, ReportWords};
 use crate::playbook::PlaybookValues;
 use crate::schema::definition::FormsDefinition;
 use semio_framework_test_fixtures::fixture_text;
+const _: &[u8] = include_bytes!("🧫️fixtures/🔣️.json");
 use semio_framework_value::DslValue;
 
 fn decode<T: semio_framework_value::FromValue>(value: &serde_json::Value) -> T {
@@ -12,7 +13,7 @@ fn decode<T: semio_framework_value::FromValue>(value: &serde_json::Value) -> T {
 
 #[test]
 fn shared_vectors() {
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../📨️response/📊️report/🪈️piping/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let definition: FormsDefinition = decode(&fixture["definition"]);
     let mut values = PlaybookValues::new();
     for (key, value) in fixture["values"].as_object().unwrap() {

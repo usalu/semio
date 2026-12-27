@@ -42,6 +42,22 @@
         "group": "value",
         "order": 20
       }
+    },
+    "restoring": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "label": {
+          "en": "Restores an earlier state",
+          "de": "Stellt einen früheren Stand wieder her"
+        },
+        "description": {
+          "en": "Set only by undo: the references are taken as they were.",
+          "de": "Setzt nur das Rückgängigmachen: die Verweise gelten, wie sie waren."
+        },
+        "group": "value",
+        "order": 30
+      }
     }
   },
   "$defs": {

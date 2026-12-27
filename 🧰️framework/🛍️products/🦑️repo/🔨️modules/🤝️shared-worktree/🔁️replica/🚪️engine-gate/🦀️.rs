@@ -47,12 +47,28 @@ fn take_confirm(settings: &Settings, wanted: &dyn Fn(&Value) -> bool) -> Option<
 }
 
 impl Gate {
+    /// 💾️ Keeps the window of the own deletes, its share rows and the pause in `.cache/f/delete-breaker-publish.json`, so that a restart never starts the count over.
+    fn keep_publish(&self, settings: &Settings) {
+        let rows: Vec<Value> = self.rows.get("publish").into_iter().flatten().map(|row| serde_json::json!([row.ms, row.prefix, row.count])).collect();
+        let _ = fs::write(local(settings).join("delete-breaker-publish.json"), serde_json::json!({"version": 1, "state": self.publish.to_value(), "rows": rows}).to_string());
+    }
+
+    /// 📂️ Takes up the kept window of the own deletes once.
+    fn restore_publish(&mut self, settings: &Settings) {
+        if !self.loaded.insert("publish:own".to_owned()) { return; }
+        let Some(value) = fs::read_to_string(local(settings).join("delete-breaker-publish.json")).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).filter(|value| value["version"] == 1) else { return };
+        let state = &value["state"];
+        self.publish = State { stamps: state["stamps"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect(), latched: (!state["latched"].is_null()).then(|| latch_from_value(&state["latched"])), allowance: state["allowance"].as_u64().unwrap_or(0) };
+        self.rows.insert("publish".to_owned(), value["rows"].as_array().into_iter().flatten().filter_map(|row| Some(ShareRow { ms: row[0].as_u64()?, prefix: row[1].as_str()?.to_owned(), count: row[2].as_u64()? })).collect());
+    }
+
     /// 🔓️ Lifts the pause of the own deletes when the operator confirmed it; true when it did.
     pub fn lift_publish(&mut self, settings: &Settings) -> bool {
         if self.publish.latched.is_none() { return false; }
         let Some(taken) = take_confirm(settings, &|value| value["scope"] == "publish" && value["decision"] == "confirm") else { return false };
         let count = taken["count"].as_u64().unwrap_or(0);
         self.publish.confirm(count);
+        self.keep_publish(settings);
         decide(settings, "confirmed", &settings.origin, count, "operator", &[]);
         true
     }
@@ -72,6 +88,7 @@ impl Gate {
 
     /// 🚦️ Lets the own deletes pass or pauses them. First the local fault rule: a missing or emptied worktree root is an unmounted volume or a wiped directory, never an intent, so every delete is dropped and a `root-vacant` finding is raised until the files are back. Then the declared intents of this origin cover their paths; the breaker (rate, root manifest, share of a directory) judges the rest, and a paused rest is dropped from the batch while the covered paths stay.
     pub fn admit_own(&mut self, settings: &Settings, deletions: &mut Vec<String>, tracked: &dyn Fn(&str) -> u64, live: &dyn Fn() -> u64) -> Admit {
+        self.restore_publish(settings);
         self.lift_publish(settings);
         if deletions.is_empty() { self.vacant = None; return Admit::default(); }
         let now = wall(settings);
@@ -100,6 +117,7 @@ impl Gate {
         let items: Vec<Item> = covered.uncovered.iter().map(|path| Item { ms: now, path: path.clone() }).collect();
         let rows = self.rows.entry("publish".to_owned()).or_default();
         let verdict = self.publish.judge(Policy::standard(), &items, Some(Share { rule: ShareRule::standard(), rows, tracked }));
+        self.keep_publish(settings);
         if verdict.admit {
             audit.reason = Some(if audit.intent.is_some() { "intent" } else if allowed { "confirmed" } else { "within-limits" });
             return Admit { paused: false, audit };

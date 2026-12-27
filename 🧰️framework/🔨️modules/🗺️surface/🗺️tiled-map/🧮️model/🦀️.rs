@@ -88,6 +88,8 @@ impl Default for MapPalette {
 // #endregion 🔖️MapPalette
 
 // #region 🔖️Children
+#[path = "../📍️spatial-index/🦀️.rs"]
+pub mod spatial_index;
 #[path = "📐️camera/🦀️.rs"]
 mod map_camera;
 pub use map_camera::{

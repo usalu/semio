@@ -38,8 +38,11 @@ export const STAFFAGE_ASSET_REFRESH = "\nif (import.meta.hot) import.meta.hot.ac
 /** 🔖️ The import query under which a catalog rendition file is served as a module the plugin itself reads, so every catalog read of a build goes through one gate. */
 export const STAFFAGE_RENDITION_QUERY = "?staffage-rendition";
 
+/** 🗂️ The compressed startup manifest import. */
+export const STAFFAGE_MANIFEST_QUERY = "?staffage-manifest";
+
 /** 🧱️ The id prefix of the virtual modules the plugin serves; a release build leaves chunks made only of them unminified. */
-export const STAFFAGE_MODULE_PREFIXES = ["\0staffage-asset:", "\0staffage-rendition:"] as const;
+export const STAFFAGE_MODULE_PREFIXES = ["\0staffage-asset:", "\0staffage-document:"] as const;
 
 /** 🚧️ The file a release build lays into its output folder before the chunks are written and removes after the last payload is swapped in: a folder that still holds it, or a marker, or a temporary file, is not a finished release. */
 export const STAFFAGE_UNFINISHED_MARK = ".staffage-unfinished";
@@ -48,7 +51,7 @@ export const STAFFAGE_UNFINISHED_MARK = ".staffage-unfinished";
 export const STAFFAGE_SWAP_SUFFIX = ".staffage-swap";
 
 const PREFIX = "\0staffage-asset:";
-const RENDITION_PREFIX = "\0staffage-rendition:";
+const DOCUMENT_PREFIX = "\0staffage-document:";
 const SUFFIX = ".mjs";
 
 function compact(value: unknown): string {
@@ -89,7 +92,10 @@ function payloadOfText(text: string): StaffageAssetPayload {
 /** 🗜️ Reads one authored asset file: its revision, and the asset stripped of its indentation and envelope so the browser parses it without hashing anything.
  * @see ../🔨️modules/📚️catalog/🟦️.ts — the loader
  * @see {@link staffageRevision} */
-export const staffageAssetPayload = (file: string): StaffageAssetPayload => payloadOfText(readRevision(file, revision));
+export function staffageAssetPayload(file: string): StaffageAssetPayload {
+  const text = readFileSync(file, "utf8");
+  return payloadOfText(text);
+}
 
 function servedModule(payload: StaffageAssetPayload, verdict: { readonly issues: readonly Issue[] } | { readonly findings: string }): string {
   const { json, ...metadata } = payload;
@@ -199,23 +205,23 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
       });
     },
     resolveId(id, importer) {
-      const query = id.endsWith(STAFFAGE_ASSET_QUERY) ? STAFFAGE_ASSET_QUERY : id.endsWith(STAFFAGE_RENDITION_QUERY) ? STAFFAGE_RENDITION_QUERY : null;
-      if (query === null) return null;
+      const query = [STAFFAGE_ASSET_QUERY, STAFFAGE_RENDITION_QUERY, STAFFAGE_MANIFEST_QUERY].find((candidate) => id.endsWith(candidate));
+      if (query === undefined) return null;
       const path = id.slice(0, -query.length);
       const from = importer === undefined ? root : dirname(importer.split("?")[0]!);
       const file = path.startsWith(".") ? resolve(from, path) : existsSync(path) ? path : resolve(root, `.${path}`);
-      return query === STAFFAGE_ASSET_QUERY ? `${PREFIX}${file}${SUFFIX}` : `${RENDITION_PREFIX}${file.replace(/\.json$/u, "")}${SUFFIX}`;
+      return `${query === STAFFAGE_ASSET_QUERY ? PREFIX : DOCUMENT_PREFIX}${file}${SUFFIX}`;
     },
     load(this: WatchContext | void, id: string) {
-      if (id.startsWith(RENDITION_PREFIX)) {
-        const rendition = `${id.slice(RENDITION_PREFIX.length, -SUFFIX.length)}.json`;
-        this?.addWatchFile(rendition);
-        const document = (text: string): string => `JSON.parse(${JSON.stringify(JSON.stringify(JSON.parse(text)))})`;
-        if (!options.deferred) return admitted(async () => `export default ${document(readFileSync(rendition, "utf8"))};`);
+      if (id.startsWith(DOCUMENT_PREFIX)) {
+        const file = id.slice(DOCUMENT_PREFIX.length, -SUFFIX.length);
+        this?.addWatchFile(file);
+        const document = (text: string): string => JSON.stringify({ codec: "deflate-base64", data: pack(compact(JSON.parse(text))) });
+        if (!options.deferred) return admitted(async () => `export default ${document(readFileSync(file, "utf8"))};`);
         return admitted(async () => {
-          const revision = staffageRevision(readFileSync(rendition, "utf8"));
+          const revision = staffageRevision(readFileSync(file, "utf8"));
           const marker = revision.slice("sha256:".length);
-          pending.set(marker, () => document(readRevision(rendition, revision)));
+          pending.set(marker, () => document(readRevision(file, revision)));
           return `export default "STAFFAGE_DEFERRED:${marker}";`;
         });
       }
@@ -223,7 +229,7 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
       const file = id.slice(PREFIX.length, -SUFFIX.length);
       this?.addWatchFile(file);
       if (route !== null) {
-        const payload = payloadOfText(readRevision(file, revision));
+        const payload = staffageAssetPayload(file);
         const previous = revisions.get(file);
         if (previous !== undefined) files.delete(previous);
         revisions.set(file, payload.revision);

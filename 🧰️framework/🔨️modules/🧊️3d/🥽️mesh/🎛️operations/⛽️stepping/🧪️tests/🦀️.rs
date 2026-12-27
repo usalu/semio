@@ -26,7 +26,7 @@ fn source() -> Arc<HalfedgeMesh> {
 }
 
 /// 🪜️ Runs `job` in turns of `budget`, asserting the budget law, and returns its result with the number of turns.
-fn drive<T>(mut job: Stepped<T>, budget: u64) -> (T, u64, u64) {
+fn drive<T: 'static>(mut job: Stepped<T>, budget: u64) -> (T, u64, u64) {
     let mut turns = 0;
     loop {
         let before = job.spent();
@@ -40,7 +40,7 @@ fn drive<T>(mut job: Stepped<T>, budget: u64) -> (T, u64, u64) {
     }
 }
 
-fn law<T>(start: impl Fn() -> Stepped<T>, source: &Arc<HalfedgeMesh>, faces: usize, same: impl Fn(&T)) {
+fn law<T: 'static>(start: impl Fn() -> Stepped<T>, source: &Arc<HalfedgeMesh>, faces: usize, same: impl Fn(&T)) {
     let fixture = fixture();
     let mut units = None;
     for budget in fixture["budgets"].as_array().expect("budgets").iter().map(|budget| budget.as_u64().expect("budget")) {

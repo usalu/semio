@@ -44,7 +44,7 @@ fn unsetting_an_entity_is_computed() {
 fn a_reference_edit_raises_a_bind_or_unbind_kind() {
     assert_eq!(
         special(&event_set("/document/meshes/0/primitives/1/attributes/POSITION", 3usize)),
-        Some(vec![kinds::bind_primitive_attribute::mutation(kinds::bind_primitive_attribute::GltfBindPrimitiveAttributePayload { mesh: 0, primitive: 1, semantic: "POSITION".to_string(), accessor: 3 })])
+        Some(vec![kinds::bind_primitive_attribute::mutation(kinds::bind_primitive_attribute::GltfBindPrimitiveAttributePayload { restoring: false, mesh: 0, primitive: 1, semantic: "POSITION".to_string(), accessor: 3 })])
     );
     assert_eq!(
         special(&event_remove("/document/nodes/0/mesh")),
@@ -101,37 +101,20 @@ fn an_edit_no_kind_expresses_is_left_to_the_table_to_refuse() {
     assert!(resolve_special(&base(), &buffer).is_err());
 }
 
-fn transform_event(source: &str) -> SnapshotEditEvent {
-    SnapshotEditEvent::SetValue { path: super::super::editing::TRANSFORM_PATH.to_string(), value: semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(source, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()) }
-}
-
-fn scene_with_roots(nodes: Vec<GltfNode>) -> GltfSnapshot {
-    let mut base = GltfSnapshot::default();
-    let count = nodes.len();
-    base.document.nodes = nodes;
-    base.document.scenes = vec![GltfScene::from_value(DslValue::Object(Vec::new())).unwrap()];
-    base.document.scenes[0].nodes = (0..count).collect();
-    base
-}
-
-fn node(source: &str) -> GltfNode {
-    GltfNode::from_value(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(source, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap())).unwrap()
+#[test]
+fn the_transform_gesture_is_no_pointer_of_this_editor() {
+    let gesture = event_set("/transform", 1usize);
+    assert_eq!(special(&gesture), None);
+    assert!(!matches!(RULES.plan(&base().to_value(), &gesture), Ok(Some(_))));
 }
 
 #[test]
-fn a_transform_gesture_moves_scene_roots_in_their_own_form_and_keeps_children_untouched() {
-    let base = scene_with_roots(vec![node(r#"{"translation":[1,0,0],"children":[1]}"#), node(r#"{"matrix":[1,0,0,0,0,1,0,0,0,0,1,0,3,0,0,1]}"#)]);
-    let rows = resolve_special(&base, &transform_event(r#"{"translate":[0,5,0],"scale":[2,2,2]}"#)).unwrap().expect("the gesture is computed");
-    let expect = |node: usize, transform| kinds::change_node_transform::mutation(kinds::change_node_transform::GltfTransformNodePayload { node, transform });
-    assert_eq!(rows, vec![
-        expect(0, kinds::change_node_transform::GltfNodeTransform::Trs { translation: Some([2.0, 5.0, 0.0]), rotation: None, scale: Some([2.0, 2.0, 2.0]) }),
-        expect(1, kinds::change_node_transform::GltfNodeTransform::Matrix { matrix: [2.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 6.0, 5.0, 0.0, 1.0] }),
-    ]);
-}
-
-#[test]
-fn a_transform_gesture_that_would_shear_or_has_no_roots_is_refused() {
-    let turned = scene_with_roots(vec![node(r#"{"rotation":[0,0,0.7071067811865476,0.7071067811865476]}"#)]);
-    assert!(resolve_special(&turned, &transform_event(r#"{"scale":[1,2,1]}"#)).is_err());
-    assert!(resolve_special(&GltfSnapshot::default(), &transform_event(r#"{"translate":[1,0,0]}"#)).is_err());
+fn a_value_gltf_does_not_allow_is_refused_with_a_notice_in_both_languages() {
+    let mut meshed = base();
+    meshed.document.meshes = vec![GltfMesh { primitives: vec![GltfPrimitive::default()], ..GltfMesh::default() }];
+    for event in [event_set("/document/meshes/0/primitives/0/mode", 9u64), event_set("/document/meshes/0/weights", vec![1.0f64]), event_set("/document/nodes/0/weights", vec![1.0f64])] {
+        let fault = resolve_special(&meshed, &event).unwrap_err();
+        assert!(crate::viewer::gltf::surface::faults::notices().iter().any(|(code, _)| *code == fault.code.as_str()), "{}", fault.code.as_str());
+    }
+    assert_eq!(resolve_special(&meshed, &event_set("/document/meshes/0/primitives/0/mode", 4u64)).unwrap(), None);
 }

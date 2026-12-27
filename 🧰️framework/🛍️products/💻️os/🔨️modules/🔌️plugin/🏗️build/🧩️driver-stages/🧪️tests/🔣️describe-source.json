@@ -1,0 +1,50 @@
+[
+  {
+    "name": "live",
+    "source": "/live",
+    "snapshot": null,
+    "managed": true,
+    "prepare": true,
+    "build": true
+  },
+  {
+    "name": "fresh capture",
+    "source": "/live",
+    "snapshot": true,
+    "managed": true,
+    "prepare": true,
+    "build": true
+  },
+  {
+    "name": "retained snapshot",
+    "source": "/live",
+    "snapshot": "/snapshot",
+    "managed": true,
+    "prepare": false,
+    "build": true
+  },
+  {
+    "name": "declared snapshot",
+    "source": "/snapshot",
+    "snapshot": "/snapshot",
+    "managed": true,
+    "prepare": false,
+    "build": true
+  },
+  {
+    "name": "foreign snapshot",
+    "source": "/other",
+    "snapshot": "/snapshot",
+    "managed": true,
+    "prepare": false,
+    "build": false
+  },
+  {
+    "name": "unmanaged snapshot",
+    "source": "/live",
+    "snapshot": "/snapshot",
+    "managed": false,
+    "prepare": false,
+    "build": false
+  }
+]

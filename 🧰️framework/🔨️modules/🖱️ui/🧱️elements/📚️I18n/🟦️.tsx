@@ -348,6 +348,19 @@ export type UiTranslationSchema = {
       readonly extensions: UiLabelValue;
       readonly marketplace: UiLabelValue;
       readonly marketplaceUnavailable: UiLabelValue;
+      readonly groups: UiLabelValue;
+      readonly loadGroup: UiLabelValue;
+      readonly unloadGroup: UiLabelValue;
+      readonly cancelGroup: UiLabelValue;
+      readonly refreshGroups: UiLabelValue;
+      readonly refreshingGroups: UiLabelValue;
+      readonly refreshGroupsFailed: UiLabelValue;
+      readonly refreshGroupsComplete: UiLabelValue;
+      readonly groupProgress: UiLabelValue;
+      readonly groupComplete: UiLabelValue;
+      readonly groupPartial: UiLabelValue;
+      readonly groupFailed: UiLabelValue;
+      readonly groupCancelled: UiLabelValue;
       readonly extension: {
         readonly enabled: UiLabelValue;
         readonly disabled: UiLabelValue;
@@ -547,12 +560,17 @@ export type UiTranslationSchema = {
       readonly diffInvalidText: UiLabelValue;
       readonly viewport3d: UiLabelValue;
       readonly canvas2d: UiLabelValue;
+      readonly textInputKept: UiLabelValue;
+      readonly textInputRetry: UiLabelValue;
+      readonly textInputCopy: UiLabelValue;
       readonly gestureBar: UiLabelValue;
       readonly gestureAdd: UiLabelValue;
       readonly gestureClear: UiLabelValue;
       readonly inputDraftConflict: UiLabelValue;
       readonly inputDraftDiscard: UiLabelValue;
       readonly recentColor: UiLabelValue;
+      readonly colourHex: UiLabelValue;
+      readonly colourHexRefused: UiLabelValue;
       readonly fileLimit: UiLabelValue;
       readonly fileTooLarge: UiLabelValue;
       readonly fileProgress: UiLabelValue;

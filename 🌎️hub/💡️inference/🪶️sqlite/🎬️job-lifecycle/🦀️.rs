@@ -3,6 +3,23 @@
 use super::*;
 
 impl InferenceJobLedgerV1 {
+    /// 🛑️ Nonblocking read of durable facts that prohibit inference owner retirement.
+    pub fn try_quiescent(&self) -> Result<bool, InferenceErrorV1> {
+        let connection = match self.connection.try_lock() {
+            Ok(connection) => connection,
+            Err(std::sync::TryLockError::WouldBlock) => return Ok(false),
+            Err(std::sync::TryLockError::Poisoned(_)) => return Err(InferenceErrorV1::Storage),
+        };
+        connection.busy_timeout(std::time::Duration::ZERO).map_err(storage)?;
+        let result = connection.query_row(
+            "SELECT NOT (EXISTS(SELECT 1 FROM inference_job_v1 WHERE state IN ('accepted','running')) OR EXISTS(SELECT 1 FROM inference_approval_outbox_v1 WHERE phase='prepared') OR EXISTS(SELECT 1 FROM inference_approval_undo_v1 WHERE phase='prepared'))",
+            [], |row| row.get::<_, bool>(0),
+        ).map_err(storage);
+        let restored = connection.busy_timeout(std::time::Duration::from_secs(2)).map_err(storage);
+        restored?;
+        result
+    }
+
     pub fn open(path: &Path) -> Result<Self, InferenceErrorV1> {
         let connection = Connection::open(path).map_err(storage)?;
         connection.busy_timeout(std::time::Duration::from_secs(2)).map_err(storage)?;

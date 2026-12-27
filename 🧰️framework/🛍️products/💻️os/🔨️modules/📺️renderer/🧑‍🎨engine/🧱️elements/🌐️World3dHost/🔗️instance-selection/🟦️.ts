@@ -396,10 +396,11 @@ export function advanceWorldOverlayCoverV1(cover: WorldOverlayCoverV1 | null, ov
   return { cover: next, covering: retired ? leftoverWorldOverlayWithoutSelectionV1(overlay) : overlay };
 }
 
-/** 🎯️ The selection a command may name. A cover is for drawing only: while the pane shows ids the guest does not hold yet,
- * the command names none and the guest acts on its own selection. */
+/** 🎯️ Keeps guest-confirmed transform targets when the pane is still covering its object selection. */
 export function worldCommandSelectionV1<T extends WorldSelectionRecord>(shown: T, guestIds: readonly string[]): T {
-  return worldSameIdsV1(shown.ids ?? [], guestIds) ? shown : { ...shown, ids: [], gumballSelectionIds: undefined };
+  if (worldSameIdsV1(shown.ids ?? [], guestIds)) return shown;
+  const componentTargets = shown.gumballActive && shown.componentTransform?.vertexIds.length ? shown.gumballSelectionIds : undefined;
+  return { ...shown, ids: [], gumballSelectionIds: componentTargets };
 }
 
 function worldSameIdsV1(left: readonly string[], right: readonly string[]): boolean {
@@ -425,6 +426,8 @@ export function mergeWorldSelectionWithLeftoverV1(base: WorldSelectionRecord, le
       ...base,
       ids: [],
       activeObjectId: null,
+      componentTransform: undefined,
+      gumballSelectionIds: undefined,
       hoveredId: leftover.hoveredId ?? base.hoveredId,
       gumballActive: false,
       gumballTarget: undefined,

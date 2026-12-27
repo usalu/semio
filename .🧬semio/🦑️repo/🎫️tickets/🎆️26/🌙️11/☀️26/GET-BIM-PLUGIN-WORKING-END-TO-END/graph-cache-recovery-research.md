@@ -47,3 +47,11 @@ A versioned physical namespace permits old and new implementations to coexist wi
 The active cache was not read or tested during this audit.
 
 The repository-wide physical-path search (run `20261226T171526081Z-83307-o0i5bn`) found no production reader outside the persisted-facts module, but two historical ticket probe workers, `CLEAR-WORKFLEET-BLOCKERS/🧰️grf2-memory/probe-persist.mjs` and `probe-fleet.mjs`, directly enumerate and parse the physical `graph-persist` body in diagnostic mode. Their configured roots are private scratch stores, not the live image. Their version ownership must be resolved before changing physical format under the coordinator's condition; no codec edits were made.
+
+## Persisted-facts gzip implementation
+
+The active production path search found no physical RecordFile readers outside the persisted-facts owner; the historical ticket probes read their own scratch fixtures and were left alone. New records and seals live under `graph-persist-v2`; the old namespace is not read, modified or retired. Record files carry a bounded v2 JSON header plus an independent gzip member. The shared graph codec verifies compressed and plain lengths and SHA-256, bounds decompression, and preserves canonical UTF-8 bytes and the uncompressed hash that fleet seals and blobs name. Record reads reject oversized physical files before allocation and perform descriptor stability checks. Writes retain the previous atomic temporary/rename behavior. The codec is shared with owner checkpoints.
+
+The format caps canonical bodies at 128 MiB and compressed members at 129 MiB, above the reported 83 MiB historical record. The selected-graph callback catches an oversized optional persist refusal after saving the checkpoint; fleet installation returns false above the bound. The existing remote fetch cap is 64 MiB, unchanged. Serialization and gzip remain synchronous under the existing API; this does not change the detached publisher's existing custody or its all-bodies list behavior.
+
+The final lightweight run `20261226T173338238Z-21923-w4znju` passed 31 owner, fflate, corruption/size, concurrent replacement, actual graph callback, fleet and captured-worker tests. The checkpoint codec suite passed in `20261226T173307575Z-18066-xqtt9g`. The active graph cache was not inspected or changed during this implementation.

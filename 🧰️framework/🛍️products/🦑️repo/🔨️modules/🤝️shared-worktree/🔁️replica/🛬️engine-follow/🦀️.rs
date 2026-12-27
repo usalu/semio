@@ -6,7 +6,7 @@ use semio_framework_replica_engine_base::{absolute, executable_of, mtime_of, pol
 use semio_framework_replica_journal::{faults::{Fault, Faults}, lineage::Lineage};
 use semio_framework_replica_apply::durable::{Durability, TornLedger};
 use partial::ApplyState;
-use semio_framework_replica_tiers::{base_guard_verdict, incoming_fate, kept_clash_verdict, lineage_relation, BaseGuard, EchoRecord, Relation};
+use semio_framework_replica_tiers::{base_guard_verdict, incoming_fate, kept_clash_verdict, lineage_relation, BaseGuard, EchoRecord, Relation, REBASELINE_FILE};
 use semio_framework_replica_boundary::{case::{case_rename_plan, fold_path, rename_case}, hash::hash_file, policy::local_only_path};
 use semio_framework_replica_apply::merge::{merge_text, Outcome as Merged};
 use semio_framework_replica_journal::{blob::{self, blob_path, copy_verified, CopyOptions, Sync}, event::{Entry, Operation}};
@@ -190,7 +190,7 @@ fn keep_local(replica: &mut impl Follower, path: &str) -> Result<Step, Error> {
     };
     if let Some(mtime) = kept {
         replica.kept_edits_mut().insert(path.to_owned(), mtime);
-        match applied { Some(base) => { replica.kept_marks_mut().insert(path.to_owned(), (mtime, base)); } None => { replica.kept_marks_mut().remove(path); } }
+        match applied { Some(base) => { replica.kept_marks_mut().insert(path.to_owned(), (mtime, base)); } None if replica.kept_marks_mut().get(path).is_some_and(|(held, _)| *held == mtime) => {} None => { replica.kept_marks_mut().remove(path); } }
     }
     learn(replica, path, 0.0, None, true);
     Ok(Step::Kept)
@@ -340,11 +340,28 @@ fn record_replaced(replica: &impl Follower, path: &str, target: &Path, hlc: &str
 /// 🛡️ Whether the inbound put of `incoming` may replace the local file at `target` that differs from the `applied` row (the base-content guard, schema `BaseGuardCase`, the TypeScript `replacesLocalV1`): its bytes are published ones, or `stale_tree` declares the file the stale tree of a receive-only restart. Any other content is a local edit and conflicts: age decides nothing.
 pub fn replaces_local(replica: &impl Follower, path: &str, target: &Path, incoming: &str, applied: Option<&str>, stale_tree: bool) -> bool {
     let Some(local) = fs::symlink_metadata(target).ok().filter(|meta| meta.is_file()).and_then(|_| hash_file(target).ok()).map(|hashed| hashed.sha256) else { return false };
+    if unpublished(replica, &local, applied) { return false; }
     let published = holds_published_bytes(target, &replica.settings().store, replica.lineage(), path) && (applied.is_some() || replica.event_knows(&local)) && applied.is_none_or(|applied| kept_clash_verdict("conflict", "differs", content_standing(replica, path, &local, Some(applied), false), false, false, "on-top") == "replay");
     matches!(base_guard_verdict(Some(&local), applied, None, Some(incoming), Relation::Behind, published, stale_tree), BaseGuard::Apply | BaseGuard::SetBack)
 }
 
+/// 🛟️ Whether local bytes are work that only this machine holds: not the content it applied and in no journal (a stored blob alone is not a publication), while no rebaseline ordered by a person or a lift is in force.
+fn unpublished(replica: &impl Follower, local: &str, applied: Option<&str>) -> bool { applied != Some(local) && !replica.event_knows(local) && !absolute(&replica.settings().worktree, REBASELINE_FILE).exists() }
+
 /// 🕰️ Records an inbound put whose author never saw the version this replica applied (row 4 of `BaseGuardCase`, twin of `staleWriterV1`): the chain the lineage kept puts the applied version after the base of the put, so the unedited local bytes are kept under `lost/` and a `conflict-detected` event of reason `stale-base` names them; the head is applied after it, a resolve verb can republish the kept bytes.
+fn dropping_put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, target: &Path, known: Option<&Known>) {
+    let Some(Known { entry: Entry { operation: Operation::Put { sha256: applied, .. }, hlc: head_hlc, .. }, .. }) = known else { return };
+    let origin = |stamp: &str| stamp.splitn(3, '-').nth(2).map(str::to_owned);
+    if applied == sha256 || replica.bases().contains_key(path) || origin(head_hlc) == origin(hlc) || path.starts_with(".git/") || path.starts_with(".cache/") || path.ends_with("Cargo.lock") || !fs::symlink_metadata(target).is_ok_and(|meta| meta.is_file()) || differs(target, known) { return; }
+    let read = |sha: &str| blob_path(&replica.settings().store, sha).ok().filter(|file| fs::metadata(file).is_ok_and(|meta| meta.len() <= 2 * 1024 * 1024)).and_then(|file| fs::read_to_string(file).ok());
+    let chain = replica.lineage().chain(path);
+    let previous = match chain.iter().position(|content| content == applied) { Some(at) => at.checked_sub(1), None => chain.len().checked_sub(1) };
+    let Some(before) = previous.and_then(|at| read(&chain[at])) else { return };
+    let (Some(head), Some(incoming)) = (read(applied), read(sha256)) else { return };
+    if semio_framework_replica_tiers::dropped_lines(&before, &head, &incoming) == 0 || keep_lost(replica, path, target, hlc).is_err() { return; }
+    let _ = holds::append_conflict_event(&replica.settings().worktree, "conflict-detected", path, hlc, sha256, None, Some(applied), "dropped-lines", false, None, None, wall(replica.settings()));
+}
+
 fn stale_writer(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, target: &Path, known: Option<&Known>) {
     let Some(Known { entry: Entry { operation: Operation::Put { sha256: applied, .. }, .. }, .. }) = known else { return };
     if applied == sha256 || !fs::symlink_metadata(target).is_ok_and(|meta| meta.is_file()) || differs(target, known) { return; }
@@ -435,7 +452,7 @@ pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, byt
         return Ok(Step::Applied);
     }
     if restoring && fs::symlink_metadata(&target).is_ok_and(|meta| meta.is_file()) && hash_file(&target).is_ok_and(|local| local.sha256 != sha256) { keep_lost(replica, path, &target, hlc)?; }
-    if !restoring { stale_writer(replica, path, hlc, sha256, &target, known.as_ref()); }
+    if !restoring { stale_writer(replica, path, hlc, sha256, &target, known.as_ref()); dropping_put(replica, path, hlc, sha256, &target, known.as_ref()); }
     let mut merged: Option<Vec<u8>> = None;
     if !restoring && fs::symlink_metadata(&target).is_ok() && differs_within(&target, known.as_ref(), replica.apply_state().limits.chunk_bytes) {
         let local = fs::symlink_metadata(&target).ok().filter(|meta| meta.is_file() && (meta.len() == bytes || (known.is_none() && replica.bases().contains_key(path)))).map(|meta| meta.len());
@@ -457,10 +474,14 @@ pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, byt
         if fate == "lost-apply" || (fate == "apply" && !same && !object && is_base) { record_replaced(replica, path, &target, hlc, Some(sha256), applied.as_deref())?; }
         if fate == "merge-or-hold" {
             let echo = known.as_ref().is_some_and(|held| matches!(&held.entry.operation, Operation::Put { sha256: held_sha, .. } if held_sha == sha256));
-            if echo { return keep_local(replica, path); }
+            if echo {
+                if replica.receive_only() && hash_file(&target).is_ok_and(|hashed| unpublished(replica, &hashed.sha256, applied.as_deref())) { fault(replica, "unpublished-kept", path, hlc, sha256); }
+                return keep_local(replica, path);
+            }
             merged = merge_local(replica, path, &target, known.as_ref(), sha256, bytes)?;
             if merged.is_some() { keep_lost(replica, path, &target, hlc)?; }
             if merged.is_none() {
+                if hash_file(&target).is_ok_and(|hashed| unpublished(replica, &hashed.sha256, applied.as_deref())) { fault(replica, "unpublished-kept", path, hlc, sha256); }
                 if holds::holds_conflicts(&replica.settings().worktree) {
                     let local = hash_file(&target).map(|hashed| hashed.sha256).ok();
                     let base = base_of(replica, path, known.as_ref());
@@ -627,6 +648,11 @@ pub fn remove(replica: &mut impl Follower, path: &str) -> Result<Step, Error> {
         let is_base = known.is_none() && replica.bases().get(path).is_some_and(|base| hash_file(&target).is_ok_and(|hashed| hashed.sha256 == *base || replica.lineage().knows(path, &hashed.sha256)));
         if !is_base && differs(&target, known.as_ref()) {
             if !replica.receive_only() || replica.edited_after_rebaseline(path, &target) { return keep_local(replica, path); }
+            if hash_file(&target).is_ok_and(|hashed| unpublished(replica, &hashed.sha256, None)) {
+                let hlc = replica.manifest().get(path).map(|entry| entry.hlc.clone()).unwrap_or_default();
+                fault(replica, "unpublished-kept", path, &hlc, "");
+                return keep_local(replica, path);
+            }
             let hlc = replica.manifest().get(path).map(|entry| entry.hlc.clone()).unwrap_or_default();
             if hash_file(&target).is_ok_and(|hashed| !replica.event_knows(&hashed.sha256)) { record_replaced(replica, path, &target, &hlc, None, None)?; }
             keep_lost(replica, path, &target, &hlc)?;

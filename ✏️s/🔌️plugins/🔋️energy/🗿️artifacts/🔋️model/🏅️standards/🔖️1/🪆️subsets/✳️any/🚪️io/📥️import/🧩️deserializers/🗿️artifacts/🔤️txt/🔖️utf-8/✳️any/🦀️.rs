@@ -1,19 +1,30 @@
 //! 🏋️ Energy text ingress admits native DSL and EnergyPlus IDF through their typed importers.
+use crate::any::ImportError;
 use crate::snapshot::EnergyModelSnapshot;
 use semio_framework_diagnostic::notice::Noticed;
 
 pub fn register() {}
 
-pub fn deserialize_bytes(bytes: &[u8]) -> Result<Noticed<EnergyModelSnapshot>, semio_framework_diagnostic::TextError> {
-    let text = std::str::from_utf8(bytes).map_err(|error| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("energy←txt: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?;
+/// 🧾️ Reads a native text model or an EnergyPlus IDF document.
+pub fn deserialize_bytes(bytes: &[u8]) -> Result<Noticed<EnergyModelSnapshot>, ImportError> {
+    let text = std::str::from_utf8(bytes).map_err(ImportError::NotUtf8)?;
+    deserialize_text(bytes, text)
+}
+
+/// 📑️ Routes UTF-8 text by recognizing IDF object headings even when the file ends mid-record.
+pub(crate) fn deserialize_text(bytes: &[u8], text: &str) -> Result<Noticed<EnergyModelSnapshot>, ImportError> {
     match <EnergyModelSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text) {
         Ok(snapshot) => Ok(Noticed::plain(snapshot)),
         Err(dsl_error) => {
-            let is_idf = crate::export::idf::parse_records(text).is_ok_and(|records| {
-                records.iter().any(|record| crate::export::idf::DICTIONARY.iter().any(|object| object.kind.eq_ignore_ascii_case(&record.kind)))
-            });
-            if !is_idf { return Err(dsl_error); }
-            crate::idf::deserialize_bytes(bytes).map_err(|error| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string(), semio_framework_diagnostic::TextSpan::at(1, 1)))
+            let known = |kind: &str| crate::export::idf::DICTIONARY.iter().any(|object| object.kind.eq_ignore_ascii_case(kind));
+            let heading = text.trim_start_matches('\u{feff}').lines()
+                .filter_map(|line| line.split('!').next().map(str::trim))
+                .find(|line| !line.is_empty())
+                .and_then(|line| line.split_once([',', ';']));
+            if heading.is_some_and(|(kind, _)| known(kind.trim())) || crate::export::idf::parse_records(text).is_ok_and(|records| records.iter().any(|record| known(&record.kind))) {
+                return crate::idf::deserialize_bytes(bytes).map_err(ImportError::Idf);
+            }
+            Err(ImportError::Text(dsl_error))
         }
     }
 }

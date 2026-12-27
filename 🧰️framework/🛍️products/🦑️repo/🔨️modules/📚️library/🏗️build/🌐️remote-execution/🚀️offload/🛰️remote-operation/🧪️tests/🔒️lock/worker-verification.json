@@ -1,0 +1,41 @@
+[
+  {
+    "name": "default",
+    "operation": "cargo build",
+    "flags": [],
+    "result": "default"
+  },
+  {
+    "name": "explicit worker verification",
+    "operation": "cargo build",
+    "flags": [
+      "--worker-verify-lock"
+    ],
+    "result": "worker"
+  },
+  {
+    "name": "foreign operation",
+    "operation": "cargo check",
+    "flags": [
+      "--worker-verify-lock"
+    ],
+    "result": "refused"
+  },
+  {
+    "name": "repeated selector",
+    "operation": "cargo build",
+    "flags": [
+      "--worker-verify-lock",
+      "--worker-verify-lock"
+    ],
+    "result": "refused"
+  },
+  {
+    "name": "valued selector",
+    "operation": "cargo build",
+    "flags": [
+      "--worker-verify-lock=true"
+    ],
+    "result": "refused"
+  }
+]

@@ -36,7 +36,7 @@ function fitPendingColumns(): void {
   for (const [column] of columns) column.setAttribute(TREE_VALUE_CAPTIONS_ATTRIBUTE, "full");
   const fits = columns.map(([column, labels]) => {
     const { controls, gapPx } = readTreeValueControls(column);
-    return [column, resolveTreeValueControls(column.clientWidth, controls, gapPx, labels).captionsVisible] as const;
+    return [column, resolveTreeValueControls(Math.min(column.clientWidth, column.parentElement?.clientWidth || column.clientWidth), controls, gapPx, labels).captionsVisible] as const;
   });
   for (const [column, captionsVisible] of fits) column.setAttribute(TREE_VALUE_CAPTIONS_ATTRIBUTE, captionsVisible ? "full" : "icons");
 }
@@ -60,6 +60,7 @@ export function useTreeValueControlsFit(ref: React.RefObject<HTMLElement | null>
       pendingColumns.delete(column);
       resize?.disconnect();
       mutate?.disconnect();
+      pendingColumns.delete(column);
     };
   }, [ref, labels]);
 }

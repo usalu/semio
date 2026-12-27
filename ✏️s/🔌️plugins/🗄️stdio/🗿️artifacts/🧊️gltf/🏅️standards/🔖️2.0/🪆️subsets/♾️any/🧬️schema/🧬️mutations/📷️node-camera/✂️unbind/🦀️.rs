@@ -34,7 +34,7 @@ where
         return Vec::new();
     }
     match base.document.nodes[p.node].camera {
-        Some(current) => vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_node_camera::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_camera::GltfBindNodeCameraPayload { node: p.node, camera: current })],
+        Some(current) => vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_node_camera::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_camera::GltfBindNodeCameraPayload { restoring: current >= base.document.cameras.len(), node: p.node, camera: current })],
         None => Vec::new(),
     }
 }

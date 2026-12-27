@@ -25,10 +25,10 @@ export function planBuildGraphSelectionRetirementV1(value:unknown):readonly stri
  * @see ../🗂️members/🧪️tests/♻️superseded-progress/🟦️.ts */
 export function planSupersededProgressRetirementV1(value:unknown):readonly string[]{
  if(validateJsonSchemaSubset(schema.definitions.ProgressPlan,value,schema).length)throw refuseCachingV1("invalid","storage.closed-progress-retirement-plan-required");
- const plan=value as Readonly<{nowMs:number;protectedMs:number;scopes:readonly Readonly<{identity:string;bytes:number;newestMs:number;holder:"live"|"dead"|"unknown"|"none"}>[]}>,identities=new Set<string>();
+ const plan=value as Readonly<{nowMs:number;protectedMs:number;allowNewest?:boolean;scopes:readonly Readonly<{identity:string;bytes:number;newestMs:number;holder:"live"|"dead"|"unknown"|"none"}>[]}>,identities=new Set<string>();
  for(const scope of plan.scopes){if(identities.has(scope.identity))throw refuseCachingV1("invalid","storage.unique-progress-identity-required");identities.add(scope.identity);}
  const order=(a:{newestMs:number;identity:string},b:{newestMs:number;identity:string})=>a.newestMs-b.newestMs||(a.identity<b.identity?-1:a.identity>b.identity?1:0);
- const current=plan.scopes.some(scope=>scope.holder==="live")?undefined:[...plan.scopes].sort(order).at(-1);
+ const current=plan.allowNewest||plan.scopes.some(scope=>scope.holder==="live")?undefined:[...plan.scopes].sort(order).at(-1);
  return Object.freeze(plan.scopes.filter(scope=>scope.holder==="dead"&&scope!==current&&scope.bytes>0&&plan.nowMs-scope.newestMs>=plan.protectedMs).sort(order).map(scope=>scope.identity));
 }
 /** 🔌️ The recorded plan of an interrupted retirement as seen on the mount of today: macOS hands an attached image a new device number at every attach, so the device part of each recorded identity and stamp is replaced by `device`; inode, mode, size and times stay as recorded and still bind every file and directory. */

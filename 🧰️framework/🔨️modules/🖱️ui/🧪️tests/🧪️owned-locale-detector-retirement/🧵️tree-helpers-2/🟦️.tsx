@@ -251,7 +251,7 @@ describe("tree helpers", () => {
   
         expect(markup).toContain('data-slot="tree-item-control"');
         expect(markup).toContain('data-slot="slider-track"');
-        expect(markup).toContain("grid-template-columns:minmax(0, 1fr) minmax(min(var(--tree-value-column, calc(50 * var(--ui-spacing))), 60%), 60%) max-content");
+        expect(markup).toContain("flex:1 1 min(var(--tree-value-column, calc(50 * var(--ui-spacing))), 60%)");
       });
   
       it("keeps leaf inspector controls visible without manual expand", () => {

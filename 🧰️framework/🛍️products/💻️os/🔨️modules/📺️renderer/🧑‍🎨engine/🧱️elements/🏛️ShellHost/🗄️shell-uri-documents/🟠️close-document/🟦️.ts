@@ -19,7 +19,7 @@ import { reduceBootstrapUiState, reduceExecutionTargetUiState, retainInferencePo
 import { type SyncAttachTargetV1 } from "../../../🔄️ShellSync/🟦️.tsx";
 import { canonicalSurfaceId } from "../../🔐️identity-binding/🟦️.ts";
 import { SPACE_INDEX_DOCUMENT_ID } from "../../🧾️space-artifact-creation/🟦️.ts";
-import { documentChangeCountV1, documentPositionV1, watchDocumentPositionV1, watchFirstDocumentEditV1, whenTransfersEndV1 } from "../../🗃️browser-documents/🟦️.ts";
+import { documentChangeCountV1, documentPositionV1, watchDocumentPositionV1, watchFirstDocumentEditV1 } from "../../🗃️browser-documents/🟦️.ts";
 import { isBrowserFolderPathV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 import { programHistoryKeyV1, programHistoryProjectionV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
@@ -402,7 +402,8 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
     const decision = localFolderAutoPersistenceV1(core.localDataDir, localFolderBindings, syncProgramIdentity, attached, holdsDocument, last);
     if (decision === null) return;
     if (decision.kind === "attach" && isBrowserFolderPathV1(decision.path) && !holdsDocument && editedProgram !== syncProgramKey) return;
-    if (core.documentTransfersRef.current.size > 0) return whenTransfersEndV1(core.documentTransfersRef, core.taskManagerListenersRef, () => setQuietTurn((turn) => turn + 1));
+    const deferred = core.documentTransferRef.current.whenTransfersEnd(() => setQuietTurn((turn) => turn + 1));
+    if (deferred) return deferred;
     autoPersistedRef.current.add(key);
     if (decision.kind === "reconnect") return void attachSyncTarget({ kind: "folder", path: decision.binding.folder.path, documentId: decision.binding.documentId }, holdsDocument);
     const { pluginId, instanceId } = syncTargetProgram;

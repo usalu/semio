@@ -2,6 +2,7 @@
   "policy": {"reserveMegabytes": 2048, "ceilingBasisPoints": 9000, "headroomBasisPoints": 11500},
   "verdicts": [
     {"id": "measured 4127 MB load on the 16 GB host that lends 3480 MB runs alone", "input": {"peakMegabytes": 4127, "hostMegabytes": 16384, "runningLoads": 0}, "alone": true, "reason": "alone", "ceilingMegabytes": 14336, "wantedMegabytes": 4747},
+    {"id": "minimal slice after a growth wait expires", "input": {"peakMegabytes": 1854, "hostMegabytes": 16384, "runningLoads": 0}, "alone": true, "reason": "alone", "ceilingMegabytes": 14336, "wantedMegabytes": 2133},
     {"id": "another load of the plan is running", "input": {"peakMegabytes": 4127, "hostMegabytes": 16384, "runningLoads": 1}, "alone": false, "reason": "busy", "ceilingMegabytes": 14336, "wantedMegabytes": 4747},
     {"id": "a load bigger than the machine stays unfundable", "input": {"peakMegabytes": 15000, "hostMegabytes": 16384, "runningLoads": 0}, "alone": false, "reason": "above-ceiling", "ceilingMegabytes": 14336, "wantedMegabytes": 17250},
     {"id": "a load at the ceiling is admitted", "input": {"peakMegabytes": 12466, "hostMegabytes": 16384, "runningLoads": 0}, "alone": true, "reason": "alone", "ceilingMegabytes": 14336, "wantedMegabytes": 14336},
@@ -11,6 +12,7 @@
     {"id": "an 8 GB host", "input": {"peakMegabytes": 4127, "hostMegabytes": 8192, "runningLoads": 0}, "alone": true, "reason": "alone", "ceilingMegabytes": 6144, "wantedMegabytes": 4747},
     {"id": "a 4 GB host", "input": {"peakMegabytes": 4127, "hostMegabytes": 4096, "runningLoads": 0}, "alone": false, "reason": "above-ceiling", "ceilingMegabytes": 2048, "wantedMegabytes": 4747}
   ],
+  "growthExpiry": {"hostMegabytes": 16384, "capMegabytes": 1718, "footprint": 1854, "milliseconds": 40},
   "restartOrder": {
     "maximum": 1,
     "hostMegabytes": 16384,

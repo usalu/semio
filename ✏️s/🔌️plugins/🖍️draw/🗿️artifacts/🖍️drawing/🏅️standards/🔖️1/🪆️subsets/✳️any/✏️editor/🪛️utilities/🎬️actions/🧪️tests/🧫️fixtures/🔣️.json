@@ -2,7 +2,6 @@
  "windowKind": "drawing-composite",
  "actions": ["addLayer", "editSelection", "editPath", "editFill", "exportDocument"],
  "utilities": [
-  {"id": "selectMarquee", "allowsActionsWhileActive": true},
   {"id": "selectLasso", "allowsActionsWhileActive": true},
   {"id": "selectDirect", "allowsActionsWhileActive": true},
   {"id": "editNodes", "allowsActionsWhileActive": true},

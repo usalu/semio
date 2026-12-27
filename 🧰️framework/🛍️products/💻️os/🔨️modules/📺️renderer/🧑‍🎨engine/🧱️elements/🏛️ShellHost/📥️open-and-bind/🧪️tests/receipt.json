@@ -1,0 +1,5 @@
+[
+  { "name": "applied", "outcome": { "kind": "applied", "inputSeq": 1 }, "accepted": true },
+  { "name": "refused", "outcome": { "kind": "refused", "inputSeq": 1, "reason": "owner-mismatch", "retryable": true }, "accepted": false },
+  { "name": "superseded", "outcome": { "kind": "superseded", "inputSeq": 1, "by": 2 }, "accepted": false }
+]

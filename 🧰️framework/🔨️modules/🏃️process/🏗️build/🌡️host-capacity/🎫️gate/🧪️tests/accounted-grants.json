@@ -455,5 +455,60 @@
     "expected": [
       "explicit"
     ]
+  },
+  {
+    "id": "approximate-birth-drift",
+    "approximateStart": 52,
+    "observedStart": 50,
+    "grants": [
+      {
+        "id": "adopted",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50,
+        "reservedMegabytes": 512,
+        "priority": "lent",
+        "retainReservation": true
+      },
+      {
+        "id": "explicit",
+        "operation": "command",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "explicit"
+    ]
+  },
+  {
+    "id": "exact-birth-unavailable",
+    "approximateStart": 50,
+    "observedStart": null,
+    "grants": [
+      {
+        "id": "adopted",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50,
+        "reservedMegabytes": 512,
+        "priority": "lent",
+        "retainReservation": true
+      },
+      {
+        "id": "explicit",
+        "operation": "command",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "adopted",
+      "explicit"
+    ]
   }
 ]

@@ -19,7 +19,7 @@ test("a replica-stale verification receives one bounded recovery under the origi
  try{for(const row of recovery){
   const calls:string[]=[],results=[...row.results];let held=false,releases=0;
   const port:CargoLockPortV1={run:async args=>{if(args[0]==="locate-project")return{status:0,stdout:"/w/Cargo.toml\n",stderr:""};expect(held).toBe(true);calls.push(args.includes("--locked")?"probe":"update");const result=results.shift();if(result===undefined)throw Error("unexpected Cargo call");return{status:result==="ok"?0:result==="cancelled"?null:101,signal:result==="cancelled"?"SIGINT":null,stdout:"",stderr:result==="stale"?"error: cannot update the lock file because --locked was passed":result==="error"?"error: permission denied":""};},tryHold:async()=>{held=true;return{release(){held=false;releases++;}};},pause:async()=>{},report:()=>{}};
-  const result=await ensureCargoLockV1({workspaceRoot:"/w",manifest:"/w/Cargo.toml",receiptDirectory:null,language:"en",offline:true,force:true,refresh:!row.immutable},port).catch(()=>"refused");
+  const result=await ensureCargoLockV1({workspaceRoot:"/w",manifest:"/w/Cargo.toml",receiptDirectory:null,language:"en",offline:true,force:true,refresh:!row.immutable,immutable:row.immutable},port).catch(()=>"refused");
   expect(result,row.name).toBe(row.outcome);expect(calls,row.name).toEqual(row.calls);expect(results,row.name).toEqual([]);expect(releases,row.name).toBe(1);
   const oracle=db.query("select case when ?1=0 and ?2='stale' then 2 else 1 end as updates").get(row.immutable?1:0,row.results[2]??"") as {updates:number};
   if(!row.immutable)expect(calls.filter(call=>call==="update").length,row.name).toBe(oracle.updates);

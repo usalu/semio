@@ -9,6 +9,7 @@ import{nativeStorageSchemaV1 as schema,readNativeStorageDataV1 as admit,nativeSt
 export{nativeStorageStateV1,nativeStorageEventV1,nativeStorageUsedBytesV1,snapshotNativeStorageStateV1,createNativeStorageJournalProjectionV1,encodeNativeStorageJournalLineV1,parseNativeStorageJournalLineV1}from"./📜️journal/🟦️.ts";
 export type{NativeStoragePolicyV1,NativeStorageAllocationV1,NativeStorageChildRequestV1,NativeStorageChildDeclarationV1,NativeStorageStateV1,NativeStorageEventV1,NativeStorageRebudgetRequestV1,NativeStorageRegrowRequestV1,NativeStorageBackingV1,NativeStorageJournalProjectionV1}from"./📜️journal/🟦️.ts";
 export type{NativeStorageCleanupAccessV1,NativeStorageCleanupPortV1,NativeStoragePortV1,NativeStorageObservationPortV1,NativeStorageJournalObservationV1}from"./🔌️port/🟦️.ts";
+import{isNativeStorageRemovalPortOfV1}from"./🔌️port/🟦️.ts";
 import type{NativeStorageCleanupAccessV1,NativeStorageCleanupPortV1,NativeStoragePortV1,NativeStorageObservationPortV1,NativeStorageJournalObservationV1}from"./🔌️port/🟦️.ts";
 import{requireNativeStorageMappingReadV1}from"./🔒️mapping/🟦️.ts";
 import { readNativeCreatorClaimRecordsV1 } from "./🌱️birth/🧾️claim-records/🟦️.ts";
@@ -297,7 +298,7 @@ export async function releaseNativeStoragePersistentStateAllocationV1(options:St
 }
 
 /** 🖼️ Reads one actual reservation only when its original enforcing port and complete backing match. */
-export function readNativeStorageImageReservationV1(reservation:NativeStorageReservationV1,control:ResourceLeaseControl,port:NativeStoragePortV1,backing:NativeStorageBackingV1):NativeStorageAllocationV1{readNativeStorageReservationPolicyV1(reservation,control);const source=reservationSources.get(reservation);if(!source||!source.accepting||source.pending.size||source.options.port!==port||source.options.policy.root!==backing.root||source.backing.root!==backing.root||source.backing.identity!==backing.identity||source.backing.maximumPhysicalBytes!==backing.maximumPhysicalBytes||source.phase()==="retired"||source.phase()==="retiring"||source.allocation.kind==="persistent-state")throw Error("Exact original recomputable image allocation required");return Object.freeze({...source.allocation,phase:source.phase() as NativeStorageAllocationV1["phase"]});}
+export function readNativeStorageImageReservationV1(reservation:NativeStorageReservationV1,control:ResourceLeaseControl,port:NativeStoragePortV1,backing:NativeStorageBackingV1):NativeStorageAllocationV1{readNativeStorageReservationPolicyV1(reservation,control);const source=reservationSources.get(reservation);if(!source||!source.accepting||source.pending.size||source.options.port!==port&&!isNativeStorageRemovalPortOfV1(source.options.port,port)||source.options.policy.root!==backing.root||source.backing.root!==backing.root||source.backing.identity!==backing.identity||source.backing.maximumPhysicalBytes!==backing.maximumPhysicalBytes||source.phase()==="retired"||source.phase()==="retiring"||source.allocation.kind==="persistent-state")throw Error("Exact original recomputable image allocation required");return Object.freeze({...source.allocation,phase:source.phase() as NativeStorageAllocationV1["phase"]});}
 
 /** 🔒️ Releases only joined cleanup reader custody while preserving every durable entered-child charge. */
 /** 🧾️ Reads exact settled no-append facts only from the actual live cleanup enrollment. */

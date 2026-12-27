@@ -2,10 +2,51 @@
  * mount names only the boot plan's plugins, so a hub asked to open a kind whose owner is outside that
  * plan had no module source at all in the browser — these are the laws that source must keep. */
 
-import { describe, expect, it } from "vitest";
-import { createLazyPluginInstallDoor, type LazyPluginInstallPhase } from "@semio-tech/framework-renderer-wgpu/frame-worker/lazy-install";
+import { describe, expect, it, vi } from "vitest";
+import { createLazyPluginInstallDoor, publishLazyPrepared, replacePluginOwner, retirePluginOwner, type LazyPluginInstallPhase } from "@semio-tech/framework-renderer-wgpu/frame-worker/lazy-install";
 import { WGPU_DYNAMIC_EXTENSION_INSTALL_GLOBAL, WGPU_DYNAMIC_EXTENSION_RETIRE_GLOBAL, admitWgpuDynamicExtension, installWgpuDynamicExtensionDoor } from "@semio-tech/framework-renderer-wgpu/dynamic-extension";
+import cancellationCases from "./🔣️lazy-cancellation.json";
 import extensionFixture from "@semio-tech/plugin-extension-store/installation/testing/fixtures.json";
+import { registerWgpuGuestBlobOwner, takeWgpuGuestBlobEffects } from "../../🎯️targets/🧊️wgpu/🐚️plugin-bridge/🫙️guest-blobs/🟦️.ts";
+
+it("old blob owner retirement preserves its replacement", () => {
+  let visits = 0;
+  const owner = () => ({ instanceOf: () => { visits++; return undefined; }, complete: async () => {}, report: () => {} });
+  const retireOld = registerWgpuGuestBlobOwner("fixture-owner", owner());
+  const retireNew = registerWgpuGuestBlobOwner("fixture-owner", owner());
+  retireOld();
+  const turn = { effects: [{ tag: "blob-load", val: { req: 1n, params: {} } }] };
+  takeWgpuGuestBlobEffects("actor", turn);
+  expect(visits).toBe(1);
+  retireNew();
+  takeWgpuGuestBlobEffects("actor", turn);
+  expect(visits).toBe(1);
+});
+
+it("retires an owner and preserves a failed or replaced owner", async () => {
+  let closed = 0;
+  const owner = { dispose: async () => { closed++; } };
+  const mounted = new Map([["plugin", owner]]), deferred = new Map([["plugin", owner]]);
+  await retirePluginOwner("plugin", mounted, deferred);
+  expect(closed).toBe(1);
+  expect(mounted.size).toBe(0);
+  expect(deferred.size).toBe(0);
+  const failed = { dispose: async () => { throw new Error("failed"); } };
+  mounted.set("plugin", failed);
+  await expect(retirePluginOwner("plugin", mounted, deferred)).rejects.toThrow("failed");
+  expect(mounted.get("plugin")).toBe(failed);
+});
+
+it("keeps an admitted deferred replacement as the lazy installation owner", () => {
+  const mounted = new Map<string, object>(), deferred = new Map<string, object>(), replacement = {};
+  const seen: string[] = [];
+  const activator = { markAdmitted: (id: string) => { seen.push(id); return id === "deferred"; } };
+  expect(replacePluginOwner("deferred", replacement, mounted, deferred, activator)).toBeUndefined();
+  expect(deferred.get("deferred")).toBe(replacement);
+  replacePluginOwner("default", {}, mounted, deferred, activator);
+  expect(deferred.has("default")).toBe(false);
+  expect(seen).toEqual(["deferred", "default"]);
+});
 
 type Deferred = { readonly promise: Promise<unknown>; resolve: (value: unknown) => void; reject: (error: Error) => void };
 
@@ -35,6 +76,17 @@ function harness() {
   });
   return { door, mounts, phases };
 }
+
+it("disposes a late prepared owner before any publication", async () => {
+  const gate = deferred();
+  const cancel = new AbortController();
+  const events: string[] = [];
+  const result = publishLazyPrepared(gate.promise as Promise<{ publish(): string; dispose(): Promise<void> }>, cancel.signal, owner => { events.push(owner); return owner; });
+  cancel.abort();
+  gate.resolve({ publish: () => { events.push("published"); return "owner"; }, dispose: async () => { events.push("disposed"); } });
+  await expect(result).rejects.toThrow();
+  expect(events).toEqual(cancellationCases.cancelledPreparation);
+});
 
 describe("frame-worker lazy plugin install door", () => {
   it("mounts one plugin from its catalog module url and reports every phase", async () => {
@@ -67,20 +119,46 @@ describe("frame-worker lazy plugin install door", () => {
     await expect(second).resolves.toEqual({ pluginId: "cad" });
   });
 
-  it("settles a cancelled request immediately, leaving the fetch to finish into the loader cache", async () => {
-    const { door, mounts, phases } = harness();
-    const install = door.install("cad");
+  it("settles cancellation promptly and serializes the next owner through cleanup", async () => {
+    const { door, mounts } = harness();
+    const first = door.install("cad");
     expect(door.cancel("cad")).toBe(true);
-    await expect(install).rejects.toThrow(/plugin-install\.cancelled: cad/);
-    expect(phases.map((entry) => entry.phase)).toEqual(["resolving", "loading", "cancelled"]);
-    expect(door.pending()).toEqual([]);
-    mounts[0]!.gate.resolve({ pluginId: "cad" });
-    await expect(mounts[0]!.gate.promise).resolves.toEqual({ pluginId: "cad" });
-    expect(door.cancel("cad")).toBe(false);
-    const again = door.install("cad");
-    expect(mounts).toHaveLength(2);
-    mounts[1]!.gate.resolve({ pluginId: "cad" });
-    await expect(again).resolves.toEqual({ pluginId: "cad" });
+    await expect(first).rejects.toThrow(/plugin-install\.cancelled: cad/);
+    const next = door.install("cad");
+    expect(mounts).toHaveLength(1);
+    mounts[0]!.gate.resolve({ pluginId: "late" });
+    await vi.waitFor(() => expect(mounts).toHaveLength(2));
+    mounts[1]!.gate.resolve({ pluginId: "new" });
+    await expect(next).resolves.toEqual({ pluginId: "new" });
+  });
+
+  it("cancels a queued successor without starting or cancelling a later scope", async () => {
+    const { door, mounts } = harness();
+    const first = door.install("cad");
+    door.cancel("cad");
+    await expect(first).rejects.toThrow(/cancelled/);
+    const second = door.install("cad");
+    door.cancel("cad");
+    await expect(second).rejects.toThrow(/cancelled/);
+    const third = door.install("cad");
+    mounts[0]!.gate.resolve({ pluginId: "late" });
+    await vi.waitFor(() => expect(mounts).toHaveLength(2));
+    mounts[1]!.gate.resolve({ pluginId: "third" });
+    await expect(third).resolves.toEqual({ pluginId: "third" });
+  });
+
+  it("does not report a withdrawn scope over its immediate successor", async () => {
+    const { door, mounts, phases } = harness();
+    const first = door.install("cad");
+    door.cancel("cad");
+    const next = door.install("cad");
+    await expect(first).rejects.toThrow(/cancelled/);
+    expect(phases.map(entry => entry.phase)).toEqual(cancellationCases.staleProgress);
+    mounts[0]!.gate.resolve("old");
+    await vi.waitFor(() => expect(mounts).toHaveLength(2));
+    mounts[1]!.gate.resolve("new");
+    await expect(next).resolves.toBe("new");
+    expect(phases.at(-1)?.phase).toBe("mounted");
   });
 
   it("surfaces a mount fault as a failure, not a cancellation, and retains nothing", async () => {

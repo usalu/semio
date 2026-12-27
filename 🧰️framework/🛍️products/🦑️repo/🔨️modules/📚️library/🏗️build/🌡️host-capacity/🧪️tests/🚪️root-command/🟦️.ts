@@ -213,3 +213,18 @@ test("a service root command books its build, marks itself serving, takes the bu
 
 
 
+
+
+test("resident service owns its root capacity request instead of its retired launcher", async () => {
+ const {default: cases} = await import("./🔣️service-requester.json"), db = new Database(":memory:");
+ try {
+  for (const row of cases) {
+   const directory = fresh(), environment = {SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_REQUESTER:"99999999:1",LANG:"en_US.UTF-8"};
+   const expected = db.query("SELECT (?1 OR NOT ?2) AS admitted").get(Number(row.service),Number(row.staleRequester)) as {admitted:number};
+   expect(Boolean(expected.admitted)).toBe(row.admitted);
+   let admitted = false;
+   try { await withRootCommandCapacityV1("graph-service",async()=>{admitted=true;},{environment,directory,policy,sample:async()=>({host:host(9000),swappedOutMegabytes:0}),write:()=>{},service:row.service}); } catch (error) { if (row.admitted) throw error; expect(error).toMatchObject({refusal:"abandoned"}); }
+   expect(admitted).toBe(row.admitted);
+  }
+ } finally { db.close(); }
+});

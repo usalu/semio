@@ -1,4 +1,4 @@
-import { FRAMEWORK_RESERVED_JOB_KIND, type Effect, fetchDescriptorManifest, type HostEffectDispatchScope, type PluginManifest, scopeContributionsJson } from "@semio-tech/framework";
+import { FRAMEWORK_RESERVED_JOB_KIND, type Effect, type HostEffectDispatchScope, type PluginManifest, scopeContributionsJson } from "@semio-tech/framework";
 import { decodeAppFrame } from "@semio-tech/framework/app-channel";
 import { decodePackWire, encodePackValue, viewContextWireValue } from "@semio-tech/framework/packs";
 import { wireCancelJob, wireEffectToFriendly, wireSpawnJob } from "@semio-tech/framework-actor/wire-turn";
@@ -22,13 +22,8 @@ export function declareWgpuBootSubphase(name: string): { leave: (extra?: string)
 /** 🎯️ Loaded wgpu handles by plugin id — extension dispatch resolves the callee from this table. */
 export const loadedWgpuHandles = new Map<string, object>();
 
+/** 🗂️ Published manifests supply scoped contributions without instantiating their actors. */
 export const contributionManifests = new Map<string, PluginManifest>();
-
-/** 🗂️ Remembers a plugin descriptor so wgpu can send scoped contributions without instantiating every actor. */
-export async function primeContributionManifest(pluginId: string, moduleUrl: string, signal?: AbortSignal): Promise<void> {
-  const manifest = await fetchDescriptorManifest(pluginId, moduleUrl, signal);
-  contributionManifests.set(pluginId, manifest);
-}
 
 /** 📦️ One pack-sized contributions payload — the receiver's own contributions plus every topic it consumes. */
 export function wgpuBuildScopedContributionsPack(

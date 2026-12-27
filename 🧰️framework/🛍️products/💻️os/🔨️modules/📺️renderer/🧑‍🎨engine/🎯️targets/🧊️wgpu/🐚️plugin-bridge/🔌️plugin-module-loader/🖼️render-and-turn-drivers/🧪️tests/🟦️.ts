@@ -2,10 +2,84 @@ import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { drainTypedOperationBatches, scanTypedOperationPages, TYPED_OPERATION_PAGE_MAGIC, wireTurnStatusTag } from "../../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
 import fixture from "./🔣️.json";
+import { parseStoredPluginModuleUrlV1, storedPluginModuleUrlV1 } from "@semio-tech/plugin-registry/hub-source/store";
 import { loadProductFunctionsSyncV1 } from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
 import { WgpuDocumentEffectHandoffs, WgpuOperationDocumentLoads, wgpuDocumentEffectOriginMatches } from "../../../📥️operation-document-load/🟦️.ts";
+import { allocateWgpuRequestActorId } from "../../🔌️plugin-handle/🧰️module-instance-ids/🟦️.ts";
 
 const factory = (path: string, name: string, ports: Record<string, unknown>) => loadProductFunctionsSyncV1(new URL(path, import.meta.url), [name], { ...ports, WgpuTypedOperationDrive: loadProductFunctionsSyncV1(new URL("../../../🧾️typed-operations-and-handle/🟦️.ts", import.meta.url), ["WgpuTypedOperationDrive"], ports).WgpuTypedOperationDrive })[name];
+
+test("Hub acquisition rejects noncanonical URLs and escaping paths", async () => {
+  const generationId = "a".repeat(64), bundleSha256 = "b".repeat(64);
+  let moduleUrl = storedPluginModuleUrlV1(generationId, bundleSha256, "plugin/module.js");
+  const acquire = loadProductFunctionsSyncV1(new URL("../../../../🎞️frame-worker/📦️assets-and-host-io/🟦️.ts", import.meta.url), ["acquireHubPluginGeneration"], {
+    requestHostIo: async () => JSON.stringify({ available: true, pluginId: "fixture", generationId, bundleSha256, programId: "fixture", moduleUrl }),
+    parseStoredPluginModuleUrlV1, storedPluginModuleUrlV1, scope: { location: { href: "https://example.test/worker.js" } },
+  }).acquireHubPluginGeneration;
+  expect((await acquire("fixture", new AbortController().signal)).moduleUrl).toBe(moduleUrl);
+  for (const suffix of ["?refresh=1", "#fragment", "/../outside", "/%2e%2e/outside"]) {
+    moduleUrl = storedPluginModuleUrlV1(generationId, bundleSha256, "plugin/module.js") + suffix;
+    await expect(acquire("fixture", new AbortController().signal)).rejects.toThrow("plugin-generation.invalid-answer");
+  }
+});
+
+test("worker cancellation removes its pending host I/O and sends the exact request identity", async () => {
+  const pendingHostIo = new Map(), messages: Array<{ kind: string; lifecycle: number; requestId: number }> = [];
+  const request = loadProductFunctionsSyncV1(new URL("../../../../🎞️frame-worker/📦️assets-and-host-io/🟦️.ts", import.meta.url), ["requestHostIo"], {
+    closed: false, closing: false, failed: false, hostIoSeq: 4, setHostIoSeq: () => {}, lifecycle: 9, pendingHostIo,
+    scope: { postMessage: (message: typeof messages[number]) => messages.push(message) },
+  }).requestHostIo;
+  const controller = new AbortController();
+  const result = request("{}", null, controller.signal);
+  controller.abort();
+  await expect(result).rejects.toThrow();
+  expect(pendingHostIo.size).toBe(0);
+  expect(messages.map(message => [message.kind, message.lifecycle, message.requestId])).toEqual([["host-io", 9, 4], ["host-io-cancel", 9, 4]]);
+});
+
+test("preparation leaves published owners untouched and retirement is generation scoped", async () => {
+  const handles = new Map<string, unknown>(), owners = new Map<string, unknown>(), manifests = new Map<string, string>();
+  const requestActors: string[] = [];
+  let generation = 0;
+  const ports = {
+    acquirePluginDescriptor: async () => { const version = String(++generation); return { registry: {}, manifest: { version }, packageId: "fixture", componentSha256: version, shardClient: {}, publish: () => { manifests.set("fixture", version); return () => {}; } }; },
+    createInstanceBookkeeping: () => ({ actorIdByInstance: new Map(), closingInstances: new Set(), state: {} }),
+    createTurnDrivers: () => ({}), createRenderSurface: () => ({}), createExtensionCompletion: () => ({}), createRequestActor: ({ requestActorId }: { requestActorId: string }) => { requestActors.push(requestActorId); return {}; }, createContributionsAndBackbone: () => ({}),
+    buildPluginHandle: () => ({ handle: { dispose: async () => {} } }),
+    registerWgpuGuestBlobOwner: (id: string, owner: unknown) => { owners.set(id, owner); return () => { if (owners.get(id) === owner) owners.delete(id); }; },
+    loadedWgpuHandles: handles,
+    contributionManifests: manifests,
+    allocateWgpuRequestActorId,
+  };
+  const prepare = loadProductFunctionsSyncV1(new URL("../../🟦️.ts", import.meta.url), ["preparePluginModule"], ports).preparePluginModule;
+  const old = await prepare("fixture", "old", undefined, undefined, () => []);
+  expect([handles.size, owners.size, manifests.size]).toEqual([0, 0, 0]);
+  const first = old.publish();
+  const candidate = await prepare("fixture", "new", undefined, undefined, () => []);
+  expect(new Set(requestActors).size).toBe(2);
+  expect(handles.get("fixture")).toBe(first);
+  expect(manifests.get("fixture")).toBe("1");
+  const second = candidate.publish();
+  await first.dispose();
+  expect(handles.get("fixture")).toBe(second);
+  expect(owners.size).toBe(1);
+  expect(manifests.get("fixture")).toBe("2");
+  await second.dispose();
+  expect([handles.size, owners.size, manifests.size]).toEqual([0, 0, 0]);
+  expect(() => candidate.publish()).toThrow();
+});
+
+test("descriptor admission delays manifest and registry writes until publication", async () => {
+  const manifests = new Map(), registrations: unknown[] = [];
+  const acquire = loadProductFunctionsSyncV1(new URL("../../🪪️descriptor-and-instance-state/🟦️.ts", import.meta.url), ["acquirePluginDescriptor"], {
+    contributionManifests: manifests, getActivationRegistry: () => ({ registerManifest: (value: unknown) => registrations.push(value) }), getShardClient: () => ({}),
+  }).acquirePluginDescriptor;
+  const admittedDescriptor = { manifest: { pluginId: "fixture" }, packageId: "fixture", componentSha256: "hash" };
+  const prepared = await acquire({ pluginId: "fixture", moduleUrl: "/fixture", admittedDescriptor });
+  expect([manifests.size, registrations.length]).toEqual([0, 0]);
+  prepared.publish();
+  expect([manifests.size, registrations.length]).toEqual([1, 1]);
+});
 
 type Turn = { page: number | null; deferred?: number; followUps?: number; ingress?: string; owesAck?: boolean; acks?: number; transportError?: boolean; revoke?: boolean };
 function typedPage() {
@@ -341,7 +415,7 @@ test("concurrent extension requests keep exact response ownership", async () => 
     const entry = pending.shift(); return { status: entry ? "more-work" : "idle", effects: entry ? [response(entry)] : [] };
   } };
   const create = loadProductFunctionsSyncV1(new URL("../../📞️extension-and-request-actors/🟦️.ts", import.meta.url), ["createRequestActor"], ports).createRequestActor;
-  const actor = create({ state: { requestActor: null, inboundRequestSeq: 0n }, pluginId: "fixture", registry: { activate: async () => {}, cancel() {} }, captureExtensionCompletion() {} });
+  const actor = create({ state: { requestActor: null, inboundRequestSeq: 0n }, pluginId: "fixture", requestActorId: "fixture#request", registry: { activate: async () => {}, cancel() {} }, captureExtensionCompletion() {} });
   const results = await Promise.all(fixture.requests.map((row: { payload: number }) => actor.invoke("evaluate", Uint8Array.of(row.payload))));
   using database = new Database(":memory:");
   database.run("create table expected (position integer, answer integer)");
@@ -381,7 +455,7 @@ test("extension request remains owned until its timer answers", async () => {
     return result;
   } };
   const create = loadProductFunctionsSyncV1(new URL("../../📞️extension-and-request-actors/🟦️.ts", import.meta.url), ["createRequestActor"], ports).createRequestActor;
-  const actor = create({ state: { requestActor: null, inboundRequestSeq: 0n }, pluginId: "fixture-timer", registry: { activate: async () => {}, cancel() {} }, captureExtensionCompletion() {} });
+  const actor = create({ state: { requestActor: null, inboundRequestSeq: 0n }, pluginId: "fixture-timer", requestActorId: "fixture-timer#request", registry: { activate: async () => {}, cancel() {} }, captureExtensionCompletion() {} });
   const result = await Promise.race([actor.invoke("evaluate", Uint8Array.of(42)), new Promise<never>((_, reject) => setTimeout(() => reject(Error("timer stalled")), 3000))]);
   expect([...result]).toEqual([42]);
   expect(calls).toEqual(["request", "timer"]);
@@ -412,7 +486,7 @@ test("idle timer consumes retired replies but refuses an unknown future response
       return result;
     } };
     const create = loadProductFunctionsSyncV1(new URL("../../📞️extension-and-request-actors/🟦️.ts", import.meta.url), ["createRequestActor"], ports).createRequestActor;
-    const actor = create({ state: { requestActor: null, inboundRequestSeq: 0n }, pluginId: actorName, registry: { activate: async () => {}, cancel() {} }, captureExtensionCompletion() {} });
+    const actor = create({ state: { requestActor: null, inboundRequestSeq: 0n }, pluginId: actorName, requestActorId: `${actorName}#request`, registry: { activate: async () => {}, cancel() {} }, captureExtensionCompletion() {} });
     await expect(actor.invoke("evaluate", Uint8Array.of(11), { signal: controller.signal })).rejects.toThrow();
     await idle.promise;
     await new Promise(resolve => setTimeout(resolve, 0));

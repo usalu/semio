@@ -1,8 +1,21 @@
 {
   "part": [0],
   "persistence": ["pending", "refused"],
+  "storageProbe": {
+    "deadline": 10000,
+    "failures": ["blocked", "unanswered"],
+    "status": "The app is waiting for browser storage. Close other tabs with this site and try again.",
+    "retry": "Try again"
+  },
   "concurrent": { "parts": [[0], [1], [2], [3], [4]], "peak": 2, "repeatAnnouncements": 0 },
+  "tabLocks": [
+    { "name": "a lone tab remains quiet", "concurrent": false, "pending": false, "notice": false },
+    { "name": "a concurrent tab is reported after acquisition", "concurrent": true, "pending": false, "notice": true },
+    { "name": "a pending tab inquiry leaves the app usable", "concurrent": false, "pending": true, "notice": false }
+  ],
   "cases": [
+    { "name": "cache access refused", "refused": "access" },
+    { "name": "cache opening refused", "refused": "open" },
     { "name": "cache listing refused", "refused": "keys" },
     { "name": "cache pruning refused", "refused": "delete" },
     { "name": "cache lookup refused for a versioned part", "refused": "match", "release": "0123456789ab" },

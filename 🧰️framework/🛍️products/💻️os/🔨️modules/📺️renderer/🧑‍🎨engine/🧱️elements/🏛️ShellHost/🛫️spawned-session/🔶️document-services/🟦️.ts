@@ -81,6 +81,7 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
         guestActiveWindowId === undefined ? undefined : spawnedWindowInstanceIdV1(spawned.id, guestActiveWindowId),
       );
       const contributions = await publishContributions({ pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(viewState, app, workspace.activeModeId) }, sessionProgramsV1(loadedPlugins, spawned.pluginId), true);
+      if (contributions.status === "retired") return;
       if (contributions.status === "failed") console.error(`[os-shell] contributions push into spawned "${spawned.pluginId}" #${spawned.instanceId} failed: ${contributions.reason}`);
       if (!seedIsCurrent()) return;
       const request = buildUiRefreshRequest({ kind: "full" }, windowKinds, panelTabLeaves, fullViewState, cache);

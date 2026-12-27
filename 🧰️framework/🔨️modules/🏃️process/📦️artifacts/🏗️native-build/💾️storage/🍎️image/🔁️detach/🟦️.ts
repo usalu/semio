@@ -4,6 +4,7 @@ import{nativeImageHdiutilProgramV1}from"../🛠️hdiutil/🟦️.ts";
 import{detachDiskImageAsyncV1,imageRunOfThrowingV1,listDiskImagesAsyncV1,realPathV1,requireImageDetachedV1}from"../../../../../💿️image-detach/🟦️.ts";
 import{parseNativeImageMountTableV1,readNativeImageMountTableV1}from"../🧩️shard/🔎️inventory/🟦️.ts";
 import{execFile}from"node:child_process";
+import{nativeImageSystemCensusV1,type NativeImageFileCensusV1}from"./🔬️census/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 const policy=schema.definitions.Policy.const,texts=schema.definitions.Texts.const;
 /** 📐️ The schema-declared bounds of the busy-detach retry: attempts, back-off steps and the holder census.
@@ -93,6 +94,20 @@ export function nativeImageExitMessageV1(program:string,args:readonly string[],f
  const head=fill(policy.exitedTemplate,{command,status:typeof failure.code==="number"?String(failure.code):"null",signal:signal??"null"}),tail=(failure.stderr??"").trim().slice(-policy.maximumDiagnosticCharacters);
  return tail===""?head:head+"\n"+tail;
 }
+/** 🧹️ The error output of a census without the warnings that cannot concern the asked paths: `lsof` names every mount it cannot `stat` (a network volume that stopped answering), and such a warning says nothing about a path that lies on another file system. A warning about the mount that holds an asked path, and every other line, stays. The test is lexical, so it never touches the mount. */
+export function nativeImageCensusDiagnosticsV1(stderr:string,paths:readonly string[]):string {
+ const head=new RegExp(policy.foreignMountWarning.head,"u"),continuation=policy.foreignMountWarning.continuation.map(pattern=>new RegExp(pattern,"u")),lines=stderr.split("\n"),kept:string[]=[];
+ const within=(path:string,mount:string):boolean=>path===mount||path.startsWith(mount.endsWith("/")?mount:mount+"/");
+ for(let index=0;index<lines.length;index++){
+  const mount=head.exec(lines[index]!)?.[1];
+  if(mount===undefined){kept.push(lines[index]!);continue;}
+  const block=[lines[index]!];
+  while(index+1<lines.length&&continuation.some(pattern=>pattern.test(lines[index+1]!)))block.push(lines[++index]!);
+  if(paths.length===0||paths.some(path=>within(path,mount)))kept.push(...block);
+ }
+ return kept.join("\n").trim();
+}
+
 /** 🔬️ Accepts only complete holder records or an empty status-one census from the exact process; the `f` file-set lines of newer `lsof` (one per open file, emitted although only `p` and `c` were asked for) are ignored, they carry no record. */
 export function requireNativeImageCensusV1(program:string,args:readonly string[],result:Readonly<{status:number|null;signal:string|null;stdout:string;stderr:string}>,expected:NativeImageExpectedExitV1):string {
  const records=result.stdout.endsWith("\n")?result.stdout.slice(0,-1).split("\n").filter(line=>!/^f/u.test(line)):[];
@@ -101,7 +116,8 @@ export function requireNativeImageCensusV1(program:string,args:readonly string[]
   const pid=Number(line.slice(1));
   return /^p[1-9][0-9]*$/u.test(line)&&Number.isSafeInteger(pid);
  });
- if(result.signal===null&&result.status!==null&&expected.acceptedStatuses.includes(result.status)&&result.stderr===""){
+ const asked=args.includes("--")?args.slice(args.indexOf("--")+1):[];
+ if(result.signal===null&&result.status!==null&&expected.acceptedStatuses.includes(result.status)&&nativeImageCensusDiagnosticsV1(result.stderr,asked)===""){
   if(result.status===1&&result.stdout===""||result.status===0&&complete)return result.stdout;
  }
  throw Error(nativeImageExitMessageV1(program,args,{code:result.status,signal:result.signal,message:"Incomplete holder census",stderr:result.stderr}));
@@ -138,8 +154,8 @@ export async function waitNativeImageBackingFreeV1(given:Readonly<{port:NativeIm
   await given.port.sleep(policy.backingPollMilliseconds);
  }
 }
-/** 🔭️ Builds the system probe of a backing file: held when `hdiutil info` lists the image as attached or `lsof` shows a process other than `ownPid` with the file open (the declared accepted lsof status 1 is its answer for none; any other failure counts as held, failing closed). `release` detaches the exact image politely (never forced; a busy image refuses) when the inventory lists it attached, and tells whether it is gone. */
-export function createNativeImageBackingProbeV1(given:Readonly<{image:string;run:NativeImageCommandRunnerV1;ownPid?:number}>):Readonly<{held():Promise<boolean>;release():Promise<boolean>;diagnostic():string|undefined}>{
+/** 🔭️ Builds the system probe of a backing file: held when `hdiutil info` lists the image as attached or the census (the system call on macOS, `lsof` where it gives no answer) shows a process other than `ownPid` with the file open (the declared accepted lsof status 1 is its answer for none; any other failure counts as held, failing closed). `release` detaches the exact image politely (never forced; a busy image refuses) when the inventory lists it attached, and tells whether it is gone. */
+export function createNativeImageBackingProbeV1(given:Readonly<{image:string;run:NativeImageCommandRunnerV1;ownPid?:number;census?:NativeImageFileCensusV1}>):Readonly<{held():Promise<boolean>;release():Promise<boolean>;diagnostic():string|undefined}>{
  const own=given.ownPid??process.pid;let diagnostic:string|undefined;
  return Object.freeze({async release(){
   const ports={run:imageRunOfThrowingV1(given.run)},target=realPathV1(given.image),rows=await listDiskImagesAsyncV1(ports);
@@ -150,6 +166,8 @@ export function createNativeImageBackingProbeV1(given:Readonly<{image:string;run
   const rows=await listDiskImagesAsyncV1({run:imageRunOfThrowingV1(given.run)}),target=realPathV1(given.image);
   if(rows===undefined){diagnostic="Image inventory unavailable / Abbildinventar nicht verfügbar";return true;}const attached=rows.filter(row=>row.image===target);
   if(attached.length>0){diagnostic=("Attached / Angehängt: "+JSON.stringify(attached)).slice(0,policy.maximumDiagnosticCharacters);return true;}
+  const pids=(given.census??nativeImageSystemCensusV1)(given.image);
+  if(pids!==undefined){const others=pids.filter(pid=>pid!==own);if(others.length>0)diagnostic=("Held open by / Offen gehalten von: "+others.join(", ")).slice(0,policy.maximumDiagnosticCharacters);return others.length>0;}
   let text="";
   try{text=await given.run(policy.holderProgram,policy.backingHolderArguments.map(part=>fill(part,{image:given.image})),undefined,backingExpected);}
   catch(error){diagnostic=(error instanceof Error?error.message:String(error)).slice(0,policy.maximumDiagnosticCharacters);return true;}

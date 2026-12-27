@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { close, session, sleep } from "./checks-lib.mjs";
+import { clickShapeViewport, shapeViewportHits } from "./drawn-points.mjs";
 
 const url = process.argv[2];
 const requireKeyboard = process.argv.includes("--require-keyboard");
+const finishPoints = [[0.71, 0.64], [0.66, 0.51], [0.66, 0.72], [0.35, 0.7]];
 if (!url) throw new Error("usage: numeric-line-sphere-run.mjs <url>");
 
 async function observe(s) {
@@ -22,6 +24,10 @@ async function observe(s) {
 async function waitForGeometry(s, before, milliseconds = 6000) {
   const end = Date.now() + milliseconds;
   while (Date.now() < end) {
+    if (!await s.page.locator("#cad-play-shape .semio-world-3d-host[data-instances-json]").count()) {
+      await sleep(100);
+      continue;
+    }
     const objects = await s.snap();
     const added = objects.filter(object => !before.some(old => old.id === object.id));
     if (added.length) return added;
@@ -30,16 +36,34 @@ async function waitForGeometry(s, before, milliseconds = 6000) {
   return [];
 }
 
-async function draw({ tool, key, value, first, second }) {
+async function draw({ tool, key, value, second }) {
   const s = await session(url);
   try {
     await s.open();
-    await s.newDocument();
-    const before = await s.snap();
+    if (!process.argv.includes("--reuse-example")) await s.newDocument();
     await s.search(tool);
+    const before = await s.snap();
     const started = await observe(s);
-    await s.click(...first);
-    await sleep(500);
+    const viewport = s.page.locator("#cad-play-shape [data-engagement-viewport]");
+    const points = await viewport.evaluate(surface => {
+      const area = surface.getBoundingClientRect();
+      return [[90, 330], ...[[0.25, 0.35], [0.35, 0.55], [0.6, 0.5]].map(([x, y]) => [area.left + x * area.width, area.top + y * area.height])]
+        .filter(([x, y]) => document.elementFromPoint(x, y)?.closest("[data-engagement-viewport]") === surface);
+    });
+    assert(points.length, "the first click must target the Shape viewport");
+    let reached = started.step;
+    for (const point of points) {
+      await s.page.mouse.raw.move(...point);
+      await sleep(350);
+      await s.page.mouse.raw.click(...point);
+      await s.page.waitForFunction(previous => {
+        const prompt = document.querySelector("#cad-play-shape [data-slot=window-tool-step-text]")?.innerText;
+        return Boolean(prompt && prompt !== previous);
+      }, started.step, { timeout: 2400 }).catch(() => undefined);
+      reached = await s.step();
+      console.log(JSON.stringify({ tool, point, initialStep: started.step, pickedStep: reached }));
+      if (reached !== started.step) break;
+    }
     const picked = await observe(s);
     let numeric = { attempted: false };
     if (picked.step !== started.step) {
@@ -52,9 +76,11 @@ async function draw({ tool, key, value, first, second }) {
       await s.page.keyboard.type(value);
       await sleep(400);
       const readoutAfter = await observe(s);
+      if (tool === "line") console.log(JSON.stringify({ tool, beforeLock: await shapeViewportHits(s.page, points[0], finishPoints) }));
       await s.page.keyboard.press("Enter");
       await sleep(700);
       numeric = { attempted: true, key, value, before: readoutBefore, afterTyping: readoutAfter, afterEnter: await observe(s) };
+      console.log(JSON.stringify({ tool, numeric }));
     }
     let added = await waitForGeometry(s, before, 1200);
     if (requireKeyboard) {
@@ -63,10 +89,16 @@ async function draw({ tool, key, value, first, second }) {
       if (tool === "line") assert.match([...numeric.afterEnter.status, ...numeric.afterEnter.annotations].join(" "), /locked at 37(?:[.,]0)?/u);
     }
     if (!added.length && second) {
-      await s.click(...second);
+      if (tool === "line") console.log(JSON.stringify({ tool, afterLock: await shapeViewportHits(s.page, points[0], finishPoints) }));
+      const finish = await clickShapeViewport(s.page, second, finishPoints);
+      console.log(JSON.stringify({ tool, finish }));
       added = await waitForGeometry(s, before);
     }
-    if (requireKeyboard) assert.ok(added.some(object => object.geometry !== null), tool + " has no committed geometry");
+    if (requireKeyboard) {
+      assert.ok(added.some(object => object.geometry !== null), tool + " has no committed geometry");
+      const originalIds = new Set(before.map(object => object.id));
+      assert.deepEqual((await s.snap()).filter(object => originalIds.has(object.id)), before, tool + " changed preexisting drawing geometry");
+    }
     const result = {
       tool,
       started,
@@ -79,9 +111,19 @@ async function draw({ tool, key, value, first, second }) {
     console.log(JSON.stringify(result));
   } finally {
     await s.close();
-    await close();
   }
 }
 
-await draw({ tool: "line", key: "n", value: "37", first: [90, 330], second: [180, 330] });
-await draw({ tool: "sphere", key: "d", value: "2.75", first: [90, 330], second: [145, 330] });
+const cases = [
+  { tool: "line", key: "n", value: "37", second: [180, 330] },
+  { tool: "sphere", key: "d", value: "2.75", second: [145, 330] },
+];
+for (const test of cases) {
+  try { await draw(test); }
+  catch (error) {
+    console.error(test.tool + ": " + error.stack);
+    process.exitCode = 1;
+  }
+}
+
+await close();

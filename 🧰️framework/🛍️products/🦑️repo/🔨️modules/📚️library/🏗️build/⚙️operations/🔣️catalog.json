@@ -337,7 +337,7 @@
       "value": "required",
       "valueName": "id[,id]",
       "operations": ["cache"],
-      "description": { "en": "cache status|gc: limit the report or the collection to these ledger areas (or retired, undeclared); cache dedupe: limit the search to these places (bazel-outputs, bazel-workspaces, vite-products, dependency-generations).", "de": "cache status|gc: beschränkt Bericht oder Einsammeln auf diese Bereiche der Bilanz (oder retired, undeclared); cache dedupe: beschränkt die Suche auf diese Orte (bazel-outputs, bazel-workspaces, vite-products, dependency-generations)." }
+      "description": { "en": "cache status|gc: limit the report or the collection to these ledger areas (or retired, undeclared); cache dedupe: limit the search to these places (bazel-outputs, bazel-workspaces, vite-products).", "de": "cache status|gc: beschränkt Bericht oder Einsammeln auf diese Bereiche der Bilanz (oder retired, undeclared); cache dedupe: beschränkt die Suche auf diese Orte (bazel-outputs, bazel-workspaces, vite-products)." }
     },
     {
       "name": "--budget",
@@ -2159,8 +2159,8 @@
           "name": "dedupe",
           "synopsis": "cache dedupe [--dry-run] [--area=<id>]", "flags": ["--dry-run", "--area", "--json"],
           "summary": {
-            "en": "Find identical large files inside the declared places of the machine budget (Bazel outputs and workspaces, Vite products, tool installs) and replace each duplicate by a copy-on-write clone of one canonical file, freeing the duplicated blocks; files used recently, with volatile names or changed meanwhile are kept, a volume that cannot clone keeps everything, and --dry-run only reports what would be freed at most.",
-            "de": "Findet identische große Dateien in den deklarierten Orten des Rechner-Budgets (Bazel-Ergebnisse und -Workspaces, Vite-Produkte, Werkzeug-Installationen) und ersetzt jedes Duplikat durch einen Copy-on-Write-Klon einer kanonischen Datei, wodurch die doppelten Blöcke frei werden; kürzlich benutzte, flüchtig benannte oder zwischenzeitlich geänderte Dateien bleiben, ein Volume ohne Klon-Unterstützung behält alles, und --dry-run meldet nur, was höchstens frei würde."
+            "en": "Find identical large files inside the declared places of the machine budget (Bazel outputs and workspaces, Vite products) and replace each duplicate by a copy-on-write clone of one canonical file, freeing the duplicated blocks; files used recently, with volatile names or changed meanwhile are kept, a volume that cannot clone keeps everything, and --dry-run only reports what would be freed at most.",
+            "de": "Findet identische große Dateien in den deklarierten Orten des Rechner-Budgets (Bazel-Ergebnisse und -Workspaces, Vite-Produkte) und ersetzt jedes Duplikat durch einen Copy-on-Write-Klon einer kanonischen Datei, wodurch die doppelten Blöcke frei werden; kürzlich benutzte, flüchtig benannte oder zwischenzeitlich geänderte Dateien bleiben, ein Volume ohne Klon-Unterstützung behält alles, und --dry-run meldet nur, was höchstens frei würde."
           }
         },
         {

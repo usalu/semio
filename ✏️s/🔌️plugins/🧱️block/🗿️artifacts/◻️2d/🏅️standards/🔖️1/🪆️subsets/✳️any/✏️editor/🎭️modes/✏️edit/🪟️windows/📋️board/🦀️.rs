@@ -1,14 +1,9 @@
-//! 📋️ Block 2D play app — the board window: a lightweight summary surface (block2d's only window
-//! kind; the full node-kind editing surface lives in the document/inspection panels).
+//! 📋️ Block 2D editor board window, showing the authored kind and its handle templates.
 
 use semio_s_artifact_block_2d_model::Block2dSnapshot;
 use crate::terminology::Block2dLabels;
-use crate::ui_label;
-use semio_plugin::plugin_app_close_prelude::{column, text};
-use semio_plugin::{Buildable, HasBase, HasChildren};
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
-use semio_plugin::PluginAssemblyError;
 use semio_plugin::SurfaceKind;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::WindowKindDefinition;
@@ -27,7 +22,7 @@ pub fn definition() -> WindowKindDefinition {
         id: BLOCK2D_WINDOW_BOARD.into(),
         label: LocalizedLabel::native("Node Kind", "Knotenart"),
         body_key: BLOCK2D_BODY_BOARD.into(),
-        surface_kind: SurfaceKind::Board2d,
+        surface_kind: SurfaceKind::Canvas2d,
         icon_id: "layout-grid".into(),
         options: WindowOptions::default(),
         actions: Vec::new(),
@@ -43,28 +38,9 @@ pub fn definition() -> WindowKindDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 🪧️ One board summary line. The id is NOT decoration: two sibling nodes without one project to the
-/// same key and the whole body is refused with `duplicate-key` before it ever reaches a renderer.
-fn line(id: &str, value: String) -> UiAssemblyResult<BuiltNode> {
-    text(ui_label(value)?)
-        .try_id(id)
-        .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "block2d board line id admission failed"))?
-        .try_build()
-        .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "block2d board line admission failed"))
-}
-
-pub fn render(definition: &Block2dSnapshot, labels: &Block2dLabels) -> UiAssemblyResult<BuiltNode> {
-    let lines = semio_plugin::ui_node_list([
-        line("block2d-play-board.summary", format!("{}: {}", labels.summary.as_str(), if definition.node_kind.label.is_empty() { "—" } else { &definition.node_kind.label })),
-        line("block2d-play-board.counts", format!("{} {}, {} {}", definition.handle_kinds.len(), labels.handle_kinds.as_str(), definition.handles.len(), labels.handles.as_str())),
-    ])?;
-    column()
-        .try_id("block2d-play-board.body")
-        .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "block2d board id admission failed"))?
-        .try_children(lines)
-        .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "block2d board children admission failed"))?
-        .try_build()
-        .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "block2d board admission failed"))
+/// 🗺️ Renders the authored kind through the shared interactive board host.
+pub fn render(document: &Block2dSnapshot, labels: &Block2dLabels) -> UiAssemblyResult<BuiltNode> {
+    semio_plugin::scene_surface("block2d.play.canvas2d/board", semio_ui_contract::SurfaceKind::Canvas2d, &semio_s_artifact_block_2d_model::canvas_scene(document, true), labels.summary.as_str(), None)
 }
 //#endregion 🔖️Render
 

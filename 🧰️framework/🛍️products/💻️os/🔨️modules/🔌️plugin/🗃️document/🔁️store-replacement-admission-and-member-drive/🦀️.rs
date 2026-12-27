@@ -238,7 +238,15 @@ where
     pub fn member_open_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
         let item = RetirementDemand { depth: 1, ..Default::default() };
         let refused = |_| ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "member open birth demand exceeds its fixed authority");
-        if let Some(open)=self.active_member_open.as_ref(){return Ok(RetirementDemand{copy_bytes:store::MemberOpenOperation::next_copy_byte_demand(open)?,capacity_bytes:store::MemberOpenOperation::next_capacity_byte_demand(open,body)?,release_bytes:store::MemberOpenOperation::next_release_byte_demand(open)?,depth:store::MemberOpenOperation::next_depth_demand(open)?.max(1)})}
+        if let Some(open) = self.active_member_open.as_ref() {
+            let mut demand = if self.opened_member.is_some() {
+                store::MemberOpenOperation::next_demand(open, body)?
+            } else {
+                store::MemberOpenOperation::next_open_demand(open, body)?
+            };
+            demand.depth = demand.depth.max(1);
+            return Ok(demand);
+        }
         if self.opened_member.is_some() && self.local_member_genesis.is_some() { return self.local_member_genesis_close_demands(body); }
         if self.opened_member.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<M>(),depth:1,..Default::default()})}
         if let Some(stage) = self.local_member_genesis.as_ref() { return stage.advance_demands(body); }

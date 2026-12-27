@@ -170,7 +170,12 @@ pub fn validate_plugin_module_index(index: &TrustedPluginModuleIndexV1) -> Resul
             || !(1..=TRUSTED_PLUGIN_MODULE_BUNDLE_MAX_BYTES).contains(&entry.bundle_byte_length)
             || !valid_plugin_module_path(&entry.entry)
             || entry.dependencies.len() > super::TRUSTED_PACKAGE_MAX_DEPENDENCIES
-            || !entry.dependencies.iter().all(|dependency| valid_identity(dependency) && dependencies.insert(dependency.as_str()))
+            || !entry.dependencies.iter().all(|dependency| {
+                valid_identity(&dependency.plugin_id)
+                    && dependencies.insert(dependency.plugin_id.as_str())
+                    && semio_framework::VersionPin::parse(&dependency.version).is_ok_and(|pin| pin.to_string() == dependency.version)
+            })
+            || semio_framework::PluginManifest::check_tags(&entry.tags).is_err()
             || entry.dialect_artifact_kinds.len() > TRUSTED_PLUGIN_MODULE_INDEX_MAX_DIALECT_KINDS
             || !entry.dialect_artifact_kinds.iter().all(|kind| valid_identity(kind))
             || entry.dialect_artifact_kinds.windows(2).any(|pair| pair[0].as_bytes() >= pair[1].as_bytes())

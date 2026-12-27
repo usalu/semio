@@ -11,7 +11,8 @@
       "window": [
         "a",
         "b"
-      ]
+      ],
+      "gone": []
     },
     {
       "name": "a long list is published one step at a time",
@@ -27,7 +28,8 @@
       "window": [
         "c",
         "d"
-      ]
+      ],
+      "gone": []
     },
     {
       "name": "the step wraps around, so held paths at the front never starve the rest",
@@ -41,14 +43,64 @@
       "window": [
         "c",
         "a"
-      ]
+      ],
+      "gone": []
     },
     {
       "name": "nothing pending",
       "pending": [],
       "after": "c",
       "limit": 2,
-      "window": []
+      "window": [],
+      "gone": []
+    },
+    {
+      "name": "deletes above the window go out as one whole batch",
+      "pending": [
+        "d/1",
+        "d/2",
+        "d/3",
+        "d/4",
+        "d/5"
+      ],
+      "after": "",
+      "limit": 2,
+      "window": [
+        "d/1",
+        "d/2",
+        "d/3",
+        "d/4",
+        "d/5"
+      ],
+      "gone": [
+        "d/1",
+        "d/2",
+        "d/3",
+        "d/4",
+        "d/5"
+      ]
+    },
+    {
+      "name": "every delete comes with the next step of present paths",
+      "pending": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "after": "b",
+      "limit": 2,
+      "window": [
+        "e",
+        "b",
+        "c",
+        "d"
+      ],
+      "gone": [
+        "e",
+        "b"
+      ]
     }
   ],
   "budgets": [

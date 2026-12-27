@@ -13,14 +13,15 @@
  * @see ../🔎️search/🟦️.ts — `Row`
  * @see ../../../../🗂️catalog/🔣️.json — the manifest
  */
+import { firstViewSettled } from "../🏁️first-view/🟦️.ts";
+import { requirePreloadRecovery } from "../⚡️intent-preload/🟦️.ts";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CATEGORIES, SCALE_DENOMINATORS, totalPowerW, validateAsset, validateManifest } from "@teaching/staffage";
 import type { Asset, CategoryEntry, Revision, CategoryId, Issue, JobControl, Manifest, ManifestEntry, Slug, StyleDocument, StyleId, Text } from "@teaching/staffage";
 import type { StaffageFindingsLine, StaffageServedPayload } from "../../🌐️vite/🟦️.ts";
-import manifestDocument from "../../../../🗂️catalog/🔣️.json";
 import { namedPoses, type Row } from "../🔎️search/🟦️.ts";
 import { renditionKey, type RenditionFile, type RenditionState, type StyleEntry } from "../🎭️styles/🟦️.ts";
-import { unpackAsset } from "./🗜️payload/🟦️.ts";
+import { unpackAsset, unpackDocument, type PackedDocument } from "./🗜️payload/🟦️.ts";
 
 /** 🗂️ The assets of one category folder, gathered from its one-file-per-asset documents. */
 export type CategoryDocument = { readonly assets: readonly Asset[]; readonly revisions: Readonly<Record<Slug, Revision>> };
@@ -30,29 +31,56 @@ export interface CatalogSource {
   readonly manifest: (signal?: AbortSignal) => Promise<Manifest>;
   readonly category: (entry: CategoryEntry, signal?: AbortSignal) => Promise<CategoryDocument | null>;
   readonly asset?: (entry: CategoryEntry, id: Slug, signal?: AbortSignal) => Promise<{ readonly asset: Asset; readonly revision?: Revision } | null>;
+  readonly warm?: (entry: CategoryEntry, id: Slug, signal: AbortSignal) => Promise<unknown>;
   readonly styles?: (signal?: AbortSignal) => Promise<readonly StyleEntry[]>;
   readonly rendition?: (entry: CategoryEntry, id: Slug, style: StyleId, signal?: AbortSignal) => Promise<RenditionFile | null>;
-  readonly renditions?: () => ReadonlyMap<Slug, readonly StyleId[]>;
+  readonly renditions?: () => Promise<ReadonlyMap<Slug, readonly StyleId[]>>;
 }
 
 const documents = import.meta.glob<StaffageServedPayload>(["../../../../🗂️catalog/*/*/🔣️.json", "!../../../../🗂️catalog/🎭️styles/*/🔣️.json"], { query: "?staffage-asset", import: "default" });
+const manifests = import.meta.glob<PackedDocument>("../../../../🗂️catalog/🔣️.json", { query: "?staffage-manifest", import: "default", eager: true });
 const styleDocuments = import.meta.glob<StyleDocument>("../../../../🗂️catalog/🎭️styles/*/🔣️.json", { import: "default" });
-const renditionDocuments = import.meta.glob<RenditionFile>("../../../../🗂️catalog/*/*/🎭️styles/*/🔣️.json", { query: "?staffage-rendition", import: "default" });
 const stripSelectors = (path: string): string => path.replaceAll("️", "");
-const documentsFor = (entry: CategoryEntry): string[] => {
-  const wanted = `/${stripSelectors(entry.folder)}/`;
-  return Object.keys(documents).filter((path) => stripSelectors(path).includes(wanted));
-};
+let documentsByFolder: Map<string, Map<Slug, string>> | undefined;
+
+function documentsFor(entry: CategoryEntry): ReadonlyMap<Slug, string> | undefined {
+  if (documentsByFolder === undefined) {
+    documentsByFolder = new Map();
+    for (const path of Object.keys(documents).sort()) {
+      const [folder, asset] = path.split("/").slice(-3, -1);
+      const key = stripSelectors(folder!);
+      const entries = documentsByFolder.get(key) ?? new Map<Slug, string>();
+      entries.set(asset!.replace(/^[^a-z]+/u, ""), path);
+      documentsByFolder.set(key, entries);
+    }
+  }
+  return documentsByFolder.get(stripSelectors(entry.folder));
+}
 
 const decoded = new Map<string, Promise<{ asset: Asset; revision: Revision }>>();
+const speculativeDocuments = new Set<string>();
+const SPECULATIVE_DOCUMENTS = 6;
 
-async function readDocument(key: string, signal?: AbortSignal): Promise<{ asset: Asset; revision: Revision }> {
+async function readDocument(key: string, signal?: AbortSignal, speculative = false): Promise<{ asset: Asset; revision: Revision }> {
   signal?.throwIfAborted();
+  if (!speculative) speculativeDocuments.delete(key);
   let reading = decoded.get(key);
   if (reading === undefined) {
     reading = documents[key]!().then(decodeDocument);
     decoded.set(key, reading);
-    reading.catch(() => decoded.get(key) === reading && decoded.delete(key));
+    if (speculative) {
+      speculativeDocuments.add(key);
+      if (speculativeDocuments.size > SPECULATIVE_DOCUMENTS) {
+        const oldest = speculativeDocuments.values().next().value!;
+        speculativeDocuments.delete(oldest);
+        decoded.delete(oldest);
+      }
+    }
+    reading.catch(() => {
+      if (decoded.get(key) !== reading) return;
+      speculativeDocuments.delete(key);
+      decoded.delete(key);
+    });
   }
   const document = await reading;
   signal?.throwIfAborted();
@@ -82,38 +110,32 @@ const readOnce = <T>(documentsOf: Record<string, () => Promise<T>>, key: string,
   });
 };
 
-/** 📦️ The catalog bundled with the site: the manifest inline, each asset file a chunk of its own, gathered per category folder; a category without asset files loads as `null`. */
+let readingManifest: Promise<Manifest> | undefined;
+
+/** 📦️ The catalog bundled with the site: the manifest compressed, each asset file a chunk of its own, gathered per category folder. */
 export const bundledCatalog: CatalogSource = {
-  manifest: async () => manifestDocument as unknown as Manifest,
+  manifest: async () => readingManifest ??= unpackDocument<Manifest>(manifests["../../../../🗂️catalog/🔣️.json"]!).catch((error: unknown) => { readingManifest = undefined; throw error; }),
   category: async (entry, signal) => {
-    const keys = documentsFor(entry).sort();
+    const keys = [...(documentsFor(entry)?.values() ?? [])];
     if (keys.length === 0) return null;
     const loaded: { asset: Asset; revision: Revision }[] = [];
     for (let from = 0; from < keys.length; from += DOCUMENTS_AT_ONCE) loaded.push(...(await Promise.all(keys.slice(from, from + DOCUMENTS_AT_ONCE).map((key) => readDocument(key, signal)))));
     return { assets: loaded.map(({ asset }) => asset), revisions: Object.fromEntries(loaded.map(({ asset, revision }) => [asset.id, revision])) };
   },
   asset: async (entry, id, signal) => {
-    const key = documentsFor(entry).find((path) => path.split("/").at(-2)?.replace(/^[^a-z]+/u, "") === id);
+    const key = documentsFor(entry)?.get(id);
     return key === undefined ? null : readDocument(key, signal);
+  },
+  warm: async (entry, id, signal) => {
+    const key = documentsFor(entry)?.get(id);
+    if (key !== undefined) await readDocument(key, signal, true);
   },
   styles: async (signal) => Promise.all(Object.keys(styleDocuments).sort().map(async (key) => (await readOnce(styleDocuments, key, signal)).style)),
   rendition: async (entry, id, style, signal) => {
-    const wanted = `/${stripSelectors(entry.folder)}/`;
-    const key = Object.keys(renditionDocuments).find((path) => {
-      const parts = stripSelectors(path).split("/");
-      return stripSelectors(path).includes(wanted) && parts.at(-4)?.replace(/^[^a-z]+/u, "") === id && parts.at(-2) === style;
-    });
-    return key === undefined ? null : readOnce(renditionDocuments, key, signal);
+    signal?.throwIfAborted();
+    return (await import("./🎭️renditions/🟦️.ts")).readRendition(entry, id, style, signal);
   },
-  renditions: () => {
-    const available = new Map<Slug, StyleId[]>();
-    for (const path of Object.keys(renditionDocuments)) {
-      const parts = stripSelectors(path).split("/");
-      const id = parts.at(-4)!.replace(/^[^a-z]+/u, "");
-      available.set(id, [...(available.get(id) ?? []), parts.at(-2) as StyleId]);
-    }
-    return available;
-  },
+  renditions: async () => (await import("./🎭️renditions/🟦️.ts")).availableRenditions,
 };
 
 /** 🔄️ How far a category has come. */
@@ -170,6 +192,7 @@ function takeTurn(signal?: AbortSignal): Promise<void> {
 /** 📡️ Reads the findings the development server streams at `address`: every progress line is passed on, the findings line ends the stream; a `stale` line means the file changed after this module was served, so it has no findings of its own.
  * @see ../../🌐️vite/🟦️.ts — `StaffageFindingsLine` */
 export async function streamedFindings(address: string, control: JobControl = {}): Promise<readonly Issue[]> {
+  await firstViewSettled(control.signal);
   await takeTurn(control.signal);
   try {
     const response = await fetch(address, control.signal ? { signal: control.signal } : {});
@@ -226,6 +249,9 @@ export class CatalogStore {
   readonly #individual = new Map<Slug, Row>();
   readonly #running = new Map<CategoryId, { readonly promise: Promise<void>; readonly controller: AbortController; interested: number }>();
   #manifestPromise: Promise<void> | null = null;
+  #renditionIndex: ReadonlyMap<Slug, readonly StyleId[]> | undefined;
+  #renditionIndexError: Issue | undefined;
+  #renditionIndexRequest: Promise<void> | undefined;
   readonly #source: CatalogSource;
   readonly #validate: AssetCheck;
   readonly #checks = new Map<Slug, CheckProgress>();
@@ -305,12 +331,12 @@ export class CatalogStore {
   }
 
   /** 🎭️ Loads the renditions of an asset, one file per style its manifest row lists besides realistic, with progress (`control.progress`) and cancellation (`control.signal`); a cancelled rendition is forgotten so a later call loads it again. */
-  async loadRenditions(entry: ManifestEntry, control: JobControl = {}): Promise<void> {
+  async loadRenditions(entry: ManifestEntry, control: JobControl = {}, selected?: StyleId): Promise<void> {
     await this.loadManifest(control.signal);
     const category = this.#snapshot.manifest?.categories.find(({ id }) => id === entry.category);
     const read = this.#source.rendition;
     if (category === undefined || read === undefined) return;
-    const styles = entry.styles.filter((style) => style !== "realistic");
+    const styles = entry.styles.filter((style) => style !== "realistic" && (selected === undefined || style === selected));
     let done = 0;
     await Promise.all(styles.map(async (style) => {
       const key = renditionKey(entry.id, style);
@@ -380,13 +406,23 @@ export class CatalogStore {
         const issues = this.#verdict(asset, entry.category, signal);
         row = issues === undefined || issues.length === 0 ? { entry, status: "ready", asset, revision } : { entry, status: "invalid", issues };
       }
-    } catch {
+    } catch (error) {
       if (signal.aborted) return;
+      requirePreloadRecovery(error);
       row = { entry, status: "failed" };
     }
     if (this.#loaded.has(entry.category)) return;
     this.#individual.set(entry.id, row);
     this.#set({});
+  }
+
+  /** 🪶️ Warms the exact asset document while keeping rows and validation untouched. */
+  async warmAsset(id: Slug, signal: AbortSignal): Promise<void> {
+    if (signal.aborted || this.#source.warm === undefined || this.#individual.has(id)) return;
+    const manifest = this.#snapshot.manifest;
+    const entry = manifest?.entries.find((row) => row.id === id);
+    const category = manifest?.categories.find((row) => row.id === entry?.category);
+    if (category && !this.#loaded.has(category.id)) await this.#source.warm(category, id, signal);
   }
 
   retryCategory(id: CategoryId, control: JobControl = {}): Promise<void> {
@@ -402,6 +438,7 @@ export class CatalogStore {
       await this.loadCategory(id, control.signal ? { signal: control.signal } : {});
       control.progress?.(index + 1, categories.length, tx("Categories loaded", "Kategorien geladen"));
     }
+    await this.#renditionIndexRequest;
   }
 
   async #run(id: CategoryId, signal: AbortSignal, progress: JobControl["progress"]): Promise<void> {
@@ -517,9 +554,17 @@ export class CatalogStore {
 
   #issues(snapshot: CatalogSnapshot): readonly Issue[] | null {
     if (snapshot.manifest === null || !snapshot.manifest.categories.every((category) => snapshot.categories[category.id].state === "ready")) return null;
+    if (this.#source.renditions && this.#renditionIndex === undefined && this.#renditionIndexError === undefined) {
+      this.#renditionIndexRequest ??= this.#source.renditions().then(
+        (index) => { this.#renditionIndex = index; },
+        () => { this.#renditionIndexError = { path: "$.entries", code: "rendition-index-unavailable", message: tx("The alternate styles index could not be loaded.", "Das Verzeichnis der alternativen Stile konnte nicht geladen werden.") }; },
+      ).then(() => this.#set({}));
+      return null;
+    }
     const authored: Asset[] = [];
     for (const loaded of this.#loaded.values()) for (const asset of loaded.allAssets.values()) authored.push(asset);
-    return validateManifest(snapshot.manifest, authored, this.#source.renditions?.());
+    const issues = validateManifest(snapshot.manifest, authored, this.#renditionIndex);
+    return this.#renditionIndexError ? [...issues, this.#renditionIndexError] : issues;
   }
 }
 
@@ -620,22 +665,29 @@ export function useStyleLoading(store: CatalogStore, entry: ManifestEntry | unde
   return { busy: wanted && !cancelled && pending, cancelled: wanted && cancelled && pending, done: Math.max(settled, progress.done), total: listed.length, cancel: () => { setCancelled(true); controller.current?.abort(); }, retry: () => setCancelled(false) };
 }
 
-/** 🎭️ Loads the style documents and, while `wanted`, the renditions of several assets (the placements of the 3D playground) with progress over every rendition; `cancel` stops it until `retry` or until the set of assets changes. */
-export function usePlacedStyleLoading(store: CatalogStore, entries: readonly ManifestEntry[], wanted: boolean): StyleLoading {
+/** 🎭️ Loads the selected style for placed assets in bounded groups, with progress and cancellation. */
+export function usePlacedStyleLoading(store: CatalogStore, entries: readonly ManifestEntry[], style: StyleId | undefined): StyleLoading {
   const snapshot = useCatalog(store);
   const [cancelled, setCancelled] = useState(false);
   const controller = useRef<AbortController | null>(null);
-  const names = entries.map(({ id }) => id).join(",");
-  const keys = entries.flatMap((entry) => entry.styles.filter((style) => style !== "realistic").map((style) => renditionKey(entry.id, style)));
-  useEffect(() => setCancelled(false), [names]);
+  const selected = style ?? "realistic";
+  const wanted = selected !== "realistic";
+  const candidates = entries.filter((entry) => wanted && entry.styles.includes(selected));
+  const keys = candidates.map((entry) => renditionKey(entry.id, selected));
+  const scope = keys.join(",");
+  useEffect(() => setCancelled(false), [scope]);
   useEffect(() => void store.loadStyles(), [store]);
   useEffect(() => {
-    if (!wanted || cancelled || keys.length === 0) return;
+    if (!wanted || cancelled || candidates.length === 0) return;
     const run = new AbortController();
     controller.current = run;
-    for (const entry of entries) void store.loadRenditions(entry, { signal: run.signal });
+    void (async () => {
+      for (let from = 0; from < candidates.length && !run.signal.aborted; from += 4) {
+        await Promise.all(candidates.slice(from, from + 4).map((entry) => store.loadRenditions(entry, { signal: run.signal }, selected)));
+      }
+    })();
     return () => run.abort();
-  }, [store, wanted, cancelled, names]);
+  }, [store, scope, selected, cancelled]);
   const states = keys.map((key) => snapshot.renditions[key]);
   const pending = states.some((state) => state === undefined || state.state === "loading");
   return { busy: wanted && !cancelled && pending, cancelled: wanted && cancelled && pending, done: states.filter((state) => state !== undefined && state.state !== "loading").length, total: keys.length, cancel: () => { setCancelled(true); controller.current?.abort(); }, retry: () => setCancelled(false) };

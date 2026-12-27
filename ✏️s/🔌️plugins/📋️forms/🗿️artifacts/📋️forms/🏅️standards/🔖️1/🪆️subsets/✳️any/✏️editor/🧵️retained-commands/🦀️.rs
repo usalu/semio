@@ -120,9 +120,6 @@ pub fn forms_import_bounded_contract() -> ToolExecutionContract {
 /// 📏️ The admitted wire of one imported file: its largest data url plus the name and framing.
 pub const FORMS_TABLE_IMPORT_RAW_BYTES: usize = import_table_request::FORMS_TABLE_FILE_BYTES + 4_096;
 
-/// 🪜️ Decoding, merging and publishing are one progress step each.
-pub const FORMS_TABLE_IMPORT_STEPS: usize = 3;
-
 pub fn forms_table_import_bounded_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(FORMS_TABLE_IMPORT_RAW_BYTES, 64, 64, 4_096, 7_500)
 }
@@ -172,7 +169,11 @@ pub struct FormsWindowCommandWork {
 
 /// 📥️ What an import holds between its progress steps.
 pub enum FormsTableImport {
+    Decoding(import_table_file::OpenedFileReader),
     Opened(Vec<u8>),
+    Parsing(semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::DelimitedTableReader),
+    MergeFile(Vec<u8>),
+    MergeDelimited(semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::DelimitedTableReader),
     Merged(Box<Merged>),
 }
 
@@ -225,7 +226,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
         match command {
             FormsCommand::ExportResponses(_) => Some(crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport::work_items(&snapshot.responses)),
             FormsCommand::ExportTable(_) => Some(TableExport::work_items(snapshot)),
-            FormsCommand::ImportTableFile(_) => Some(FORMS_TABLE_IMPORT_STEPS),
+            FormsCommand::ImportTableFile(payload) => Some(import_table_file::work_items(&payload.name, payload.payload.len())),
             FormsCommand::ExportSnapshot(_) => Some(export_snapshot::BackupExport::work_items(snapshot)),
             FormsCommand::ImportForm(payload) => Some(import_form::ImportRun::work_items(payload.payload.len())),
             FormsCommand::Submit(_) => context?.view_state.as_deref().map(|_| submit::SubmitWork::work_items(snapshot)),
@@ -273,12 +274,39 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
             }
             FormsCommand::ImportTableFile(payload) => match self.table_import.take() {
                 None => {
-                    self.table_import = Some(FormsTableImport::Opened(import_table_file::opened_file_bytes(&payload.payload)?));
+                    self.table_import = Some(FormsTableImport::Decoding(import_table_file::OpenedFileReader::new(&payload.payload)?));
+                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-read", preview: r#"{"en":"Reading the file","de":"Datei wird gelesen"}"#.as_bytes() });
+                }
+                Some(FormsTableImport::Decoding(mut reader)) => {
+                    self.table_import = Some(match reader.advance(&payload.payload)? {
+                        Some(bytes) => FormsTableImport::Opened(bytes),
+                        None => FormsTableImport::Decoding(reader),
+                    });
                     return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-read", preview: r#"{"en":"Reading the file","de":"Datei wird gelesen"}"#.as_bytes() });
                 }
                 Some(FormsTableImport::Opened(bytes)) => {
-                    self.table_import = Some(FormsTableImport::Merged(Box::new(import_table_file::merge(input.snapshot, &payload.name, &bytes)?)));
+                    if semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::is_delimited_table(&payload.name) {
+                        self.table_import = Some(FormsTableImport::Parsing(import_table_file::delimited_reader(&payload.name, bytes)?));
+                        return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-parse", preview: r#"{"en":"Reading table rows","de":"Tabellenzeilen werden gelesen"}"#.as_bytes() });
+                    }
+                    self.table_import = Some(FormsTableImport::MergeFile(bytes));
                     return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-merge", preview: r#"{"en":"Merging the rows","de":"Zeilen werden zusammengeführt"}"#.as_bytes() });
+                }
+                Some(FormsTableImport::Parsing(mut reader)) => {
+                    if reader.advance(import_table_file::TABLE_IMPORT_DECODE_SLICE).map_err(|issue| Fault::from(format!("forms-table-import-invalid: {}", issue.en)))? {
+                        self.table_import = Some(FormsTableImport::MergeDelimited(reader));
+                        return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-merge", preview: r#"{"en":"Merging the rows","de":"Zeilen werden zusammengeführt"}"#.as_bytes() });
+                    }
+                    self.table_import = Some(FormsTableImport::Parsing(reader));
+                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-parse", preview: r#"{"en":"Reading table rows","de":"Tabellenzeilen werden gelesen"}"#.as_bytes() });
+                }
+                Some(FormsTableImport::MergeFile(bytes)) => {
+                    self.table_import = Some(FormsTableImport::Merged(Box::new(import_table_file::merge(input.snapshot, &payload.name, &bytes)?)));
+                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-publish", preview: r#"{"en":"Preparing the import","de":"Import wird vorbereitet"}"#.as_bytes() });
+                }
+                Some(FormsTableImport::MergeDelimited(reader)) => {
+                    self.table_import = Some(FormsTableImport::Merged(Box::new(import_table_file::finish_delimited(reader, input.snapshot)?)));
+                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-publish", preview: r#"{"en":"Preparing the import","de":"Import wird vorbereitet"}"#.as_bytes() });
                 }
                 Some(FormsTableImport::Merged(merged)) => emit = import_table_file::edit(input.snapshot, &payload.name, &merged, input.context.and_then(|context| context.view_state.as_deref())),
             },
@@ -448,6 +476,8 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
     fn begin_close(&mut self) {
         if let Some(work) = self.response_export.as_mut() { work.cancel(); }
         if let Some(work) = self.table_export.as_mut() { work.cancel(); }
+        if let Some(FormsTableImport::Decoding(reader)) = self.table_import.as_mut() { reader.cancel(); }
+        if let Some(FormsTableImport::Parsing(reader) | FormsTableImport::MergeDelimited(reader)) = self.table_import.as_mut() { reader.cancel(); }
         self.table_import = None;
         if let Some(work) = self.backup_export.as_mut() { work.cancel(); }
         if let Some(work) = self.import_run.as_mut() { work.cancel(); }

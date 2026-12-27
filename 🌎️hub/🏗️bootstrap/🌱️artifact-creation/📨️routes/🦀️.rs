@@ -8,7 +8,7 @@ use axum::body::Bytes;
 use directory::os_directory::access_policy::DirectoryAccessActionV1;
 use semio_hub_runtime::support::{DirectoryJson, bearer, now_ms};
 use axum::http::{HeaderMap, StatusCode};
-use semio_hub_state::HubState;
+use semio_hub_state::{HubState, bind_catalog_creation_authority};
 use axum::extract::{OriginalUri, Path, State};
 use axum::response::{IntoResponse, Response};
 use directory::os_directory::schema::space_artifact_creation::{SPACE_ARTIFACT_CREATION_MAX_BYTES, SpaceArtifactCreateV1, SpaceArtifactCreationPhaseV1};
@@ -50,10 +50,11 @@ async fn acquire_artifact_creation_actor(state: &HubState, space_id: &str, token
 }
 
 pub async fn get_space_artifact_creation_catalog(Path(space_id): Path<String>, OriginalUri(uri): OriginalUri, headers: HeaderMap, State(state): State<HubState>) -> Response {
+    let state = state.capture_current_catalog();
     if uri.query().is_some() {
         return StatusCode::BAD_REQUEST.into_response();
     }
-    let Some(service) = state.artifact_creation.as_ref() else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
+    let Some(service) = state.catalog_generation().artifact_creation.as_ref() else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
     let (actor, _guards) = match acquire_artifact_creation_actor(&state, &space_id, bearer(&headers).as_deref()).await {
         Ok(actor) => actor,
         Err(status) => return status.into_response(),
@@ -72,6 +73,7 @@ pub async fn get_space_artifact_creation_catalog(Path(space_id): Path<String>, O
 /// client polls the durable status. Its bound is therefore the stall bound, fed by the
 /// guest codec's own fuel progress, never the calendar.
 pub async fn post_space_artifact_creation(Path(space_id): Path<String>, OriginalUri(uri): OriginalUri, headers: HeaderMap, State(state): State<HubState>, body: Bytes) -> Response {
+    let state = state.capture_current_catalog();
     if uri.query().is_some()
         || body.is_empty()
         || body.len() > SPACE_ARTIFACT_CREATION_MAX_BYTES
@@ -84,7 +86,7 @@ pub async fn post_space_artifact_creation(Path(space_id): Path<String>, Original
         Some(request) => request,
         None => return StatusCode::BAD_REQUEST.into_response(),
     };
-    let Some(service) = state.artifact_creation.as_ref().cloned() else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
+    let Some(service) = state.catalog_generation().artifact_creation.as_ref().cloned() else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
     let (actor, guards) = match acquire_artifact_creation_actor(&state, &space_id, bearer(&headers).as_deref()).await {
         Ok(actor) => actor,
         Err(status) => return status.into_response(),
@@ -109,16 +111,18 @@ pub async fn post_space_artifact_creation(Path(space_id): Path<String>, Original
     let Ok(context) = OperationContext::stall_bounded(semio_hub_artifact_creation::ARTIFACT_CREATION_STALL_BOUND_MS, AuthorityLimits::maximum(), control.as_ref()) else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
+    let Some(catalog) = state.catalog_current.retain(state.catalog_generation()).await else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
     let acceptance = match service.accept(&actor, &space_id, request, &context).await {
         Ok(acceptance) => acceptance,
         Err(error) => return artifact_creation_error_status(error).into_response(),
     };
+    drop(catalog);
     drop(guards);
     if let Some(execution) = acceptance.execution {
         let Some(reservation) = reservation else {
             return StatusCode::SERVICE_UNAVAILABLE.into_response();
         };
-        let authority = state.artifact_creation_commit_authority.clone();
+        let authority = bind_catalog_creation_authority(&state);
         let execution_tracer = state.tracer.clone();
         reservation.activate(async move {
             let context = match OperationContext::stall_bounded(semio_hub_artifact_creation::ARTIFACT_CREATION_STALL_BOUND_MS, AuthorityLimits::maximum(), control.as_ref()) {
@@ -130,7 +134,7 @@ pub async fn post_space_artifact_creation(Path(space_id): Path<String>, Original
                     return;
                 }
             };
-            if let Err(error) = service.execute(execution, authority.as_ref(), &context).await {
+            if let Err(error) = service.execute(execution, &authority, &context).await {
                 let mut record = TraceRecord::new("server.artifact.maintenance", TraceOutcome::Failed);
                 record.detail = Some(format!("creation-retained-execution-unavailable:{error}"));
                 execution_tracer.emit(record);
@@ -148,10 +152,11 @@ pub async fn post_space_artifact_creation(Path(space_id): Path<String>, Original
 }
 
 pub async fn get_space_artifact_creation_status(Path((space_id, request_id)): Path<(String, String)>, OriginalUri(uri): OriginalUri, headers: HeaderMap, State(state): State<HubState>) -> Response {
+    let state = state.capture_current_catalog();
     if uri.query().is_some() || !artifact_creation_request_id_v1(&request_id) {
         return StatusCode::BAD_REQUEST.into_response();
     }
-    let Some(service) = state.artifact_creation.as_ref() else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
+    let Some(service) = state.catalog_generation().artifact_creation.as_ref() else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
     let (actor, _guards) = match acquire_artifact_creation_actor(&state, &space_id, bearer(&headers).as_deref()).await {
         Ok(actor) => actor,
         Err(status) => return status.into_response(),
@@ -168,10 +173,11 @@ pub async fn get_space_artifact_creation_status(Path((space_id, request_id)): Pa
 }
 
 pub async fn post_space_artifact_creation_cancel(Path((space_id, request_id)): Path<(String, String)>, OriginalUri(uri): OriginalUri, headers: HeaderMap, State(state): State<HubState>, body: Bytes) -> Response {
+    let state = state.capture_current_catalog();
     if uri.query().is_some() || !body.is_empty() || !artifact_creation_request_id_v1(&request_id) {
         return StatusCode::BAD_REQUEST.into_response();
     }
-    let Some(service) = state.artifact_creation.as_ref() else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
+    let Some(service) = state.catalog_generation().artifact_creation.as_ref() else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
     let (actor, _guards) = match acquire_artifact_creation_actor(&state, &space_id, bearer(&headers).as_deref()).await {
         Ok(actor) => actor,
         Err(status) => return status.into_response(),

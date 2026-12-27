@@ -35,7 +35,7 @@
         "sequence": 2,
         "attempt": 1
       },
-      "packBytes": 16777215,
+      "packBytes": 83886079,
       "sprBytes": 1,
       "accepted": true
     },
@@ -48,7 +48,7 @@
         "sequence": 2,
         "attempt": 1
       },
-      "packBytes": 16777216,
+      "packBytes": 83886080,
       "sprBytes": 1,
       "accepted": false
     },

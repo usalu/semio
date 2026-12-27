@@ -27,7 +27,7 @@ export const component = "project-nodes";
 
 import { inferenceRecordIdentityV1, observationScopeV1, observationsHold, observeGlobalFactV1, registerGlobalFactV1, useSourceAnalysisStoreV1, withObservationPassRoundV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import { createGraphPhaseClockV1, writeGraphPhaseRowV1, writeGraphSettleRowV1 } from "../../⏱️phases/🟨️.mjs";
-import { createGraphOwnerPeaksFileV1, createGraphParentMemoryGovernorV1, graphHostAskV1, createMemoryPortsV1, createParentCollectorV1, graphMemoryAllocationV1, graphParentManagedBytesV1, hostMemoryMegabytesV1, selectGraphMemoryLanguagesV1 } from "../../../🧠️memory/🟨️.mjs";
+import { createGraphOwnerPeaksFileV1, createGraphParentMemoryGovernorV1, graphHostAskV1, createMemoryPortsV1, createParentCollectorV1, graphMemoryAllocationV1, graphParentManagedBytesV1, graphCurrentRecycleBudgetV1, hostMemoryMegabytesV1, selectGraphMemoryLanguagesV1 } from "../../../🧠️memory/🟨️.mjs";
 import { ownerTooHeavyOfV1, runInOwnerScopeV1 } from "../../../🧠️memory/🎯️owner-scope/🟨️.mjs";
 import { sliceFootprintRecycleDecisionV1, sliceFootprintBytesV1, sliceRecycleErrorV1, SLICE_RECYCLE_POLICY_V1 } from "../../../🧠️memory/♻️recycle/🟨️.mjs";
 import { footprintGateV1, useEnvironmentGateV1, noteSlowV1, createOwnerClockV1, liveBytesV1 } from "../../../🧠️memory/🦶️footprint/🟨️.mjs";
@@ -675,6 +675,11 @@ export function projectConfigCandidatesV1(configFiles, workspaceRoot) {
   return inferenceCandidates([...configFiles, ...configFiles.filter(file => file.endsWith("Cargo.toml")).map(file => buildPath(join(dirname(file), PROJECT_BASENAME)))], workspaceRoot);
 }
 
+/** 🧭️ Maps declared project and native roots to the same build owner. */
+export function projectOwnershipRootsV1(projects) {
+  return new Map(projects.flatMap(project => [[project.root, project.name], ...(project.metadata?.nativeRoot ? [[project.metadata.nativeRoot, project.name]] : [])]));
+}
+
 /** 🛡️ Infers the project nodes of every authored emoji-named project config. Nx's native walker sometimes hands back lossy paths with U+FFFD where a multi-byte emoji used to be: those are unopenable duplicates of a real file and are skipped. */
 export function emojiProjectJsonNodes(configFiles, options, context) { return withReadParentScopeV1(readScope=>emojiProjectJsonNodesBodyV1(configFiles, options, context, readScope)); }
 
@@ -737,7 +742,7 @@ async function emojiProjectJsonNodesBodyV1(configFiles, options, parentContext, 
       return [canonicalConfig, { projects: { [name]: {...json,root} } }];
     })))
     .filter(Boolean);
-  const declaredRoots = new Set([...rootsByName.values()]);let cargoIndex=0;
+  const declaredRoots = new Set(projectOwnershipRootsV1(results.flatMap(([, result]) => Object.values(result.projects))).keys());let cargoIndex=0;
   for (const configFile of configFiles.filter((file) => file.endsWith("Cargo.toml"))) {
     await yieldInferenceV1(context,"build:cargo-targets",++cargoIndex);
     if (!ROSTER_RULES_V1.admitsManifest(configFile)) continue;
@@ -761,7 +766,7 @@ async function emojiProjectJsonNodesBodyV1(configFiles, options, parentContext, 
     if (collector) await collector.guard({ project: name, root, phase: "cargo-targets" }, build); else await build();
   }
   const projects = results.flatMap(([, result]) => Object.values(result.projects));
-  const projectsByRoot = new Map(projects.flatMap(project=>[[project.root,project.name],...(project.metadata?.nativeRoot?[[project.metadata.nativeRoot,project.name]]:[])]));
+  const projectsByRoot = projectOwnershipRootsV1(projects);
   const componentRoots = componentCrateRoots(catalogFiles, workspaceRoot);
   const projectEnvironment = { workspaceRoot, contracts, commandInputs, scripts, projectsByRoot, componentRoots, nativeCache, nativeClosures, context, clock };
 
@@ -846,7 +851,7 @@ async function emojiProjectJsonNodesBodyV1(configFiles, options, parentContext, 
     })();
     inflight.set(job.name,work);return work;
   };
-  let staleTold=0,staleRowTold=0;const countedNames=new Set(),handedOver={settled:0,done:false},handOver=()=>{if(handedOver.done||stopped||++handedOver.settled%SLICE_RECYCLE_POLICY_V1.footprintEveryOwners!==0)return;globalThis.Bun?.gc?.(true);const decision=sliceFootprintRecycleDecisionV1({footprintBytes:sliceFootprintBytesV1(process.memoryUsage()),budgetBytes:parentBytes,remaining:jobs.length-finished});if(decision===undefined)return;handedOver.done=true;failStalled(sliceRecycleErrorV1({decision,round:0,passes:1,owners:finished}));},counted=name=>{if(!countedNames.has(name)){countedNames.add(name);finished++;handOver();}};const flight={flying:0};
+  let staleTold=0,staleRowTold=0;const countedNames=new Set(),handedOver={settled:0,done:false},handOver=()=>{if(handedOver.done||stopped||++handedOver.settled%SLICE_RECYCLE_POLICY_V1.footprintEveryOwners!==0)return;globalThis.Bun?.gc?.(true);const decision=sliceFootprintRecycleDecisionV1({footprintBytes:sliceFootprintBytesV1(process.memoryUsage()),budgetBytes:graphCurrentRecycleBudgetV1(process.env,parentBytes),remaining:jobs.length-finished});if(decision===undefined)return;handedOver.done=true;failStalled(sliceRecycleErrorV1({decision,round:0,passes:1,owners:finished}));},counted=name=>{if(!countedNames.has(name)){countedNames.add(name);finished++;handOver();}};const flight={flying:0};
   const resolveOwners=async()=>{
     const openOwners=jobs.filter(job=>!present.has(job.name)&&options?.skipOwner?.(job.name)!==true).length;
     if(ownerPool!==undefined&&openOwners>=POOL_AHEAD_MINIMUM_V1)await buildAheadV1().catch(()=>undefined);

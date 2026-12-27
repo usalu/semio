@@ -1,5 +1,7 @@
 //! 🔍️ Genuine intrinsic samples become private native trace paths under the same original ledger.
 use crate::preparation::{DocumentScenePlan,DocumentSceneContent,DocumentSceneError};
+/// 📏️ Pixels of one brightness step.
+const LUMA_SPAN:usize=256;
 use semio_s_artifact_draw_drawing_geometry::from_kernel_segment;
 use semio_s_artifact_draw_drawing_model::PathSegment as DrawingSegment;
 use semio_framework_2d::{PathSegment,trace::{BitmapTraceInput,BitmapTraceJob,BitmapTraceProgress,BitmapTraceRetirement}};
@@ -52,7 +54,7 @@ impl DocumentTraceJob{
  fn step(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,DocumentSceneError>{
   match self.phase{
    "assets"=>{
-    let Some(asset)=self.input.plan.assets.get(self.assets)else{self.phase="indexing";return Ok(true);};identity(&asset.id)?;validate_paged_raster(&asset.image)?;
+    let Some(asset)=self.input.plan.assets.get(self.assets)else{self.phase="indexing";return Ok(true);};identity(&asset.id)?;if asset.decoded()||asset.picture.is_none(){validate_paged_raster(&asset.image)?;}
     if self.input.plan.assets[..self.assets].iter().any(|other|other.id==asset.id){return Err(invalid("Invalid or duplicate document trace asset"));}self.assets+=1;
    },
    "indexing"=>{
@@ -86,8 +88,11 @@ impl DocumentTraceJob{
      if !slot(&mut self.masks,work,effect)?||!work.arc_ready::<Vec<u8>>().map_err(invalid)?{return Ok(false);}let(width,height)=(image.width,image.height);let mask=work.arc_new(std::mem::take(&mut self.mask),effect.actual()).map_err(|(error,_)|invalid(error))?;
      work.vec_push(&mut self.masks,(self.source,width,height,TraceMask(Arc::clone(&mask)))).map_err(|(error,_)|invalid(error))?;self.image=None;self.start_trace(width,height,mask)?;return Ok(true);
     }
-    if !slot(&mut self.mask,work,effect)?{return Ok(false);}let p=image.samples.get(self.pixel).ok_or_else(||invalid("Captured trace sample disappeared"))?;let value=((299.0*p[0]as f64+587.0*p[1]as f64+114.0*p[2]as f64)*p[3]as f64/255000.0).round()as u8;
-    work.vec_push(&mut self.mask,value).map_err(|(error,_)|invalid(error))?;self.pixel+=1;
+    for at in 0..LUMA_SPAN{
+     if self.pixel==count{break;}
+     if !slot(&mut self.mask,work,effect)?{if at==0{return Ok(false);}break;}let p=image.samples.get(self.pixel).ok_or_else(||invalid("Captured trace sample disappeared"))?;let value=((299.0*p[0]as f64+587.0*p[1]as f64+114.0*p[2]as f64)*p[3]as f64/255000.0).round()as u8;
+     work.vec_push(&mut self.mask,value).map_err(|(error,_)|invalid(error))?;self.pixel+=1;
+    }
    },
    "tracing"=>{
     let child=self.tracer.as_mut().ok_or_else(DocumentSceneError::held)?;let result=child.advance(1,work,effect);self.step_child_work=Some((child.last_turn_work(),child.last_turn_semantic_work()));self.pending=child.next_work_demand();let p=result.map_err(kernel_error)?;self.trace=Some(p);if p.done{self.publish_at=0;self.phase="publishing";}

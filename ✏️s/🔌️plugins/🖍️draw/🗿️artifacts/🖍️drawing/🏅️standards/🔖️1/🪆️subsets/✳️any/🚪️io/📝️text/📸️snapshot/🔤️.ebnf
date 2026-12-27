@@ -25,7 +25,7 @@ shape layer = 'shape', layer base, 'shape-kind=', text, opt rect, opt ellipse, o
 path layer = 'path', layer base, 'segments', '{', { path segment }, '}' ;
 text layer = 'text', layer base, 'x=', number, space, 'y=', number, space, 'content=', text, space, 'size=', number, opt typography, opt text path ;
 opt text path = [ 'path', '{', 'layer-id=', text, space, 'start-offset=', number, space, 'side=', ( 'left' | 'right' ), '}' ] ;
-opt typography = [ 'typography', '{', [ 'align=', text ], [ space, 'box-width=', number ], [ space, 'line-height=', number ], [ space, 'letter-spacing=', number ], [ space, 'italic=', ( 'true' | 'false' ) ], '}' ] ;
+opt typography = [ 'typography', '{', [ 'align=', text ], [ space, 'box-width=', number ], [ space, 'line-height=', number ], [ space, 'letter-spacing=', number ], [ space, 'italic=', ( 'true' | 'false' ) ], [ space, 'weight=', number ], '}' ] ;
 image layer = 'image', layer base, 'image-key=', text, space, 'width=', number, space, 'height=', number, opt crop ;
 opt crop = [ 'crop', '{', 'x=', number, space, 'y=', number, space, 'width=', number, space, 'height=', number, '}' ] ;
 group layer = 'group', layer base, 'children', '{', { layer }, '}' ;

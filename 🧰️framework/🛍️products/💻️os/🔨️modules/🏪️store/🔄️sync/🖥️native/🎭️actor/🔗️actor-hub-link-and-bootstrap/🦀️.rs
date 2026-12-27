@@ -326,9 +326,10 @@ impl ArtifactActor {
         let archive = semio_os_spr::DocumentArchivePack { parent_pack: pair.pack.clone(), parent_spr: pair.spr.clone(), members: Vec::new() };
         let archive_bytes = semio_os_spr::encode_document_archive_bytes(&archive).map_err(|error| format!("artifact bootstrap archive failed: {error}"))?;
         let previous = self.current_archive.clone();
-        if let Some(folder) = self.folder.as_ref() {
-            folder.write_archive(&archive_bytes).await.map_err(|error| format!("artifact bootstrap persistence failed: {error}"))?;
-        }
+        let written = match self.folder.as_ref() {
+            Some(folder) => Some(folder.write_archive(&archive_bytes).await.map_err(|error| format!("artifact bootstrap persistence failed: {error}"))?),
+            None => None,
+        };
         let log = spr_history(&pair.spr).await.map_err(|error| format!("artifact bootstrap SPR failed: {error}"))?;
         let events = history_events_in_turn(&log, &self.document_id, &self.schema, self.actor_identity_grant).map_err(|error| format!("artifact bootstrap SPR failed: {error}"))?;
         let pushed = match self.remote.push(BackboneMessage::Genesis { pack: pair.pack.clone() }).await {
@@ -345,8 +346,10 @@ impl ArtifactActor {
         self.current_pack = Some(pair.pack.clone());
         self.current_spr = Some(pair.spr.clone());
         self.current_archive = Some(archive_bytes.clone());
-        if self.folder.is_some() {
-            self.last_written_hash = Some(document_archive_hash(&archive_bytes));
+        if let Some(written) = written {
+            let hash = document_archive_hash(&written);
+            self.last_written_hash = Some(hash.clone());
+            self.folder_held_hash = Some(hash);
         }
         self.emit(ArtifactEvent::DocumentArchiveReplaced { archive: archive_bytes });
         if !self.local_only.is_empty() {

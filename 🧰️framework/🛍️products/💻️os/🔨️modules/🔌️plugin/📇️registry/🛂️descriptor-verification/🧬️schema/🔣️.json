@@ -91,6 +91,12 @@
             "pluginId": {
               "$ref": "#/$defs/RegistryPluginId"
             },
+            "tags": {
+              "type": "array",
+              "maxItems": 256,
+              "uniqueItems": true,
+              "items": { "type": "string", "maxLength": 256, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+            },
             "label": {
               "$ref": "#/$defs/RegistryLocalizedLabel"
             },
@@ -287,7 +293,7 @@
           ],
           "properties": {
             "appChannelVersion": {
-              "const": 27
+              "const": 28
             }
           }
         },

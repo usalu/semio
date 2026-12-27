@@ -60,6 +60,7 @@ fn render_canvas_body(
         preview.text_edit=semio_s_artifact_draw_drawing_editor_tool::DrawingTextEdit::read(&canvas_window::transient::current(transient).text_edit);
         if let Some(operation)=doc.render_operation() {preview.outlines=semio_s_artifact_draw_drawing_editor_tool::region_preview::outlines(operation.app_instance_id,operation.canonical_base_revision,&interaction.selection(DRAWING_INTERACTION_DOMAIN).ids);}
         preview.peers=peers;
+        preview.instance=doc.render_operation().map_or(0,|operation|operation.app_instance_id);
         render_drawing_body(body_key,doc,&canvas_window::config::current(cfg),&preview,&interaction.selection(DRAWING_INTERACTION_DOMAIN).ids,&interaction.selection(DRAWING_POINT_DOMAIN).ids,&interaction.selection(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_OPTION_DOMAIN).ids,view_state)
 }
 
@@ -78,7 +79,7 @@ fn render_drawing_body(
     let active_utility = drawing_active_utility(view_state);
     let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
     let root = match body_key {
-        DRAWING_PLAY_BODY_COMPOSITE => semio_s_artifact_draw_drawing_scene_mounted::with_visual_raster(doc.render_operation(),|plan,revision,fresh,raster,frame|{let idle=DrawingGesturePreview{peers:preview.peers.clone(),text_edit:preview.text_edit.clone(),..Default::default()};canvas_window::render(plan,revision,document,config,if fresh{preview}else{&idle},active_utility,if fresh{selection}else{&[]},if fresh{point_selection}else{&[]},options,raster.map(|lane|(lane.lane,lane.digest,lane.segments)),frame.map(|frame|(frame.dimensions,frame.bounds)),view_state)}),
+        DRAWING_PLAY_BODY_COMPOSITE => semio_s_artifact_draw_drawing_scene_mounted::with_visual_raster(doc.render_operation(),|plan,revision,fresh,raster,frame|{let idle=DrawingGesturePreview{instance:preview.instance,peers:preview.peers.clone(),text_edit:preview.text_edit.clone(),..Default::default()};canvas_window::render(plan,revision,document,config,if fresh{preview}else{&idle},active_utility,if fresh{selection}else{&[]},if fresh{point_selection}else{&[]},options,raster.map(|lane|(lane.lane,lane.digest,lane.segments)),frame.map(|frame|(frame.dimensions,frame.bounds)),view_state)}),
         DRAWING_PLAY_BODY_LAYERS => layers_panel::render(document, labels, &windows, ""),
         DRAWING_PLAY_BODY_CATALOGUE => catalogue_panel::render(document, labels, &windows),
         DRAWING_PLAY_BODY_PROPERTIES => properties_panel::render_with_preview(document, &[], &[], &[], None, &panel_texts(document, doc.render_operation()), labels, &windows),
@@ -257,6 +258,19 @@ impl ArtifactEditor for DrawingPlayApp {
         registry.register(DrawingExportCommandJobFactory::new(&controller))
     }
 
+    /// 📎️ `importImage` and `importDocument` read picked, dropped and pasted files through the paged natural source.
+    const FILE_ACTIONS: &'static [semio_plugin::FileActionSpec] = &[semio_s_artifact_draw_drawing_editor_io_commands::image_stream::FILE_ACTION, semio_s_artifact_draw_drawing_editor_io_commands::document_stream::FILE_ACTION];
+
+    /// 🫴️ The reader of one paged file.
+    fn file_action_stream(action: &str, args: Option<&semio_plugin::DslValue>, snapshot: &Self::Snapshot) -> Result<Box<dyn semio_plugin::NaturalFileStream<Vec<Self::Mutation>>>, semio_framework::MediaError> {
+        use semio_s_artifact_draw_drawing_editor_io_commands::{document_stream, image_stream};
+        match action {
+            image_stream::ACTION => image_stream::stream(args, snapshot),
+            document_stream::ACTION => document_stream::stream(args, snapshot),
+            _ => Err(semio_framework::MediaError::NotImplemented),
+        }
+    }
+
     fn build_tool_job(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<semio_plugin::EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
         let tool_id = original.tool_id.as_str();
@@ -274,7 +288,9 @@ impl ArtifactEditor for DrawingPlayApp {
     }
 
     fn reference_birth()->Option<fn()->Result<DrawingSnapshot,semio_plugin::Fault>>{Some(||{
-        Ok(semio_s_artifact_draw_drawing_model::default_drawing_document("empty", None))
+        let mut born = semio_s_artifact_draw_drawing_model::default_drawing_document("empty", None);
+        born.layers = Default::default();
+        Ok(born)
     })}
 
     fn io() -> Option<semio_plugin::AppIo> {
@@ -347,7 +363,9 @@ impl ArtifactEditor for DrawingPlayApp {
         session.interaction.points = interaction.selection(DRAWING_POINT_DOMAIN).ids.clone();
         session.interaction.options = interaction.selection(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_OPTION_DOMAIN).ids.clone();
         session.window_config = canvas_window::config::current(cfg);
-        command.dispatch(doc, cfg, &mut session)
+        let emit = command.dispatch(doc, cfg, &mut session)?;
+        semio_s_artifact_draw_drawing_mutations::admit_growth(doc.snapshot, &emit.artifact_mutations)?;
+        Ok(emit)
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, DrawingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {

@@ -357,8 +357,8 @@ impl DrawingMutationDigestAuthority {
             DrawingMutation::ImportImageAsset(value)=>match self.phase {
                 2=>{self.credit.scalar_usize(digest,3,value.asset.width as usize,cx)?;self.phase=3;Ok(false)}
                 3=>{self.credit.scalar_usize(digest,4,value.asset.height as usize,cx)?;self.phase=4;Ok(false)}
-                4=>{self.credit.source_vec(&value.asset.samples)?;self.credit.derived_vec(&value.asset.samples)?;self.credit.scalar_usize(digest,5,value.asset.samples.len(),cx)?;self.phase=5;Ok(false)}
-                _=>{if let Some(sample)=value.asset.samples.get(self.segment_index){self.credit.observe(digest,6,sample,cx)?;self.segment_index+=1;Ok(false)}else{self.finish(digest,cx)}}
+                4=>{self.credit.scalar_usize(digest,5,value.asset.bytes().len(),cx)?;self.phase=5;Ok(false)}
+                _=>{let bytes=value.asset.bytes();if self.segment_index<bytes.len(){let end=bytes.len().min(self.segment_index+4096);self.credit.observe(digest,6,&bytes[self.segment_index..end],cx)?;self.segment_index=end;Ok(false)}else{self.finish(digest,cx)}}
             },
             DrawingMutation::ReorderLayer(value) => match self.phase {
                 2 => {

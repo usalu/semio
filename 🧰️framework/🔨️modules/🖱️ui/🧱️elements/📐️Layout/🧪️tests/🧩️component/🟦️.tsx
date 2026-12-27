@@ -422,3 +422,18 @@ it("shared UI examples have one neutral owner and no corpus contracts", async ()
     for (const removed of row.removed) expect(existsSync(join(root, removed)), removed).toBe(false);
   }
 });
+
+describe("narrow panel sheet", () => {
+  const tabs = [{ kind: "branch", id: "command", icon: "layers", name: "Command", order: 0, children: [{ kind: "leaf", id: "transfer", icon: "layers", name: "Transfer", order: 0, trees: [] }] }] as unknown as React.ComponentProps<typeof Layout>["mobilePanel"] extends infer Panel ? (Panel extends { tabs: infer Tabs } ? Tabs : never) : never;
+
+  it("tells the shell once which tab it opened by itself, so the shell fetches that body", () => {
+    const opened = vi.fn();
+    const sheet = (visible: boolean, activeTabPath: readonly string[]) => <Layout mobile canvas={<div />} mobilePanel={{ visible, tabs, activeTabPath, onActiveTabPathChange: opened }} />;
+    const view = render(sheet(false, []));
+    expect(opened).not.toHaveBeenCalled();
+    view.rerender(sheet(true, []));
+    expect(opened.mock.calls).toEqual([[["command", "transfer"]]]);
+    view.rerender(sheet(true, ["command", "transfer"]));
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+});

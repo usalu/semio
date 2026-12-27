@@ -9,8 +9,8 @@
       "de": "Westeuropäischer Igel"
     },
     "summary": {
-      "en": "An adult European hedgehog (Erinaceus europaeus, 1.0 kg): spiny dome with front and rear spine skirts that swing down to close the animal into a defensive ball, pointed snout, four short limbs; foraging, alert and rolled-up poses, a slow foraging walk and the roll-up reaction; spine and fur thermal model with 35.5 degC core, nose breathing and a back plume.",
-      "de": "Ein erwachsener Westeuropäischer Igel (Erinaceus europaeus, 1,0 kg): Stachelkuppel mit vorderem und hinterem Stachelsaum, die sich zum Abwehrball um das Tier schließen, spitze Schnauze, vier kurze Gliedmaßen; Suchen, Wachsamkeit und eingerollt, ein langsamer Suchgang und die Einrollreaktion; Stachel- und Fell-Wärmemodell mit 35,5 Grad Kern, Nasenatmung und Rückenfahne."
+      "en": "An adult European hedgehog (Erinaceus europaeus, 1.0 kg): spiny dome with front and rear spine skirts that swing down to close the animal into a defensive ball, pointed snout, four short limbs; foraging, alert and rolled-up poses, a slow foraging walk and the roll-up reaction; spine and fur thermal model with 35.5 degC core, nose breathing and a back plume. Too small for 1:500.",
+      "de": "Ein erwachsener Westeuropäischer Igel (Erinaceus europaeus, 1,0 kg): Stachelkuppel mit vorderem und hinterem Stachelsaum, die sich zum Abwehrball um das Tier schließen, spitze Schnauze, vier kurze Gliedmaßen; Suchen, Wachsamkeit und eingerollt, ein langsamer Suchgang und die Einrollreaktion; Stachel- und Fell-Wärmemodell mit 35,5 Grad Kern, Nasenatmung und Rückenfahne. Zu klein für 1:500."
     },
     "tags": [
       {
@@ -267403,7 +267403,7 @@
             "tone": 0.12,
             "radii": [
               0.0042,
-              0.0039,
+              0.003997,
               0.0042
             ],
             "transform": {
@@ -267455,7 +267455,7 @@
             "tone": 0.12,
             "radii": [
               0.0042,
-              0.0039,
+              0.003997,
               0.0042
             ],
             "transform": {
@@ -267704,7 +267704,7 @@
             "radii": [
               0.046,
               0.034,
-              0.015
+              0.015375
             ],
             "transform": {
               "translation": [
@@ -269402,10 +269402,10 @@
                 "at": [
                   0.02545,
                   0.00678,
-                  0
+                  0.0
                 ],
-                "rx": 0.0115,
-                "ry": 0.01425,
+                "rx": 0.015375,
+                "ry": 0.015375,
                 "exponent": 2,
                 "rotation": [
                   0.09676,
@@ -269418,10 +269418,10 @@
                 "at": [
                   0.00916,
                   0.00219,
-                  0
+                  0.0
                 ],
                 "rx": 0.0155,
-                "ry": 0.014625,
+                "ry": 0.015375,
                 "exponent": 2,
                 "rotation": [
                   0.10454,
@@ -269434,10 +269434,10 @@
                 "at": [
                   -0.00507,
                   -0.00255,
-                  0
+                  0.0
                 ],
                 "rx": 0.0185,
-                "ry": 0.015,
+                "ry": 0.015375,
                 "exponent": 2,
                 "rotation": [
                   0.06844,
@@ -269450,10 +269450,10 @@
                 "at": [
                   -0.02467,
                   -0.00445,
-                  0
+                  0.0
                 ],
-                "rx": 0.0135,
-                "ry": 0.01425,
+                "rx": 0.015375,
+                "ry": 0.015375,
                 "exponent": 2,
                 "rotation": [
                   0.03413,
@@ -270611,9 +270611,9 @@
             "role": "body",
             "tone": 0.7,
             "radii": [
-              0.00975,
-              0.00975,
-              0.00975
+              0.009987,
+              0.009987,
+              0.009987
             ],
             "transform": {
               "translation": [
@@ -270667,9 +270667,9 @@
             "role": "body",
             "tone": 0.7,
             "radii": [
-              0.012,
-              0.012,
-              0.012
+              0.012296,
+              0.012296,
+              0.012296
             ],
             "transform": {
               "translation": [
@@ -271291,9 +271291,9 @@
             "role": "body",
             "tone": 0.7,
             "radii": [
-              0.00975,
-              0.00975,
-              0.00975
+              0.009988,
+              0.009988,
+              0.009988
             ],
             "transform": {
               "translation": [
@@ -271347,9 +271347,9 @@
             "role": "body",
             "tone": 0.7,
             "radii": [
-              0.01195,
-              0.01195,
-              0.01195
+              0.012204,
+              0.012204,
+              0.012204
             ],
             "transform": {
               "translation": [
@@ -271403,14 +271403,14 @@
             "role": "body",
             "tone": 0.7,
             "radii": [
-              0.015,
-              0.015,
-              0.015
+              0.015375,
+              0.015375,
+              0.015375
             ],
             "transform": {
               "translation": [
-                -0.00002,
-                -0.00004,
+                -2e-05,
+                -4e-05,
                 0
               ],
               "rotation": [
@@ -271431,9 +271431,9 @@
             "role": "body",
             "tone": 0.7,
             "radii": [
-              0.015,
-              0.015,
-              0.015
+              0.015375,
+              0.015375,
+              0.015375
             ],
             "transform": {
               "translation": [
@@ -271487,9 +271487,9 @@
             "role": "body",
             "tone": 0.4,
             "radii": [
-              0.015,
-              0.015,
-              0.015
+              0.015375,
+              0.015375,
+              0.015375
             ],
             "transform": {
               "translation": [
@@ -271515,9 +271515,9 @@
             "role": "body",
             "tone": 0.4,
             "radii": [
-              0.015,
-              0.015,
-              0.015
+              0.015375,
+              0.015375,
+              0.015375
             ],
             "transform": {
               "translation": [
@@ -271576,6 +271576,10 @@
           {
             "en": "Girdles at this scale: the shoulder blade and the hip bone are one slender rod each along their own rig bones, from the vertebral border to the shoulder joint and from the sacroiliac joint to the hip joint, at the true breadths; the pelvis block stands for sacrum, ischium and pubis. The cranial rib hoops narrow to the thoracic inlet and close on the sternum. The orbicularis is one ring round the edge of the spiny skin in four quadrants, held by the frontodorsalis bands from the skull roof and the caudodorsalis bands from the sacrum.",
             "de": "Gürtel in diesem Maßstab: Schulterblatt und Hüftbein sind je ein schlanker Stab entlang ihrer eigenen Rig-Knochen, vom Wirbelrand zum Schultergelenk und vom Kreuzdarmbeingelenk zum Hüftgelenk, in den wahren Breiten; der Beckenblock steht für Kreuzbein, Sitzbein und Schambein. Die vorderen Rippenbögen verengen sich zur Brustöffnung und schließen am Brustbein. Der Orbicularis ist ein Ring um den Rand der Stachelhaut in vier Vierteln, gehalten von den Frontodorsalis-Bändern vom Schädeldach und den Caudodorsalis-Bändern vom Kreuzbein."
+          },
+          {
+            "en": "At 1:200, the eyes, plume outlet, pelvis and skeletal joint and mass markers are broadened where needed for the representation’s minimum feature; the fine-scale anatomy is unchanged.",
+            "de": "Bei 1:200 werden Augen, Fahnenauslass, Becken sowie Gelenk- und Massenmarkierungen des Skeletts wo nötig auf das Mindestmerkmal der Darstellung verbreitert; die Anatomie der feineren Maßstäbe bleibt unverändert."
           }
         ]
       },
@@ -273483,9 +273487,9 @@
             "role": "detail",
             "tone": 0.12,
             "radii": [
-              0.0056,
-              0.0056,
-              0.0056
+              0.005699,
+              0.005699,
+              0.005699
             ],
             "transform": {
               "translation": [
@@ -273511,7 +273515,7 @@
             "radii": [
               0.0092,
               0.0074,
-              0.0056
+              0.005699
             ],
             "transform": {
               "translation": [
@@ -273535,9 +273539,9 @@
             "role": "detail",
             "tone": 0.12,
             "radii": [
-              0.0056,
-              0.0056,
-              0.0056
+              0.005699,
+              0.005699,
+              0.005699
             ],
             "transform": {
               "translation": [
@@ -273563,7 +273567,7 @@
             "radii": [
               0.0092,
               0.0074,
-              0.0056
+              0.005699
             ],
             "transform": {
               "translation": [
@@ -273756,8 +273760,8 @@
             "tone": 0.3,
             "radii": [
               0.042,
-              0.0375,
-              0.0375
+              0.038437,
+              0.038437
             ],
             "transform": {
               "translation": [
@@ -274977,12 +274981,12 @@
             "sections": [
               {
                 "at": [
-                  0.0368525,
-                  0.0093349,
-                  0
+                  0.038392,
+                  0.010138,
+                  0.0
                 ],
-                "rx": 0.0240385,
-                "ry": 0.035625,
+                "rx": 0.038437,
+                "ry": 0.038437,
                 "exponent": 2,
                 "rotation": [
                   0.09676,
@@ -274993,12 +274997,12 @@
               },
               {
                 "at": [
-                  0.0131504,
-                  0.0026564,
-                  0
+                  0.013402,
+                  0.003097,
+                  0.0
                 ],
-                "rx": 0.0317308,
-                "ry": 0.0365625,
+                "rx": 0.038437,
+                "ry": 0.038437,
                 "exponent": 2,
                 "rotation": [
                   0.10454,
@@ -275009,12 +275013,12 @@
               },
               {
                 "at": [
-                  -0.0075543,
-                  -0.0042404,
-                  0
+                  -0.008428,
+                  -0.004175,
+                  0.0
                 ],
-                "rx": 0.0375,
-                "ry": 0.0375,
+                "rx": 0.038437,
+                "ry": 0.038437,
                 "exponent": 2,
                 "rotation": [
                   0.06844,
@@ -275025,12 +275029,12 @@
               },
               {
                 "at": [
-                  -0.0360725,
-                  -0.0070049,
-                  0
+                  -0.038496,
+                  -0.00709,
+                  0.0
                 ],
-                "rx": 0.0278846,
-                "ry": 0.035625,
+                "rx": 0.038437,
+                "ry": 0.038437,
                 "exponent": 2,
                 "rotation": [
                   0.03413,
@@ -276756,14 +276760,14 @@
             "role": "body",
             "tone": 0.7,
             "radii": [
-              0.0369,
-              0.0369,
-              0.0369
+              0.037804,
+              0.037804,
+              0.037804
             ],
             "transform": {
               "translation": [
-                -0.00002,
-                -0.00004,
+                -2e-05,
+                -4e-05,
                 0
               ],
               "rotation": [
@@ -276784,9 +276788,9 @@
             "role": "body",
             "tone": 0.7,
             "radii": [
-              0.02205,
-              0.02205,
-              0.02205
+              0.02255,
+              0.02255,
+              0.02255
             ],
             "transform": {
               "translation": [
@@ -276840,9 +276844,9 @@
             "role": "body",
             "tone": 0.4,
             "radii": [
-              0.0375,
-              0.0375,
-              0.0375
+              0.038437,
+              0.038437,
+              0.038437
             ],
             "transform": {
               "translation": [
@@ -276868,9 +276872,9 @@
             "role": "body",
             "tone": 0.4,
             "radii": [
-              0.0369,
-              0.0369,
-              0.0369
+              0.037804,
+              0.037804,
+              0.037804
             ],
             "transform": {
               "translation": [
@@ -276896,9 +276900,9 @@
             "role": "body",
             "tone": 0.4,
             "radii": [
-              0.0056,
-              0.0056,
-              0.0056
+              0.005699,
+              0.005699,
+              0.005699
             ],
             "transform": {
               "translation": [
@@ -276929,6 +276933,10 @@
           {
             "en": "Girdles at this scale: the shoulder blade and the hip bone are one slender rod each along their own rig bones, from the vertebral border to the shoulder joint and from the sacroiliac joint to the hip joint, at the true breadths; the pelvis block stands for sacrum, ischium and pubis. The cranial rib hoops narrow to the thoracic inlet and close on the sternum. The orbicularis is one ring round the edge of the spiny skin in four quadrants, held by the frontodorsalis bands from the skull roof and the caudodorsalis bands from the sacrum.",
             "de": "Gürtel in diesem Maßstab: Schulterblatt und Hüftbein sind je ein schlanker Stab entlang ihrer eigenen Rig-Knochen, vom Wirbelrand zum Schultergelenk und vom Kreuzdarmbeingelenk zum Hüftgelenk, in den wahren Breiten; der Beckenblock steht für Kreuzbein, Sitzbein und Schambein. Die vorderen Rippenbögen verengen sich zur Brustöffnung und schließen am Brustbein. Der Orbicularis ist ein Ring um den Rand der Stachelhaut in vier Vierteln, gehalten von den Frontodorsalis-Bändern vom Schädeldach und den Caudodorsalis-Bändern vom Kreuzbein."
+          },
+          {
+            "en": "At 1:500, the eyes, plume outlet, pelvis and skeletal joint and mass markers are broadened where needed for the representation’s minimum feature; the fine-scale anatomy is unchanged.",
+            "de": "Bei 1:500 werden Augen, Fahnenauslass, Becken sowie Gelenk- und Massenmarkierungen des Skeletts wo nötig auf das Mindestmerkmal der Darstellung verbreitert; die Anatomie der feineren Maßstäbe bleibt unverändert."
           }
         ]
       }

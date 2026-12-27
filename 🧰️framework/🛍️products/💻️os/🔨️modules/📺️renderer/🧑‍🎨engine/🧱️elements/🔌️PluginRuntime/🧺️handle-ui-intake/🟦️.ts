@@ -331,7 +331,7 @@ function createUiSurfaceProjection(scope: PluginHandleScope, admission: ReturnTy
         if (!(error instanceof SemioFaultError)) throw error;
         markTurn(error.message);
       }
-      const locale = request.viewState.locale;
+      const locale = request.viewState.locale ?? "";
       const noticed = (targets: PluginUiRefreshRequest["windows"], responses: PluginUiRefreshSectionResponse[]): PluginUiRefreshSectionResponse[] =>
         (targets ?? []).flatMap((target) => {
           const surfaceId = retainedSurfaceId(instanceId, target.key), fault = faulted.get(surfaceId);

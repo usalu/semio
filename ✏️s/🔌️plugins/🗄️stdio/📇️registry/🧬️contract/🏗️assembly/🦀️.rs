@@ -821,8 +821,9 @@ pub fn definition_from_schema(schema: &'static str) -> Result<ArtifactDefinition
 pub fn catalog_definition_from_schema(schema: &str) -> Result<CatalogArtifactDefinition, PluginAssemblyError> {
     let source = source(schema)?;
     validate(&source)?;
-    let definition = build(&source, &BTreeMap::new())?;
     let executable_ids = expected_executable_ids(&source);
+    let mappings = executable_ids.iter().map(|identity| (identity.clone(), ArtifactExecutableIdentity::named(identity))).collect();
+    let definition = build(&source, &mappings)?;
     let native_codecs = source.codecs.iter().filter_map(|codec| codec.native_factory.as_ref().map(|binding| (codec, binding))).map(|(codec, binding)| {
         validate_native_codec_binding(&source, codec, binding)?;
         Ok(CatalogNativeCodec {

@@ -91,6 +91,7 @@ fn scene_with_selection_and_domain(selection_json: &str, domain: Option<(&str, &
             presentation_json: None,
             chunking_json: None,
             environment_json: None,
+            rig_json: None,
             frame_json: None,
             fit_json: None,
             terrain_json: None,

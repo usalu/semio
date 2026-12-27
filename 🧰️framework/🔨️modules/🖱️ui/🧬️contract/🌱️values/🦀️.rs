@@ -15,7 +15,7 @@ pub use fixed_list::{UiFixedList, UiFixedListIter, UiFixedListIterMut};
 
 #[path = "🗺️fixed-map-and-bytes/🦀️.rs"]
 mod fixed_map_and_bytes;
-pub use fixed_map_and_bytes::{UiFixedBytes, UiFixedMap};
+pub use fixed_map_and_bytes::{UiFixedBytes, UiFixedMap, UiFixedMapPushCause, UiFixedMapPushRefusal};
 
 #[path = "🏟️collection-arena/🦀️.rs"]
 mod collection_arena;

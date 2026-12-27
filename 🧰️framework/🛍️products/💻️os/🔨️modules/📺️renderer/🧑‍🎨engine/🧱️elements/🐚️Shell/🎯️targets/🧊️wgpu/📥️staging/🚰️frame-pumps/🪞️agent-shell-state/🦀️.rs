@@ -363,6 +363,8 @@ impl FramePumpsCtx<'_> {
                 if !self.docs.uninstall_plugin(&plugin_id, self.plugins, self.directory) {
                     return Err(UNKNOWN_TARGET.into());
                 }
+                #[cfg(not(target_arch = "wasm32"))]
+                self.plugins.suppressed_native_plugins.insert(plugin_id);
             }
             ShellCommand::SetActiveSession { session: Some(session) } => self.as_actions().switch_to_managed_app(&session.app_id, None).await?,
             ShellCommand::SetSessionError { error } => self.chrome.error = error,

@@ -74,6 +74,25 @@ test("two agents that claim the same path in the same instant end with exactly o
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
+test("a claim of many paths reads every folder once before and once after, never opens an expired event and removes the own ones",()=>{
+ const root=scratch(),write=join(root,"own"),other=join(root,"other");
+ try{
+  const event=(directory:string,index:number,agent:string,path:string,atMs:number):void=>{appendClaimEventV1(directory,{version:1,id:index.toString(16).padStart(8,"0"),kind:"claimed",agent,path,atMs});};
+  for(let index=0;index<40;index++){event(write,index,"old","old/"+index,NOW-policy.retentionMilliseconds-index);event(other,index,"old","old/"+index,NOW-policy.retentionMilliseconds-index-1);}
+  event(other,99,"peer","a/7",NOW-1000);
+  let reads=0;
+  const folders=[write,other],read=new Proxy(folders,{get(target,key,receiver){if(key===Symbol.iterator)reads++;return Reflect.get(target,key,receiver);}});
+  const paths=Array.from({length:50},(_,index)=>"a/"+index),verdicts=claimFilesV1({write,read},{agent:"me",paths:[...paths,"a/0"]},{now:()=>NOW});
+  expect(reads).toBe(2);
+  expect(verdicts.filter(verdict=>!verdict.granted).map(verdict=>[verdict.path,verdict.holder])).toEqual([["a/7","peer"]]);
+  expect(verdicts.map(verdict=>verdict.path)).toEqual([...paths,"a/0"]);
+  expect(verdicts.at(-1)!.reason).toBe("refreshed");
+  expect(readdirSync(write).length).toBe(50);
+  expect(readdirSync(other).length).toBe(41);
+  expect(readClaimEventsV1([other],NOW-policy.retentionMilliseconds).events.length).toBe(1);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
 test("damaged, oversize and foreign files are skipped and counted, old events are pruned, the fleet store gives each origin its own folder and everybody reads all",async()=>{
  const root=scratch(),store=join(root,"store"),dirs=claimDirectoriesV1({root,environment:{}});
  try{

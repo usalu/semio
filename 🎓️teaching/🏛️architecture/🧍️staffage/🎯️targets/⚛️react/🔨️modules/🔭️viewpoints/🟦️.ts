@@ -69,6 +69,11 @@ export type ViewResolution =
 
 const MISSING: Readonly<Record<PlanarViewpoint, Text>> = { elevation: both("viewpoints.missing.elevation"), front: both("viewpoints.missing.front"), plan: both("viewpoints.missing.plan") };
 
+/** 🩹️ Turns a worker drawing refusal or failure into the corresponding localized view state. */
+export function failedViewpoint(viewpoint: PlanarViewpoint, missing: boolean, details: string): ViewResolution {
+  return { viewpoint, available: false, reason: missing ? "view-missing" : "draw-failed", message: missing ? MISSING[viewpoint] : both("viewpoints.failed"), details };
+}
+
 /** 🪜️ Resolves one viewpoint of an asset at a denominator under the screen profile. A scale the asset does not offer, a scale the profile rejects and a conventional symbol that does not draw the viewpoint are named; nothing is substituted. */
 export function resolveViewpoint(asset: Asset, viewpoint: PlanarViewpoint, denominator: number, language: Language = "en"): ViewResolution {
   try {

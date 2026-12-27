@@ -1,4 +1,5 @@
 import { createWgpuRequestTimers, registerWgpuActorTimers } from "../../⏱️timers/🟦️.ts";
+import { offerWgpuLinkedRead } from "../../🔗️linked-read/🟦️.ts";
 /** 📞️ The extension completion capture, the request actor and the extension invoke and dispatch paths.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | loadPluginModule}: each function builds one group of the handle's closure state and helpers and returns them for the later groups. */
@@ -60,6 +61,7 @@ export function createExtensionCompletion({ requireActorId, requireUiRoute, exec
       const frames: Uint8Array[] = [];
       const leftoverWire: WireVariant[] = [];
       const settled = await serializeWgpuActorCall(actorId, async () => {
+        assertActive();
         const route = requireUiRoute(instanceId);
         const execute = executeFor(actorId);
         const turn = await submitTurn(actorId, events);
@@ -74,7 +76,7 @@ export function createExtensionCompletion({ requireActorId, requireUiRoute, exec
           await yieldWgpuUi();
         }
         for (const effect of drive.hostEffects(accepted)) {
-          if (admitSpawnedJob(instanceId, effect)) continue;
+          if (offerWgpuLinkedRead(instanceId, effect) || admitSpawnedJob(instanceId, effect)) continue;
           const frame = shellFrameBytes(effect, instanceId);
           if (frame && shellFrameAnswersACaller(frame)) frames.push(frame);
           else leftoverWire.push(effect);
@@ -104,7 +106,7 @@ export function createExtensionCompletion({ requireActorId, requireUiRoute, exec
 }
 
 /** 📮️ Builds the lazily activated request actor and the extension invoke and dispatch functions. */
-export function createRequestActor({ state, pluginId, registry, captureExtensionCompletion }: Pick<ReturnType<typeof createInstanceBookkeeping>, "state"> & { readonly pluginId: string } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "registry"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion">) {
+export function createRequestActor({ state, pluginId, requestActorId, registry, captureExtensionCompletion }: Pick<ReturnType<typeof createInstanceBookkeeping>, "state"> & { readonly pluginId: string; readonly requestActorId: string } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "registry"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion">) {
   /** 📥️ See {@link WgpuPluginHandle.invoke}. One request actor per handle, activated lazily and
    * retired with it — an extension program declares no app, so it never gets a `createApp` instance
    * and `Event::Request` needs none. The actor activates `on-extension-request:<capability>` with the
@@ -114,7 +116,7 @@ export function createRequestActor({ state, pluginId, registry, captureExtension
   const ensureRequestActor = (capability: string): Promise<string> => {
     if (state.disposing) return Promise.reject(new Error("wgpu-plugin-handle.closed"));
     state.requestActor ??= (async () => {
-      const actorId = `${pluginId}#request`;
+      const actorId = requestActorId;
       await registry.activate(pluginId, actorId, extensionRequestActivationReason(capability));
       try {
         const activation = getShardClient().captureActorActivation(actorId);

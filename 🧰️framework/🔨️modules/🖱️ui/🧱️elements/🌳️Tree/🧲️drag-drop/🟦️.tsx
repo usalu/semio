@@ -25,9 +25,10 @@ export interface TreeDragAndDropController {
 export type TreeDropPosition = "before" | "after" | "inside";
 
 /** 📍️ Resolves whether a tree drop lands before, after, or inside a row. */
-export function resolveTreeDropPosition(event: React.DragEvent<HTMLElement>): TreeDropPosition {
+export function resolveTreeDropPosition(event: React.DragEvent<HTMLElement>, nests = true): TreeDropPosition {
   const rect = event.currentTarget.getBoundingClientRect();
   const y = event.clientY - rect.top;
+  if (!nests) return y < rect.height * 0.5 ? "before" : "after";
   if (y < rect.height * 0.25) return "before";
   if (y > rect.height * 0.75) return "after";
   return "inside";
@@ -48,6 +49,11 @@ export const TREE_ROW_NEST_MIME = "application/x-semio-tree-row-nest";
 export function treeRowAcceptsDrop(dragData: Readonly<Record<string, string>> | undefined, rowReorderMime: string, position: "before" | "after" | "inside" | undefined): boolean {
   if (!dragData?.[rowReorderMime] || position === undefined) return false;
   return position !== "inside" || dragData[TREE_ROW_NEST_MIME] !== undefined;
+}
+
+/** ↕️ Whether the middle of a row means "into it": a reorderable row that takes no children splits into before and after instead, so no drop on it is lost. */
+export function treeRowNests(dragData: Readonly<Record<string, string>> | undefined, rowReorderMime: string | undefined): boolean {
+  return !rowReorderMime || !dragData?.[rowReorderMime] || dragData[TREE_ROW_NEST_MIME] !== undefined;
 }
 
 /** 🔀️ True when a drag carries only internal tree reorder data (not palette payloads). */

@@ -1,0 +1,7 @@
+{
+  "apps": ["s.block.block3d@1/*#editor", "s.block.block5d@1/*#editor"],
+  "models": [
+    { "url": "/mesh/🧊️capsule_J.glb", "primitives": 101 },
+    { "url": "/mesh/🧊️hexagonal-cut-concrete-forest-left.glb", "primitives": 57 }
+  ]
+}

@@ -5,6 +5,7 @@ import { type Camera, HalfFloatType, LinearFilter, LinearSRGBColorSpace, Mesh, O
 import { type WorldProjectionMode, type WorldProjectionSpec } from "../../🔭️scene-types/🟦️.ts";
 import { cadVec3ToThree, threeVec3ToCad, type WorldCameraState } from "../../🧷️r3f-foundation/🟦️.ts";
 import { ORBIT_CAMERA_Z_UP, type OrbitControlsTarget, useWorldOrbitViewSnapGate, WORLD_ORBIT_CAMERA_MIN_FAR, WorldOrbitCameraViewRigSeed, worldParallelMountState } from "../../📷️camera-view/🟦️.tsx";
+import { worldCameraOwned } from "../../📷️camera-view/📏️clip-planes/🟦️.ts";
 import { computeWorldProjectionPose, WORLD_PROJECTION_DEFAULT_DISTANCE, worldProjectionFamily, worldProjectionPerspectiveFov } from "../🧮️projection-pose/🟦️.ts";
 import { worldObliqueShearMatrix } from "../🔄️projection-matrices/🟦️.ts";
 
@@ -56,7 +57,7 @@ function WorldProjectionMatrixDriver(props: { readonly mode: Extract<WorldProjec
   const { camera, invalidate } = useThree();
   const { morphRef } = useWorldOrbitViewSnapGate();
   useFrame(() => {
-    if (morphRef.current) {
+    if (morphRef.current || worldCameraOwned(camera)) {
       return;
     }
     camera.updateProjectionMatrix();

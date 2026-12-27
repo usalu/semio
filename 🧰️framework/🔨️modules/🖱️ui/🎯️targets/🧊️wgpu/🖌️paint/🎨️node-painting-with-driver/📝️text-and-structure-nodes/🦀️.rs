@@ -138,16 +138,16 @@ pub(super) fn paint_field_node_step(
     bounds: Rect,
     presence: &UiPresence,
 ) -> RetainedNodePaintStep {
-    let metrics = field_paint_metrics(tree, id, field, bounds, theme, atlas);
+    let Ok(metrics) = try_field_paint_metrics(tree, id, field, bounds, theme, atlas) else { return RetainedNodePaintStep::Fault };
     let value = match cursor.phase {
         0 => metrics.label.map(|band| (field.label.as_str(), chrome_band_rect(bounds, band), semio_ui_wgpu_layout::flex::FIELD_LABEL_FONT_SIZE, theme.text, semio_ui_text::TextWeight::Semibold, RetainedTextFlow::Clip)),
-        1 if field.required.unwrap_or(false) => metrics.label.map(|band| {
-            let label_width = atlas.measure_text(field.label.as_str(), semio_ui_wgpu_layout::flex::FIELD_LABEL_FONT_SIZE).0;
+        1 if field.required.unwrap_or(false) => if let Some(band) = metrics.label {
+            let Ok((label_width, _)) = atlas.try_measure_text_face(semio_ui_text::TextFace::Sans, field.label.as_str(), semio_ui_wgpu_layout::flex::FIELD_LABEL_FONT_SIZE) else { return RetainedNodePaintStep::Fault };
             let mut rect = chrome_band_rect(bounds, band);
             rect.x += label_width + theme.gap_standard * 0.5;
             rect.w = (rect.w - label_width - theme.gap_standard * 0.5).max(0.0);
-            ("*", rect, semio_ui_wgpu_layout::flex::FIELD_LABEL_FONT_SIZE, theme.error, semio_ui_text::TextWeight::Semibold, RetainedTextFlow::Clip)
-        }),
+            Some(("*", rect, semio_ui_wgpu_layout::flex::FIELD_LABEL_FONT_SIZE, theme.error, semio_ui_text::TextWeight::Semibold, RetainedTextFlow::Clip))
+        } else { None },
         2 => field
             .description
             .as_deref()
@@ -187,7 +187,7 @@ pub(super) fn paint_section_node_step(
     presence: &UiPresence,
 ) -> RetainedNodePaintStep {
     if cursor.phase == 0 {
-        let metrics = section_paint_metrics(tree, id, section, bounds, atlas);
+        let Ok(metrics) = try_section_paint_metrics(tree, id, section, bounds, atlas) else { return RetainedNodePaintStep::Fault };
         let Some((label, title)) = section.label.as_ref().zip(metrics.title) else {
             cursor.advance(1);
             return RetainedNodePaintStep::Pending;
@@ -254,7 +254,7 @@ struct CardGeometry {
 }
 
 /// 📐️ The cards of the stack `id`, with every chip clamped to its frame.
-fn card_stack_geometry(tree: &UiTree, id: NodeId, bounds: Rect, atlas: &mut FontAtlas, theme: &Theme) -> Vec<CardGeometry> {
+fn card_stack_geometry(tree: &UiTree, id: NodeId, bounds: Rect, atlas: &mut FontAtlas, theme: &Theme) -> Option<Vec<CardGeometry>> {
     let kids: Vec<_> = tree.children(id).filter_map(|child| {
         let node = tree.node(child)?;
         let UiNode::OverviewCard(card) = &node.spec.0 else { return None };
@@ -263,17 +263,17 @@ fn card_stack_geometry(tree: &UiTree, id: NodeId, bounds: Rect, atlas: &mut Font
     let pad = theme.padding_standard;
     kids.iter().map(|(card, layout, routed_hover)| {
         let limit = layout.width.max(0.0);
-        let chip = |text: &str, atlas: &mut FontAtlas| (atlas.measure_text(text, theme.font_size_body).0 + pad * 2.0).min(limit);
-        CardGeometry {
+        let chip = |text: &str, atlas: &mut FontAtlas| atlas.try_measure_text_face(semio_ui_text::TextFace::Sans, text, theme.font_size_body).ok().map(|(width, _)| (width + pad * 2.0).min(limit));
+        Some(CardGeometry {
             rect: Rect::new(bounds.x + layout.x, bounds.y + layout.y, layout.width, layout.height),
             title: card.title.as_str().to_string(),
             footer: card.footer.clone(),
-            title_chip: chip(card.title.as_str(), atlas),
-            footer_chip: card.footer.as_deref().map_or(0.0, |footer| chip(footer, atlas)),
+            title_chip: chip(card.title.as_str(), atlas)?,
+            footer_chip: match card.footer.as_deref() { Some(footer) => chip(footer, atlas)?, None => 0.0 },
             disabled: card.presence.state == UiState::Disabled,
             authored_hover: card.presence.hover,
             routed_hover: *routed_hover,
-        }
+        })
     }).collect()
 }
 
@@ -296,7 +296,7 @@ pub(super) fn paint_card_stack_node_step(
     pointer: Option<(f32, f32)>,
     owner: Level,
 ) -> RetainedNodePaintStep {
-    let geometry = card_stack_geometry(tree, id, bounds, atlas, theme);
+    let Some(geometry) = card_stack_geometry(tree, id, bounds, atlas, theme) else { return RetainedNodePaintStep::Fault };
     let row = f64::from(theme.control_height);
     let texts = geometry.len() * 2;
     if cursor.phase == 0 {

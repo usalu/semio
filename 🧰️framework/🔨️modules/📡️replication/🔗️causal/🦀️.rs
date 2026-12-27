@@ -139,7 +139,21 @@ pub use dag_observation::{CausalIdentityObservation,RetainedDagObservation};
 pub const MUTATION_DAG_CAPACITY: usize = 8_192;
 pub const MUTATION_DAG_IDENTIFIER_BYTES: usize = 256;
 
-struct MutationDagFixedSlots<T> {
+/// 🔑️ The identity a causal slot is found by.
+trait MutationDagKeyed {
+    fn key(&self) -> &str;
+}
+
+impl MutationDagKeyed for String {
+    fn key(&self) -> &str { self }
+}
+
+impl MutationDagKeyed for MutationEnvelope {
+    fn key(&self) -> &str { &self.mutation_id.0 }
+}
+
+struct MutationDagFixedSlots<T: MutationDagKeyed> {
+    order: Box<[u16]>,
     slots: Box<[Option<Box<[std::mem::MaybeUninit<T>; MUTATION_DAG_PAGE_SLOTS]>>]>,
     close_page: usize,
     generations: Box<[u32]>,
@@ -157,12 +171,12 @@ const MUTATION_DAG_SLOT_NONE: u16 = u16::MAX;
 const MUTATION_DAG_PAGE_SLOTS: usize = 64;
 const MUTATION_DAG_PAGE_COUNT: usize = MUTATION_DAG_CAPACITY / MUTATION_DAG_PAGE_SLOTS;
 
-struct MutationDagFixedSlotsIter<'a, T> {
+struct MutationDagFixedSlotsIter<'a, T: MutationDagKeyed> {
     owner: &'a MutationDagFixedSlots<T>,
     next: u16,
 }
 
-impl<'a, T> Iterator for MutationDagFixedSlotsIter<'a, T> {
+impl<'a, T: MutationDagKeyed> Iterator for MutationDagFixedSlotsIter<'a, T> {
     type Item = &'a T;
 
     fn next(&mut self) -> Option<Self::Item> {
@@ -175,14 +189,30 @@ impl<'a, T> Iterator for MutationDagFixedSlotsIter<'a, T> {
     }
 }
 
-impl<T> MutationDagFixedSlots<T> {
+impl<T: MutationDagKeyed> MutationDagFixedSlots<T> {
+    fn value(&self, slot: u16) -> &T {
+        unsafe { self.slot(usize::from(slot)).assume_init_ref() }
+    }
+
+    /// 🔎️ The first place of the sorted slots whose identity is not before `key`.
+    fn place(&self, key: &str) -> usize {
+        self.order[..self.len].partition_point(|&slot| self.value(slot).key() < key)
+    }
+
+    /// 🔎️ The slot holding `key`, by binary search over the sorted slots.
+    fn find(&self, key: &str) -> Option<u16> {
+        if self.len == 0 { return None; }
+        self.order[..self.len].get(self.place(key)).copied().filter(|&slot| self.value(slot).key() == key)
+    }
+
     fn empty() -> Self {
-        Self { slots: Vec::new().into_boxed_slice(), close_page: 0, generations: Vec::new().into_boxed_slice(), occupied: Vec::new().into_boxed_slice(), next: Vec::new().into_boxed_slice(), previous: Vec::new().into_boxed_slice(), free: Vec::new().into_boxed_slice(), free_len: 0, head: MUTATION_DAG_SLOT_NONE, tail: MUTATION_DAG_SLOT_NONE, len: 0 }
+        Self { order: Vec::new().into_boxed_slice(), slots: Vec::new().into_boxed_slice(), close_page: 0, generations: Vec::new().into_boxed_slice(), occupied: Vec::new().into_boxed_slice(), next: Vec::new().into_boxed_slice(), previous: Vec::new().into_boxed_slice(), free: Vec::new().into_boxed_slice(), free_len: 0, head: MUTATION_DAG_SLOT_NONE, tail: MUTATION_DAG_SLOT_NONE, len: 0 }
     }
 
     fn new() -> Self {
         let free = (0..MUTATION_DAG_CAPACITY).rev().map(|slot| slot as u16).collect::<Vec<_>>().into_boxed_slice();
         let born = Self {
+            order: vec![0; MUTATION_DAG_CAPACITY].into_boxed_slice(),
             slots: (0..MUTATION_DAG_PAGE_COUNT).map(|_| None).collect::<Vec<_>>().into_boxed_slice(),
             close_page: 0,
             generations: vec![0; MUTATION_DAG_CAPACITY].into_boxed_slice(),
@@ -200,14 +230,14 @@ impl<T> MutationDagFixedSlots<T> {
     }
 
     fn backing_bytes(&self)->usize{
-        self.slots.iter().flatten().count()*size_of::<[std::mem::MaybeUninit<T>; MUTATION_DAG_PAGE_SLOTS]>()+size_of_val(&*self.slots)+size_of_val(&*self.generations)+size_of_val(&*self.occupied)+size_of_val(&*self.next)+size_of_val(&*self.previous)+size_of_val(&*self.free)
+        self.slots.iter().flatten().count()*size_of::<[std::mem::MaybeUninit<T>; MUTATION_DAG_PAGE_SLOTS]>()+size_of_val(&*self.slots)+size_of_val(&*self.generations)+size_of_val(&*self.occupied)+size_of_val(&*self.next)+size_of_val(&*self.previous)+size_of_val(&*self.free)+size_of_val(&*self.order)
     }
 
     fn birth_bytes(&self)->usize{
         if self.slots.is_empty(){return MUTATION_DAG_PAGE_COUNT*std::mem::size_of::<Option<Box<[std::mem::MaybeUninit<T>;MUTATION_DAG_PAGE_SLOTS]>>>()}
         if self.generations.is_empty(){return MUTATION_DAG_CAPACITY*std::mem::size_of::<u32>()}
         if self.occupied.is_empty(){return MUTATION_DAG_CAPACITY*std::mem::size_of::<bool>()}
-        if self.next.is_empty()||self.previous.is_empty()||self.free.is_empty(){return MUTATION_DAG_CAPACITY*std::mem::size_of::<u16>()}0
+        if self.next.is_empty()||self.previous.is_empty()||self.free.is_empty()||self.order.is_empty(){return MUTATION_DAG_CAPACITY*std::mem::size_of::<u16>()}0
     }
     fn admit_backing(&mut self){
         if self.slots.is_empty(){self.slots=(0..MUTATION_DAG_PAGE_COUNT).map(|_|None).collect::<Vec<_>>().into_boxed_slice();}
@@ -215,6 +245,7 @@ impl<T> MutationDagFixedSlots<T> {
         else if self.occupied.is_empty(){self.occupied=vec![false;MUTATION_DAG_CAPACITY].into_boxed_slice();}
         else if self.next.is_empty(){self.next=vec![MUTATION_DAG_SLOT_NONE;MUTATION_DAG_CAPACITY].into_boxed_slice();}
         else if self.previous.is_empty(){self.previous=vec![MUTATION_DAG_SLOT_NONE;MUTATION_DAG_CAPACITY].into_boxed_slice();}
+        else if self.order.is_empty(){self.order=vec![0;MUTATION_DAG_CAPACITY].into_boxed_slice();}
         else if self.free.is_empty(){self.free=(0..MUTATION_DAG_CAPACITY).rev().map(|slot|slot as u16).collect::<Vec<_>>().into_boxed_slice();self.free_len=MUTATION_DAG_CAPACITY;}
     }
 
@@ -250,7 +281,7 @@ impl<T> MutationDagFixedSlots<T> {
     }
 
     fn backing_is_empty(&self) -> bool {
-        self.slots.is_empty() && self.generations.is_empty() && self.occupied.is_empty() && self.next.is_empty() && self.previous.is_empty() && self.free.is_empty()
+        self.slots.is_empty() && self.generations.is_empty() && self.occupied.is_empty() && self.next.is_empty() && self.previous.is_empty() && self.free.is_empty() && self.order.is_empty()
     }
 
     fn next_backing_release_byte_demand(&self) -> usize {
@@ -262,6 +293,7 @@ impl<T> MutationDagFixedSlots<T> {
         if !self.occupied.is_empty() { return size_of_val(&*self.occupied); }
         if !self.next.is_empty() { return size_of_val(&*self.next); }
         if !self.previous.is_empty() { return size_of_val(&*self.previous); }
+        if !self.order.is_empty() { return size_of_val(&*self.order); }
         size_of_val(&*self.free)
     }
 
@@ -278,6 +310,7 @@ impl<T> MutationDagFixedSlots<T> {
         else if !self.occupied.is_empty() { self.occupied = Vec::new().into_boxed_slice(); }
         else if !self.next.is_empty() { self.next = Vec::new().into_boxed_slice(); }
         else if !self.previous.is_empty() { self.previous = Vec::new().into_boxed_slice(); }
+        else if !self.order.is_empty() { self.order = Vec::new().into_boxed_slice(); }
         else { self.free = Vec::new().into_boxed_slice(); self.free_len = 0; }
         (1, demand, self.backing_is_empty())
     }
@@ -311,6 +344,9 @@ impl<T> MutationDagFixedSlots<T> {
         assert!(self.free_len > 0, "fixed causal slot reservation was not established");
         self.free_len -= 1;
         let slot = usize::from(self.free[self.free_len]);
+        let at = self.place(value.key());
+        self.order.copy_within(at..self.len, at + 1);
+        self.order[at] = slot as u16;
         self.slot_mut(slot).write(value);
         self.generations[slot] = self.generations[slot].wrapping_add(1).max(1);
         self.occupied[slot] = true;
@@ -343,6 +379,11 @@ impl<T> MutationDagFixedSlots<T> {
     fn remove_slot(&mut self, ticket: u16) -> T {
         let slot = usize::from(ticket);
         assert!(self.occupied[slot], "fixed causal generation ticket addressed a vacant slot");
+        let mut at = self.place(self.value(ticket).key());
+        while self.order[at] != ticket {
+            at += 1;
+        }
+        self.order.copy_within(at + 1..self.len, at);
         let previous = self.previous[slot];
         let next = self.next[slot];
         if previous == MUTATION_DAG_SLOT_NONE {
@@ -366,7 +407,7 @@ impl<T> MutationDagFixedSlots<T> {
     }
 }
 
-impl<T: Clone> Clone for MutationDagFixedSlots<T> {
+impl<T: Clone + MutationDagKeyed> Clone for MutationDagFixedSlots<T> {
     fn clone(&self) -> Self {
         let mut clone = Self::new();
         for value in self.iter() {
@@ -376,19 +417,19 @@ impl<T: Clone> Clone for MutationDagFixedSlots<T> {
     }
 }
 
-impl<T: std::fmt::Debug> std::fmt::Debug for MutationDagFixedSlots<T> {
+impl<T: std::fmt::Debug + MutationDagKeyed> std::fmt::Debug for MutationDagFixedSlots<T> {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.debug_list().entries(self.iter()).finish()
     }
 }
 
-impl<T: PartialEq> PartialEq for MutationDagFixedSlots<T> {
+impl<T: PartialEq + MutationDagKeyed> PartialEq for MutationDagFixedSlots<T> {
     fn eq(&self, other: &Self) -> bool {
         self.iter().eq(other.iter())
     }
 }
 
-impl<T> Drop for MutationDagFixedSlots<T> {
+impl<T: MutationDagKeyed> Drop for MutationDagFixedSlots<T> {
     fn drop(&mut self) {
         assert!(self.is_empty() || std::thread::panicking(), "fixed causal slots reached Drop before every exact nested owner was detached");
     }
@@ -402,18 +443,21 @@ pub struct MutationDag {
     applied: MutationDagFixedSlots<String>,
     drained: usize,
     pending: MutationDagFixedSlots<String>,
+    limit: usize,
+    peers_refused: bool,
+    lifted: usize,
 }
 
 impl Default for MutationDag {
     fn default() -> Self {
-        Self { original_seed_stage:None,original_seed_epoch:0,envelopes: MutationDagFixedSlots::new(), applied: MutationDagFixedSlots::new(), drained: 0, pending: MutationDagFixedSlots::new() }
+        Self { original_seed_stage:None,original_seed_epoch:0,envelopes: MutationDagFixedSlots::new(), applied: MutationDagFixedSlots::new(), drained: 0, pending: MutationDagFixedSlots::new(), limit: MUTATION_DAG_CAPACITY, peers_refused: false, lifted: 0 }
     }
 }
 
 impl Clone for MutationDag {
     fn clone(&self) -> Self {
         assert!(self.original_seed_stage.is_none(),"original causal seed reservation must settle before cold cloning");
-        Self { original_seed_stage:None,original_seed_epoch:self.original_seed_epoch,envelopes: self.envelopes.clone(), applied: self.applied.clone(), drained: self.drained, pending: self.pending.clone() }
+        Self { original_seed_stage:None,original_seed_epoch:self.original_seed_epoch,envelopes: self.envelopes.clone(), applied: self.applied.clone(), drained: self.drained, pending: self.pending.clone(), limit: self.limit, peers_refused: self.peers_refused, lifted: self.lifted }
     }
 }
 
@@ -495,7 +539,53 @@ pub enum MutationDagAppliedStep {
 impl MutationDag {
     /// 🪹️ An allocation-free terminal shell for granted transfer of the original causal owner.
     pub fn empty() -> Self {
-        Self { original_seed_stage:None,original_seed_epoch:0,envelopes: MutationDagFixedSlots::empty(), applied: MutationDagFixedSlots::empty(), drained: 0, pending: MutationDagFixedSlots::empty() }
+        Self { original_seed_stage:None,original_seed_epoch:0,envelopes: MutationDagFixedSlots::empty(), applied: MutationDagFixedSlots::empty(), drained: 0, pending: MutationDagFixedSlots::empty(), limit: MUTATION_DAG_CAPACITY, peers_refused: false, lifted: 0 }
+    }
+
+    /// 🧮️ Identities a history holds once it is opened again: an edit of one operation is one, an edit of several is the edit and each operation, a transition is one.
+    pub fn history_identities(operations_per_edit: impl IntoIterator<Item = usize>, transitions: usize) -> usize {
+        operations_per_edit.into_iter().map(|operations| if operations == 1 { 1 } else { operations.saturating_add(1) }).fold(transitions, usize::saturating_add)
+    }
+
+    /// ↩️ Identities kept free for undo, redo and checkpoints once edits are refused: a sixteenth of the limit.
+    pub fn history_verb_reserve(&self) -> usize {
+        self.limit / 16
+    }
+
+    /// 🚧️ Whether `more` identities fit beside `held` while `reserve` stays free.
+    pub fn admits_identities(&self, held: usize, more: usize, reserve: usize) -> bool {
+        held.saturating_add(more).saturating_add(reserve) <= self.limit
+    }
+
+    /// 📊️ How full the room for edits is with `held` identities, in percent.
+    pub fn history_fill_percent(&self, held: usize) -> u32 {
+        (held.saturating_mul(100) / (self.limit - self.history_verb_reserve()).max(1)).min(100) as u32
+    }
+
+    /// 🧷️ Remembers that a peer's operation did not fit and is missing here; true the first time.
+    pub fn note_peer_refused(&mut self) -> bool {
+        !std::mem::replace(&mut self.peers_refused, true)
+    }
+
+    /// 👥️ Whether this replica misses a peer's operation for lack of room.
+    pub fn peers_refused(&self) -> bool {
+        self.peers_refused
+    }
+
+    /// 🪂️ Counts `identities` of an open gesture that is lifted out of the history while a peer's change folds.
+    pub fn set_lifted_identities(&mut self, identities: usize) {
+        self.lifted = identities;
+    }
+
+    /// 🪂️ Identities of the lifted gesture, zero while none is lifted.
+    pub fn lifted_identities(&self) -> usize {
+        self.lifted
+    }
+
+    /// 🎚️ Lowers how many identities this history admits; [`MUTATION_DAG_CAPACITY`] is the most its tables hold.
+    #[cfg(any(test, feature = "history-limit"))]
+    pub fn limit_identities(&mut self, limit: usize) {
+        self.limit = limit.min(MUTATION_DAG_CAPACITY);
     }
 
     /// 📏️ Quotes the slot page the next applied identity needs when it is not resident yet.
@@ -580,17 +670,16 @@ impl MutationDag {
         if id.len() > MUTATION_DAG_IDENTIFIER_BYTES || envelope.dependencies.iter().any(|dependency| dependency.0.len() > MUTATION_DAG_IDENTIFIER_BYTES) {
             return Err(MutationDagInsertRejected { error: MutationDagError::IdentifierTooLong, envelope });
         }
-        if self.visible_applied().any(|applied| applied == id) {
+        if self.applied_holds(id) {
             return Ok(InsertResult::AlreadyApplied(envelope));
         }
-        if self.envelopes.iter().any(|known| known.mutation_id.0 == id) {
+        if self.envelopes.find(id).is_some() {
             return Err(MutationDagInsertRejected { error: MutationDagError::Duplicate, envelope });
         }
-        let seeded_only = self.visible_applied().filter(|applied| !self.envelopes.iter().any(|known| known.mutation_id.0.as_str() == applied.as_str())).count();
-        if self.envelopes.len() + seeded_only == MUTATION_DAG_CAPACITY {
+        if self.holds_limit() {
             return Err(MutationDagInsertRejected { error: MutationDagError::Capacity, envelope });
         }
-        let pending = envelope.dependencies.iter().any(|dependency| !self.visible_applied().any(|applied| applied == &dependency.0));
+        let pending = envelope.dependencies.iter().any(|dependency| !self.applied_holds(&dependency.0));
         let id = envelope.mutation_id.0.clone();
         self.envelopes.push_reserved(envelope);
         if pending {
@@ -605,7 +694,7 @@ impl MutationDag {
     /// ✅️ Borrows one ready identity at a caller-owned cursor without materializing a list.
     pub fn ready_identity_at(&self, cursor: usize) -> Option<&str> {
         let id = self.pending.get(cursor)?;
-        self.envelopes.iter().find(|envelope| envelope.mutation_id.0 == *id).filter(|envelope| envelope.dependencies.iter().all(|dependency| self.visible_applied().any(|applied| applied == &dependency.0))).map(|envelope| envelope.mutation_id.0.as_str())
+        self.envelopes.find(id).map(|slot| self.envelopes.value(slot)).filter(|envelope| envelope.dependencies.iter().all(|dependency| self.applied_holds(&dependency.0))).map(|envelope| envelope.mutation_id.0.as_str())
     }
 
     /// 🧺️ Transfers at most one exact applied owner at the retained drain cursor.
@@ -614,10 +703,10 @@ impl MutationDag {
         if self.drained>=self.visible_applied_len(){return MutationDagAppliedStep::Complete}
         let Some(id) = self.applied.get(self.drained) else { return MutationDagAppliedStep::Complete };
         self.drained += 1;
-        let Some(index) = self.envelopes.iter().position(|envelope| envelope.mutation_id.0 == *id) else {
+        let Some(slot) = self.envelopes.find(id) else {
             return MutationDagAppliedStep::SeededIdentity;
         };
-        MutationDagAppliedStep::Envelope(self.envelopes.swap_remove(index).expect("validated applied envelope slot remains occupied"))
+        MutationDagAppliedStep::Envelope(self.envelopes.remove_slot(slot))
     }
 
     /// 🌱️ Seeds one id into the applied-set from out-of-band knowledge (e.g. a full-document
@@ -629,18 +718,21 @@ impl MutationDag {
     pub fn validate_seed(&self,id:&str)->Result<(),MutationDagError>{
         if self.original_seed_stage.is_some(){return Err(MutationDagError::OriginalSeedActive)}
         if id.len()>MUTATION_DAG_IDENTIFIER_BYTES{return Err(MutationDagError::IdentifierTooLong)}
-        if self.visible_applied().any(|applied|applied==id){return Err(MutationDagError::Duplicate)}
-        let unique_seed=!self.envelopes.iter().any(|envelope|envelope.mutation_id.0==id);let seeded_only=self.visible_applied().filter(|known|!self.envelopes.iter().any(|envelope|envelope.mutation_id.0.as_str()==known.as_str())).count();if unique_seed&&self.envelopes.len()+seeded_only==MUTATION_DAG_CAPACITY{return Err(MutationDagError::Capacity)}Ok(())
+        if self.applied_holds(id){return Err(MutationDagError::Duplicate)}
+        if self.envelopes.find(id).is_none()&&self.holds_limit(){return Err(MutationDagError::Capacity)}Ok(())
     }
     pub fn seed_applied(&mut self,mutation_id:semio_framework_replication_ids::MutationId)->Result<(),MutationDagSeedRejected>{
         if let Err(error)=self.validate_seed(&mutation_id.0){return Err(MutationDagSeedRejected{error,mutation_id})}
-        if let Some(index)=self.pending.iter().position(|pending|pending==&mutation_id.0){let pending=self.pending.swap_remove(index).expect("original pending identity");self.applied.push_reserved(pending);}else{self.applied.push_reserved(mutation_id.0);}
+        if let Some(slot)=self.pending.find(&mutation_id.0){let pending=self.pending.remove_slot(slot);self.applied.push_reserved(pending);}else{self.applied.push_reserved(mutation_id.0);}
         Ok(())
     }
 
     /// 🧽️ Takes `id` out of the applied set: the identity of an operation a history withdrew, so the same identity is admitted
     /// again when it is delivered anew.
     pub fn forget_applied(&mut self, id: &str) {
+        if self.applied.find(id).is_none() {
+            return;
+        }
         if let Some(index) = self.applied.iter().position(|applied| applied == id) {
             drop(self.applied.swap_remove(index));
             if index < self.drained {
@@ -661,9 +753,20 @@ impl MutationDag {
         self.envelopes.pop().map(MutationDagCloseOwner::Envelope)
     }
 
+    /// ✅️ Whether `id` is applied and visible: a binary search, or a walk while an original seed suffix is staged.
+    fn applied_holds(&self, id: &str) -> bool {
+        if self.original_seed_stage.is_none() { self.applied.find(id).is_some() } else { self.visible_applied().any(|applied| applied == id) }
+    }
+
+    /// 📏️ Whether the applied identities and the envelopes not yet among them fill the limit; counted only near it.
+    fn holds_limit(&self) -> bool {
+        let applied = self.visible_applied_len();
+        self.envelopes.len() + applied >= self.limit && self.envelopes.len() + applied - self.envelopes.iter().filter(|envelope| self.applied_holds(&envelope.mutation_id.0)).count() >= self.limit
+    }
+
     fn mark_applied(&mut self, id: &str) {
-        if let Some(index) = self.pending.iter().position(|pending| pending == id) {
-            let pending = self.pending.swap_remove(index).expect("validated pending causal identity remains occupied");
+        if let Some(slot) = self.pending.find(id) {
+            let pending = self.pending.remove_slot(slot);
             self.applied.push_reserved(pending);
         } else {
             self.applied.push_reserved(id.to_string());
@@ -675,7 +778,7 @@ impl MutationDag {
         let ready = self
             .pending
             .iter()
-            .find(|id| self.envelopes.iter().find(|envelope| envelope.mutation_id.0.as_str() == id.as_str()).is_some_and(|envelope| envelope.dependencies.iter().all(|dependency| self.visible_applied().any(|applied| applied == &dependency.0))))
+            .find(|id| self.envelopes.find(id).is_some_and(|slot| self.envelopes.value(slot).dependencies.iter().all(|dependency| self.applied_holds(&dependency.0))))
             .cloned();
         let Some(id) = ready else { return false };
         self.mark_applied(&id);

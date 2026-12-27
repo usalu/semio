@@ -43,6 +43,8 @@
         "releaseCompound",
         "attachTextToPath",
         "detachTextFromPath",
+        "toggleBold",
+        "toggleItalic",
         "cutPath",
         "setX",
         "setY",

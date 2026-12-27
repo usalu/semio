@@ -1,6 +1,7 @@
 //! 🧱️ The `inference` vocabulary that carries no `HubState`: types, ledgers and helpers the state and the routes build on.
 
 use crate::directory_commands::AuthedUser;
+use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use directory::os_directory::DocumentScope;
 use semio_hub_inference_runtime_contract::{GisMapApprovalIngressAuthorityV1, InferenceRouteErrorV1};
@@ -28,6 +29,7 @@ pub struct HubGisMapApprovalIngressAuthorityV1 {
     pub scope: DocumentScope,
     pub caller: AuthedUser,
     pub _guards: Vec<SocketBindingGuardV1>,
+    pub catalog: Arc<dyn semio_hub_inference_runtime_contract::InferenceCatalogAuthorityV1>,
 }
 
 impl GisMapApprovalIngressAuthorityV1 for HubGisMapApprovalIngressAuthorityV1 {
@@ -46,6 +48,8 @@ impl GisMapApprovalIngressAuthorityV1 for HubGisMapApprovalIngressAuthorityV1 {
     fn authorization_generation(&self) -> u64 {
         self.caller.authorization_generation
     }
+
+    fn catalog_authority(&self) -> Arc<dyn semio_hub_inference_runtime_contract::InferenceCatalogAuthorityV1> { self.catalog.clone() }
 }
 
 /// 🔖️ The only inference query parameter: an exact bounded progress cursor.

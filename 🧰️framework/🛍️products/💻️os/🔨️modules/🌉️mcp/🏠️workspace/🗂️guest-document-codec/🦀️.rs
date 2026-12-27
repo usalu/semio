@@ -21,6 +21,8 @@ use semio_os_mcp_compiled_components::{shared_compiled_component, shared_plugin_
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 #[cfg(not(target_arch = "wasm32"))]
+use semio_os_mcp_foundation::socket_reactor::hub_socket_reactor;
+#[cfg(not(target_arch = "wasm32"))]
 use semio_framework_value::{native_decoding::NativeCallFailure, native_encoding::NativeEncodingReceiverFrame, RetainedWorkOutcome, ValueError, ValueRefusalKind};
 
 //#region 🗂️GuestDocumentCodec

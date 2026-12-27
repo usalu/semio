@@ -722,7 +722,7 @@ fn upload_layer_image_decodes_valid_png() {
     let mut host = RasterHost::new();
     let bytes = png_bytes(4, 4);
     host.upload_layer_image("layer1", &bytes).expect("decode");
-    let key = RasterHost::layer_pixel_buffer_key("layer1");
+    let key = layer_pixel_buffer_key("layer1");
     let buf = host.buffers.paint.get(&key).expect("buffer stored");
     assert_eq!(buf.pixels.len(),4*4*4);
     assert_eq!(&buf.pixels[0..4],&[10,20,30,255]);

@@ -1,0 +1,4 @@
+[
+  { "renderer": "react", "selected": "⚛️react.ts", "backend": "@semio-tech/framework-renderer-react", "excluded": "@semio-tech/framework-renderer-wgpu" },
+  { "renderer": "wgpu", "selected": "🧊️wgpu.ts", "backend": "@semio-tech/framework-renderer-wgpu", "excluded": "@semio-tech/framework-renderer-react" }
+]

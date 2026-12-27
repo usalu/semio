@@ -20,7 +20,7 @@ name = "semio_hub_stdio_router"
 path = "../../🦀️.rs"
 
 [features]
-component-app-assembly = ["semio-hub-stdio-catalog/component-app-assembly"]
+component-app-assembly = []
 
 [dependencies]
 semio-framework-async = { path = "../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
@@ -41,8 +41,11 @@ semio-framework-value-intrinsic = { path = "../../../../../🧰️framework/🔨
 semio-s-artifact-stdio-contract = { workspace = true }
 pack = { workspace = true }
 # 🧩️ Composition Dependencies
-semio-hub-stdio-catalog = { workspace = true }
+semio-hub-stdio-catalog-definition = { workspace = true }
+semio-s-artifact-stdio-binary = { workspace = true }
 semio-s-artifact-stdio-md = { workspace = true }
+semio-s-artifact-stdio-epw = { workspace = true }
+semio-s-artifact-stdio-idf = { workspace = true }
 semio-hub-stdio-md-editor-apps = { path = "../../🗃️apps/📝️md/✏️editor/📦️packages/🦀️rust" }
 semio-hub-stdio-md-viewer-apps = { path = "../../🗃️apps/📝️md/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-stdio-md-editor-registration = { path = "../../🗃️apps/📝️md/✏️editor/🪪️registration/📦️packages/🦀️rust" }
@@ -52,6 +55,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+semio-hub-stdio-catalog = { workspace = true, features = ["component-app-assembly"] }
 semio-hub-stdio-text = { workspace = true }
 semio-framework-test-fixtures = { path = "../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-ui-locale = { path = "../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
@@ -64,15 +68,16 @@ semio-s-artifact-stdio-contract = { workspace = true, features = ["testing"] }
 # census law can describe every stdio package and the editor catalogue reaches every editor.
 semio-hub-stdio-image = { workspace = true }
 semio-hub-stdio-media = { workspace = true }
+semio-hub-stdio-video = { workspace = true }
 semio-hub-stdio-cad = { workspace = true }
 semio-hub-stdio-bim = { workspace = true }
 semio-hub-stdio-mesh = { workspace = true }
 semio-hub-stdio-pdf = { workspace = true }
 semio-hub-stdio-office = { workspace = true }
+semio-hub-stdio-documents = { workspace = true }
 semio-hub-stdio-semio = { workspace = true }
 semio-hub-stdio-binary = { workspace = true }
 # 🧩️ Composition Test Dependencies
-semio-s-artifact-stdio-binary = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
 semio-s-artifact-stdio-xml = { workspace = true }
 semio-s-artifact-stdio-deflate = { workspace = true }
@@ -185,13 +190,11 @@ semio-s-artifact-stdio-mp4 = { workspace = true }
 semio-s-artifact-stdio-avi = { workspace = true }
 semio-s-artifact-stdio-mp3 = { workspace = true }
 semio-s-artifact-stdio-wav = { workspace = true }
-semio-s-artifact-stdio-epw = { workspace = true }
 semio-s-artifact-stdio-tsv = { workspace = true }
 semio-s-artifact-stdio-html = { workspace = true }
 semio-s-artifact-stdio-idml = { workspace = true }
 semio-s-artifact-stdio-idml-any = { workspace = true }
 semio-s-artifact-stdio-idml-story = { workspace = true }
-semio-s-artifact-stdio-idf = { workspace = true }
 # /🧩️ Composition Test Dependencies
 
 [[test]]
@@ -226,6 +229,14 @@ path = "../../🤖️generated/🧪️editor-laws/🏠️bim/🦀️.rs"
 [[test]]
 name = "editor_catalog_stdio_office"
 path = "../../🤖️generated/🧪️editor-laws/💼️office/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_documents"
+path = "../../🤖️generated/🧪️editor-laws/📄️documents/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_video"
+path = "../../🤖️generated/🧪️editor-laws/🎬️video/🦀️.rs"
 
 [[test]]
 name = "editor_catalog_stdio_semio_1"

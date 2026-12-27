@@ -1,5 +1,5 @@
 {
-  "unitsPerStep": 512,
+  "unitsPerStep": 65536,
   "stepMicros": 7500,
   "cases": [
     {
@@ -15,24 +15,28 @@
       "fundedUnits": 7
     },
     {
-      "hostUnits": 64,
-      "fundedUnits": 64
-    },
-    {
-      "hostUnits": 511,
-      "fundedUnits": 511
-    },
-    {
       "hostUnits": 512,
       "fundedUnits": 512
     },
     {
-      "hostUnits": 513,
-      "fundedUnits": 512
+      "hostUnits": 4096,
+      "fundedUnits": 4096
     },
     {
-      "hostUnits": 4096,
-      "fundedUnits": 512
+      "hostUnits": 65535,
+      "fundedUnits": 65535
+    },
+    {
+      "hostUnits": 65536,
+      "fundedUnits": 65536
+    },
+    {
+      "hostUnits": 65537,
+      "fundedUnits": 65536
+    },
+    {
+      "hostUnits": 1048576,
+      "fundedUnits": 65536
     }
   ]
 }

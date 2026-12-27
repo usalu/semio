@@ -98,8 +98,8 @@ fn accessor(buffer_view: usize, component_type: GltfComponentType, kind: GltfAcc
     GltfAccessor { buffer_view: Some(buffer_view), byte_offset: 0, component_type, normalized: false, count, kind, max: None, min: None, sparse: None, name: None, extensions: None, extras: None }
 }
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn buffer_view(buffer: usize, byte_offset: usize, byte_stride: Option<usize>) -> GltfBufferView {
-    GltfBufferView { buffer, byte_offset, byte_length: 0, byte_stride, target: None, name: None, extensions: None, extras: None }
+fn buffer_view(buffer: usize, byte_offset: usize, byte_length: usize, byte_stride: Option<usize>) -> GltfBufferView {
+    GltfBufferView { buffer, byte_offset, byte_length, byte_stride, target: None, name: None, extensions: None, extras: None }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -117,7 +117,7 @@ async fn decode_accessor_handles_byte_stride_interleaved_vec3() {
     }
     let document = GltfDocument {
         buffers: vec![GltfBuffer { byte_length: buf.len(), uri: None, name: None, extensions: None, extras: None }],
-        buffer_views: vec![buffer_view(0, 0, Some(24)), buffer_view(0, 12, Some(24))],
+        buffer_views: vec![buffer_view(0, 0, 48, Some(24)), buffer_view(0, 12, 36, Some(24))],
         accessors: vec![accessor(0, GltfComponentType::Float, GltfAccessorType::Vec3, 2), accessor(1, GltfComponentType::Float, GltfAccessorType::Vec3, 2)],
         ..GltfDocument::default()
     };
@@ -132,7 +132,7 @@ async fn decode_accessor_handles_byte_stride_interleaved_vec3() {
 async fn decode_accessor_handles_all_component_types() {
     let document = GltfDocument {
         buffers: vec![GltfBuffer { byte_length: 32, uri: None, name: None, extensions: None, extras: None }],
-        buffer_views: vec![buffer_view(0, 0, None)],
+        buffer_views: vec![buffer_view(0, 0, 4, None)],
         accessors: vec![accessor(0, GltfComponentType::UnsignedByte, GltfAccessorType::Scalar, 4)],
         ..GltfDocument::default()
     };
@@ -145,7 +145,7 @@ async fn decode_accessor_handles_all_component_types() {
 async fn decode_accessor_applies_spec_normalization_after_sparse_overlay() {
     let document = GltfDocument {
         buffers: vec![GltfBuffer { byte_length: 7, uri: None, name: None, extensions: None, extras: None }],
-        buffer_views: vec![buffer_view(0, 0, None), buffer_view(0, 3, None)],
+        buffer_views: vec![buffer_view(0, 0, 3, None), buffer_view(0, 3, 4, None)],
         accessors: vec![GltfAccessor {
             buffer_view: None,
             byte_offset: 0,
@@ -187,7 +187,7 @@ async fn accessor_normalization_covers_every_legal_integer_component_type() {
 async fn decode_accessor_applies_sparse_substitution_over_zero_base() {
     let document = GltfDocument {
         buffers: vec![GltfBuffer { byte_length: 100, uri: None, name: None, extensions: None, extras: None }],
-        buffer_views: vec![buffer_view(0, 0, None), buffer_view(0, 8, None)],
+        buffer_views: vec![buffer_view(0, 0, 2, None), buffer_view(0, 8, 8, None)],
         accessors: vec![GltfAccessor {
             buffer_view: None,
             byte_offset: 0,

@@ -24,6 +24,7 @@ pub fn plugin() -> Result<Plugin<AnimateApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native("Animate", "Animate"))
         .version("0.1.0")
         .package_id("semio:animate")
+        .tags(["video"])
         .declare_artifact(crate::artifacts::presentation::artifact::<AnimateApps>())
         .editor_mutation_roster::<crate::editor::animate::AnimatePresentationPlayApp>()
         .viewer_mutation_roster::<crate::viewer::animate::AnimatePresentationViewer>()

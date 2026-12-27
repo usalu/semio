@@ -8,6 +8,7 @@ import { raycastWorldPlanePoint } from "../../🧱️elements/🌐️World3dHost
 import { type ReactElement } from "react";
 import { hostArmedViewContext, windowViewContext } from "@semio-tech/framework-manifest/view-state-and-public-invocation";
 import Ajv2020 from "ajv";
+import roster from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧰️utility-roster.json";
 import utilityGroupLabelFixture from "../../../../../../../🔨️modules/🛂️manifest/🧫️fixtures/🧰️utility-group-label.json";
 import labelResolutionFixture from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🔣️label-resolution.json";
 import * as THREE from "three";
@@ -30,18 +31,24 @@ describe("registry-derived utilities and activation (P5)", () => {
 
   it.each(["en", "de"] as const)("names a utility group by the declared group label in %s", (locale) => {
     const declared = utilityGroupLabelFixture.utilities as unknown as UtilityDefinition[];
-    const nodes = resolveUtilityNodes({ controllerId: "draw", utilities: declared }, { utilities: [] } as unknown as Pick<AppWindowKindDefinition, "utilities">, null, "w1", undefined, "native", locale);
+    const nodes = resolveUtilityNodes({ controllerId: "draw", utilities: declared }, { utilities: declared.map(utility => utility.id) } as unknown as Pick<AppWindowKindDefinition, "utilities">, null, "w1", undefined, "native", locale);
     const group = nodes.find((node) => node.id === "group:shapes");
     expect(group && group.kind === "collection" ? group.label : undefined).toBe(utilityGroupLabelFixture.groupLabel[locale]);
   });
 
-  it("resolveUtilities scopes to the window kind's refs, falling back to all app utilities when unset", () => {
-    expect(resolveUtilities(app, { utilities: ["brush"] } as Pick<AppWindowKindDefinition, "utilities">).map((t) => t.id)).toEqual(["brush"]);
-    expect(resolveUtilities(app, { utilities: [] } as unknown as Pick<AppWindowKindDefinition, "utilities">).map((t) => t.id)).toEqual(["select", "brush", "erase"]);
+  it("offers each window only its declared utilities in first-reference order", () => {
+    const registry = roster.app.utilities.map(id => ({ ...utilities[0]!, id }));
+    const registered = new Ajv2020().compile({ enum: roster.app.utilities });
+    for (const row of roster.cases) {
+      const kind = roster.app.windowKinds.find(entry => entry.id === row.windowKindId)!;
+      expect([...new Set(kind.utilities.filter(id => registered(id)))]).toEqual(row.expected);
+      const resolved = resolveUtilities({ utilities: registry }, kind as Pick<AppWindowKindDefinition, "utilities">);
+      expect(resolved.map(entry => entry.id)).toEqual(row.expected);
+    }
   });
 
   it("derives grouped utility nodes with the active utility pressed and a setActiveUtility onChange tagged by window", () => {
-    const nodes = resolveUtilityNodes(app, { utilities: [] } as unknown as Pick<AppWindowKindDefinition, "utilities">, "brush", "w1");
+    const nodes = resolveUtilityNodes(app, { utilities: utilities.map(utility => utility.id) } as unknown as Pick<AppWindowKindDefinition, "utilities">, "brush", "w1");
     const select = nodes.find((node) => node.id === "select");
     expect(select && select.kind === "toggle" ? select.pressed : undefined).toBe(false);
     const paint = nodes.find((node) => node.id === "group:paint");
@@ -52,7 +59,7 @@ describe("registry-derived utilities and activation (P5)", () => {
   });
 
   it("shows the window kind's authored initial utility pressed until the register is written, and keeps an explicit clear cleared", () => {
-    const kind = { utilities: [], initialUtilityId: "select" } as unknown as Pick<AppWindowKindDefinition, "utilities" | "initialUtilityId">;
+    const kind = { utilities: ["select", "brush"], initialUtilityId: "select" } as unknown as Pick<AppWindowKindDefinition, "utilities" | "initialUtilityId">;
     const pressedIds = (active: string | null | undefined) => resolveUtilityNodes(app, kind, active, "w1").flatMap((node) => (node.kind === "collection" ? node.children : [node])).filter((node) => node.kind === "toggle" && node.pressed).map((node) => node.id);
     expect(pressedIds(undefined)).toEqual(["select"]);
     expect(pressedIds("brush")).toEqual(["brush"]);

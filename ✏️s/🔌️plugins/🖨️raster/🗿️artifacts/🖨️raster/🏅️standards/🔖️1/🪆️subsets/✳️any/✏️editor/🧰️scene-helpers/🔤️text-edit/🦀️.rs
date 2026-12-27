@@ -54,7 +54,7 @@ fn overlay(id: &str, value: String, transform: [f64; 6], width: Option<f64>, sty
 pub fn text_overlay(document: &RasterSnapshot, runtime: &RasterConfig) -> Option<TextOverlay> {
     let id = runtime.paint_tools.text_edit.as_str();
     if let Some((x, y)) = id.strip_prefix("new:").and_then(|point| point.split_once(',')).and_then(|(x, y)| Some((x.parse::<f64>().ok()?, y.parse::<f64>().ok()?))) {
-        let style = TextOverlayStyle { font_family: RasterFontFamily::default().face(false).into(), font_size: NEW_TEXT_SIZE, line_height: NEW_LINE_HEIGHT, letter_spacing: 0.0, color: rgba(&runtime.brush_color), align: TextOverlayAlign::Start, italic: false };
+        let style = TextOverlayStyle { font_family: RasterFontFamily::default().face(false).into(), font_size: NEW_TEXT_SIZE, line_height: NEW_LINE_HEIGHT, letter_spacing: 0.0, color: rgba(&runtime.brush_color), align: TextOverlayAlign::Start, italic: false, bold: false };
         return (x.is_finite() && y.is_finite()).then(|| overlay(id, String::new(), [1.0, 0.0, 0.0, 1.0, x, y], None, style));
     }
     let (RasterLayerNode::Pixel { content: Some(RasterLayerContent::Text { text, font_family, size, italic, alignment, color, line_height, box_width, .. }), .. }, placement) = placed(&document.layers, id.strip_prefix("layer:")?, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0])? else {
@@ -68,6 +68,6 @@ pub fn text_overlay(document: &RasterSnapshot, runtime: &RasterConfig) -> Option
         RasterTextAlignment::Center => TextOverlayAlign::Center,
         RasterTextAlignment::Right => TextOverlayAlign::End,
     };
-    let style = TextOverlayStyle { font_family: font_family.face(false).into(), font_size: *size, line_height: *line_height, letter_spacing: 0.0, color: rgba(color), align, italic: *italic };
+    let style = TextOverlayStyle { font_family: font_family.face(false).into(), font_size: *size, line_height: *line_height, letter_spacing: 0.0, color: rgba(color), align, italic: *italic, bold: false };
     Some(overlay(id, text.clone(), multiply(placement, [1.0, 0.0, 0.0, 1.0, left, -height / 2.0]), *box_width, style))
 }

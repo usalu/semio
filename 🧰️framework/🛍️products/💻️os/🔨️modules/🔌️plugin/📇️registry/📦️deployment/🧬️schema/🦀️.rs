@@ -57,6 +57,14 @@ pub struct TrustedPluginModuleBundleV1 {
     pub files: Vec<TrustedPluginModuleFileV1>,
 }
 
+/// 🔗️ One exact prerequisite projected from the package descriptor.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TrustedPluginModuleDependencyV1 {
+    pub plugin_id: String,
+    pub version: String,
+}
+
 /// 📇️ One installable plugin module of the current generation, addressed by its manifest digest.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -67,7 +75,10 @@ pub struct TrustedPluginModuleIndexEntryV1 {
     pub component_sha256: String,
     pub descriptor_byte_sha256: String,
     pub receipt_sha256: String,
-    pub dependencies: Vec<String>,
+    pub dependencies: Vec<TrustedPluginModuleDependencyV1>,
+    /// 🏷️ Group identifiers projected from the verified descriptor.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
     /// 🎭️ Every app dialect artifact kind the package's surfaces open, in ascending byte order: how a shell that never
     /// built the plugin finds the package that opens a kind.
     pub dialect_artifact_kinds: Vec<String>,

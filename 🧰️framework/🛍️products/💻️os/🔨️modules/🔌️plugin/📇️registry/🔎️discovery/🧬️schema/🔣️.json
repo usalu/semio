@@ -2,6 +2,11 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "semio:component-owner/v1",
   "$defs": {
+    "PluginTags": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+      "uniqueItems": true
+    },
     "ComponentSourceOwnerV1": {
       "type": "object",
       "additionalProperties": false,
@@ -271,6 +276,7 @@
           },
           "uniqueItems": true
         },
+        "tags": { "$ref": "#/$defs/PluginTags" },
         "activationEvents": {
           "type": "array",
           "items": {
@@ -396,6 +402,7 @@
           },
           "uniqueItems": true
         },
+        "tags": { "$ref": "#/$defs/PluginTags" },
         "activationEvents": {
           "type": "array",
           "items": {

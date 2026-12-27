@@ -16,6 +16,8 @@ pub struct GltfCreateBufferViewPayload {
     pub byte_length: usize,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub buffer_view: Option<Box<GltfBufferView>>,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfCreateBufferViewPayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
@@ -23,7 +25,7 @@ pub fn validate(payload: &GltfCreateBufferViewPayload, base: &GltfSnapshot) -> R
         return Err(reject("gltf.mutation.insert-out-of-range", "document/bufferViews", "position must be within the collection"));
     }
     let lengths = GltfLengths::after_insert(base, GltfTopLevelFamily::BufferViews);
-    if let Some(record) = &payload.buffer_view {
+    if let Some(record) = payload.buffer_view.as_ref().filter(|_| !payload.restoring) {
         if !(record.buffer == payload.buffer && record.byte_offset == payload.byte_offset && record.byte_length == payload.byte_length) {
             return Err(reject("gltf.mutation.record-mismatch", "document/bufferViews", "the record must carry the fields the payload names"));
         }

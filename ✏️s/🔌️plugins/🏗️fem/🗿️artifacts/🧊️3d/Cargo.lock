@@ -38,6 +38,12 @@ dependencies = [
 
 [[package]]
 name = "autocfg"
+version = "1.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+
+[[package]]
+name = "autocfg"
 version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
@@ -91,6 +97,16 @@ dependencies = [
 
 [[package]]
 name = "cc"
+version = "1.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "53b4e5299ae8fd0d9e848f3efafd5b4feed729b8c731df9d62375cb1efdc3f4e"
+dependencies = [
+ "find-msvc-tools",
+ "shlex",
+]
+
+[[package]]
+name = "cc"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
@@ -104,6 +120,20 @@ name = "cfg-if"
 version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
+
+[[package]]
+name = "chrono"
+version = "0.4.45"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
+dependencies = [
+ "iana-time-zone",
+ "js-sys",
+ "num-traits 0.2.19",
+ "serde",
+ "wasm-bindgen",
+ "windows-link",
+]
 
 [[package]]
 name = "chrono"
@@ -247,6 +277,12 @@ checksum = "c6e8948ce679d00a02a94739ea185595dca7118ed04feb991127e443bd3d761f"
 
 [[package]]
 name = "find-msvc-tools"
+version = "0.1.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
+
+[[package]]
+name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
@@ -366,6 +402,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "getrandom"
+version = "0.4.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
+dependencies = [
+ "cfg-if",
+ "libc",
+ "r-efi",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -468,9 +515,9 @@ checksum = "09edd9e8b54e49e587e4f6295a7d29c3ea94d469cb40ab8ca70b288248a81db2"
 
 [[package]]
 name = "libc"
-version = "0.2.186"
+version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66"
+checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "log"
@@ -504,6 +551,16 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys",
+]
+
+[[package]]
+name = "moxcms"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bb85c154ba489f01b25c0d36ae69a87e4a1c73a72631fc6c0eb6dde34a73e44b"
+dependencies = [
+ "num-traits 0.2.19",
+ "pxfm",
 ]
 
 [[package]]
@@ -636,6 +693,12 @@ dependencies = [
 
 [[package]]
 name = "pxfm"
+version = "0.1.30"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea"
+
+[[package]]
+name = "pxfm"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea015e6c901a4b227b5ac92585b059d1720fe90df351638af4557da4823a5aca"
@@ -664,6 +727,12 @@ name = "r-efi"
 version = "6.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
+
+[[package]]
+name = "r-efi"
+version = "7.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "rustversion"
@@ -1686,6 +1755,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-control-contract",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-outcome",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-frame",
@@ -5492,6 +5562,7 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-store-one-item",
@@ -5609,6 +5680,7 @@ dependencies = [
 name = "semio-os-store-member-open-store"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-async",
  "semio-framework-dsl-record",
  "semio-framework-hash",
  "semio-framework-job",
@@ -8585,8 +8657,10 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-diagnostic",
  "semio-framework-job",
+ "semio-framework-job-receiving",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
@@ -8637,6 +8711,7 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-hash",
  "semio-framework-job",
+ "semio-framework-job-receiving",
  "semio-framework-pack-json",
  "semio-framework-schema-registry",
  "semio-framework-trace",
@@ -9228,6 +9303,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-factory",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-projection",
  "semio-framework-value-snapshot-read",
@@ -12234,6 +12310,8 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot",
  "semio-s-artifact-stdio-dwg-snapshot-document",
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
 ]
 
 [[package]]
@@ -12320,6 +12398,7 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot",
  "semio-s-artifact-stdio-dwg-snapshot-document",
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
  "semio-ui-locale",
 ]
 
@@ -12335,8 +12414,10 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-read-objects",
  "semio-s-artifact-stdio-dwg-read-records",
  "semio-s-artifact-stdio-dwg-snapshot",
+ "semio-s-artifact-stdio-dwg-snapshot-document",
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
  "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
  "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
  "semio-s-artifact-stdio-dwg-snapshot-objects-xrecord",
 ]
@@ -13258,6 +13339,7 @@ name = "semio-s-artifact-stdio-gltf-model"
 version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-reference",
+ "semio-framework-deflate",
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
@@ -13267,6 +13349,7 @@ dependencies = [
  "semio-framework-schema-composition",
  "semio-framework-schema-registry",
  "semio-framework-schema-state",
+ "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-s-artifact-stdio-gltf-exports-graphql",
@@ -13282,6 +13365,7 @@ dependencies = [
  "semio-s-artifact-stdio-gltf-model-wire",
  "semio-s-artifact-stdio-gltf-model-wire-2",
  "semio-s-artifact-stdio-json",
+ "semio-ui-locale",
  "serde",
  "serde_json",
 ]
@@ -13555,210 +13639,10 @@ name = "semio-s-artifact-stdio-ifc4-catalog"
 version = "0.1.0"
 dependencies = [
  "semio-s-artifact-stdio-ifc-declarations",
- "semio-s-artifact-stdio-ifc4-catalog-entities-00",
- "semio-s-artifact-stdio-ifc4-catalog-entities-01",
- "semio-s-artifact-stdio-ifc4-catalog-entities-02",
- "semio-s-artifact-stdio-ifc4-catalog-entities-03",
- "semio-s-artifact-stdio-ifc4-catalog-entities-04",
- "semio-s-artifact-stdio-ifc4-catalog-entities-05",
- "semio-s-artifact-stdio-ifc4-catalog-entities-06",
- "semio-s-artifact-stdio-ifc4-catalog-entities-07",
- "semio-s-artifact-stdio-ifc4-catalog-entities-08",
- "semio-s-artifact-stdio-ifc4-catalog-functions-00",
- "semio-s-artifact-stdio-ifc4-catalog-rules-00",
- "semio-s-artifact-stdio-ifc4-catalog-types-00",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-01"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-02"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-03"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-04"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-05"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-06"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-07"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-08"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-functions-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-rules-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-types-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
 ]
 
 [[package]]
 name = "semio-s-artifact-stdio-ifc4x3-add2-catalog"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-00",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-01",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-02",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-03",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-04",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-05",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-06",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-07",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-08",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-09",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-functions-00",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-rules-00",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-types-00",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-01"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-02"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-03"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-04"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-05"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-06"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-07"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-08"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-09"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-functions-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-rules-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-types-00"
 version = "0.1.0"
 dependencies = [
  "semio-s-artifact-stdio-ifc-declarations",
@@ -21560,6 +21444,7 @@ dependencies = [
  "semio-framework-icon-contract",
  "semio-framework-value",
  "semio-ui-contract",
+ "semio-ui-locale",
  "serde",
  "serde_json",
 ]
@@ -21950,6 +21835,18 @@ checksum = "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853"
 
 [[package]]
 name = "uuid"
+version = "1.29.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
+dependencies = [
+ "getrandom",
+ "js-sys",
+ "serde_core",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "uuid"
 version = "1.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
@@ -22255,6 +22152,12 @@ dependencies = [
  "typed-path",
  "zopfli",
 ]
+
+[[package]]
+name = "zlib-rs"
+version = "0.6.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aa76918995d776d9dd34d371030be228d021137449771493d56e29f77e4148ac"
 
 [[package]]
 name = "zlib-rs"

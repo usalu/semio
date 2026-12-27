@@ -1,18 +1,19 @@
 {
   "schemaVersion": 1,
-  "plugin": "stdio-media",
   "example": "demo",
   "role": "viewer",
   "mode": "view",
   "cases": [
     {
       "id": "wav-viewer",
+      "plugin": "stdio-media",
       "app": "s.stdio.wav@riff-pcm/*#viewer",
       "kind": "audio",
       "mediaType": "audio/wav"
     },
     {
       "id": "mp4-viewer",
+      "plugin": "stdio-video",
       "app": "s.stdio.mp4@isobmff/*#viewer",
       "kind": "video",
       "mediaType": "video/mp4"

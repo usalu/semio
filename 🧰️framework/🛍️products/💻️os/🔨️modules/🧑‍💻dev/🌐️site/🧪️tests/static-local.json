@@ -1,0 +1,6 @@
+{
+  "variant": "bim",
+  "worker": "🧶️bundles/worker.js",
+  "blob": "/semio-blob",
+  "backbone": "/semio-backbone?uri=semio%3Abim"
+}

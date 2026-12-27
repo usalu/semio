@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { addProgram, type Metadata } from "./release/crates.ts";
 import type { Inventory } from "./release/laws.ts";
@@ -7,6 +7,7 @@ import sourceOffer from "../../../../../../../../🧰️framework/🛍️product
 import config from "./release/release.json" with { type: "json" };
 
 const workspace = fileURLToPath(new URL("../../../../../../../../", import.meta.url));
+const source = resolve(process.argv[2] ?? workspace);
 const output = fileURLToPath(new URL("../🗑️generated/raster-release-inventory.json", import.meta.url));
 const inventory: Inventory = {
   source: { url: sourceOffer.url, licence: sourceOffer.licence },
@@ -20,7 +21,7 @@ for (const program of config.programs) {
   const query = Bun.spawn([
     "repo", "cargo", "--store=shared", "--configuration=release", "--",
     "metadata", "--locked", "--format-version", "1",
-    "--filter-platform", program.target, "--manifest-path", join(program.workspace, "Cargo.toml"),
+    "--filter-platform", program.target, "--manifest-path", join(source, program.workspace, "Cargo.toml"),
   ], { cwd: workspace, stdout: "pipe", stderr: "inherit" });
   const result = await new Response(query.stdout).text();
   const status = await query.exited;
@@ -30,7 +31,7 @@ for (const program of config.programs) {
   const metadata = JSON.parse(data) as Metadata;
   const fonts = metadata.packages.find(candidate => candidate.name === "typst-assets");
   if (fonts) typst = dirname(fonts.manifest_path);
-  addProgram(inventory, metadata, program, workspace);
+  addProgram(inventory, metadata, program, source);
 }
 const compiler = Bun.spawn(["repo", "tools", "exec", "--light", "rustc", "--", "--print", "sysroot"], { cwd: workspace, stdout: "pipe", stderr: "inherit" });
 const compilerOutput = await new Response(compiler.stdout).text();

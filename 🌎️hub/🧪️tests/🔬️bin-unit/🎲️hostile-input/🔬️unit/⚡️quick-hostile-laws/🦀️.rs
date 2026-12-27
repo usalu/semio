@@ -401,8 +401,8 @@ use crate::tests::{check_in_cold_pair, check_in_commit, check_in_fixture, check_
         assert_eq!(configured.catalog.codec_count(), pairs.len(), "all current executable kind/schema identities activate atomically");
         assert_eq!(configured.catalog.open_target_count(), 1);
         let mut ready = test_state().await;
-        ready.openable_catalog = Some(configured.catalog.clone());
-        ready.artifact_authority = Some(configured.authority);
+        ready.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(configured.catalog.clone()));
+        ready.update_fixture_catalog(|generation, _| generation.artifact_authority = Some(configured.authority));
         ready.readiness = Arc::new(hub_readiness(HubMode::Development, "loopback", "00112233445566778899aabbccddeeff".into(), true, true, true, true, true, true, false, false, "trusted-catalog-never-published-in-this-data-root"));
         let ready_addr = spawn_server(ready).await;
         let readiness = raw_http_get(ready_addr, "/readyz", &[]).await;

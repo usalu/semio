@@ -1,3 +1,4 @@
+import {snapshotOwnerMissingV1} from "./🪞️snapshot/🟨️.mjs";
 import {createHash} from "node:crypto";
 import {graphMemoryRefusalOfV1} from "../../../🧠️memory/🟨️.mjs";
 import {homedir} from "node:os";
@@ -195,11 +196,13 @@ export function externalTerminationOfV1(error,depth=4){
  if(error.message==="Original Script process terminated"||signal!==undefined)return"the process was ended from outside"+(signal===undefined?" (SIGTERM)":" ("+signal+")");
  return externalTerminationOfV1(error.cause,depth-1);
 }
-function failureRefusalCoreV1(error,{log,logPath,retry="later",root,platform,home,fullImage=fullImageOfV1,inspect,environment=process.env,pid=process.pid,ppid=process.ppid,streak,sameCauseMaximum=HOST_POLICY_V1.sliceRestartSameCauseMaximum}){
+function failureRefusalCoreV1(error,{log,logPath,retry="later",root,liveRoot,snapshotRoot,platform,home,fullImage=fullImageOfV1,inspect,environment=process.env,pid=process.pid,ppid=process.ppid,streak,sameCauseMaximum=HOST_POLICY_V1.sliceRestartSameCauseMaximum}){
  const handed=handoverOfV1(error);
   if(handed!==undefined){log("graph-handover",handed);return{code:"handover",key:"host-graph-handover",fields:{message:handed},retry:"later"};}
   const ended=externalTerminationOfV1(error);
  if(ended!==undefined){log("graph-terminated",ended);return{code:"handover",key:"host-graph-handover",fields:{message:ended},retry:"later"};}
+  const missing=snapshotOwnerMissingV1(error,{liveRoot,snapshotRoot});
+ if(missing!==undefined){log("graph-snapshot-missing",JSON.stringify(missing));return{code:"snapshot-stale",key:"host-slice-snapshot-stale",fields:missing,retry:"later"};}
   const owned=ownerSourceOfV1(error);
  if(owned!==undefined){log(owned.unsettled?"graph-replica-unsettled":"graph-owner-source",JSON.stringify(owned.fields));return{code:owned.unsettled?"stale":"unserved",key:owned.unsettled?"host-graph-replica-unsettled":owned.fields.dependency!==undefined?"host-graph-dependency-missing":"host-graph-owner-source",fields:owned.fields,retry:"later"};}
   const changed=registryChangedOfV1(error);

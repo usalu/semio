@@ -62,7 +62,7 @@ animation-channel = "{" animation-channel-field+ "}"
 animation-channel-field = "sampler" "=" INT | "target" "=" animation-target | extension-field
 animation-target = animation-target-field+
 animation-target-field = "node" "=" INT | "path" "=" animation-path | extension-field
-animation-path = "translation" | "rotation" | "scale" | "weights"
+animation-path = "translation" | "rotation" | "scale" | "weights" | "pointer"
 animation-sampler = "{" animation-sampler-field+ "}"
 animation-sampler-field = "input" "=" INT | "interpolation" "=" interpolation | "output" "=" INT | extension-field
 interpolation = "linear" | "step" | "cubic-spline"

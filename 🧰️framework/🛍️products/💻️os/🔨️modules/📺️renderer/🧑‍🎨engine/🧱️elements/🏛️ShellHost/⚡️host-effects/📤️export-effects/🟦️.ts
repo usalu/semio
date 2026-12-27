@@ -14,14 +14,29 @@ import { documentExportFailureNoticeV1, documentTransferNoticeCodeV1, documentTr
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import type { ShellEffectOwnerForward } from "../../🧩️shell-core-state/🟦️.ts";
 
+/** 📐️ The largest exported file that can be picked again here: the bound of the paged import route (`MAXIMUM_BYTES`, 32 MiB). */
+export const REOPENABLE_EXPORT_BYTES_V1 = 33_554_432;
+
+/** 📣️ What a person is told about an export too large to open again here; only for the two text formats a program imports. */
+export const exportBeyondReopeningTextV1 = (filename: string, bytes: number, locale: string): string | null => {
+  if (bytes <= REOPENABLE_EXPORT_BYTES_V1 || !/\.(svg|json)$/i.test(filename)) return null;
+  return locale.toLowerCase().startsWith("de") ? "Größer als 32 MiB und damit hier nicht wieder zu öffnen; andere Programme können sie lesen." : "Larger than 32 MiB, so it cannot be opened again here; other programs can read it.";
+};
+
+/** ✋️ Whether a download ended because whoever asked for it is gone: nothing was saved, and the person has to be told. */
+export const retiredDownloadV1 = (error: unknown): boolean => error instanceof Error && /^(segmented|claimed)-download-owner-retired$/.test(error.message);
+
 /** 💾️ Delivers a media export as a download and answers the sentence that says so with the file name; a delivery that fails or is cancelled
  * is announced here and answers `null`. */
 export async function applyDownloadMediaExportEffect(context: DownloadMediaExportContext & Pick<ShellCoreAfterSpawnedSession, "uiLocaleRef" | "showTransientNoticeRef">): Promise<string | null> {
   const { effect, effectOwner, isCurrentEffectOwner, segmentedDownloadAbortRef, uiLocaleRef, showTransientNoticeRef } = context;
   const text = (notice: DocumentTransferNoticeV1) => documentTransferNoticeTextV1(notice, effect.downloadMediaExport.filename, uiLocaleRef.current);
   try {
-    await deliverDownloadMediaExport(context);
-    return text("exported");
+    const delivered = await deliverDownloadMediaExport(context);
+    const tooLarge = exportBeyondReopeningTextV1(delivered.filename, delivered.bytes, uiLocaleRef.current);
+    if (tooLarge === null) return text("exported");
+    showTransientNoticeRef.current(`${text("exported")} ${tooLarge}`, "warning", "document.export-not-reopenable");
+    return null;
   } catch (error) {
     if (!isCurrentEffectOwner(effectOwner)) throw error;
     console.error("[DEBUG][media-export]", error);
@@ -40,6 +55,8 @@ type DownloadMediaExportContext = Pick<ShellCoreAfterSpawnedSession, "segmentedD
 /** 📦️ Delivers an inline, claimed or segmented media export as a download. */
 async function deliverDownloadMediaExport({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner }: DownloadMediaExportContext) {
   const { filename, mimeType, data, encoding } = effect.downloadMediaExport;
+  let written = 0;
+  const counting = (sink: Awaited<ReturnType<typeof shellSegmentedDownloadSinkFactory>>) => ({ ...sink, write: async (chunk: Uint8Array) => { written += chunk.byteLength; await sink.write(chunk); } });
   const encodingText = mediaExportEncodingText(encoding);
   if (encodingText?.startsWith(CLAIMED_DOWNLOAD_MARKER_PREFIX)) {
     const { source, maximumBytes } = claimedDownloadHandle(data, encodingText);
@@ -64,7 +81,7 @@ async function deliverDownloadMediaExport({ segmentedDownloadAbortRef, isCurrent
       } },
       sinkFactory: async (name, type) => {
         const sink = await shellSegmentedDownloadSinkFactory(name, type);
-        return { ...sink, close: async () => { assertCurrent(); await sink.close(); } };
+        return { ...counting(sink), close: async () => { assertCurrent(); await sink.close(); } };
       },
     });
   } else if (encodingText?.startsWith(SEGMENTED_DOWNLOAD_MARKER_PREFIX)) {
@@ -85,12 +102,14 @@ async function deliverDownloadMediaExport({ segmentedDownloadAbortRef, isCurrent
       signal: segmentedDownloadAbortRef.current.signal,
       sinkFactory: async (name, type) => {
         const sink = await shellSegmentedDownloadSinkFactory(name, type);
-        return { ...sink, close: async () => { assertCurrent(); await sink.close(); } };
+        return { ...counting(sink), close: async () => { assertCurrent(); await sink.close(); } };
       },
     });
   } else {
     downloadMediaExport(filename, mimeType, data, encodingText);
+    written = encodingText === "base64" ? Math.floor(data.length * 3 / 4) : new TextEncoder().encode(data).length;
   }
+  return { filename, bytes: written };
 }
 
 /** 🎞️ Runs a video render export and announces its outcome. */

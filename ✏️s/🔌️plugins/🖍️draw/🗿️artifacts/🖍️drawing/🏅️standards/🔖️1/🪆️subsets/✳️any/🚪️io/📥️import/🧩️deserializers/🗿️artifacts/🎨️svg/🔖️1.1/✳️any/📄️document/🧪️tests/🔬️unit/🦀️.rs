@@ -8,6 +8,20 @@ fn svg_documents_preserve_owned_hierarchy_and_paint() {
         assert_eq!(load().unwrap(),serde_json::from_value::<semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot>(case["after"].clone()).unwrap(),"{}",case["name"]);
     }
 }
+/// ⏱️ Embedded pictures are admitted a bounded turn at a time: reading, cleaning and keeping one takes steps in proportion to its size.
+#[test]
+fn svg_pictures_are_admitted_a_bounded_turn_at_a_time(){
+    let images=(0..3_u32).map(|at|{
+        let pixels=(0..65_536_u32).map(|pixel|{let noise=(pixel+at*65_536+1).wrapping_mul(2_654_435_761);[noise as u8,(noise>>8) as u8,(noise>>16) as u8,255]}).collect();
+        let asset=semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(256,256,pixels).unwrap();
+        format!("<image href=\"{}\" width=\"10\" height=\"10\"/>",semio_s_artifact_draw_drawing_model::picture_pixels::data_uri(&asset))
+    }).collect::<String>();
+    let mut job=super::SvgImportJob::new(&format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\">{images}</svg>"),"pictures").unwrap();
+    let mut steps=0;
+    while !job.step(64).unwrap().done {steps+=1;}
+    assert!((3*9..=3*18).contains(&steps),"{steps} steps");
+    assert_eq!(job.take().unwrap().assets.len(),3);
+}
 #[test]
 fn svg_import_cancels_without_a_partial_document(){
     let source=format!("<svg>{}</svg>","<path d=\"M0 0L1 1\"/>".repeat(100));
@@ -82,7 +96,7 @@ fn svg_features_match_the_shared_outline_and_dropped_counts() {
 }
 #[test]
 fn svg_paint_survives_export_and_import(){
-    use semio_s_artifact_draw_drawing_model::{drawing_image_samples,DrawingLayerNode,FillStyle};
+    use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,FillStyle};
     use semio_s_artifact_draw_drawing_model::affine::drawing_transform_to_matrix;
     use semio_s_artifact_draw_drawing_scene::preparation::{DocumentSceneContent,DocumentSceneNode,DocumentScenePlan};
     use semio_s_artifact_draw_drawing_scene::raster::RasterSceneAsset;
@@ -102,7 +116,7 @@ fn svg_paint_survives_export_and_import(){
                         let Some(FillStyle::Pattern {asset,..})=paint else{continue;};
                         let key=asset.to_string_owner();let stored=document.assets.get(&key).unwrap();
                         value.pointer_mut(pointer).unwrap()["asset"]=serde_json::to_value(stored).unwrap();
-                        if !assets.iter().any(|asset|asset.id==key){assets.push(RasterSceneAsset {id:key,image:semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(drawing_image_samples(stored).unwrap())});}
+                        if !assets.iter().any(|asset|asset.id==key){assets.push(RasterSceneAsset {id:key,image:semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::decode_png(stored.bytes()).unwrap()),picture:None});}
                     }
                     settled.push(value);
                     nodes.push(DocumentSceneNode {source_path:vec![0],locked_ancestors:0,id:body.base.id.to_string_owner(),groups:Vec::new(),transform:drawing_transform_to_matrix(&body.base.transform),opacity:body.base.opacity,blend_mode:"normal".into(),visible:body.base.visible,content:DocumentSceneContent::Path {segments:body.segments.iter().cloned().collect(),fill_rule:attributes.fill_rule,fill:attributes.fill.clone(),stroke:attributes.stroke.clone()}});

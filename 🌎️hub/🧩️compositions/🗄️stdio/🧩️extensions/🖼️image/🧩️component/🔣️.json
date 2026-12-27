@@ -4,6 +4,7 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-image",
+    "tags": ["stdio"],
     "label": {
       "native": {
         "en": "Stdio Image",

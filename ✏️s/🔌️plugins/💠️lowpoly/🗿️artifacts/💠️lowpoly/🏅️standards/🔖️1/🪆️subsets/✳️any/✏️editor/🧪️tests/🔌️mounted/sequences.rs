@@ -22,7 +22,8 @@ fn view(window: &str, utility: &str) -> ActionMeta {
     action.view_state = Some(std::sync::Arc::new(ViewModel {
         window_id: Some(window.into()),
         window_instances: [MAIN, UV].map(|id| ViewWindowInstance { id: id.into(), window_kind_id: id.into() }).to_vec(),
-        active_utility_id: Some(utility.into()),
+        active_tool_id: matches!(utility, "brush" | "eraser" | "fill" | "eyedropper").then(|| utility.into()),
+        active_utility_id: (!matches!(utility, "brush" | "eraser" | "fill" | "eyedropper")).then(|| utility.into()),
         ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
     }));
     action
@@ -280,4 +281,18 @@ async fn a_modal_extrude_confirms_once_and_cancels_without_a_trace() {
     assert_eq!(committed_edits(&mut app).await, edits + 1);
     history(&mut app, "undo").await;
     assert_eq!(faces(&app), before);
+}
+
+
+#[semio_framework_async_macros::async_test]
+async fn a_hidden_object_remains_in_the_artifact_panel_and_can_be_shown_again() {
+    let mut app = mounted();
+    let main = view(MAIN, "move");
+    run(&mut app, "toggleObjectHidden", json!({ "objectId": "obj-1" }), &main).await;
+    let hidden = render(&mut app, "lowpoly.play.artifact").await;
+    assert!(hidden.contains("lowpoly-document.obj-1"), "hidden object row is present: {hidden}");
+    assert!(hidden.contains("eye-off") && hidden.contains("toggleObjectHidden"), "the row offers Show: {hidden}");
+    run(&mut app, "toggleObjectHidden", json!({ "objectId": "obj-1" }), &main).await;
+    let shown = render(&mut app, "lowpoly.play.artifact").await;
+    assert!(shown.contains("lowpoly-document.obj-1") && !shown.contains("eye-off"), "the object can be shown again: {shown}");
 }

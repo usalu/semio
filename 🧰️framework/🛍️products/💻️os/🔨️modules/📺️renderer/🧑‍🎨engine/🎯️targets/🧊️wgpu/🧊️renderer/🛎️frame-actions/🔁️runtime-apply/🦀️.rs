@@ -144,6 +144,8 @@ pub enum RuntimeApply {
     RestoreInteraction(Option<AppInteractionState>),
     #[cfg(not(target_arch = "wasm32"))]
     PluginReload(Option<Result<Vec<program_bridge::ProgramBridgeEntry>, String>>),
+    #[cfg(not(target_arch = "wasm32"))]
+    NativeGeneration(Option<semio_renderer_wgpu_host_base::native_generation_channel::HeldNativeOffer>),
     /// 🎞️ One media-window action (the trim cut) as the page host's `{windowId, controllerId, action, args}` JSON: parsed like the browser's and run through the same `dispatch_action` the UI intents use.
     #[cfg(not(target_arch = "wasm32"))]
     MediaAction(Option<String>),
@@ -573,21 +575,36 @@ impl RuntimeApply {
                 }
             }
             #[cfg(not(target_arch = "wasm32"))]
-            Self::PluginReload(result) => match result.take() {
-                Some(Ok(entries)) => {
-                    let handle = handle.clone();
-                    RuntimeMailbox::submit_interaction(runtime,&handle, Some("plugin-boot"), move |mut interaction| async move {
-                        interaction.shell.docs.prepare_hot_reload(entries, &mut interaction.shell.plugins, &mut interaction.shell.directory);
-                        if let Err(error) = semio_renderer_wgpu_shell_actions::ActionsCtx::of(&mut interaction.shell).boot().await {
-                            log_debug(&format!("wasm program hot reload failed: {error}"));
-                        } else {
-                            log_debug("wasm program hot reload complete");
-                        }
+            Self::NativeGeneration(offer) => {
+                if offer.is_some() {
+                    let Some(interaction) = runtime.check_out_interaction("native-generation-apply") else { return false };
+                    let Some(mailbox) = handle.upgrade().map(RuntimeMailbox) else { runtime.return_interaction(interaction); return false };
+                    if !mailbox.reserve_interaction_future() { runtime.return_interaction(interaction); return false; }
+                    let offer = offer.take().expect("generation offer remains present");
+                    mailbox.spawn_interaction_reserved(Some("native-generation-apply"), async move {
+                        let mut interaction = interaction;
+                        semio_renderer_wgpu_shell_actions::ActionsCtx::of(&mut interaction.shell).begin_native_generation(offer);
                         interaction
                     });
                 }
-                Some(Err(error)) => log_debug(&format!("wasm program reload failed: {error}")),
-                None => return true,
+            },
+            #[cfg(not(target_arch = "wasm32"))]
+            Self::PluginReload(result) => {
+                if matches!(result, Some(Ok(_))) {
+                    let Some(interaction) = runtime.check_out_interaction("plugin-reload-apply") else { return false };
+                    let Some(mailbox) = handle.upgrade().map(RuntimeMailbox) else { runtime.return_interaction(interaction); return false };
+                    if !mailbox.reserve_interaction_future() { runtime.return_interaction(interaction); return false; }
+                    let Some(Ok(entries)) = result.take() else { unreachable!("checked reload result") };
+                    mailbox.spawn_interaction_reserved(Some("plugin-reload-apply"), async move {
+                        let mut interaction = interaction;
+                        if let Err(error) = semio_renderer_wgpu_shell_actions::ActionsCtx::of(&mut interaction.shell).reload_changed_native_plugins(entries).await {
+                            log_debug(&format!("wasm program hot reload refused: {error}"));
+                        }
+                        interaction
+                    });
+                } else if let Some(Err(error)) = result.take() {
+                    log_debug(&format!("wasm program reload failed: {error}"));
+                }
             },
         }
         true})())

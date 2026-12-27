@@ -67,6 +67,22 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/reorder-cameras/schema.json#/$defs/ReorderCamerasMutation"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "payload"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeCamera"
+        },
+        "payload": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/change-camera/schema.json#/$defs/ChangeCameraMutation"
+        }
+      }
     }
   ]
 }

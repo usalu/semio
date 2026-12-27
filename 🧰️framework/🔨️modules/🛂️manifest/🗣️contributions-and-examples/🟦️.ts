@@ -144,6 +144,7 @@ export function examplesForApp<E extends { readonly id: string; readonly dialect
 
 export type PluginManifest = {
   readonly pluginId: string;
+  readonly tags?: readonly string[];
   readonly label: string;
   readonly version: string;
   readonly apps: readonly (Record<string, unknown> & ManifestWithActionSets["apps"][number])[];

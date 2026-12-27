@@ -1,0 +1,26 @@
+{
+  "plane": {
+    "id": "sheet",
+    "interactionId": "document-node",
+    "label": "Schnitt A",
+    "origin": [10, 20, 30],
+    "axisX": [0, 0, 1],
+    "axisY": [0, 1, 0],
+    "bounds": [2, 3, 6, 8],
+    "layers": [{ "x": 2, "y": 3, "text": { "content": "A", "size": 3, "fontFamily": "Anta" }, "fill": { "color": [0, 0, 0, 1] } }]
+  },
+  "bounds": [[10, 23, 32], [10, 28, 36]],
+  "solidBounds": [[-5, -4, -3], [0, 0, 0]],
+  "combinedBounds": [[-5, -4, -3], [10, 28, 36]],
+  "alphaPick": {
+    "rows": [[0, 0, 255], [128, 0, 0]],
+    "cases": [
+      { "uv": [0.2, 0.1], "hit": true },
+      { "uv": [0.2, 0.9], "hit": false },
+      { "uv": [1, 1], "hit": true },
+      { "uv": [1, 0], "hit": false },
+      { "uv": [1.01, 0.5], "hit": false },
+      { "uv": [0.5, -0.01], "hit": false }
+    ]
+  }
+}

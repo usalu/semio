@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@semio-tech/ui-react/test";
+import { within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyRovingTabindexV1, handleTreeKeyDownV1, treeNavigateV1 } from "../⌨️roving/🟦️.ts";
+import { TreeItem } from "../🍃️item/🟦️.tsx";
+import { Tree as RenderedTree } from "../🟦️.tsx";
 import rovingVectors from "./🧫️fixtures/⌨️roving/🔣️.json";
 
 afterEach(cleanup);
@@ -24,6 +27,38 @@ describe("treeNavigateV1", () => {
 });
 
 describe("roving tabindex on a real tree", () => {
+  it("includes a labeled disclosure section in the tree keyboard hierarchy", () => {
+    const [branch] = rovingVectors.tree;
+    const view = render(<RenderedTree sections={[{...branch!, defaultOpen: true}]} />);
+    const root = within(view.container).getByRole("tree");
+    const section = within(root).getByRole("treeitem", {name: branch!.label});
+    const child = within(root).getByRole("treeitem", {name: branch!.items![0]!.label});
+    expect([section, child].map(row => row!.getAttribute("aria-level"))).toEqual(rovingVectors.renderedSectionLevels.map(String));
+    section.focus();
+    fireEvent.keyDown(section, {key: "ArrowRight"});
+    expect(document.activeElement).toBe(child);
+  });
+
+  it("publishes consecutive levels and enters a rendered branch by keyboard", () => {
+    const [branch] = rovingVectors.tree;
+    const [first, second] = branch!.items!;
+    const view = render(<div role="tree" onKeyDown={(event) => { handleTreeKeyDownV1(event.currentTarget, event.nativeEvent); }}>
+      <TreeItem id={branch!.id} label={branch!.label} defaultOpen>
+        <TreeItem id={first!.id} label={first!.label} />
+        <TreeItem id={second!.id} label={second!.label} layoutKind="property" />
+      </TreeItem>
+    </div>);
+    const root = within(view.container).getByRole("tree");
+    const [parent, child, property] = within(root).getAllByRole("treeitem");
+    expect([parent, child, property].map(row => row!.getAttribute("aria-level"))).toEqual(rovingVectors.renderedLevels.map(String));
+    applyRovingTabindexV1(root, null);
+    parent!.focus();
+    fireEvent.keyDown(parent!, {key: "ArrowRight"});
+    expect(document.activeElement).toBe(child);
+    fireEvent.keyDown(child!, {key: "ArrowLeft"});
+    expect(document.activeElement).toBe(parent);
+  });
+
   const Tree = () => (
     <div role="tree" onKeyDown={(event) => { handleTreeKeyDownV1(event.currentTarget, event.nativeEvent); }}>
       <div role="treeitem" aria-level={1} aria-expanded="true" aria-selected="false" data-id="a">A</div>

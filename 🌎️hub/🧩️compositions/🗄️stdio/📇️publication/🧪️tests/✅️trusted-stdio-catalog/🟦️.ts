@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import Ajv from "ajv";
 import { afterEach, describe, expect, it } from "vitest";
@@ -15,6 +15,8 @@ const fixtureRoot = join(import.meta.dirname, "../🧫️fixtures/🧬️trusted
 const schemaRoot = join(import.meta.dirname, "../../🧬️schema/🧬️trusted-stdio-catalog");
 const fixture = JSON.parse(readFileSync(join(fixtureRoot, "🔣️.json"), "utf8")) as {
   readonly schemaVersion: 1;
+  readonly nativeOwners: Readonly<Record<string, number>>;
+  readonly videoOwner: { readonly owner: "stdio-video"; readonly artifact: string; readonly kind: string; readonly schema: string; readonly factoryId: string; readonly extension: string; readonly protocol: string; readonly packSchemaHash: string };
   readonly multipleStandards: { readonly artifactKind: string; readonly artifactSchemas: readonly string[]; readonly factoryIds: readonly string[] };
   readonly selections: readonly { readonly id: string; readonly excludedKinds: readonly string[]; readonly expectedCodecCount?: number; readonly expectedOpenTargetCount: number }[];
   readonly expectedPublication: string;
@@ -64,22 +66,38 @@ describe("trusted stdio catalog", () => {
     expect(catalog.hubBundle).toBe(fixture.expectedHubBundle);
     expect(catalog.pluginId).toBe("stdio");
     expect(catalog.packageId).toBe("semio:stdio");
-    const json = catalog.nativeCodecs.find((row) => row.artifactKind === "s.stdio.json");
+    const textCatalog = buildTrustedStdioCatalogV1(undefined, undefined, "stdio-text");
+    const json = textCatalog.nativeCodecs.find((row) => row.artifactKind === "s.stdio.json");
     expect(json?.factoryId).toBe("stdio.native.json.v1");
-    expect(catalog.openTargets[0]?.packSchemaHash).toBe(json?.packSchemaHash);
+    expect(textCatalog.openTargets[0]?.packSchemaHash).toBe(json?.packSchemaHash);
+  });
+
+  it("publishes every independently owned native catalog", () => {
+    const ajv = new Ajv({ strict: true, allErrors: true });
+    ajv.addSchema(schema);
+    const validate = ajv.getSchema(`${schema.$id}#/$defs/TrustedNativeCatalogV1`)!;
+    for (const [owner, count] of Object.entries(fixture.nativeOwners)) {
+      const catalog = buildTrustedStdioCatalogV1(undefined, undefined, owner);
+      expect(validate(catalog), JSON.stringify(validate.errors)).toBe(true);
+      expect(catalog.pluginId).toBe(owner);
+      expect(catalog.packageId).toBe(`semio:${owner}`);
+      expect(catalog.nativeCodecs).toHaveLength(count);
+      expect(catalog.openTargets).toHaveLength(owner === "stdio-text" ? 1 : 0);
+    }
   });
 
   it("separates declared pack identities from Node crypto SHA-256 of every contributed protocol source", () => {
-    const receipts = loadFirstPartyStdioNativeCodecReceipts();
+    const receipts = Object.keys(fixture.nativeOwners).flatMap(owner => loadFirstPartyStdioNativeCodecReceipts(undefined, owner));
     const codecs = verifyStdioNativeCodecReceipts(receipts);
-    expect(codecs).toHaveLength(loadFirstPartyStdioNativeCodecReceipts().length);
+    expect(codecs).toHaveLength(receipts.length);
     const kinds = codecs.map((row) => [row.artifactKind, row.artifactSchema, row.factoryId].join("\0"));
-    expect(new Set(kinds).size).toBe(loadFirstPartyStdioNativeCodecReceipts().length);
+    expect(new Set(kinds).size).toBe(receipts.length);
     expect(kinds).toEqual([...kinds].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0)));
     const multiple = codecs.filter(row => row.artifactKind === fixture.multipleStandards.artifactKind);
     expect(multiple.map(row => row.artifactSchema).sort()).toEqual([...fixture.multipleStandards.artifactSchemas].sort());
     expect(multiple.map(row => row.factoryId).sort()).toEqual([...fixture.multipleStandards.factoryIds].sort());
     expect(() => verifyStdioNativeCodecReceipts([receipts[0]!, receipts[0]!])).toThrow(/duplicate native codec/);
+    expect(() => verifyStdioNativeCodecReceipts([receipts[0]!, { ...receipts[0]!, factoryId: "stdio.native.foreign.v1" }])).toThrow(/duplicate native codec schema/);
     for (const receipt of receipts) {
       expect(createHash("sha256").update(readFileSync(receipt.protocolPath)).digest("hex")).toBe(receipt.protocolSourceSha256);
     }
@@ -115,18 +133,56 @@ describe("trusted stdio catalog", () => {
 
   });
   it("publishes exact selected owner inventories including empty and JSON-absent selections", () => {
-    const receipts = loadFirstPartyStdioNativeCodecReceipts();
-    const current = buildTrustedStdioCatalogV1();
+    const receipts = loadFirstPartyStdioNativeCodecReceipts(undefined, "stdio-text");
+    const current = buildTrustedStdioCatalogV1(undefined, undefined, "stdio-text");
     for (const vector of fixture.selections) {
       const selected = receipts.filter(row => !vector.excludedKinds.includes("*") && !vector.excludedKinds.includes(row.artifactKind));
       const openTargets = current.openTargets.filter(row => selected.some(codec => codec.factoryId === row.factoryId));
-      const receipt = publishTrustedStdioCatalogV1({ outDir: testRoot(), inventory: { receipts: selected, openTargets } });
+      const receipt = publishTrustedStdioCatalogV1({ outDir: testRoot(), owner: "stdio-text", inventory: { receipts: selected, openTargets } });
       expect(receipt.catalog.nativeCodecs).toHaveLength(vector.expectedCodecCount ?? selected.length);
       expect(receipt.catalog.openTargets).toHaveLength(vector.expectedOpenTargetCount);
       expect(createHash("sha256").update(readFileSync(receipt.outPath)).digest("hex")).toBe(receipt.catalogSha256);
     }
-    expect(() => buildTrustedStdioCatalogV1(undefined, { receipts: [], openTargets: current.openTargets })).toThrow(/open target.*codec/);
-    expect(() => buildTrustedStdioCatalogV1(undefined, { receipts, openTargets: [...current.openTargets, ...current.openTargets] })).toThrow(/duplicate open target/);
+    expect(() => buildTrustedStdioCatalogV1(undefined, { receipts: [], openTargets: current.openTargets }, "stdio-text")).toThrow(/open target.*codec/);
+    expect(() => buildTrustedStdioCatalogV1(undefined, { receipts, openTargets: [...current.openTargets, ...current.openTargets] }, "stdio-text")).toThrow(/duplicate open target/);
+  });
+
+  it("rejects cross-owner receipt substitution even for valid artifact sources", () => {
+    const repoRoot = testRoot();
+    const { owner, kind, artifact, factoryId, extension, protocol, packSchemaHash } = fixture.videoOwner;
+    const directory = join(repoRoot, "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts", artifact);
+    const composition = join(directory, "🧩️composition");
+    const protocolPath = join(directory, "📡️.protocol.semio");
+    const artifactDefinitionPath = join(directory, "📜️artifact-definition.json");
+    mkdirSync(composition, { recursive: true });
+    writeFileSync(protocolPath, protocol);
+    writeFileSync(artifactDefinitionPath, JSON.stringify({ id: kind, codecs: [{ native_factory: { factory_id: factoryId, artifact_kind: kind, artifact_schema: fixture.videoOwner.schema, extension, pack_schema_hash: packSchemaHash } }] }));
+    writeFileSync(join(composition, "🔣️.json"), JSON.stringify({ schema: "semio.stdio.composition-contribution/v1", nativeFactories: [{ owner, factoryId }] }));
+    const protocolSourceSha256 = createHash("sha256").update(protocol).digest("hex");
+    const projectionDirectory = join(repoRoot, "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog");
+    const ownerDirectory = join(repoRoot, "🌎️hub/🧩️compositions/🗄️stdio/🧩️composition");
+    const projectionPath = join(projectionDirectory, "📜️native-codec-factories-video.json");
+    mkdirSync(projectionDirectory, { recursive: true });
+    mkdirSync(ownerDirectory, { recursive: true });
+    writeFileSync(join(ownerDirectory, "🔣️.json"), JSON.stringify({ schema: "semio.stdio.composition-owners/v1", owners: [{ id: "stdio-video", root: "🧩️extensions/🎬️video/🦀️.rs", main: false }] }));
+    const projection = {
+      schema: "semio.stdio.native-openable-catalog-provider/v1", provider_id: "stdio-video/native-codecs/v1", plugin_id: "stdio-video", package_id: "semio:stdio-video",
+      receipts: [{ artifact, factory_id: factoryId, descriptor_codec_id: "stdio.video-fixture.codec", runtime_capability_id: "stdio.video-fixture.runtime", artifact_kind: kind, artifact_schema: fixture.videoOwner.schema, extension, pack_schema_hash: packSchemaHash, protocol_source_sha256: protocolSourceSha256, protocol_path: `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/${artifact}/📡️.protocol.semio`, definition_path: `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/${artifact}/📜️artifact-definition.json` }],
+    };
+    writeFileSync(projectionPath, JSON.stringify(projection));
+    const receipts = loadFirstPartyStdioNativeCodecReceipts(repoRoot, "stdio-video");
+    const catalog = buildTrustedStdioCatalogV1(repoRoot, { receipts, openTargets: [] }, "stdio-video");
+    const ajv = new Ajv({ strict: true });
+    ajv.addSchema(schema);
+    const validate = ajv.getSchema(`${schema.$id}#/$defs/TrustedStdioVideoCatalogV1`)!;
+    expect(validate(catalog)).toBe(true);
+    expect(validate({ ...catalog, packageId: "semio:stdio" })).toBe(false);
+    const publication = publishTrustedStdioCatalogV1({ repoRoot, outDir: testRoot(), inventory: { receipts, openTargets: [] }, owner: "stdio-video" });
+    expect(publication.outPath.endsWith("trusted-stdio-video-catalog.json")).toBe(true);
+    expect(createHash("sha256").update(readFileSync(publication.outPath)).digest("hex")).toBe(publication.catalogSha256);
+    expect(() => buildTrustedStdioCatalogV1(repoRoot, { receipts, openTargets: [] }, "stdio")).toThrow(/not authored/);
+    writeFileSync(projectionPath, JSON.stringify({ ...projection, provider_id: "stdio/native-codecs/v1" }));
+    expect(() => loadFirstPartyStdioNativeCodecReceipts(repoRoot, "stdio-video")).toThrow(/identity/);
   });
 });
 

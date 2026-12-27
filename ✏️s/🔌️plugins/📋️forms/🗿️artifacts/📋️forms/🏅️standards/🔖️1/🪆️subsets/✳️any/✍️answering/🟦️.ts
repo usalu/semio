@@ -1,3 +1,4 @@
+import uiBudget from "../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📏️budget/🧬️schema/🔣️.json";
 import {formsJsonNumber,formsValueJson,parseFormsJsonValue} from "../🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";
 /** ✍️ Answering a form: page flow, node paging, answer edits and error texts, shared with the Rust twin through fixtures. */
 import type { DslValue, FormQuestion, FormStep } from "../🧬️schema/🧱️form-model/🟦️.ts";
@@ -13,6 +14,48 @@ export type Phase =
 
 export const OTHER = "__other__";
 export const MAX_ANSWER_BYTES = 900_000;
+
+export const CHOICE_PAGE_NODES = 82;
+const SHOWN_CHOICES = 30;
+function imageCarrierNodes(source: string): number {
+  if (!source.trim()) return 0;
+  const uri = source.startsWith("data:") || source.startsWith("http") || source.startsWith("/") || source.endsWith(".svg");
+  let bytes = uri ? 0 : "data:image/png;base64,".length;
+  if (/[^\x00-\x7f]/u.test(source)) {
+    for (const scalar of source) {
+      const code = scalar.codePointAt(0)!;
+      bytes += code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4;
+    }
+  } else {
+    bytes += source.length;
+  }
+  const { textMaxBytes, fixedListItems, documentNodes } = uiBudget.const;
+  if (bytes <= textMaxBytes) return 0;
+  let pages = Math.max(1, Math.ceil(bytes / ((textMaxBytes - 3) * (1 + fixedListItems))));
+  let nodes = 1 + pages;
+  while (pages > documentNodes) { pages = Math.ceil(pages / documentNodes); nodes += pages; }
+  return nodes;
+}
+
+/** 🖼️ Maximum choice page that fits the Try question budget, including an off-page single selection. */
+export function choicePageSize(question: FormQuestion): number {
+  if (question.appearance !== "images") return SHOWN_CHOICES;
+  const largest = Array<number>(SHOWN_CHOICES + 1).fill(0);
+  for (const option of question.options ?? []) { const cost = option.src ? imageCarrierNodes(option.src) : 0; if (cost > largest[0]!) { largest[0] = cost; largest.sort((a, b) => a - b); } }
+  const costs = largest.reverse();
+  if (!costs[0]) return SHOWN_CHOICES;
+  const total = question.options?.length ?? 0;
+  if (total <= SHOWN_CHOICES && 7 + (total + 1) * 3 + costs.slice(0, total).reduce((sum, cost) => sum + cost, 0) <= CHOICE_PAGE_NODES) return SHOWN_CHOICES;
+  const pin = question.kind === "single" ? 3 + costs[0] : 0;
+  let used = 14 + pin, size = 0;
+  for (let index = 0; index < SHOWN_CHOICES; index++) {
+    used += 3 + (costs[index + (question.kind === "single" ? 1 : 0)] ?? 0);
+    if (used > CHOICE_PAGE_NODES) break;
+    size++;
+  }
+  return Math.max(1, size);
+}
+
 
 export const visibleSteps = (definition: FormsDefinition, values: Values) => definition.steps.flatMap((step: FormStep, index) => (isStepVisible(step, values) ? [index] : []));
 
@@ -92,7 +135,7 @@ export function navigate(definition: FormsDefinition, state: AnswerState, values
   return definition.welcome ? clean({ ...state, started: false, attempted: false }) : state;
 }
 
-export interface Change { value?: Json; option?: string; paramKey?: string; operation?: "other" | "clear" | "choose" | "rankUp" | "rankDown" }
+export interface Change { value?: Json; option?: string; paramKey?: string; operation?: "other" | "clear" | "choose" | "rankUp" | "rankDown" | "clearRow" }
 export type Edit = { value: Json } | { bound: "answerBytes" };
 
 const isOther = (value: Json): value is { other: string } => !!value && typeof value === "object" && !Array.isArray(value) && typeof value.other === "string";
@@ -112,6 +155,11 @@ function parsedNumber(text:string):number|bigint|undefined {
 
 function edited(question: Pick<FormQuestion, "kind" | "allowOther" | "options">, current: Json, change: Change): Edit {
   if (change.operation === "clear") return { value: null };
+  if (change.operation === "clearRow" && question.kind === "matrix" && change.paramKey !== undefined) {
+    const cells = current && typeof current === "object" && !Array.isArray(current) ? { ...current } : {};
+    delete cells[change.paramKey];
+    return { value: cells };
+  }
   if (change.operation === "choose") return { value: change.option !== OTHER ? (change.option ?? "") : isOther(current) ? current : { other: "" } };
   if (change.operation === "rankUp" || change.operation === "rankDown") {
     const all = (question.options ?? []).map((option) => option.value);

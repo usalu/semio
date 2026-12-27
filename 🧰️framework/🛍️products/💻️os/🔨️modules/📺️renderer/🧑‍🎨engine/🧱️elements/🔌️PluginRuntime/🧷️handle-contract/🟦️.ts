@@ -14,6 +14,7 @@ export type {OwnedUiSurfaceLease,OwnedUiSurfaceReadSource} from '../🧺️handl
 // #region 🔌️Adapters
 import {
   type AppDefinition,
+  type ArtifactKindSpec,
   type CommandDefinition,
   type Conflict,
   type ConflictId,
@@ -36,6 +37,7 @@ import type { MediaExportHandle, MediaExportStatus } from "@semio-tech/framework
 // #endregion 🔌️Adapters
 import {
   type AppDocumentIdentity,
+  type ChildHeadPackEntry,
   type DocumentArchiveLoadStatus,
   type DocumentArchivePack,
   type WindowConfigPackEntry
@@ -54,6 +56,7 @@ export type ViewModel = PluginViewState;
 /** ⚠️ Not folded into `@semio-tech/framework`'s `PluginManifest`: this shell-local shape types `apps` richly (`AppDefinition[]`) where core intentionally keeps the wasm-boundary shape loose (`Record<string, unknown>[]`) for other consumers (e.g. compose, coda). Left for a human to decide whether to widen core's `PluginManifest` itself. */
 export type PluginManifest = {
   readonly pluginId: string;
+  readonly tags?: readonly string[];
   readonly label: string;
   readonly version: string;
   readonly apps: readonly AppDefinition[];
@@ -74,7 +77,7 @@ export type PluginManifest = {
    * {@link AppRouter.build}'s "owner plugin's surface first" ordering and its
    * `surface.missing-owner-surface`/`surface.contribution-not-permitted` checks (contract freeze §3).
    * Optional: a wasm build that predates the C3 router still decodes, just with no owner ordering. */
-  readonly artifactKinds?: readonly { readonly id: string }[];
+  readonly artifactKinds?: readonly Pick<ArtifactKindSpec, "id" | "label">[];
   /** 🔗️ This plugin's direct dependencies — mirrors Rust `PluginManifest.dependencies`, gates a
    * contributed surface through {@link AppRouter.build}'s `surface.contribution-not-permitted` check. */
   readonly dependencies?: readonly PluginDependency[];
@@ -159,6 +162,8 @@ export type PluginWasmHandle = {
   /** 📖️ Binary pack+spr document read (`AppCommand::ReadDocument`); `null` when the reply carries no `AppFrame::Document`
    * frame. */
   readonly readAppDocumentPack?: (instanceId: number) => Promise<{ readonly pack: Uint8Array; readonly spr: Uint8Array; readonly ops?: string } | null>;
+  /** 🪆️ Reads this instance’s owned child head packs through its app channel. */
+  readonly readAppChildHeads?: (instanceId: number) => Promise<readonly ChildHeadPackEntry[]>;
   /** 📤️ Media OUT port read (`AppCommand::MediaOut`) — the agent-facing export counterpart to
    * {@link readAppDocumentPack}: it returns the guest's own exported bytes over the bridge instead
    * of driving the UI's download path, which hands the HUMAN a file and is the wrong outcome for an
@@ -187,6 +192,8 @@ export type PluginWasmHandle = {
   /** 🗃️ Atomically restores a complete recursive document archive; `signal` cancels the load, `progress` hears every
    * polled status (`completed` of `total`). */
   readonly loadAppDocumentArchive?: (instanceId: number, archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void) => Promise<void>;
+  /** 📋️ Copies a complete archive into a detached new document identity, with cancellable progress. */
+  readonly copyAppDocumentArchive?: (instanceId: number, archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void) => Promise<void>;
   /** 🔀️ Merges a read-back of the document the instance already shows: its events join the instance's log and nothing is
    * replaced; answers what was taken and what the instance is ahead by, or the code of an archive it cannot merge. */
   readonly mergeAppDocumentArchive?: (instanceId: number, archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void) => Promise<DocumentArchiveMergeV1>;
@@ -194,6 +201,8 @@ export type PluginWasmHandle = {
   readonly readWindowConfigPacks: (instanceId: number) => Promise<readonly WindowConfigPackEntry[]>;
   /** 🔎️ Reads decoded app state (`AppCommand::ReadState`). */
   readonly readDecodedState: (instanceId: number, query: unknown) => Promise<unknown>;
+  /** 📸️ Reads the selected snapshot pack through the instance’s app channel. */
+  readonly readSnapshotPack?: (instanceId: number, query: unknown) => Promise<Uint8Array>;
   /** ⚔️ Reads the open conflicts, after first applying `write` when given. */
   readonly conflicts: (instanceId: number, write?: Readonly<{ conflictId: string; resolution: number }> | Readonly<{ policy: number }>) => Promise<unknown>;
   /** 🔭️ Previews one invocation on the live instance and tells whether running it replaces the whole document. */
@@ -276,6 +285,17 @@ export type PluginWasmHandle = {
   /** 🎬️ Subscribes to the exact token under which each typed operation of this instance ended, on its terminal or fault page. It also ends an operation that publishes no completion, such as a cancelled one. Returns the unsubscribe. */
   readonly subscribeOperationTerminals: (instanceId: number, listener: (token: TypedOperationToken) => void) => () => void;
   readonly subscribeOperationCompletions: (instanceId: number, listener: (completion: PluginOperationCompletion) => void) => () => void;
+  /** 🤫️ Says that an operation of `instanceId` changed its document. */
+  readonly committed?: (instanceId: number) => void;
+  /** 🤫️ Resolves once nothing that the last change set off still runs: await it before the next typed operation. */
+  readonly commitSettled?: (instanceId: number) => Promise<void>;
+  /** 🤫️ Takes the commit order of `instanceId` for one committing input, behind what is already held when `queued`; the
+   * answer releases it once the input has ended. */
+  readonly commitHold?: (instanceId: number, queued: boolean) => Promise<() => void>;
+  /** 🤫️ Resolves once no committing input and no follow-up of one is under way: await it before any other input of a person. */
+  readonly commitTurn?: (instanceId: number) => Promise<void>;
+  /** 🤫️ Polls `instanceId` until its own answer is "no more work"; `false` when that did not happen within `limit`. */
+  readonly calmAfterLoad?: (instanceId: number, limit: number) => Promise<boolean>;
   /** 🎞️ Subscribes to what a running operation hands the shell mid-operation: the `UiDirtyScope` to refresh (a tool run's
    * live process) and the `HistoryPatch` a running history replay publishes (its stage and `done/total`), each absent
    * when the frame carried none. Best effort: the shell's refresh coalescer drops what it cannot keep up with. Returns

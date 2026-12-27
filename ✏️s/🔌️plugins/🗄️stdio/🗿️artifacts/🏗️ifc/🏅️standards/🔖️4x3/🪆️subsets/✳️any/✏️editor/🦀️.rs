@@ -8,7 +8,8 @@ use semio_plugin::{ArtifactEditor, ArtifactView, ConfigView, DraftView, Emit, Fa
 use semio_ui_locale::{Label, LocalizedLabel};
 use semio_framework_value::{DslValue, FromValue, ToValue};
 use semio_s_artifact_stdio_contract::editing;
-use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::{IfcSnapshot, IfcValue};
+use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcSnapshot;
+use semio_s_artifact_stdio_ifc_4::standards::v4::subsets::any::io::inspector;
 use semio_s_artifact_stdio_ifc_4_mutations::standards::v4::subsets::any::schema::mutations::{edit_rules, IfcMutation};
 
 pub const IFC4X3_ANY_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.ifc", standard: StandardId("4x3"), subset: SubsetId::ANY };
@@ -52,6 +53,7 @@ pub mod render_work;
 pub(crate) mod tree_probe;
 
 impl ArtifactEditor for Ifc4x3AnyEditor {
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, semio_framework_value::ValueError> { Ok(inspector::topology(doc.snapshot)) }
     fn examples() -> Vec<semio_plugin::ExampleSource> {
         vec![crate::demo::source()]
     }
@@ -128,11 +130,7 @@ impl ArtifactEditor for Ifc4x3AnyEditor {
         editing::snapshot_edit_event_from_action(action, args.as_ref())?.map(|event| Ifc4x3EditCommand::EditSnapshot { event }).ok_or_else(|| Fault::from(format!("unsupported IFC4x3 action '{action}'")))
     }
     fn reference_birth() -> Option<fn() -> Result<IfcSnapshot, Fault>> {
-        Some(|| {
-            let mut snapshot = IfcSnapshot::default();
-            snapshot.header.file_schema = vec![IfcValue::Aggregate(vec![IfcValue::String("IFC4X3_ADD2".into())])];
-            Ok(snapshot)
-        })
+        Some(|| Self::decode_natural_file(include_bytes!("blank.ifc")).map_err(|error| Fault::from(error.to_string())))
     }
     fn import_media(port: &str, media: &semio_plugin::app::Media, _doc: &ArtifactView<'_, Self::Snapshot>) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, semio_plugin::MediaError> {
         semio_s_artifact_stdio_contract::import_media_as_load::<Self>(port, media)
@@ -161,8 +159,11 @@ impl ArtifactEditor for Ifc4x3AnyEditor {
         _interaction: &InteractionView<'_>,
         cx: &mut semio_framework_job::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        if body_key == inspector::BODY_KEY {
+            return inspector::render_with_subtype(doc, _interaction, view_state, IFC4X3_CONTROLLER, crate::validation::metadata::is_subtype, cx).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
+        }
         if body_key == MeshWindowKit::KIND_ID {
-            return semio_s_artifact_stdio_ifc_4::standards::v4::subsets::any::io::geometry::render_in_context(doc.snapshot, cx, view_state.locale).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
+            return semio_s_artifact_stdio_ifc_4::standards::v4::subsets::any::io::geometry::render_selected_in_context(doc.snapshot, cx, _interaction, view_state.locale).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
         }
         Self::render(body_key, doc, cfg, view_state).map(Some).map_err(Into::into)
     }
@@ -243,22 +244,28 @@ impl editing::SnapshotEditingEditor for Ifc4x3AnyEditor {
 
 pub fn create_ifc4x3_any_editor() -> semio_plugin::AppDefinition {
     let mode = semio_plugin::ModeDefinition { id: "edit".into(), label: LocalizedLabel::native("Edit", "Bearbeiten"), icon_id: "pencil".into(), tools: Vec::new(), layout_id: None, commands: Vec::new() };
-    let layout = editing::snapshot_details_split_layout(MeshWindowKit::KIND_ID);
-    editing::snapshot_edit_commands_with(
+    let layout = inspector::layout(MeshWindowKit::KIND_ID, true);
+    let mut definition = editing::snapshot_edit_commands_with(
         semio_plugin::Editor::builder(IFC4X3_ANY_DIALECT)
             .document(["stdio", "ifc4x3"])
             .icon_id("box")
             .mode_def(mode)
             .default_mode_id("edit")
             .window_kind_def(MeshWindowKit::window_kind())
-            .window_kind_def(editing::snapshot_details_window_definition()).window_kind_def(editing::snapshot_source_window_definition())
+            .window_kind_def(editing::snapshot_details_window_definition()).window_kind_def(editing::snapshot_source_window_definition()).window_kind_def(inspector::window_definition(false))
             .default_layout(layout),
     )
     .command(template_factory::command())
     .action_interactive_job(APPLY_TEMPLATE_ACTION, semio_plugin::InteractiveJobClassification::Migrated)
-    .build_definition()
+    .build_definition();
+    inspector::install_interaction(&mut definition);
+    definition
 }
 
+
+#[cfg(test)]
+#[path = "selection-tests.rs"]
+mod selection_tests;
 
 #[cfg(test)]
 mod artifact_tree_contract {
@@ -267,7 +274,9 @@ mod artifact_tree_contract {
     fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {
         let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
         let definition = super::create_ifc4x3_any_editor();
-        let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::Ifc4x3AnyEditor>(&definition, &(<super::Ifc4x3AnyEditor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document")).unwrap_or_else(|reason| panic!("{reason}"));
+        let snapshot = <super::Ifc4x3AnyEditor as semio_plugin::ArtifactEditor>::decode_natural_file(crate::demo::EXCHANGE_TEXT.as_bytes()).expect("authored IFC model");
+        assert!(!snapshot.entities.is_empty());
+        let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::Ifc4x3AnyEditor>(&definition, &snapshot).unwrap_or_else(|reason| panic!("{reason}"));
         let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
         semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
     }

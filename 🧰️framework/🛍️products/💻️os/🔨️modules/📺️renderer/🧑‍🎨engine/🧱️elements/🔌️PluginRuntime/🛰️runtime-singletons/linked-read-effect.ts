@@ -2,6 +2,7 @@
  * found, and every request is completed at most once, asynchronously, on the instance that raised it. */
 import { GUEST_HOST_ANSWER_CEILING_BYTES } from "@semio-tech/framework";
 import { encodeFaultPack } from "@semio-tech/framework/packs";
+import type { Fault } from "../../../../../../../../🔨️modules/⚠️diagnostic/🧾️retained/🟦️.ts";
 import { readLinkedArtifactJson } from "../../../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/📥️decode/🟦️.ts";
 import type { ArtifactLink } from "../../../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/🧬️schema/🟦️.ts";
 
@@ -27,7 +28,8 @@ export function registerLinkedArtifactSource(source: LinkedArtifactSourceV1): ()
 export const isLinkedReadEffect = (effect: { readonly tag?: string }): boolean => effect.tag === "link-resolve";
 
 function refusal(message: string): LinkedReadOutcome {
-  return { fault: encodeFaultPack({ origin: "framework", code: "artifact.link.resolve", severity: "error", message: message.slice(0, 256), scope: {}, retryable: false }) };
+  const fault = { origin: "framework", code: "artifact.link.resolve", severity: "error", message: message.slice(0, 256), scope: {}, retryable: false } satisfies Omit<Fault, "retainedProgress">;
+  return { fault: encodeFaultPack(fault) };
 }
 
 /** 📬️ Settles one request against `source`; cancellation and the deadline win over a source that does not return. */
@@ -89,7 +91,8 @@ export function createLinkedReadServer<Response>(port: LinkedReadPort<Response>)
       void answer
         .then(async (outcome) => {
           if (retired()) return;
-          port.publish(instanceId, await completion.complete(outcome));
+          const response = await completion.complete(outcome);
+          if (!retired()) port.publish(instanceId, response);
         })
         .catch(report)
         .finally(() => {

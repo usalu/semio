@@ -8,7 +8,7 @@
  * @see ../🎛️viewer/🟦️.tsx — the viewer
  * @see ./📐️dimensions/🟦️.tsx — and the other sections
  */
-import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactElement } from "react";
 import type { Asset, EvaluationQuery } from "@teaching/staffage";
 import { useClock } from "../⏱️clock/🟦️.ts";
 import { ViewerBoundary } from "../🎛️viewer/🛡️boundary/🟦️.tsx";
@@ -16,17 +16,18 @@ import { Viewer, useStyles, type ViewerFrame } from "../🎛️viewer/🟦️.ts
 import { environmentOf } from "../🌤️environments/🟦️.ts";
 import { flowConditionsOf } from "../🌊️flow/🟦️.ts";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
-import { Button, ButtonLink, Cell, Notice, PageFrame } from "../🪟️chrome/🟦️.tsx";
-import type { PaneView } from "../🥞️levels/🟦️.tsx";
-import { FavoriteButton, RowFacts } from "../🗃️browse/🟦️.tsx";
-import { FindingsNotice, RowPreview, UnavailableNotice } from "../🖼️previews/🟦️.tsx";
+import { Button, ButtonLink, Notice, PageFrame } from "../🪟️chrome/🟦️.tsx";
+import { FavoriteButton } from "../🗃️browse/🟦️.tsx";
+import { FindingsNotice, UnavailableNotice } from "../🖼️previews/🟦️.tsx";
 import { freshId, placeAllEvents } from "../⭐️collections/🧮️actions/🟦️.ts";
 import type { Row } from "../🔎️search/🟦️.ts";
-import { addressProblems, compareToParams, formatAddress, navigate, useAddress, viewerFromParams, viewerToParams, type ViewerState } from "../🗺️routing/🟦️.ts";
+import { addressProblems, compareToParams, formatAddress, navigate, viewerFromParams, viewerToParams, type ViewerState } from "../🗺️routing/🟦️.ts";
 import { PosesAndClips, ClipTimeline } from "./🎞️clips/🟦️.tsx";
 import { DimensionsSection } from "./📐️dimensions/🟦️.tsx";
 import { comparisonOf } from "../⚖️compare/🧮️panes/🟦️.ts";
-import { ExportPanel } from "./📤️export-panel/🟦️.tsx";
+import { requirePreloadRecovery } from "../⚡️intent-preload/🟦️.ts";
+import type { ExportPanelProps } from "./📤️export-panel/🟦️.tsx";
+import { warmAssetExports } from "./📤️export-panel/🪶️load/🟦️.ts";
 import { ModelSection } from "./🧬️model/🟦️.tsx";
 import { isDrawn } from "../🔭️viewpoints/🟦️.ts";
 import { ProvenanceSection } from "./📚️provenance/🟦️.tsx";
@@ -40,37 +41,9 @@ function Timeline(props: { readonly asset: Asset; readonly frame: ViewerFrame | 
   return <ClipTimeline asset={asset} clip={clip} timeS={clock?.timeS ?? viewer.timeS ?? 0} onSeek={(timeS) => { frame?.clock.pause(); frame?.clock.seek(timeS); props.onSeek(timeS); }} />;
 }
 
-/** 🔭️ The asset page. */
-export function AssetPage({ row, view }: { readonly row: Row; readonly view: PaneView }): ReactElement {
-  const { route, params } = useAddress();
-  return view.opened && route.page === "asset" && route.asset === row.entry.id ? <OpenedAssetPage row={row} params={params} /> : <AssetPreview row={row} />;
-}
-
-function AssetPreview({ row }: { readonly row: Row }): ReactElement {
-  const { language } = useArchive();
-  const pose = row.asset?.presentation.defaultPose;
-  const query = useMemo(() => pose === undefined ? undefined : { kind: "pose", pose } as const, [pose]);
-  return (
-    <PageFrame page={`asset:${row.entry.id}`} title={row.entry.title[language]} lede={row.asset?.summary[language] ?? row.entry.distinction[language]}>
-      <Cell className="items-center"><RowFacts row={row} /></Cell>
-      <Cell className="h-[clamp(12rem,35vh,24rem)]"><RowPreview row={row} viewpoint="elevation" {...(query === undefined ? {} : { query })} compact /></Cell>
-    </PageFrame>
-  );
-}
-
-function OpenedAssetPage({ row, params }: { readonly row: Row; readonly params: URLSearchParams }): ReactElement {
-  const { t, language, store, catalog } = useArchive();
-  const entry = row.entry;
-  const request = useRef<AbortController | null>(null);
-  const [cancelled, setCancelled] = useState(false);
-  const [attempt, retry] = useState(0);
-  useEffect(() => {
-    if (cancelled) return;
-    const run = new AbortController();
-    request.current = run;
-    void catalog.loadAsset(entry, run.signal);
-    return () => run.abort();
-  }, [catalog, entry, cancelled, attempt]);
+/** 🔭️ The full asset page, mounted while its address is open. */
+export function OpenedAssetPage({ row, params, cancelled, cancel, retry }: { readonly row: Row; readonly params: URLSearchParams; readonly cancelled: boolean; readonly cancel: () => void; readonly retry: () => void }): ReactElement {
+  const { t, language, store } = useArchive();
   const { manifest } = useRows();
   const { playground } = useLocal();
   const viewer = useMemo(() => viewerFromParams(params), [params]);
@@ -80,6 +53,20 @@ function OpenedAssetPage({ row, params }: { readonly row: Row; readonly params: 
   const [frame, setFrame] = useState<ViewerFrame | null>(null);
   const [copied, setCopied] = useState<"idle" | "done" | "blocked">("idle");
   const [exportOpen, setExportOpen] = useState(false);
+  const [ExportPanel, setExportPanel] = useState<ComponentType<ExportPanelProps> | null>(null);
+  const [exportFailed, setExportFailed] = useState(false);
+  useEffect(() => {
+    if (!exportOpen || ExportPanel !== null || exportFailed) return;
+    let active = true;
+    void warmAssetExports().then(({ ExportPanel: Panel }) => {
+      if (active) setExportPanel(() => Panel);
+    }, (error: unknown) => {
+      if (!active) return;
+      requirePreloadRecovery(error);
+      setExportFailed(true);
+    });
+    return () => { active = false; };
+  }, [exportOpen, ExportPanel, exportFailed]);
   const [announce, setAnnounce] = useState("");
   const route = { page: "asset", category: row.entry.category, asset: row.entry.id } as const;
   const change = (patch: Partial<ViewerState>, replace = true): void => {
@@ -105,16 +92,12 @@ function OpenedAssetPage({ row, params }: { readonly row: Row; readonly params: 
       setCopied("blocked");
     }
   };
-  const reload = (): void => {
-    setCancelled(false);
-    retry((count) => count + 1);
-  };
   const progress = cancelled && asset === undefined
-    ? <Notice kind="info" compact title={t("state.cancelled.title")} actions={<Button onClick={reload}>{t("action.retry")}</Button>} />
+    ? <Notice kind="info" compact title={t("state.cancelled.title")} actions={<Button onClick={retry}>{t("action.retry")}</Button>} />
     : row.status === "failed"
-      ? <Notice kind="error" compact title={t("state.failed.short")} actions={<Button onClick={reload}>{t("action.retry")}</Button>} />
+      ? <Notice kind="error" compact title={t("state.failed.short")} actions={<Button onClick={retry}>{t("action.retry")}</Button>} />
       : row.status === "pending"
-        ? <Notice kind="loading" data={{ "data-asset-state": "loading" }} title={t("state.assetLoading.title", { title })} actions={<Button onClick={() => { request.current?.abort(); setCancelled(true); }}>{t("action.cancel")}</Button>} />
+        ? <Notice kind="loading" data={{ "data-asset-state": "loading" }} title={t("state.assetLoading.title", { title })} actions={<Button onClick={cancel}>{t("action.cancel")}</Button>} />
         : row.check === undefined
           ? undefined
           : <Notice kind="loading" compact data={{ "data-asset-state": "checking" }} title={t("state.checking.title")}>{row.check.total > 0 && row.check.label !== undefined ? t("state.checking.progress", { done: row.check.done, total: row.check.total, label: row.check.label[language] }) : t("state.checking.body")}</Notice>;
@@ -123,7 +106,7 @@ function OpenedAssetPage({ row, params }: { readonly row: Row; readonly params: 
       <FavoriteButton grouped asset={row.entry.id} title={title} className="border-0" />
       {asset === undefined ? null : (
         <>
-          <Button icon="file-image" variant="primary" aria-expanded={exportOpen} aria-controls="asset-export" onClick={() => setExportOpen(!exportOpen)}>{t("detail.export.title")}</Button>
+          <Button icon="file-image" variant="primary" aria-expanded={exportOpen} aria-controls="asset-export" data-staffage-preload="export:asset" onClick={() => { setExportFailed(false); setExportOpen(!exportOpen); }}>{t("detail.export.title")}</Button>
           <ButtonLink href={formatAddress({ page: "compare" }, compareToParams(comparisonOf(asset.id, viewer)))} icon="combine">{t("detail.compare")}</ButtonLink>
           <Button icon="plus" onClick={() => { for (const event of placeAllEvents([asset], playground, () => freshId("placed"))) store.dispatch(event); setAnnounce(t("detail.placed", { title })); }}>{t("detail.place")}</Button>
         </>
@@ -145,7 +128,8 @@ function OpenedAssetPage({ row, params }: { readonly row: Row; readonly params: 
       ) : (
         <>
           <div id="asset-export" hidden={!exportOpen}>
-            <ExportPanel asset={asset} query={query} language={language} options={{ sheet: viewer.sheet, fps: viewer.fps, durationS: viewer.durationS }} onOptions={(settings) => change({ sheet: settings.sheet, fps: settings.fps, durationS: settings.durationS })} viewpoint={viewer.viewpoint} request={{ view: viewer.view, style: styles.drawn, ...(styles.styling === undefined ? {} : { styling: styles.styling }), viewpoint: isDrawn(viewer.viewpoint) ? viewer.viewpoint : "elevation", scale: { denominator: viewer.scale }, language, theme: viewer.theme === "auto" ? (document.documentElement.classList.contains("dark") ? "dark" : "light") : viewer.theme, thermalQuantity: viewer.thermalQuantity, forceQuantity: viewer.forceQuantity, range: viewer.range, patterns: viewer.patterns, diagrams: viewer.diagrams, flow: viewer.flow, flowConditions: flowConditionsOf(viewer.flowSettings), flowDetail: viewer.flowDetail, ...(environmentOf(asset, viewer.preset, viewer.environment).own ? {} : { environment: environmentOf(asset, viewer.preset, viewer.environment).environment }) }} />
+            {ExportPanel === null ? exportOpen && (exportFailed ? <Notice kind="error" compact title={t("detail.export.failed")} actions={<Button onClick={() => setExportFailed(false)}>{t("model.retry")}</Button>} /> : <Notice kind="loading" compact title={t("detail.export.probing")} />) :
+              <ExportPanel asset={asset} query={query} language={language} options={{ sheet: viewer.sheet, fps: viewer.fps, durationS: viewer.durationS }} onOptions={(settings) => change({ sheet: settings.sheet, fps: settings.fps, durationS: settings.durationS })} viewpoint={viewer.viewpoint} request={{ view: viewer.view, style: styles.drawn, ...(styles.styling === undefined ? {} : { styling: styles.styling }), viewpoint: isDrawn(viewer.viewpoint) ? viewer.viewpoint : "elevation", scale: { denominator: viewer.scale }, language, theme: viewer.theme === "auto" ? (document.documentElement.classList.contains("dark") ? "dark" : "light") : viewer.theme, thermalQuantity: viewer.thermalQuantity, forceQuantity: viewer.forceQuantity, range: viewer.range, patterns: viewer.patterns, diagrams: viewer.diagrams, flow: viewer.flow, flowConditions: flowConditionsOf(viewer.flowSettings), flowDetail: viewer.flowDetail, ...(environmentOf(asset, viewer.preset, viewer.environment).own ? {} : { environment: environmentOf(asset, viewer.preset, viewer.environment).environment }) }} />}
           </div>
           <h2 className="sr-only">{t("detail.viewerHeading")}</h2>
           <ViewerBoundary resetKey={asset}>

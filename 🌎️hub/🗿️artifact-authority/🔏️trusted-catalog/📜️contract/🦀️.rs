@@ -175,7 +175,7 @@ pub fn decode_digest(value: &str, label: &str) -> Result<[u8; 32], AuthorityErro
 }
 
 pub use browser_actor::TrustedBundleBrowserActorV1;
-pub use opened_root::{TRUSTED_READ_CHUNK_BYTES, TrustedCatalogDataRoot, TrustedCatalogGenerationRoot, TrustedCatalogRelativePathV1, TrustedPublicationSync};
+pub use opened_root::{TRUSTED_READ_CHUNK_BYTES, TrustedCatalogDataRoot, TrustedCatalogGenerationRoot, TrustedCatalogPublicationOwner, TrustedCatalogRelativePathV1, TrustedPublicationSync};
 #[cfg(all(any(test, feature = "testkit"),unix))]
 pub use opened_root::create_fifo_fixture;
 pub use opened_root::platform::{open_lock, open_server_owned};

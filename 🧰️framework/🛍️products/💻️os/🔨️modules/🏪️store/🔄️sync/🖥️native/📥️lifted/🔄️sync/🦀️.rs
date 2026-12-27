@@ -520,8 +520,11 @@ impl FolderEventLogStorage {
     /// ➕️ Saves `archive` as an appended record when only its parent history grew, and as a full record otherwise; answers the archive the log
     /// now reads, which is what a later read is compared with.
     pub async fn append_archive_history(&self, document_id: &str, schema: &str, archive: &[u8]) -> Result<Vec<u8>, semio_os_vcs::VcsError> {
-        semio_os_spr::decode_document_archive_bytes(archive).await.map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
-        self.append_checked_with_sync(&FolderEvent { kind: DOCUMENT_ARCHIVE_PUT_EVENT, updated_at_ms: now_ms().await, key: document_id.into(), metadata: schema.into(), primary: archive.into(), secondary: Vec::new() }, None, None, true, std::fs::File::sync_data).map(|stored| stored.map_or_else(|| archive.into(), |stored| stored.primary))
+        let next = semio_os_spr::decode_document_archive_bytes(archive).await.map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?.parent_spr;
+        let stored = self.append_checked_with_sync(&FolderEvent { kind: DOCUMENT_ARCHIVE_PUT_EVENT, updated_at_ms: now_ms().await, key: document_id.into(), metadata: schema.into(), primary: archive.into(), secondary: Vec::new() }, None, None, true, std::fs::File::sync_data)?.map_or_else(|| archive.into(), |stored| stored.primary);
+        if !matches!(semio_os_spr::history_head(&next).await, Ok(semio_os_spr::HistoryHead::Current { .. })) { return Ok(stored) }
+        self.append_history_head(document_id, &next)?;
+        Ok(self.read_archive(document_id).await?.unwrap_or(stored))
     }
     /// 🆕️ Appends the first archive only if the document has no persisted snapshot.
     pub async fn create_archive_if_absent(&self, document_id: &str, schema: &str, archive: &[u8]) -> Result<bool, semio_os_vcs::VcsError> {

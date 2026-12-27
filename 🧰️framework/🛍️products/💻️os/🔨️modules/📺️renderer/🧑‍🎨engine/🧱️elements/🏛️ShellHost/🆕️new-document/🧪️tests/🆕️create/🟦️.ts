@@ -1,6 +1,7 @@
 /** 🆕️ New is offered for editors, sits in the File menu under a chord the browser leaves free, and never leaks a half-made document. */
 import { MENU_BAR_LAYOUT_V1 } from "../../../../../../../../../../🔨️modules/🛂️manifest/🍔️menu-bar/🟦️.ts";
 import Ajv2020 from "ajv/dist/2020";
+import { isIconName } from "@semio-tech/assets";
 import { expect, it } from "vitest";
 import { createNewDocumentV1, emptyDocumentArchiveV1, NEW_DOCUMENT_COMMAND_V1, newDocumentViewStateV1, offersNewDocumentV1 } from "../../🟦️.ts";
 import { buildOsCommands } from "../../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
@@ -18,6 +19,11 @@ it("is one palette command of the File menu in both languages, only where it is 
   for (const locale of ["en", "de"] as const) expect(command(locale, true)).toMatchObject([{ label: NEW_DOCUMENT_COMMAND_V1.label[locale], category: NEW_DOCUMENT_COMMAND_V1.category, inPalette: true, keybindings: [{ chord: NEW_DOCUMENT_COMMAND_V1.chord }] }]);
   const others = buildOsCommands([], [], false, undefined, [], [], false, "native", "en", false, {}, true).filter((entry) => entry.id !== NEW_DOCUMENT_COMMAND_V1.commandId);
   expect(others.flatMap((entry) => (entry.keybindings ?? []).map((binding) => binding.chord))).not.toContain(NEW_DOCUMENT_COMMAND_V1.chord);
+});
+
+it("offers only renderable icons for visible shell palette commands", () => {
+  const commands = buildOsCommands([], [], true, undefined, [], [], true, "native", "en", true, {}, true);
+  expect(commands.filter((command) => command.inPalette && command.iconId && !isIconName(command.iconId)).map((command) => command.id)).toEqual([]);
 });
 
 it("is offered for editors whose documents can be kept, and for nothing else", () => {

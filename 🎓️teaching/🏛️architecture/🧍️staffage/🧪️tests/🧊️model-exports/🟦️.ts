@@ -227,7 +227,8 @@ const formatChecks: Check[] = [["catalog states the formats", async () => {
   expect(exportIssues({ ...asset, exports: ["svg", "glb", "fbx", "model", "model-zip"] })).toEqual([]);
   expect(exportIssues({ ...asset, clips: [], exports: ["fbx"] }).map((i) => i.code)).toEqual(["exports-fbx-clip"]);
   expect(exportIssues({ ...bare, exports: ["svg", "glb", "model"] }).map((i) => i.code)).toEqual(["exports-model-volume", "exports-model-volume"]);
-  expect(exportIssues({ ...asset, poses: [], exports: ["glb"] }).map((i) => i.code)).toEqual(["exports-glb-pose"]);
+  expect(exportIssues({ ...asset, poses: [], clips: [], exports: ["glb"] }).map((i) => i.code)).toEqual(["exports-glb-pose"]);
+  expect(modelFormats({ ...asset, poses: [] })).toContain("glb");
 }]];
 
 const planned = (): string[] => plannedFiles(asset, { style: "realistic", scales: [SCALE, 500], views: ["light-solid", "thermal"] }).filter((f) => f.kind !== "zip").map((f) => `${f.kind}/${f.name}`).sort();

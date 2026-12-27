@@ -10,6 +10,22 @@ fn ui_text(value: &str) -> UiText {
 }
 
 #[test]
+fn a_refused_push_says_whether_the_order_or_the_room_was_wrong() {
+    let _arena = UiArenaFixture::new();
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚦️map-push/🔣️.json")).expect("map push fixture");
+    for row in law["rows"].as_array().expect("rows") {
+        let mut map = UiFixedMap::default();
+        for key in row["held"].as_array().expect("held") {
+            map.try_push(ui_text(key.as_str().expect("key")), UiValue::Null).expect("ascending fixture key");
+        }
+        let refused = map.try_push(ui_text(row["next"].as_str().expect("next")), UiValue::Null).err();
+        let cause = refused.as_ref().map(|refusal| match refusal.cause { UiFixedMapPushCause::OutOfOrder => "outOfOrder", UiFixedMapPushCause::NoRoom => "noRoom" });
+        assert_eq!(cause, row["cause"].as_str(), "{}", row["name"]);
+        assert!(refused.is_none_or(|refusal| refusal.to_string().contains(row["says"].as_str().expect("says"))), "{}", row["name"]);
+    }
+}
+
+#[test]
 fn readonly_arena_pages_preserve_actual_borrowed_values() {
     let _arena = UiArenaFixture::new();
     let list = ui_list([UiValue::Bool(true), UiValue::Bool(false)]);

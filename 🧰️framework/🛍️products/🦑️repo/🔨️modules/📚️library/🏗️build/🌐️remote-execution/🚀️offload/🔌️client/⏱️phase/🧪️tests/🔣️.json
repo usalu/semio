@@ -1,0 +1,49 @@
+{
+ "limit": 100,
+ "step": 50,
+ "wall": 400,
+ "cases": [
+  {
+   "name": "an idle loop spends the budget in wall time",
+   "elapsed": [
+    50,
+    50
+   ],
+   "spentAfter": 2
+  },
+  {
+   "name": "one long block of its own work counts one step",
+   "elapsed": [
+    5000
+   ],
+   "spentAfter": 1
+  },
+  {
+   "name": "a block below the wall cap counts one step",
+   "elapsed": [
+    300,
+    40
+   ],
+   "spentAfter": null
+  },
+  {
+   "name": "the wall cap ends a phase whatever the credit",
+   "elapsed": [
+    10,
+    380,
+    10
+   ],
+   "spentAfter": 3
+  },
+  {
+   "name": "small late looks add up",
+   "elapsed": [
+    30,
+    30,
+    30,
+    30
+   ],
+   "spentAfter": 4
+  }
+ ]
+}

@@ -61,3 +61,5 @@ export function graphMemoryAllocationV1(environment: Readonly<Record<string,stri
 export function graphMemoryPressureBytesV1(counters: Readonly<{rss:number;heapUsed:number;external:number;heapSize?:number}>): number;
 /** 🔁️ Lets the event loop turn before a collection that must not see the stack of the releasing call. */
 export function yieldGraphTurnV1(policy?:GraphMemoryPolicyV1):Promise<void>;
+
+export function graphCurrentRecycleBudgetV1(environment:Readonly<Record<string,string|undefined>>,initialBytes:number):number;

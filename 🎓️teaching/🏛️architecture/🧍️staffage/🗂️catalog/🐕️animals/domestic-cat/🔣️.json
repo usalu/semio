@@ -242,6 +242,12 @@
             "distribution": "point",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 0.0012415574166986863,
+            "secondMomentM4": 7.171235638851613e-08,
+            "extremeFibreM": 0.0152,
+            "material": "bone"
           }
         },
         {
@@ -267,6 +273,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 0.0003267256359733385,
+            "secondMomentM4": 5.227800550140853e-09,
+            "extremeFibreM": 0.008000145667200002,
+            "material": "bone"
           }
         },
         {
@@ -292,6 +304,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 0.00020106192982974677,
+            "secondMomentM4": 3.2171080308559094e-09,
+            "extremeFibreM": 0.008000145667200002,
+            "material": "bone"
           }
         },
         {
@@ -317,6 +335,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 0.00024504422698000384,
+            "secondMomentM4": 1.0353495620786765e-08,
+            "extremeFibreM": 0.013000236709200003,
+            "material": "bone"
           }
         },
         {
@@ -342,6 +366,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 0.0002513274122871835,
+            "secondMomentM4": 4.021238596594936e-09,
+            "extremeFibreM": 0.008,
+            "material": "bone"
           }
         },
         {
@@ -367,6 +397,12 @@
             "distribution": "point",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 0.0005277875658030852,
+            "secondMomentM4": 1.900035236891107e-08,
+            "extremeFibreM": 0.012,
+            "material": "bone"
           }
         },
         {
@@ -392,6 +428,12 @@
             "distribution": "point",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 0.000502654824574367,
+            "secondMomentM4": 8.042477193189872e-09,
+            "extremeFibreM": 0.008,
+            "material": "bone"
           }
         },
         {
@@ -467,6 +509,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 1.2076282160399164e-06,
+            "secondMomentM4": 1.1605729788140937e-13,
+            "extremeFibreM": 0.0006200112892080002,
+            "material": "bone"
           }
         },
         {
@@ -492,6 +540,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 1.0207034531513237e-06,
+            "secondMomentM4": 8.290965720415772e-14,
+            "extremeFibreM": 0.0005700103787880001,
+            "material": "bone"
           }
         },
         {
@@ -517,6 +571,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 8.171282491987053e-07,
+            "secondMomentM4": 5.3135699383433674e-14,
+            "extremeFibreM": 0.0005100092862840002,
+            "material": "bone"
           }
         },
         {
@@ -542,6 +602,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 6.36172512351933e-07,
+            "secondMomentM4": 3.220740629645632e-14,
+            "extremeFibreM": 0.0004500081937800001,
+            "material": "bone"
           }
         },
         {
@@ -567,6 +633,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 5.026548245743669e-07,
+            "secondMomentM4": 2.010692519284943e-14,
+            "extremeFibreM": 0.0004000072833600001,
+            "material": "bone"
           }
         },
         {
@@ -613,7 +685,13 @@
           },
           "z": 0,
           "abductionDeg": 1.1859,
-          "twistDeg": -15.2586
+          "twistDeg": -15.2586,
+          "section": {
+            "areaM2": 0.00011309733552923255,
+            "secondMomentM4": 1.017876019763093e-09,
+            "extremeFibreM": 0.006,
+            "material": "bone"
+          }
         },
         {
           "id": "shank-hf",
@@ -639,6 +717,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 8.984954989266806e-05,
+            "secondMomentM4": 6.07382957274436e-10,
+            "extremeFibreM": 0.0052,
+            "material": "bone"
           }
         },
         {
@@ -665,6 +749,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 5.541769440932394e-05,
+            "secondMomentM4": 2.443920323451186e-10,
+            "extremeFibreM": 0.0042,
+            "material": "bone"
           }
         },
         {
@@ -690,6 +780,12 @@
             "distribution": "point",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 0.00011309733552923255,
+            "secondMomentM4": 2.5446900494077326e-10,
+            "extremeFibreM": 0.003,
+            "material": "bone"
           }
         },
         {
@@ -718,7 +814,13 @@
             "reference": "hoy-zernicke-1985"
           },
           "abductionDeg": 15.7086,
-          "twistDeg": 0
+          "twistDeg": 0,
+          "section": {
+            "areaM2": 0.00015079644737231007,
+            "secondMomentM4": 9.650972631827845e-09,
+            "extremeFibreM": 0.016,
+            "material": "bone"
+          }
         },
         {
           "id": "humerus-ff",
@@ -748,7 +850,13 @@
           },
           "z": 0,
           "abductionDeg": -1.3521,
-          "twistDeg": 15.6518
+          "twistDeg": 15.6518,
+          "section": {
+            "areaM2": 9.503317777109122e-05,
+            "secondMomentM4": 7.186884068938772e-10,
+            "extremeFibreM": 0.0055,
+            "material": "bone"
+          }
         },
         {
           "id": "forearm-ff",
@@ -773,6 +881,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 6.36172512351933e-05,
+            "secondMomentM4": 3.220623343781661e-10,
+            "extremeFibreM": 0.0045,
+            "material": "bone"
           }
         },
         {
@@ -799,6 +913,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 0.0001806415775814131,
+            "secondMomentM4": 1.129009859883832e-09,
+            "extremeFibreM": 0.005,
+            "material": "bone"
           }
         },
         {
@@ -824,6 +944,12 @@
             "distribution": "point",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 0.00011309733552923255,
+            "secondMomentM4": 2.5446900494077326e-10,
+            "extremeFibreM": 0.003,
+            "material": "bone"
           }
         },
         {
@@ -870,7 +996,13 @@
           },
           "z": 0,
           "abductionDeg": -1.1859,
-          "twistDeg": 15.2586
+          "twistDeg": 15.2586,
+          "section": {
+            "areaM2": 0.00011309733552923255,
+            "secondMomentM4": 1.017876019763093e-09,
+            "extremeFibreM": 0.006,
+            "material": "bone"
+          }
         },
         {
           "id": "shank-hn",
@@ -896,6 +1028,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 8.984954989266806e-05,
+            "secondMomentM4": 6.07382957274436e-10,
+            "extremeFibreM": 0.0052,
+            "material": "bone"
           }
         },
         {
@@ -922,6 +1060,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 5.541769440932394e-05,
+            "secondMomentM4": 2.443920323451186e-10,
+            "extremeFibreM": 0.0042,
+            "material": "bone"
           }
         },
         {
@@ -947,6 +1091,12 @@
             "distribution": "point",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 0.00011309733552923255,
+            "secondMomentM4": 2.5446900494077326e-10,
+            "extremeFibreM": 0.003,
+            "material": "bone"
           }
         },
         {
@@ -975,7 +1125,13 @@
             "reference": "hoy-zernicke-1985"
           },
           "abductionDeg": -15.7086,
-          "twistDeg": 0
+          "twistDeg": 0,
+          "section": {
+            "areaM2": 0.00015079644737231007,
+            "secondMomentM4": 9.650972631827845e-09,
+            "extremeFibreM": 0.016,
+            "material": "bone"
+          }
         },
         {
           "id": "humerus-fn",
@@ -1005,7 +1161,13 @@
           },
           "z": 0,
           "abductionDeg": 1.3521,
-          "twistDeg": -15.6518
+          "twistDeg": -15.6518,
+          "section": {
+            "areaM2": 9.503317777109122e-05,
+            "secondMomentM4": 7.186884068938772e-10,
+            "extremeFibreM": 0.0055,
+            "material": "bone"
+          }
         },
         {
           "id": "forearm-fn",
@@ -1030,6 +1192,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 6.36172512351933e-05,
+            "secondMomentM4": 3.220623343781661e-10,
+            "extremeFibreM": 0.0045,
+            "material": "bone"
           }
         },
         {
@@ -1056,6 +1224,12 @@
             "distribution": "uniform",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 0.0001806415775814131,
+            "secondMomentM4": 1.129009859883832e-09,
+            "extremeFibreM": 0.005,
+            "material": "bone"
           }
         },
         {
@@ -1081,6 +1255,12 @@
             "distribution": "point",
             "source": "authored-estimate",
             "reference": "hoy-zernicke-1985"
+          },
+          "section": {
+            "areaM2": 0.00011309733552923255,
+            "secondMomentM4": 2.5446900494077326e-10,
+            "extremeFibreM": 0.003,
+            "material": "bone"
           }
         },
         {
@@ -41111,21 +41291,605 @@
             {"id": "hindbody", "bone": "flank-wall", "role": "body", "z": 22, "filled": true, "tone": 0.72, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.08917, -0.0278, 0.0], "rx": 0.02, "ry": 0.018, "exponent": 2, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [-0.05898, -0.03389, 0.0], "rx": 0.043, "ry": 0.044, "exponent": 2.1, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.00634, -0.04344, 0.0], "rx": 0.052, "ry": 0.06, "exponent": 2.2, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.08662, -0.05153, 0.0], "rx": 0.061, "ry": 0.07, "exponent": 2.2, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.147, -0.05522, 0.0], "rx": 0.06191, "ry": 0.07113, "exponent": 2.2, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.159, -0.05549, 0.0], "rx": 0.0592, "ry": 0.06802, "exponent": 2.16, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.1818, -0.05584, 0.0], "rx": 0.04692, "ry": 0.05391, "exponent": 2.084, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.1992, -0.05596, 0.0], "rx": 0.02734, "ry": 0.03141, "exponent": 2.026, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.2064, -0.05598, 0.0], "rx": 0.0077, "ry": 0.00884, "exponent": 2.002, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}]},
             {"id": "chest", "bone": "chest-wall", "role": "body", "z": 21, "filled": true, "tone": 0.72, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.09238, -0.07634, 0.0], "rx": 0.00769, "ry": 0.00883, "exponent": 2.002, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [-0.08494, -0.07615, 0.0], "rx": 0.02732, "ry": 0.03137, "exponent": 2.026, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [-0.06696, -0.0743, 0.0], "rx": 0.04688, "ry": 0.05385, "exponent": 2.084, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [-0.0434, -0.06892, 0.0], "rx": 0.05916, "ry": 0.06794, "exponent": 2.16, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [-0.031, -0.06475, 0.0], "rx": 0.06186, "ry": 0.07105, "exponent": 2.2, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [0.00204, -0.05159, 0.0], "rx": 0.057, "ry": 0.07, "exponent": 2.3, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [0.0408, -0.03295, 0.0], "rx": 0.048, "ry": 0.063, "exponent": 2.3, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [0.06599, -0.01126, 0.0], "rx": 0.036, "ry": 0.046, "exponent": 2.2, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [0.07674, 0.0059, 0.0], "rx": 0.018, "ry": 0.022, "exponent": 2, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}]},
             {"id": "neck", "bone": "neck", "role": "body", "z": 18, "filled": true, "tone": 0.72, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.03, 0.015, 0.0], "rx": 0.02256, "ry": 0.024, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.005, 0.013, 0.0], "rx": 0.03511, "ry": 0.04338, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.05, 0.007, 0.0], "rx": 0.03058, "ry": 0.0361, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.086, 0.003, 0.0], "rx": 0.014, "ry": 0.014, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "head", "bone": "head", "role": "body", "z": 16, "filled": true, "tone": 0.72, "region": "coat-head", "kind": "loft", "sections": [{"at": [-0.011, 0.013, 0.0], "rx": 0.014, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.01, 0.01, 0.0], "rx": 0.038, "ry": 0.035, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.038, 0.004, 0.0], "rx": 0.0405, "ry": 0.04, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.063, -0.004, 0.0], "rx": 0.031, "ry": 0.03, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.083, -0.01, 0.0], "rx": 0.018, "ry": 0.014, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.09, -0.011, 0.0], "rx": 0.009, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {
+              "id": "head",
+              "bone": "head",
+              "role": "body",
+              "z": 16,
+              "filled": true,
+              "tone": 0.72,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.011,
+                    0.013,
+                    0.0
+                  ],
+                  "rx": 0.014,
+                  "ry": 0.012,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.01,
+                    0.01,
+                    0.0
+                  ],
+                  "rx": 0.038,
+                  "ry": 0.035,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.038,
+                    0.004,
+                    0.0
+                  ],
+                  "rx": 0.0405,
+                  "ry": 0.04,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.063,
+                    -0.004,
+                    0.0
+                  ],
+                  "rx": 0.031,
+                  "ry": 0.03,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.083,
+                    -0.01,
+                    0.0
+                  ],
+                  "rx": 0.018,
+                  "ry": 0.014,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.09,
+                    -0.011,
+                    0.0
+                  ],
+                  "rx": 0.009,
+                  "ry": 0.006,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-head",
+                "nose-skin",
+                "eyes",
+                "tongue"
+              ]
+            },
             {"id": "ear-n", "bone": "ear-n", "role": "body", "z": 9, "filled": true, "tone": 0.6, "region": "ears", "kind": "loft", "sections": [{"at": [-0.00303, 0.00089, -0.001], "rx": 0.021, "ry": 0.0035, "exponent": 2.3, "rotation": [0.11656, 0.78164, 0.27143, 0.54935]}, {"at": [0.02434, 0.00969, -0.0084], "rx": 0.014, "ry": 0.003, "exponent": 2.3, "rotation": [0.11656, 0.78164, 0.27143, 0.54935]}, {"at": [0.04674, 0.01689, -0.01445], "rx": 0.003, "ry": 0.003, "exponent": 2.3, "rotation": [0.11656, 0.78164, 0.27143, 0.54935]}]},
             {"id": "thigh-hn", "bone": "thigh-hn", "role": "body", "z": 23, "filled": true, "tone": 0.72, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.024, -0.008, -0.001], "rx": 0.008, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.005, -0.009, -0.004], "rx": 0.018, "ry": 0.038, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.05, -0.01, -0.008], "rx": 0.02, "ry": 0.04, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.112, 0.002, -0.012], "rx": 0.008, "ry": 0.008, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
             {"id": "lower-hn", "bone": "shank-hn", "role": "body", "z": 17, "filled": true, "tone": 0.72, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.012, 0.002, 0.0], "rx": 0.009, "ry": 0.01, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.012, -0.004, 0.0], "rx": 0.0155, "ry": 0.022, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.07, -0.006, 0.005], "rx": 0.012, "ry": 0.0145, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.115, -0.004, 0.008], "rx": 0.006, "ry": 0.006, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "foot-hn", "bone": "metatarsus-hn", "role": "body", "z": 12, "filled": true, "tone": 0.72, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.019, -0.01, 0.0], "rx": 0.005, "ry": 0.005, "exponent": 2, "rotation": [0.69032, 0.15315, 0.69032, -0.15315]}, {"at": [-0.004, -0.003, 0.0], "rx": 0.00788, "ry": 0.00788, "exponent": 2, "rotation": [0.70415, 0.06465, 0.70415, -0.06465]}, {"at": [0.035, 0.0, 0.0], "rx": 0.00998, "ry": 0.00893, "exponent": 2, "rotation": [0.70637, 0.03224, 0.70637, -0.03224]}, {"at": [0.0616, 0.003, 0.0], "rx": 0.0105, "ry": 0.00945, "exponent": 2, "rotation": [0.70317, 0.07455, 0.70317, -0.07455]}, {"at": [0.07678, 0.00896, 0.0], "rx": 0.01155, "ry": 0.00998, "exponent": 2, "rotation": [0.65108, 0.27586, 0.65108, -0.27586]}, {"at": [0.08145, 0.0235, 0.0], "rx": 0.01103, "ry": 0.0084, "exponent": 2, "rotation": [0.57993, 0.40458, 0.57993, -0.40458]}, {"at": [0.08594, 0.03387, 0.0], "rx": 0.0042, "ry": 0.00368, "exponent": 2, "rotation": [0.59108, 0.38811, 0.59108, -0.38811]}]},
+            {
+              "id": "foot-hn",
+              "bone": "metatarsus-hn",
+              "role": "body",
+              "z": 12,
+              "filled": true,
+              "tone": 0.72,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.019,
+                    -0.01,
+                    0.0
+                  ],
+                  "rx": 0.005,
+                  "ry": 0.005,
+                  "exponent": 2,
+                  "rotation": [
+                    0.69032,
+                    0.15315,
+                    0.69032,
+                    -0.15315
+                  ]
+                },
+                {
+                  "at": [
+                    -0.004,
+                    -0.003,
+                    0.0
+                  ],
+                  "rx": 0.00788,
+                  "ry": 0.00788,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70415,
+                    0.06465,
+                    0.70415,
+                    -0.06465
+                  ]
+                },
+                {
+                  "at": [
+                    0.035,
+                    0.0,
+                    0.0
+                  ],
+                  "rx": 0.00998,
+                  "ry": 0.00893,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70637,
+                    0.03224,
+                    0.70637,
+                    -0.03224
+                  ]
+                },
+                {
+                  "at": [
+                    0.0616,
+                    0.003,
+                    0.0
+                  ],
+                  "rx": 0.0105,
+                  "ry": 0.00945,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70317,
+                    0.07455,
+                    0.70317,
+                    -0.07455
+                  ]
+                },
+                {
+                  "at": [
+                    0.07678,
+                    0.00896,
+                    0.0
+                  ],
+                  "rx": 0.01155,
+                  "ry": 0.00998,
+                  "exponent": 2,
+                  "rotation": [
+                    0.65108,
+                    0.27586,
+                    0.65108,
+                    -0.27586
+                  ]
+                },
+                {
+                  "at": [
+                    0.08145,
+                    0.0235,
+                    0.0
+                  ],
+                  "rx": 0.01103,
+                  "ry": 0.0084,
+                  "exponent": 2,
+                  "rotation": [
+                    0.57993,
+                    0.40458,
+                    0.57993,
+                    -0.40458
+                  ]
+                },
+                {
+                  "at": [
+                    0.08594,
+                    0.03387,
+                    0.0
+                  ],
+                  "rx": 0.0042,
+                  "ry": 0.00368,
+                  "exponent": 2,
+                  "rotation": [
+                    0.59108,
+                    0.38811,
+                    0.59108,
+                    -0.38811
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-hindlimbs",
+                "pads"
+              ]
+            },
             {"id": "upper-fn", "bone": "humerus-fn", "role": "body", "z": 20, "filled": true, "tone": 0.72, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.00593, -0.06774, 0.02], "rx": 0.005, "ry": 0.007, "exponent": 2, "rotation": [0.59962, 0.51788, 0.46175, -0.39881]}, {"at": [-0.00097, -0.03404, 0.011], "rx": 0.014, "ry": 0.025, "exponent": 2, "rotation": [0.66531, 0.43653, 0.50637, -0.33224]}, {"at": [0.02, -0.008, 0.002], "rx": 0.015, "ry": 0.026, "exponent": 2, "rotation": [0.73838, 0.1406, 0.64793, -0.12338]}, {"at": [0.07, -0.006, 0.001], "rx": 0.014, "ry": 0.02, "exponent": 2, "rotation": [0.71552, 0.02234, 0.69789, -0.02179]}, {"at": [0.1, -0.003, 0.0], "rx": 0.007, "ry": 0.007, "exponent": 2, "rotation": [0.71784, 0.0358, 0.69442, -0.03463]}]},
             {"id": "lower-fn", "bone": "forearm-fn", "role": "body", "z": 19, "filled": true, "tone": 0.72, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.015, -0.01, 0.0], "rx": 0.008, "ry": 0.007, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.008, -0.002, 0.0005], "rx": 0.0135, "ry": 0.017, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0.0, 0.003], "rx": 0.012, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.094, -0.002, 0.006], "rx": 0.008, "ry": 0.006, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "foot-fn", "bone": "metacarpus-fn", "role": "body", "z": 5, "filled": true, "tone": 0.72, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.004, -0.003, 0.0], "rx": 0.00788, "ry": 0.00788, "exponent": 2, "rotation": [0.70574, 0.04394, 0.70574, -0.04394]}, {"at": [0.02, 0.0, 0.0], "rx": 0.00998, "ry": 0.00893, "exponent": 2, "rotation": [0.70507, 0.05365, 0.70507, -0.05365]}, {"at": [0.0352, 0.003, 0.0], "rx": 0.0105, "ry": 0.00945, "exponent": 2, "rotation": [0.69564, 0.12685, 0.69564, -0.12685]}, {"at": [0.04471, 0.00932, 0.0], "rx": 0.01155, "ry": 0.00998, "exponent": 2, "rotation": [0.63614, 0.30874, 0.63614, -0.30874]}, {"at": [0.04874, 0.02019, 0.0], "rx": 0.01103, "ry": 0.0084, "exponent": 2, "rotation": [0.5857, 0.39617, 0.5857, -0.39617]}, {"at": [0.05323, 0.03056, 0.0], "rx": 0.0042, "ry": 0.00368, "exponent": 2, "rotation": [0.59108, 0.38811, 0.59108, -0.38811]}]},
+            {
+              "id": "foot-fn",
+              "bone": "metacarpus-fn",
+              "role": "body",
+              "z": 5,
+              "filled": true,
+              "tone": 0.72,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.004,
+                    -0.003,
+                    0.0
+                  ],
+                  "rx": 0.00788,
+                  "ry": 0.00788,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70574,
+                    0.04394,
+                    0.70574,
+                    -0.04394
+                  ]
+                },
+                {
+                  "at": [
+                    0.02,
+                    0.0,
+                    0.0
+                  ],
+                  "rx": 0.00998,
+                  "ry": 0.00893,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70507,
+                    0.05365,
+                    0.70507,
+                    -0.05365
+                  ]
+                },
+                {
+                  "at": [
+                    0.0352,
+                    0.003,
+                    0.0
+                  ],
+                  "rx": 0.0105,
+                  "ry": 0.00945,
+                  "exponent": 2,
+                  "rotation": [
+                    0.69564,
+                    0.12685,
+                    0.69564,
+                    -0.12685
+                  ]
+                },
+                {
+                  "at": [
+                    0.04471,
+                    0.00932,
+                    0.0
+                  ],
+                  "rx": 0.01155,
+                  "ry": 0.00998,
+                  "exponent": 2,
+                  "rotation": [
+                    0.63614,
+                    0.30874,
+                    0.63614,
+                    -0.30874
+                  ]
+                },
+                {
+                  "at": [
+                    0.04874,
+                    0.02019,
+                    0.0
+                  ],
+                  "rx": 0.01103,
+                  "ry": 0.0084,
+                  "exponent": 2,
+                  "rotation": [
+                    0.5857,
+                    0.39617,
+                    0.5857,
+                    -0.39617
+                  ]
+                },
+                {
+                  "at": [
+                    0.05323,
+                    0.03056,
+                    0.0
+                  ],
+                  "rx": 0.0042,
+                  "ry": 0.00368,
+                  "exponent": 2,
+                  "rotation": [
+                    0.59108,
+                    0.38811,
+                    0.59108,
+                    -0.38811
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-forelimbs",
+                "pads"
+              ]
+            },
             {"id": "ear-f", "bone": "ear-f", "role": "body", "z": 1, "filled": true, "tone": 0.5, "region": "ears", "kind": "loft", "sections": [{"at": [-0.00303, 0.00089, 0.001], "rx": 0.021, "ry": 0.0035, "exponent": 2.3, "rotation": [0.54935, 0.27143, 0.78164, 0.11656]}, {"at": [0.02434, 0.00969, 0.0084], "rx": 0.014, "ry": 0.003, "exponent": 2.3, "rotation": [0.54935, 0.27143, 0.78164, 0.11656]}, {"at": [0.04674, 0.01689, 0.01445], "rx": 0.003, "ry": 0.003, "exponent": 2.3, "rotation": [0.54935, 0.27143, 0.78164, 0.11656]}]},
             {"id": "thigh-hf", "bone": "thigh-hf", "role": "body", "z": 14, "filled": true, "tone": 0.55, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.024, -0.008, 0.001], "rx": 0.008, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.005, -0.009, 0.004], "rx": 0.018, "ry": 0.038, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.05, -0.01, 0.008], "rx": 0.02, "ry": 0.04, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.112, 0.002, 0.012], "rx": 0.008, "ry": 0.008, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
             {"id": "lower-hf", "bone": "shank-hf", "role": "body", "z": 15, "filled": true, "tone": 0.55, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.012, 0.002, 0.0], "rx": 0.009, "ry": 0.01, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.012, -0.004, 0.0], "rx": 0.0155, "ry": 0.022, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.07, -0.006, -0.005], "rx": 0.012, "ry": 0.0145, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.115, -0.004, -0.008], "rx": 0.006, "ry": 0.006, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "foot-hf", "bone": "metatarsus-hf", "role": "body", "z": 6, "filled": true, "tone": 0.55, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.019, -0.01, 0.0], "rx": 0.005, "ry": 0.005, "exponent": 2, "rotation": [0.69032, 0.15315, 0.69032, -0.15315]}, {"at": [-0.004, -0.003, 0.0], "rx": 0.00788, "ry": 0.00788, "exponent": 2, "rotation": [0.70415, 0.06465, 0.70415, -0.06465]}, {"at": [0.035, 0.0, 0.0], "rx": 0.00998, "ry": 0.00893, "exponent": 2, "rotation": [0.70637, 0.03224, 0.70637, -0.03224]}, {"at": [0.0616, 0.003, 0.0], "rx": 0.0105, "ry": 0.00945, "exponent": 2, "rotation": [0.70367, 0.06958, 0.70367, -0.06958]}, {"at": [0.07738, 0.00847, 0.0], "rx": 0.01155, "ry": 0.00998, "exponent": 2, "rotation": [0.65909, 0.25612, 0.65909, -0.25612]}, {"at": [0.08306, 0.02264, 0.0], "rx": 0.01103, "ry": 0.0084, "exponent": 2, "rotation": [0.59369, 0.3841, 0.59369, -0.3841]}, {"at": [0.08827, 0.03268, 0.0], "rx": 0.0042, "ry": 0.00368, "exponent": 2, "rotation": [0.60426, 0.36724, 0.60426, -0.36724]}]},
+            {
+              "id": "foot-hf",
+              "bone": "metatarsus-hf",
+              "role": "body",
+              "z": 6,
+              "filled": true,
+              "tone": 0.55,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.019,
+                    -0.01,
+                    0.0
+                  ],
+                  "rx": 0.005,
+                  "ry": 0.005,
+                  "exponent": 2,
+                  "rotation": [
+                    0.69032,
+                    0.15315,
+                    0.69032,
+                    -0.15315
+                  ]
+                },
+                {
+                  "at": [
+                    -0.004,
+                    -0.003,
+                    0.0
+                  ],
+                  "rx": 0.00788,
+                  "ry": 0.00788,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70415,
+                    0.06465,
+                    0.70415,
+                    -0.06465
+                  ]
+                },
+                {
+                  "at": [
+                    0.035,
+                    0.0,
+                    0.0
+                  ],
+                  "rx": 0.00998,
+                  "ry": 0.00893,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70637,
+                    0.03224,
+                    0.70637,
+                    -0.03224
+                  ]
+                },
+                {
+                  "at": [
+                    0.0616,
+                    0.003,
+                    0.0
+                  ],
+                  "rx": 0.0105,
+                  "ry": 0.00945,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70367,
+                    0.06958,
+                    0.70367,
+                    -0.06958
+                  ]
+                },
+                {
+                  "at": [
+                    0.07738,
+                    0.00847,
+                    0.0
+                  ],
+                  "rx": 0.01155,
+                  "ry": 0.00998,
+                  "exponent": 2,
+                  "rotation": [
+                    0.65909,
+                    0.25612,
+                    0.65909,
+                    -0.25612
+                  ]
+                },
+                {
+                  "at": [
+                    0.08306,
+                    0.02264,
+                    0.0
+                  ],
+                  "rx": 0.01103,
+                  "ry": 0.0084,
+                  "exponent": 2,
+                  "rotation": [
+                    0.59369,
+                    0.3841,
+                    0.59369,
+                    -0.3841
+                  ]
+                },
+                {
+                  "at": [
+                    0.08827,
+                    0.03268,
+                    0.0
+                  ],
+                  "rx": 0.0042,
+                  "ry": 0.00368,
+                  "exponent": 2,
+                  "rotation": [
+                    0.60426,
+                    0.36724,
+                    0.60426,
+                    -0.36724
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-hindlimbs",
+                "pads"
+              ]
+            },
             {"id": "upper-ff", "bone": "humerus-ff", "role": "body", "z": 2, "filled": true, "tone": 0.55, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.00845, -0.06747, -0.02], "rx": 0.005, "ry": 0.007, "exponent": 2, "rotation": [-0.46912, -0.39012, -0.60918, 0.50659]}, {"at": [-0.00224, -0.03398, -0.011], "rx": 0.014, "ry": 0.025, "exponent": 2, "rotation": [0.51345, 0.32354, 0.67242, -0.42372]}, {"at": [0.02, -0.008, -0.002], "rx": 0.015, "ry": 0.026, "exponent": 2, "rotation": [0.64906, 0.12132, 0.73822, -0.13799]}, {"at": [0.07, -0.006, -0.001], "rx": 0.014, "ry": 0.02, "exponent": 2, "rotation": [0.69789, 0.02179, 0.71552, -0.02234]}, {"at": [0.1, -0.003, 0.0], "rx": 0.007, "ry": 0.007, "exponent": 2, "rotation": [0.69442, 0.03463, 0.71784, -0.0358]}]},
             {"id": "lower-ff", "bone": "forearm-ff", "role": "body", "z": 3, "filled": true, "tone": 0.55, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.015, -0.01, 0.0], "rx": 0.008, "ry": 0.007, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.008, -0.002, -0.0005], "rx": 0.0135, "ry": 0.017, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0.0, -0.003], "rx": 0.012, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.094, -0.002, -0.006], "rx": 0.008, "ry": 0.006, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "foot-ff", "bone": "metacarpus-ff", "role": "body", "z": 4, "filled": true, "tone": 0.55, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.004, -0.003, 0.0], "rx": 0.00788, "ry": 0.00788, "exponent": 2, "rotation": [0.70574, 0.04394, 0.70574, -0.04394]}, {"at": [0.02, 0.0, 0.0], "rx": 0.00998, "ry": 0.00893, "exponent": 2, "rotation": [0.70507, 0.05365, 0.70507, -0.05365]}, {"at": [0.0352, 0.003, 0.0], "rx": 0.0105, "ry": 0.00945, "exponent": 2, "rotation": [0.69465, 0.13213, 0.69465, -0.13213]}, {"at": [0.04422, 0.00956, 0.0], "rx": 0.01155, "ry": 0.00998, "exponent": 2, "rotation": [0.628, 0.32498, 0.628, -0.32498]}, {"at": [0.04766, 0.02062, 0.0], "rx": 0.01103, "ry": 0.0084, "exponent": 2, "rotation": [0.57513, 0.41137, 0.57513, -0.41137]}, {"at": [0.05161, 0.03122, 0.0], "rx": 0.0042, "ry": 0.00368, "exponent": 2, "rotation": [0.58072, 0.40344, 0.58072, -0.40344]}]},
+            {
+              "id": "foot-ff",
+              "bone": "metacarpus-ff",
+              "role": "body",
+              "z": 4,
+              "filled": true,
+              "tone": 0.55,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.004,
+                    -0.003,
+                    0.0
+                  ],
+                  "rx": 0.00788,
+                  "ry": 0.00788,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70574,
+                    0.04394,
+                    0.70574,
+                    -0.04394
+                  ]
+                },
+                {
+                  "at": [
+                    0.02,
+                    0.0,
+                    0.0
+                  ],
+                  "rx": 0.00998,
+                  "ry": 0.00893,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70507,
+                    0.05365,
+                    0.70507,
+                    -0.05365
+                  ]
+                },
+                {
+                  "at": [
+                    0.0352,
+                    0.003,
+                    0.0
+                  ],
+                  "rx": 0.0105,
+                  "ry": 0.00945,
+                  "exponent": 2,
+                  "rotation": [
+                    0.69465,
+                    0.13213,
+                    0.69465,
+                    -0.13213
+                  ]
+                },
+                {
+                  "at": [
+                    0.04422,
+                    0.00956,
+                    0.0
+                  ],
+                  "rx": 0.01155,
+                  "ry": 0.00998,
+                  "exponent": 2,
+                  "rotation": [
+                    0.628,
+                    0.32498,
+                    0.628,
+                    -0.32498
+                  ]
+                },
+                {
+                  "at": [
+                    0.04766,
+                    0.02062,
+                    0.0
+                  ],
+                  "rx": 0.01103,
+                  "ry": 0.0084,
+                  "exponent": 2,
+                  "rotation": [
+                    0.57513,
+                    0.41137,
+                    0.57513,
+                    -0.41137
+                  ]
+                },
+                {
+                  "at": [
+                    0.05161,
+                    0.03122,
+                    0.0
+                  ],
+                  "rx": 0.0042,
+                  "ry": 0.00368,
+                  "exponent": 2,
+                  "rotation": [
+                    0.58072,
+                    0.40344,
+                    0.58072,
+                    -0.40344
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-forelimbs",
+                "pads"
+              ]
+            },
             {"id": "tail-1", "bone": "tail-1", "role": "body", "z": 13, "filled": true, "tone": 0.66, "region": "coat-tail", "kind": "loft", "sections": [{"at": [-0.02761, 0.00139, 0.0], "rx": 0.00219, "ry": 0.00219, "exponent": 2, "rotation": [0.70709, -0.00538, 0.70709, 0.00538]}, {"at": [-0.01211, 0.00116, 0.0], "rx": 0.0155, "ry": 0.0155, "exponent": 2, "rotation": [0.70709, -0.00538, 0.70709, 0.00538]}, {"at": [0.07206, -0.00012, 0.0], "rx": 0.0102, "ry": 0.0102, "exponent": 2, "rotation": [0.70709, -0.00538, 0.70709, 0.00538]}, {"at": [0.077, -0.0002, 0.0], "rx": 0.00184, "ry": 0.00184, "exponent": 2, "rotation": [0.70709, -0.00538, 0.70709, 0.00538]}]},
             {"id": "tail-2", "bone": "tail-2", "role": "body", "z": 11, "filled": true, "tone": 0.66, "region": "coat-tail", "kind": "loft", "sections": [{"at": [-0.013, 0.0, 0.0], "rx": 0.00184, "ry": 0.00184, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0, 0.0, 0.0], "rx": 0.013, "ry": 0.013, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.07132, 0.0, 0.0], "rx": 0.00926, "ry": 0.00926, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0758, 0.0, 0.0], "rx": 0.00167, "ry": 0.00167, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}]},
             {"id": "tail-3", "bone": "tail-3", "role": "body", "z": 10, "filled": true, "tone": 0.66, "region": "coat-tail", "kind": "loft", "sections": [{"at": [-0.0118, 0.0, 0.0], "rx": 0.00167, "ry": 0.00167, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0, 0.0, 0.0], "rx": 0.0118, "ry": 0.0118, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0697, 0.0, 0.0], "rx": 0.00847, "ry": 0.00847, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0738, 0.0, 0.0], "rx": 0.00153, "ry": 0.00153, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}]},
@@ -41136,21 +41900,605 @@
             {"id": "hindbody", "bone": "flank-wall", "role": "body", "z": 16, "filled": true, "tone": 0.72, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.08917, -0.0278, 0.0], "rx": 0.02, "ry": 0.018, "exponent": 2, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [-0.05898, -0.03389, 0.0], "rx": 0.043, "ry": 0.044, "exponent": 2.1, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.00634, -0.04344, 0.0], "rx": 0.052, "ry": 0.06, "exponent": 2.2, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.08662, -0.05153, 0.0], "rx": 0.061, "ry": 0.07, "exponent": 2.2, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.147, -0.05522, 0.0], "rx": 0.06191, "ry": 0.07113, "exponent": 2.2, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.159, -0.05549, 0.0], "rx": 0.0592, "ry": 0.06802, "exponent": 2.16, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.1818, -0.05584, 0.0], "rx": 0.04692, "ry": 0.05391, "exponent": 2.084, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.1992, -0.05596, 0.0], "rx": 0.02734, "ry": 0.03141, "exponent": 2.026, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.2064, -0.05598, 0.0], "rx": 0.0077, "ry": 0.00884, "exponent": 2.002, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}]},
             {"id": "chest", "bone": "chest-wall", "role": "body", "z": 21, "filled": true, "tone": 0.72, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.09238, -0.07634, 0.0], "rx": 0.00769, "ry": 0.00883, "exponent": 2.002, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [-0.08494, -0.07615, 0.0], "rx": 0.02732, "ry": 0.03137, "exponent": 2.026, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [-0.06696, -0.0743, 0.0], "rx": 0.04688, "ry": 0.05385, "exponent": 2.084, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [-0.0434, -0.06892, 0.0], "rx": 0.05916, "ry": 0.06794, "exponent": 2.16, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [-0.031, -0.06475, 0.0], "rx": 0.06186, "ry": 0.07105, "exponent": 2.2, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [0.00204, -0.05159, 0.0], "rx": 0.057, "ry": 0.07, "exponent": 2.3, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [0.0408, -0.03295, 0.0], "rx": 0.048, "ry": 0.063, "exponent": 2.3, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [0.06599, -0.01126, 0.0], "rx": 0.036, "ry": 0.046, "exponent": 2.2, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [0.07674, 0.0059, 0.0], "rx": 0.018, "ry": 0.022, "exponent": 2, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}]},
             {"id": "neck", "bone": "neck", "role": "body", "z": 22, "filled": true, "tone": 0.72, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.03, 0.015, 0.0], "rx": 0.02256, "ry": 0.024, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.005, 0.013, 0.0], "rx": 0.03511, "ry": 0.04338, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.05, 0.007, 0.0], "rx": 0.03058, "ry": 0.0361, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.086, 0.003, 0.0], "rx": 0.014, "ry": 0.014, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "head", "bone": "head", "role": "body", "z": 23, "filled": true, "tone": 0.72, "region": "coat-head", "kind": "loft", "sections": [{"at": [-0.011, 0.013, 0.0], "rx": 0.014, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.01, 0.01, 0.0], "rx": 0.038, "ry": 0.035, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.038, 0.004, 0.0], "rx": 0.0405, "ry": 0.04, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.063, -0.004, 0.0], "rx": 0.031, "ry": 0.03, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.083, -0.01, 0.0], "rx": 0.018, "ry": 0.014, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.09, -0.011, 0.0], "rx": 0.009, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {
+              "id": "head",
+              "bone": "head",
+              "role": "body",
+              "z": 23,
+              "filled": true,
+              "tone": 0.72,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.011,
+                    0.013,
+                    0.0
+                  ],
+                  "rx": 0.014,
+                  "ry": 0.012,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.01,
+                    0.01,
+                    0.0
+                  ],
+                  "rx": 0.038,
+                  "ry": 0.035,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.038,
+                    0.004,
+                    0.0
+                  ],
+                  "rx": 0.0405,
+                  "ry": 0.04,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.063,
+                    -0.004,
+                    0.0
+                  ],
+                  "rx": 0.031,
+                  "ry": 0.03,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.083,
+                    -0.01,
+                    0.0
+                  ],
+                  "rx": 0.018,
+                  "ry": 0.014,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.09,
+                    -0.011,
+                    0.0
+                  ],
+                  "rx": 0.009,
+                  "ry": 0.006,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-head",
+                "nose-skin",
+                "eyes",
+                "tongue"
+              ]
+            },
             {"id": "ear-n", "bone": "ear-n", "role": "body", "z": 1, "filled": true, "tone": 0.6, "region": "ears", "kind": "loft", "sections": [{"at": [-0.00303, 0.00089, -0.001], "rx": 0.021, "ry": 0.0035, "exponent": 2.3, "rotation": [0.11656, 0.78164, 0.27143, 0.54935]}, {"at": [0.02434, 0.00969, -0.0084], "rx": 0.014, "ry": 0.003, "exponent": 2.3, "rotation": [0.11656, 0.78164, 0.27143, 0.54935]}, {"at": [0.04674, 0.01689, -0.01445], "rx": 0.003, "ry": 0.003, "exponent": 2.3, "rotation": [0.11656, 0.78164, 0.27143, 0.54935]}]},
             {"id": "thigh-hn", "bone": "thigh-hn", "role": "body", "z": 15, "filled": true, "tone": 0.72, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.024, -0.008, -0.001], "rx": 0.008, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.005, -0.009, -0.004], "rx": 0.018, "ry": 0.038, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.05, -0.01, -0.008], "rx": 0.02, "ry": 0.04, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.112, 0.002, -0.012], "rx": 0.008, "ry": 0.008, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
             {"id": "lower-hn", "bone": "shank-hn", "role": "body", "z": 14, "filled": true, "tone": 0.72, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.012, 0.002, 0.0], "rx": 0.009, "ry": 0.01, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.012, -0.004, 0.0], "rx": 0.0155, "ry": 0.022, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.07, -0.006, 0.005], "rx": 0.012, "ry": 0.0145, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.115, -0.004, 0.008], "rx": 0.006, "ry": 0.006, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "foot-hn", "bone": "metatarsus-hn", "role": "body", "z": 9, "filled": true, "tone": 0.72, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.019, -0.01, 0.0], "rx": 0.005, "ry": 0.005, "exponent": 2, "rotation": [0.69032, 0.15315, 0.69032, -0.15315]}, {"at": [-0.004, -0.003, 0.0], "rx": 0.00788, "ry": 0.00788, "exponent": 2, "rotation": [0.70415, 0.06465, 0.70415, -0.06465]}, {"at": [0.035, 0.0, 0.0], "rx": 0.00998, "ry": 0.00893, "exponent": 2, "rotation": [0.70637, 0.03224, 0.70637, -0.03224]}, {"at": [0.0616, 0.003, 0.0], "rx": 0.0105, "ry": 0.00945, "exponent": 2, "rotation": [0.70317, 0.07455, 0.70317, -0.07455]}, {"at": [0.07678, 0.00896, 0.0], "rx": 0.01155, "ry": 0.00998, "exponent": 2, "rotation": [0.65108, 0.27586, 0.65108, -0.27586]}, {"at": [0.08145, 0.0235, 0.0], "rx": 0.01103, "ry": 0.0084, "exponent": 2, "rotation": [0.57993, 0.40458, 0.57993, -0.40458]}, {"at": [0.08594, 0.03387, 0.0], "rx": 0.0042, "ry": 0.00368, "exponent": 2, "rotation": [0.59108, 0.38811, 0.59108, -0.38811]}]},
+            {
+              "id": "foot-hn",
+              "bone": "metatarsus-hn",
+              "role": "body",
+              "z": 9,
+              "filled": true,
+              "tone": 0.72,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.019,
+                    -0.01,
+                    0.0
+                  ],
+                  "rx": 0.005,
+                  "ry": 0.005,
+                  "exponent": 2,
+                  "rotation": [
+                    0.69032,
+                    0.15315,
+                    0.69032,
+                    -0.15315
+                  ]
+                },
+                {
+                  "at": [
+                    -0.004,
+                    -0.003,
+                    0.0
+                  ],
+                  "rx": 0.00788,
+                  "ry": 0.00788,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70415,
+                    0.06465,
+                    0.70415,
+                    -0.06465
+                  ]
+                },
+                {
+                  "at": [
+                    0.035,
+                    0.0,
+                    0.0
+                  ],
+                  "rx": 0.00998,
+                  "ry": 0.00893,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70637,
+                    0.03224,
+                    0.70637,
+                    -0.03224
+                  ]
+                },
+                {
+                  "at": [
+                    0.0616,
+                    0.003,
+                    0.0
+                  ],
+                  "rx": 0.0105,
+                  "ry": 0.00945,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70317,
+                    0.07455,
+                    0.70317,
+                    -0.07455
+                  ]
+                },
+                {
+                  "at": [
+                    0.07678,
+                    0.00896,
+                    0.0
+                  ],
+                  "rx": 0.01155,
+                  "ry": 0.00998,
+                  "exponent": 2,
+                  "rotation": [
+                    0.65108,
+                    0.27586,
+                    0.65108,
+                    -0.27586
+                  ]
+                },
+                {
+                  "at": [
+                    0.08145,
+                    0.0235,
+                    0.0
+                  ],
+                  "rx": 0.01103,
+                  "ry": 0.0084,
+                  "exponent": 2,
+                  "rotation": [
+                    0.57993,
+                    0.40458,
+                    0.57993,
+                    -0.40458
+                  ]
+                },
+                {
+                  "at": [
+                    0.08594,
+                    0.03387,
+                    0.0
+                  ],
+                  "rx": 0.0042,
+                  "ry": 0.00368,
+                  "exponent": 2,
+                  "rotation": [
+                    0.59108,
+                    0.38811,
+                    0.59108,
+                    -0.38811
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-hindlimbs",
+                "pads"
+              ]
+            },
             {"id": "upper-fn", "bone": "humerus-fn", "role": "body", "z": 19, "filled": true, "tone": 0.72, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.00593, -0.06774, 0.02], "rx": 0.005, "ry": 0.007, "exponent": 2, "rotation": [0.59962, 0.51788, 0.46175, -0.39881]}, {"at": [-0.00097, -0.03404, 0.011], "rx": 0.014, "ry": 0.025, "exponent": 2, "rotation": [0.66531, 0.43653, 0.50637, -0.33224]}, {"at": [0.02, -0.008, 0.002], "rx": 0.015, "ry": 0.026, "exponent": 2, "rotation": [0.73838, 0.1406, 0.64793, -0.12338]}, {"at": [0.07, -0.006, 0.001], "rx": 0.014, "ry": 0.02, "exponent": 2, "rotation": [0.71552, 0.02234, 0.69789, -0.02179]}, {"at": [0.1, -0.003, 0.0], "rx": 0.007, "ry": 0.007, "exponent": 2, "rotation": [0.71784, 0.0358, 0.69442, -0.03463]}]},
             {"id": "lower-fn", "bone": "forearm-fn", "role": "body", "z": 18, "filled": true, "tone": 0.72, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.015, -0.01, 0.0], "rx": 0.008, "ry": 0.007, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.008, -0.002, 0.0005], "rx": 0.0135, "ry": 0.017, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0.0, 0.003], "rx": 0.012, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.094, -0.002, 0.006], "rx": 0.008, "ry": 0.006, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "foot-fn", "bone": "metacarpus-fn", "role": "body", "z": 10, "filled": true, "tone": 0.72, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.004, -0.003, 0.0], "rx": 0.00788, "ry": 0.00788, "exponent": 2, "rotation": [0.70574, 0.04394, 0.70574, -0.04394]}, {"at": [0.02, 0.0, 0.0], "rx": 0.00998, "ry": 0.00893, "exponent": 2, "rotation": [0.70507, 0.05365, 0.70507, -0.05365]}, {"at": [0.0352, 0.003, 0.0], "rx": 0.0105, "ry": 0.00945, "exponent": 2, "rotation": [0.69564, 0.12685, 0.69564, -0.12685]}, {"at": [0.04471, 0.00932, 0.0], "rx": 0.01155, "ry": 0.00998, "exponent": 2, "rotation": [0.63614, 0.30874, 0.63614, -0.30874]}, {"at": [0.04874, 0.02019, 0.0], "rx": 0.01103, "ry": 0.0084, "exponent": 2, "rotation": [0.5857, 0.39617, 0.5857, -0.39617]}, {"at": [0.05323, 0.03056, 0.0], "rx": 0.0042, "ry": 0.00368, "exponent": 2, "rotation": [0.59108, 0.38811, 0.59108, -0.38811]}]},
+            {
+              "id": "foot-fn",
+              "bone": "metacarpus-fn",
+              "role": "body",
+              "z": 10,
+              "filled": true,
+              "tone": 0.72,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.004,
+                    -0.003,
+                    0.0
+                  ],
+                  "rx": 0.00788,
+                  "ry": 0.00788,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70574,
+                    0.04394,
+                    0.70574,
+                    -0.04394
+                  ]
+                },
+                {
+                  "at": [
+                    0.02,
+                    0.0,
+                    0.0
+                  ],
+                  "rx": 0.00998,
+                  "ry": 0.00893,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70507,
+                    0.05365,
+                    0.70507,
+                    -0.05365
+                  ]
+                },
+                {
+                  "at": [
+                    0.0352,
+                    0.003,
+                    0.0
+                  ],
+                  "rx": 0.0105,
+                  "ry": 0.00945,
+                  "exponent": 2,
+                  "rotation": [
+                    0.69564,
+                    0.12685,
+                    0.69564,
+                    -0.12685
+                  ]
+                },
+                {
+                  "at": [
+                    0.04471,
+                    0.00932,
+                    0.0
+                  ],
+                  "rx": 0.01155,
+                  "ry": 0.00998,
+                  "exponent": 2,
+                  "rotation": [
+                    0.63614,
+                    0.30874,
+                    0.63614,
+                    -0.30874
+                  ]
+                },
+                {
+                  "at": [
+                    0.04874,
+                    0.02019,
+                    0.0
+                  ],
+                  "rx": 0.01103,
+                  "ry": 0.0084,
+                  "exponent": 2,
+                  "rotation": [
+                    0.5857,
+                    0.39617,
+                    0.5857,
+                    -0.39617
+                  ]
+                },
+                {
+                  "at": [
+                    0.05323,
+                    0.03056,
+                    0.0
+                  ],
+                  "rx": 0.0042,
+                  "ry": 0.00368,
+                  "exponent": 2,
+                  "rotation": [
+                    0.59108,
+                    0.38811,
+                    0.59108,
+                    -0.38811
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-forelimbs",
+                "pads"
+              ]
+            },
             {"id": "ear-f", "bone": "ear-f", "role": "body", "z": 2, "filled": true, "tone": 0.5, "region": "ears", "kind": "loft", "sections": [{"at": [-0.00303, 0.00089, 0.001], "rx": 0.021, "ry": 0.0035, "exponent": 2.3, "rotation": [0.54935, 0.27143, 0.78164, 0.11656]}, {"at": [0.02434, 0.00969, 0.0084], "rx": 0.014, "ry": 0.003, "exponent": 2.3, "rotation": [0.54935, 0.27143, 0.78164, 0.11656]}, {"at": [0.04674, 0.01689, 0.01445], "rx": 0.003, "ry": 0.003, "exponent": 2.3, "rotation": [0.54935, 0.27143, 0.78164, 0.11656]}]},
             {"id": "thigh-hf", "bone": "thigh-hf", "role": "body", "z": 13, "filled": true, "tone": 0.55, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.024, -0.008, 0.001], "rx": 0.008, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.005, -0.009, 0.004], "rx": 0.018, "ry": 0.038, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.05, -0.01, 0.008], "rx": 0.02, "ry": 0.04, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.112, 0.002, 0.012], "rx": 0.008, "ry": 0.008, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
             {"id": "lower-hf", "bone": "shank-hf", "role": "body", "z": 12, "filled": true, "tone": 0.55, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.012, 0.002, 0.0], "rx": 0.009, "ry": 0.01, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.012, -0.004, 0.0], "rx": 0.0155, "ry": 0.022, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.07, -0.006, -0.005], "rx": 0.012, "ry": 0.0145, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.115, -0.004, -0.008], "rx": 0.006, "ry": 0.006, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "foot-hf", "bone": "metatarsus-hf", "role": "body", "z": 8, "filled": true, "tone": 0.55, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.019, -0.01, 0.0], "rx": 0.005, "ry": 0.005, "exponent": 2, "rotation": [0.69032, 0.15315, 0.69032, -0.15315]}, {"at": [-0.004, -0.003, 0.0], "rx": 0.00788, "ry": 0.00788, "exponent": 2, "rotation": [0.70415, 0.06465, 0.70415, -0.06465]}, {"at": [0.035, 0.0, 0.0], "rx": 0.00998, "ry": 0.00893, "exponent": 2, "rotation": [0.70637, 0.03224, 0.70637, -0.03224]}, {"at": [0.0616, 0.003, 0.0], "rx": 0.0105, "ry": 0.00945, "exponent": 2, "rotation": [0.70367, 0.06958, 0.70367, -0.06958]}, {"at": [0.07738, 0.00847, 0.0], "rx": 0.01155, "ry": 0.00998, "exponent": 2, "rotation": [0.65909, 0.25612, 0.65909, -0.25612]}, {"at": [0.08306, 0.02264, 0.0], "rx": 0.01103, "ry": 0.0084, "exponent": 2, "rotation": [0.59369, 0.3841, 0.59369, -0.3841]}, {"at": [0.08827, 0.03268, 0.0], "rx": 0.0042, "ry": 0.00368, "exponent": 2, "rotation": [0.60426, 0.36724, 0.60426, -0.36724]}]},
+            {
+              "id": "foot-hf",
+              "bone": "metatarsus-hf",
+              "role": "body",
+              "z": 8,
+              "filled": true,
+              "tone": 0.55,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.019,
+                    -0.01,
+                    0.0
+                  ],
+                  "rx": 0.005,
+                  "ry": 0.005,
+                  "exponent": 2,
+                  "rotation": [
+                    0.69032,
+                    0.15315,
+                    0.69032,
+                    -0.15315
+                  ]
+                },
+                {
+                  "at": [
+                    -0.004,
+                    -0.003,
+                    0.0
+                  ],
+                  "rx": 0.00788,
+                  "ry": 0.00788,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70415,
+                    0.06465,
+                    0.70415,
+                    -0.06465
+                  ]
+                },
+                {
+                  "at": [
+                    0.035,
+                    0.0,
+                    0.0
+                  ],
+                  "rx": 0.00998,
+                  "ry": 0.00893,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70637,
+                    0.03224,
+                    0.70637,
+                    -0.03224
+                  ]
+                },
+                {
+                  "at": [
+                    0.0616,
+                    0.003,
+                    0.0
+                  ],
+                  "rx": 0.0105,
+                  "ry": 0.00945,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70367,
+                    0.06958,
+                    0.70367,
+                    -0.06958
+                  ]
+                },
+                {
+                  "at": [
+                    0.07738,
+                    0.00847,
+                    0.0
+                  ],
+                  "rx": 0.01155,
+                  "ry": 0.00998,
+                  "exponent": 2,
+                  "rotation": [
+                    0.65909,
+                    0.25612,
+                    0.65909,
+                    -0.25612
+                  ]
+                },
+                {
+                  "at": [
+                    0.08306,
+                    0.02264,
+                    0.0
+                  ],
+                  "rx": 0.01103,
+                  "ry": 0.0084,
+                  "exponent": 2,
+                  "rotation": [
+                    0.59369,
+                    0.3841,
+                    0.59369,
+                    -0.3841
+                  ]
+                },
+                {
+                  "at": [
+                    0.08827,
+                    0.03268,
+                    0.0
+                  ],
+                  "rx": 0.0042,
+                  "ry": 0.00368,
+                  "exponent": 2,
+                  "rotation": [
+                    0.60426,
+                    0.36724,
+                    0.60426,
+                    -0.36724
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-hindlimbs",
+                "pads"
+              ]
+            },
             {"id": "upper-ff", "bone": "humerus-ff", "role": "body", "z": 20, "filled": true, "tone": 0.55, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.00845, -0.06747, -0.02], "rx": 0.005, "ry": 0.007, "exponent": 2, "rotation": [-0.46912, -0.39012, -0.60918, 0.50659]}, {"at": [-0.00224, -0.03398, -0.011], "rx": 0.014, "ry": 0.025, "exponent": 2, "rotation": [0.51345, 0.32354, 0.67242, -0.42372]}, {"at": [0.02, -0.008, -0.002], "rx": 0.015, "ry": 0.026, "exponent": 2, "rotation": [0.64906, 0.12132, 0.73822, -0.13799]}, {"at": [0.07, -0.006, -0.001], "rx": 0.014, "ry": 0.02, "exponent": 2, "rotation": [0.69789, 0.02179, 0.71552, -0.02234]}, {"at": [0.1, -0.003, 0.0], "rx": 0.007, "ry": 0.007, "exponent": 2, "rotation": [0.69442, 0.03463, 0.71784, -0.0358]}]},
             {"id": "lower-ff", "bone": "forearm-ff", "role": "body", "z": 17, "filled": true, "tone": 0.55, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.015, -0.01, 0.0], "rx": 0.008, "ry": 0.007, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.008, -0.002, -0.0005], "rx": 0.0135, "ry": 0.017, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0.0, -0.003], "rx": 0.012, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.094, -0.002, -0.006], "rx": 0.008, "ry": 0.006, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "foot-ff", "bone": "metacarpus-ff", "role": "body", "z": 11, "filled": true, "tone": 0.55, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.004, -0.003, 0.0], "rx": 0.00788, "ry": 0.00788, "exponent": 2, "rotation": [0.70574, 0.04394, 0.70574, -0.04394]}, {"at": [0.02, 0.0, 0.0], "rx": 0.00998, "ry": 0.00893, "exponent": 2, "rotation": [0.70507, 0.05365, 0.70507, -0.05365]}, {"at": [0.0352, 0.003, 0.0], "rx": 0.0105, "ry": 0.00945, "exponent": 2, "rotation": [0.69465, 0.13213, 0.69465, -0.13213]}, {"at": [0.04422, 0.00956, 0.0], "rx": 0.01155, "ry": 0.00998, "exponent": 2, "rotation": [0.628, 0.32498, 0.628, -0.32498]}, {"at": [0.04766, 0.02062, 0.0], "rx": 0.01103, "ry": 0.0084, "exponent": 2, "rotation": [0.57513, 0.41137, 0.57513, -0.41137]}, {"at": [0.05161, 0.03122, 0.0], "rx": 0.0042, "ry": 0.00368, "exponent": 2, "rotation": [0.58072, 0.40344, 0.58072, -0.40344]}]},
+            {
+              "id": "foot-ff",
+              "bone": "metacarpus-ff",
+              "role": "body",
+              "z": 11,
+              "filled": true,
+              "tone": 0.55,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.004,
+                    -0.003,
+                    0.0
+                  ],
+                  "rx": 0.00788,
+                  "ry": 0.00788,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70574,
+                    0.04394,
+                    0.70574,
+                    -0.04394
+                  ]
+                },
+                {
+                  "at": [
+                    0.02,
+                    0.0,
+                    0.0
+                  ],
+                  "rx": 0.00998,
+                  "ry": 0.00893,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70507,
+                    0.05365,
+                    0.70507,
+                    -0.05365
+                  ]
+                },
+                {
+                  "at": [
+                    0.0352,
+                    0.003,
+                    0.0
+                  ],
+                  "rx": 0.0105,
+                  "ry": 0.00945,
+                  "exponent": 2,
+                  "rotation": [
+                    0.69465,
+                    0.13213,
+                    0.69465,
+                    -0.13213
+                  ]
+                },
+                {
+                  "at": [
+                    0.04422,
+                    0.00956,
+                    0.0
+                  ],
+                  "rx": 0.01155,
+                  "ry": 0.00998,
+                  "exponent": 2,
+                  "rotation": [
+                    0.628,
+                    0.32498,
+                    0.628,
+                    -0.32498
+                  ]
+                },
+                {
+                  "at": [
+                    0.04766,
+                    0.02062,
+                    0.0
+                  ],
+                  "rx": 0.01103,
+                  "ry": 0.0084,
+                  "exponent": 2,
+                  "rotation": [
+                    0.57513,
+                    0.41137,
+                    0.57513,
+                    -0.41137
+                  ]
+                },
+                {
+                  "at": [
+                    0.05161,
+                    0.03122,
+                    0.0
+                  ],
+                  "rx": 0.0042,
+                  "ry": 0.00368,
+                  "exponent": 2,
+                  "rotation": [
+                    0.58072,
+                    0.40344,
+                    0.58072,
+                    -0.40344
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-forelimbs",
+                "pads"
+              ]
+            },
             {"id": "tail-1", "bone": "tail-1", "role": "body", "z": 7, "filled": true, "tone": 0.66, "region": "coat-tail", "kind": "loft", "sections": [{"at": [-0.02761, 0.00139, 0.0], "rx": 0.00219, "ry": 0.00219, "exponent": 2, "rotation": [0.70709, -0.00538, 0.70709, 0.00538]}, {"at": [-0.01211, 0.00116, 0.0], "rx": 0.0155, "ry": 0.0155, "exponent": 2, "rotation": [0.70709, -0.00538, 0.70709, 0.00538]}, {"at": [0.07206, -0.00012, 0.0], "rx": 0.0102, "ry": 0.0102, "exponent": 2, "rotation": [0.70709, -0.00538, 0.70709, 0.00538]}, {"at": [0.077, -0.0002, 0.0], "rx": 0.00184, "ry": 0.00184, "exponent": 2, "rotation": [0.70709, -0.00538, 0.70709, 0.00538]}]},
             {"id": "tail-2", "bone": "tail-2", "role": "body", "z": 6, "filled": true, "tone": 0.66, "region": "coat-tail", "kind": "loft", "sections": [{"at": [-0.013, 0.0, 0.0], "rx": 0.00184, "ry": 0.00184, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0, 0.0, 0.0], "rx": 0.013, "ry": 0.013, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.07132, 0.0, 0.0], "rx": 0.00926, "ry": 0.00926, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0758, 0.0, 0.0], "rx": 0.00167, "ry": 0.00167, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}]},
             {"id": "tail-3", "bone": "tail-3", "role": "body", "z": 5, "filled": true, "tone": 0.66, "region": "coat-tail", "kind": "loft", "sections": [{"at": [-0.0118, 0.0, 0.0], "rx": 0.00167, "ry": 0.00167, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0, 0.0, 0.0], "rx": 0.0118, "ry": 0.0118, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0697, 0.0, 0.0], "rx": 0.00847, "ry": 0.00847, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0738, 0.0, 0.0], "rx": 0.00153, "ry": 0.00153, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}]},
@@ -41161,21 +42509,605 @@
             {"id": "hindbody", "bone": "flank-wall", "role": "body", "z": 23, "filled": true, "tone": 0.72, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.08917, -0.0278, 0.0], "rx": 0.02, "ry": 0.018, "exponent": 2, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [-0.05898, -0.03389, 0.0], "rx": 0.043, "ry": 0.044, "exponent": 2.1, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.00634, -0.04344, 0.0], "rx": 0.052, "ry": 0.06, "exponent": 2.2, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.08662, -0.05153, 0.0], "rx": 0.061, "ry": 0.07, "exponent": 2.2, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.147, -0.05522, 0.0], "rx": 0.06191, "ry": 0.07113, "exponent": 2.2, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.159, -0.05549, 0.0], "rx": 0.0592, "ry": 0.06802, "exponent": 2.16, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.1818, -0.05584, 0.0], "rx": 0.04692, "ry": 0.05391, "exponent": 2.084, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.1992, -0.05596, 0.0], "rx": 0.02734, "ry": 0.03141, "exponent": 2.026, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}, {"at": [0.2064, -0.05598, 0.0], "rx": 0.0077, "ry": 0.00884, "exponent": 2.002, "rotation": [0.01063, -0.70703, 0.01063, 0.70703]}]},
             {"id": "chest", "bone": "chest-wall", "role": "body", "z": 22, "filled": true, "tone": 0.72, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.09238, -0.07634, 0.0], "rx": 0.00769, "ry": 0.00883, "exponent": 2.002, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [-0.08494, -0.07615, 0.0], "rx": 0.02732, "ry": 0.03137, "exponent": 2.026, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [-0.06696, -0.0743, 0.0], "rx": 0.04688, "ry": 0.05385, "exponent": 2.084, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [-0.0434, -0.06892, 0.0], "rx": 0.05916, "ry": 0.06794, "exponent": 2.16, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [-0.031, -0.06475, 0.0], "rx": 0.06186, "ry": 0.07105, "exponent": 2.2, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [0.00204, -0.05159, 0.0], "rx": 0.057, "ry": 0.07, "exponent": 2.3, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [0.0408, -0.03295, 0.0], "rx": 0.048, "ry": 0.063, "exponent": 2.3, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [0.06599, -0.01126, 0.0], "rx": 0.036, "ry": 0.046, "exponent": 2.2, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}, {"at": [0.07674, 0.0059, 0.0], "rx": 0.018, "ry": 0.022, "exponent": 2, "rotation": [0.15315, -0.69032, 0.15315, 0.69032]}]},
             {"id": "neck", "bone": "neck", "role": "body", "z": 21, "filled": true, "tone": 0.72, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.03, 0.015, 0.0], "rx": 0.02256, "ry": 0.024, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.005, 0.013, 0.0], "rx": 0.03511, "ry": 0.04338, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.05, 0.007, 0.0], "rx": 0.03058, "ry": 0.0361, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.086, 0.003, 0.0], "rx": 0.014, "ry": 0.014, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "head", "bone": "head", "role": "body", "z": 20, "filled": true, "tone": 0.72, "region": "coat-head", "kind": "loft", "sections": [{"at": [-0.011, 0.013, 0.0], "rx": 0.014, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.01, 0.01, 0.0], "rx": 0.038, "ry": 0.035, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.038, 0.004, 0.0], "rx": 0.0405, "ry": 0.04, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.063, -0.004, 0.0], "rx": 0.031, "ry": 0.03, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.083, -0.01, 0.0], "rx": 0.018, "ry": 0.014, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.09, -0.011, 0.0], "rx": 0.009, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {
+              "id": "head",
+              "bone": "head",
+              "role": "body",
+              "z": 20,
+              "filled": true,
+              "tone": 0.72,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.011,
+                    0.013,
+                    0.0
+                  ],
+                  "rx": 0.014,
+                  "ry": 0.012,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.01,
+                    0.01,
+                    0.0
+                  ],
+                  "rx": 0.038,
+                  "ry": 0.035,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.038,
+                    0.004,
+                    0.0
+                  ],
+                  "rx": 0.0405,
+                  "ry": 0.04,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.063,
+                    -0.004,
+                    0.0
+                  ],
+                  "rx": 0.031,
+                  "ry": 0.03,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.083,
+                    -0.01,
+                    0.0
+                  ],
+                  "rx": 0.018,
+                  "ry": 0.014,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.09,
+                    -0.011,
+                    0.0
+                  ],
+                  "rx": 0.009,
+                  "ry": 0.006,
+                  "exponent": 2.5,
+                  "rotation": [
+                    0.0,
+                    -0.70711,
+                    0.0,
+                    0.70711
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-head",
+                "nose-skin",
+                "eyes",
+                "tongue"
+              ]
+            },
             {"id": "ear-n", "bone": "ear-n", "role": "body", "z": 9, "filled": true, "tone": 0.6, "region": "ears", "kind": "loft", "sections": [{"at": [-0.00303, 0.00089, -0.001], "rx": 0.021, "ry": 0.0035, "exponent": 2.3, "rotation": [0.11656, 0.78164, 0.27143, 0.54935]}, {"at": [0.02434, 0.00969, -0.0084], "rx": 0.014, "ry": 0.003, "exponent": 2.3, "rotation": [0.11656, 0.78164, 0.27143, 0.54935]}, {"at": [0.04674, 0.01689, -0.01445], "rx": 0.003, "ry": 0.003, "exponent": 2.3, "rotation": [0.11656, 0.78164, 0.27143, 0.54935]}]},
             {"id": "thigh-hn", "bone": "thigh-hn", "role": "body", "z": 19, "filled": true, "tone": 0.72, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.024, -0.008, -0.001], "rx": 0.008, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.005, -0.009, -0.004], "rx": 0.018, "ry": 0.038, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.05, -0.01, -0.008], "rx": 0.02, "ry": 0.04, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.112, 0.002, -0.012], "rx": 0.008, "ry": 0.008, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
             {"id": "lower-hn", "bone": "shank-hn", "role": "body", "z": 8, "filled": true, "tone": 0.72, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.012, 0.002, 0.0], "rx": 0.009, "ry": 0.01, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.012, -0.004, 0.0], "rx": 0.0155, "ry": 0.022, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.07, -0.006, 0.005], "rx": 0.012, "ry": 0.0145, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.115, -0.004, 0.008], "rx": 0.006, "ry": 0.006, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "foot-hn", "bone": "metatarsus-hn", "role": "body", "z": 7, "filled": true, "tone": 0.72, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.019, -0.01, 0.0], "rx": 0.005, "ry": 0.005, "exponent": 2, "rotation": [0.69032, 0.15315, 0.69032, -0.15315]}, {"at": [-0.004, -0.003, 0.0], "rx": 0.00788, "ry": 0.00788, "exponent": 2, "rotation": [0.70415, 0.06465, 0.70415, -0.06465]}, {"at": [0.035, 0.0, 0.0], "rx": 0.00998, "ry": 0.00893, "exponent": 2, "rotation": [0.70637, 0.03224, 0.70637, -0.03224]}, {"at": [0.0616, 0.003, 0.0], "rx": 0.0105, "ry": 0.00945, "exponent": 2, "rotation": [0.70317, 0.07455, 0.70317, -0.07455]}, {"at": [0.07678, 0.00896, 0.0], "rx": 0.01155, "ry": 0.00998, "exponent": 2, "rotation": [0.65108, 0.27586, 0.65108, -0.27586]}, {"at": [0.08145, 0.0235, 0.0], "rx": 0.01103, "ry": 0.0084, "exponent": 2, "rotation": [0.57993, 0.40458, 0.57993, -0.40458]}, {"at": [0.08594, 0.03387, 0.0], "rx": 0.0042, "ry": 0.00368, "exponent": 2, "rotation": [0.59108, 0.38811, 0.59108, -0.38811]}]},
+            {
+              "id": "foot-hn",
+              "bone": "metatarsus-hn",
+              "role": "body",
+              "z": 7,
+              "filled": true,
+              "tone": 0.72,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.019,
+                    -0.01,
+                    0.0
+                  ],
+                  "rx": 0.005,
+                  "ry": 0.005,
+                  "exponent": 2,
+                  "rotation": [
+                    0.69032,
+                    0.15315,
+                    0.69032,
+                    -0.15315
+                  ]
+                },
+                {
+                  "at": [
+                    -0.004,
+                    -0.003,
+                    0.0
+                  ],
+                  "rx": 0.00788,
+                  "ry": 0.00788,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70415,
+                    0.06465,
+                    0.70415,
+                    -0.06465
+                  ]
+                },
+                {
+                  "at": [
+                    0.035,
+                    0.0,
+                    0.0
+                  ],
+                  "rx": 0.00998,
+                  "ry": 0.00893,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70637,
+                    0.03224,
+                    0.70637,
+                    -0.03224
+                  ]
+                },
+                {
+                  "at": [
+                    0.0616,
+                    0.003,
+                    0.0
+                  ],
+                  "rx": 0.0105,
+                  "ry": 0.00945,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70317,
+                    0.07455,
+                    0.70317,
+                    -0.07455
+                  ]
+                },
+                {
+                  "at": [
+                    0.07678,
+                    0.00896,
+                    0.0
+                  ],
+                  "rx": 0.01155,
+                  "ry": 0.00998,
+                  "exponent": 2,
+                  "rotation": [
+                    0.65108,
+                    0.27586,
+                    0.65108,
+                    -0.27586
+                  ]
+                },
+                {
+                  "at": [
+                    0.08145,
+                    0.0235,
+                    0.0
+                  ],
+                  "rx": 0.01103,
+                  "ry": 0.0084,
+                  "exponent": 2,
+                  "rotation": [
+                    0.57993,
+                    0.40458,
+                    0.57993,
+                    -0.40458
+                  ]
+                },
+                {
+                  "at": [
+                    0.08594,
+                    0.03387,
+                    0.0
+                  ],
+                  "rx": 0.0042,
+                  "ry": 0.00368,
+                  "exponent": 2,
+                  "rotation": [
+                    0.59108,
+                    0.38811,
+                    0.59108,
+                    -0.38811
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-hindlimbs",
+                "pads"
+              ]
+            },
             {"id": "upper-fn", "bone": "humerus-fn", "role": "body", "z": 15, "filled": true, "tone": 0.72, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.00593, -0.06774, 0.02], "rx": 0.005, "ry": 0.007, "exponent": 2, "rotation": [0.59962, 0.51788, 0.46175, -0.39881]}, {"at": [-0.00097, -0.03404, 0.011], "rx": 0.014, "ry": 0.025, "exponent": 2, "rotation": [0.66531, 0.43653, 0.50637, -0.33224]}, {"at": [0.02, -0.008, 0.002], "rx": 0.015, "ry": 0.026, "exponent": 2, "rotation": [0.73838, 0.1406, 0.64793, -0.12338]}, {"at": [0.07, -0.006, 0.001], "rx": 0.014, "ry": 0.02, "exponent": 2, "rotation": [0.71552, 0.02234, 0.69789, -0.02179]}, {"at": [0.1, -0.003, 0.0], "rx": 0.007, "ry": 0.007, "exponent": 2, "rotation": [0.71784, 0.0358, 0.69442, -0.03463]}]},
             {"id": "lower-fn", "bone": "forearm-fn", "role": "body", "z": 4, "filled": true, "tone": 0.72, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.015, -0.01, 0.0], "rx": 0.008, "ry": 0.007, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.008, -0.002, 0.0005], "rx": 0.0135, "ry": 0.017, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0.0, 0.003], "rx": 0.012, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.094, -0.002, 0.006], "rx": 0.008, "ry": 0.006, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "foot-fn", "bone": "metacarpus-fn", "role": "body", "z": 1, "filled": true, "tone": 0.72, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.004, -0.003, 0.0], "rx": 0.00788, "ry": 0.00788, "exponent": 2, "rotation": [0.70574, 0.04394, 0.70574, -0.04394]}, {"at": [0.02, 0.0, 0.0], "rx": 0.00998, "ry": 0.00893, "exponent": 2, "rotation": [0.70507, 0.05365, 0.70507, -0.05365]}, {"at": [0.0352, 0.003, 0.0], "rx": 0.0105, "ry": 0.00945, "exponent": 2, "rotation": [0.69564, 0.12685, 0.69564, -0.12685]}, {"at": [0.04471, 0.00932, 0.0], "rx": 0.01155, "ry": 0.00998, "exponent": 2, "rotation": [0.63614, 0.30874, 0.63614, -0.30874]}, {"at": [0.04874, 0.02019, 0.0], "rx": 0.01103, "ry": 0.0084, "exponent": 2, "rotation": [0.5857, 0.39617, 0.5857, -0.39617]}, {"at": [0.05323, 0.03056, 0.0], "rx": 0.0042, "ry": 0.00368, "exponent": 2, "rotation": [0.59108, 0.38811, 0.59108, -0.38811]}]},
+            {
+              "id": "foot-fn",
+              "bone": "metacarpus-fn",
+              "role": "body",
+              "z": 1,
+              "filled": true,
+              "tone": 0.72,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.004,
+                    -0.003,
+                    0.0
+                  ],
+                  "rx": 0.00788,
+                  "ry": 0.00788,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70574,
+                    0.04394,
+                    0.70574,
+                    -0.04394
+                  ]
+                },
+                {
+                  "at": [
+                    0.02,
+                    0.0,
+                    0.0
+                  ],
+                  "rx": 0.00998,
+                  "ry": 0.00893,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70507,
+                    0.05365,
+                    0.70507,
+                    -0.05365
+                  ]
+                },
+                {
+                  "at": [
+                    0.0352,
+                    0.003,
+                    0.0
+                  ],
+                  "rx": 0.0105,
+                  "ry": 0.00945,
+                  "exponent": 2,
+                  "rotation": [
+                    0.69564,
+                    0.12685,
+                    0.69564,
+                    -0.12685
+                  ]
+                },
+                {
+                  "at": [
+                    0.04471,
+                    0.00932,
+                    0.0
+                  ],
+                  "rx": 0.01155,
+                  "ry": 0.00998,
+                  "exponent": 2,
+                  "rotation": [
+                    0.63614,
+                    0.30874,
+                    0.63614,
+                    -0.30874
+                  ]
+                },
+                {
+                  "at": [
+                    0.04874,
+                    0.02019,
+                    0.0
+                  ],
+                  "rx": 0.01103,
+                  "ry": 0.0084,
+                  "exponent": 2,
+                  "rotation": [
+                    0.5857,
+                    0.39617,
+                    0.5857,
+                    -0.39617
+                  ]
+                },
+                {
+                  "at": [
+                    0.05323,
+                    0.03056,
+                    0.0
+                  ],
+                  "rx": 0.0042,
+                  "ry": 0.00368,
+                  "exponent": 2,
+                  "rotation": [
+                    0.59108,
+                    0.38811,
+                    0.59108,
+                    -0.38811
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-forelimbs",
+                "pads"
+              ]
+            },
             {"id": "ear-f", "bone": "ear-f", "role": "body", "z": 10, "filled": true, "tone": 0.5, "region": "ears", "kind": "loft", "sections": [{"at": [-0.00303, 0.00089, 0.001], "rx": 0.021, "ry": 0.0035, "exponent": 2.3, "rotation": [0.54935, 0.27143, 0.78164, 0.11656]}, {"at": [0.02434, 0.00969, 0.0084], "rx": 0.014, "ry": 0.003, "exponent": 2.3, "rotation": [0.54935, 0.27143, 0.78164, 0.11656]}, {"at": [0.04674, 0.01689, 0.01445], "rx": 0.003, "ry": 0.003, "exponent": 2.3, "rotation": [0.54935, 0.27143, 0.78164, 0.11656]}]},
             {"id": "thigh-hf", "bone": "thigh-hf", "role": "body", "z": 18, "filled": true, "tone": 0.55, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.024, -0.008, 0.001], "rx": 0.008, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.005, -0.009, 0.004], "rx": 0.018, "ry": 0.038, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.05, -0.01, 0.008], "rx": 0.02, "ry": 0.04, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.112, 0.002, 0.012], "rx": 0.008, "ry": 0.008, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
             {"id": "lower-hf", "bone": "shank-hf", "role": "body", "z": 6, "filled": true, "tone": 0.55, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.012, 0.002, 0.0], "rx": 0.009, "ry": 0.01, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.012, -0.004, 0.0], "rx": 0.0155, "ry": 0.022, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.07, -0.006, -0.005], "rx": 0.012, "ry": 0.0145, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.115, -0.004, -0.008], "rx": 0.006, "ry": 0.006, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "foot-hf", "bone": "metatarsus-hf", "role": "body", "z": 5, "filled": true, "tone": 0.55, "region": "coat-hindlimbs", "kind": "loft", "sections": [{"at": [-0.019, -0.01, 0.0], "rx": 0.005, "ry": 0.005, "exponent": 2, "rotation": [0.69032, 0.15315, 0.69032, -0.15315]}, {"at": [-0.004, -0.003, 0.0], "rx": 0.00788, "ry": 0.00788, "exponent": 2, "rotation": [0.70415, 0.06465, 0.70415, -0.06465]}, {"at": [0.035, 0.0, 0.0], "rx": 0.00998, "ry": 0.00893, "exponent": 2, "rotation": [0.70637, 0.03224, 0.70637, -0.03224]}, {"at": [0.0616, 0.003, 0.0], "rx": 0.0105, "ry": 0.00945, "exponent": 2, "rotation": [0.70367, 0.06958, 0.70367, -0.06958]}, {"at": [0.07738, 0.00847, 0.0], "rx": 0.01155, "ry": 0.00998, "exponent": 2, "rotation": [0.65909, 0.25612, 0.65909, -0.25612]}, {"at": [0.08306, 0.02264, 0.0], "rx": 0.01103, "ry": 0.0084, "exponent": 2, "rotation": [0.59369, 0.3841, 0.59369, -0.3841]}, {"at": [0.08827, 0.03268, 0.0], "rx": 0.0042, "ry": 0.00368, "exponent": 2, "rotation": [0.60426, 0.36724, 0.60426, -0.36724]}]},
+            {
+              "id": "foot-hf",
+              "bone": "metatarsus-hf",
+              "role": "body",
+              "z": 5,
+              "filled": true,
+              "tone": 0.55,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.019,
+                    -0.01,
+                    0.0
+                  ],
+                  "rx": 0.005,
+                  "ry": 0.005,
+                  "exponent": 2,
+                  "rotation": [
+                    0.69032,
+                    0.15315,
+                    0.69032,
+                    -0.15315
+                  ]
+                },
+                {
+                  "at": [
+                    -0.004,
+                    -0.003,
+                    0.0
+                  ],
+                  "rx": 0.00788,
+                  "ry": 0.00788,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70415,
+                    0.06465,
+                    0.70415,
+                    -0.06465
+                  ]
+                },
+                {
+                  "at": [
+                    0.035,
+                    0.0,
+                    0.0
+                  ],
+                  "rx": 0.00998,
+                  "ry": 0.00893,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70637,
+                    0.03224,
+                    0.70637,
+                    -0.03224
+                  ]
+                },
+                {
+                  "at": [
+                    0.0616,
+                    0.003,
+                    0.0
+                  ],
+                  "rx": 0.0105,
+                  "ry": 0.00945,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70367,
+                    0.06958,
+                    0.70367,
+                    -0.06958
+                  ]
+                },
+                {
+                  "at": [
+                    0.07738,
+                    0.00847,
+                    0.0
+                  ],
+                  "rx": 0.01155,
+                  "ry": 0.00998,
+                  "exponent": 2,
+                  "rotation": [
+                    0.65909,
+                    0.25612,
+                    0.65909,
+                    -0.25612
+                  ]
+                },
+                {
+                  "at": [
+                    0.08306,
+                    0.02264,
+                    0.0
+                  ],
+                  "rx": 0.01103,
+                  "ry": 0.0084,
+                  "exponent": 2,
+                  "rotation": [
+                    0.59369,
+                    0.3841,
+                    0.59369,
+                    -0.3841
+                  ]
+                },
+                {
+                  "at": [
+                    0.08827,
+                    0.03268,
+                    0.0
+                  ],
+                  "rx": 0.0042,
+                  "ry": 0.00368,
+                  "exponent": 2,
+                  "rotation": [
+                    0.60426,
+                    0.36724,
+                    0.60426,
+                    -0.36724
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-hindlimbs",
+                "pads"
+              ]
+            },
             {"id": "upper-ff", "bone": "humerus-ff", "role": "body", "z": 17, "filled": true, "tone": 0.55, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.00845, -0.06747, -0.02], "rx": 0.005, "ry": 0.007, "exponent": 2, "rotation": [-0.46912, -0.39012, -0.60918, 0.50659]}, {"at": [-0.00224, -0.03398, -0.011], "rx": 0.014, "ry": 0.025, "exponent": 2, "rotation": [0.51345, 0.32354, 0.67242, -0.42372]}, {"at": [0.02, -0.008, -0.002], "rx": 0.015, "ry": 0.026, "exponent": 2, "rotation": [0.64906, 0.12132, 0.73822, -0.13799]}, {"at": [0.07, -0.006, -0.001], "rx": 0.014, "ry": 0.02, "exponent": 2, "rotation": [0.69789, 0.02179, 0.71552, -0.02234]}, {"at": [0.1, -0.003, 0.0], "rx": 0.007, "ry": 0.007, "exponent": 2, "rotation": [0.69442, 0.03463, 0.71784, -0.0358]}]},
             {"id": "lower-ff", "bone": "forearm-ff", "role": "body", "z": 3, "filled": true, "tone": 0.55, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.015, -0.01, 0.0], "rx": 0.008, "ry": 0.007, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.008, -0.002, -0.0005], "rx": 0.0135, "ry": 0.017, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0.0, -0.003], "rx": 0.012, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.094, -0.002, -0.006], "rx": 0.008, "ry": 0.006, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
-            {"id": "foot-ff", "bone": "metacarpus-ff", "role": "body", "z": 2, "filled": true, "tone": 0.55, "region": "coat-forelimbs", "kind": "loft", "sections": [{"at": [-0.004, -0.003, 0.0], "rx": 0.00788, "ry": 0.00788, "exponent": 2, "rotation": [0.70574, 0.04394, 0.70574, -0.04394]}, {"at": [0.02, 0.0, 0.0], "rx": 0.00998, "ry": 0.00893, "exponent": 2, "rotation": [0.70507, 0.05365, 0.70507, -0.05365]}, {"at": [0.0352, 0.003, 0.0], "rx": 0.0105, "ry": 0.00945, "exponent": 2, "rotation": [0.69465, 0.13213, 0.69465, -0.13213]}, {"at": [0.04422, 0.00956, 0.0], "rx": 0.01155, "ry": 0.00998, "exponent": 2, "rotation": [0.628, 0.32498, 0.628, -0.32498]}, {"at": [0.04766, 0.02062, 0.0], "rx": 0.01103, "ry": 0.0084, "exponent": 2, "rotation": [0.57513, 0.41137, 0.57513, -0.41137]}, {"at": [0.05161, 0.03122, 0.0], "rx": 0.0042, "ry": 0.00368, "exponent": 2, "rotation": [0.58072, 0.40344, 0.58072, -0.40344]}]},
+            {
+              "id": "foot-ff",
+              "bone": "metacarpus-ff",
+              "role": "body",
+              "z": 2,
+              "filled": true,
+              "tone": 0.55,
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    -0.004,
+                    -0.003,
+                    0.0
+                  ],
+                  "rx": 0.00788,
+                  "ry": 0.00788,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70574,
+                    0.04394,
+                    0.70574,
+                    -0.04394
+                  ]
+                },
+                {
+                  "at": [
+                    0.02,
+                    0.0,
+                    0.0
+                  ],
+                  "rx": 0.00998,
+                  "ry": 0.00893,
+                  "exponent": 2,
+                  "rotation": [
+                    0.70507,
+                    0.05365,
+                    0.70507,
+                    -0.05365
+                  ]
+                },
+                {
+                  "at": [
+                    0.0352,
+                    0.003,
+                    0.0
+                  ],
+                  "rx": 0.0105,
+                  "ry": 0.00945,
+                  "exponent": 2,
+                  "rotation": [
+                    0.69465,
+                    0.13213,
+                    0.69465,
+                    -0.13213
+                  ]
+                },
+                {
+                  "at": [
+                    0.04422,
+                    0.00956,
+                    0.0
+                  ],
+                  "rx": 0.01155,
+                  "ry": 0.00998,
+                  "exponent": 2,
+                  "rotation": [
+                    0.628,
+                    0.32498,
+                    0.628,
+                    -0.32498
+                  ]
+                },
+                {
+                  "at": [
+                    0.04766,
+                    0.02062,
+                    0.0
+                  ],
+                  "rx": 0.01103,
+                  "ry": 0.0084,
+                  "exponent": 2,
+                  "rotation": [
+                    0.57513,
+                    0.41137,
+                    0.57513,
+                    -0.41137
+                  ]
+                },
+                {
+                  "at": [
+                    0.05161,
+                    0.03122,
+                    0.0
+                  ],
+                  "rx": 0.0042,
+                  "ry": 0.00368,
+                  "exponent": 2,
+                  "rotation": [
+                    0.58072,
+                    0.40344,
+                    0.58072,
+                    -0.40344
+                  ]
+                }
+              ],
+              "regions": [
+                "coat-forelimbs",
+                "pads"
+              ]
+            },
             {"id": "tail-1", "bone": "tail-1", "role": "body", "z": 16, "filled": true, "tone": 0.66, "region": "coat-tail", "kind": "loft", "sections": [{"at": [-0.02761, 0.00139, 0.0], "rx": 0.00219, "ry": 0.00219, "exponent": 2, "rotation": [0.70709, -0.00538, 0.70709, 0.00538]}, {"at": [-0.01211, 0.00116, 0.0], "rx": 0.0155, "ry": 0.0155, "exponent": 2, "rotation": [0.70709, -0.00538, 0.70709, 0.00538]}, {"at": [0.07206, -0.00012, 0.0], "rx": 0.0102, "ry": 0.0102, "exponent": 2, "rotation": [0.70709, -0.00538, 0.70709, 0.00538]}, {"at": [0.077, -0.0002, 0.0], "rx": 0.00184, "ry": 0.00184, "exponent": 2, "rotation": [0.70709, -0.00538, 0.70709, 0.00538]}]},
             {"id": "tail-2", "bone": "tail-2", "role": "body", "z": 14, "filled": true, "tone": 0.66, "region": "coat-tail", "kind": "loft", "sections": [{"at": [-0.013, 0.0, 0.0], "rx": 0.00184, "ry": 0.00184, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0, 0.0, 0.0], "rx": 0.013, "ry": 0.013, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.07132, 0.0, 0.0], "rx": 0.00926, "ry": 0.00926, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0758, 0.0, 0.0], "rx": 0.00167, "ry": 0.00167, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}]},
             {"id": "tail-3", "bone": "tail-3", "role": "body", "z": 13, "filled": true, "tone": 0.66, "region": "coat-tail", "kind": "loft", "sections": [{"at": [-0.0118, 0.0, 0.0], "rx": 0.00167, "ry": 0.00167, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0, 0.0, 0.0], "rx": 0.0118, "ry": 0.0118, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0697, 0.0, 0.0], "rx": 0.00847, "ry": 0.00847, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}, {"at": [0.0738, 0.0, 0.0], "rx": 0.00153, "ry": 0.00153, "exponent": 2, "rotation": [0.70711, 0.0, 0.70711, 0.0]}]},
@@ -70728,6 +72660,10 @@
           {
             "en": "Five caudal sections wrap beside the seated paws. The tear surface follows the exposed front of the cornea. The fine views distinguish the iris and vertical pupil.",
             "de": "Fünf Schwanzabschnitte schmiegen sich seitlich um die sitzenden Pfoten. Der Tränenfilm folgt der freien Hornhautvorderseite. In den feinen Ansichten sind Iris und senkrechte Pupille getrennt."
+          },
+          {
+            "en": "At 1:500 the head combines coat, nose, eyes and tongue and each foot combines fur and pad regions, so the small thermal surfaces remain represented without separate marks.",
+            "de": "Bei 1:500 fasst der Kopf Fell, Nase, Augen und Zunge zusammen und jeder Fuss Fell und Sohlenregionen, sodass kleine Wärmeflächen ohne eigene Zeichen vertreten bleiben."
           }
         ]
       },
@@ -93639,7 +95575,7 @@
                 ],
                 "rx": 0.014,
                 "ry": 0.012,
-                "exponent": 2.4,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -93717,12 +95653,12 @@
                 ],
                 "rx": 0.02,
                 "ry": 0.008,
-                "exponent": 2.3,
+                "exponent": 2,
                 "rotation": [
-                  0.11847,
-                  -0.69711,
-                  0.11847,
-                  0.69711
+                  0,
+                  -0.7071067811865476,
+                  0,
+                  0.7071067811865476
                 ]
               },
               {
@@ -93773,8 +95709,8 @@
             "sections": [
               {
                 "at": [
-                  -0.00008,
-                  -0.00009,
+                  -8e-05,
+                  -9e-05,
                   0
                 ],
                 "rx": 0.01,
@@ -93797,10 +95733,10 @@
                 "ry": 0.008,
                 "exponent": 2,
                 "rotation": [
-                  0.7071,
-                  -0.00227,
-                  0.7071,
-                  0.00227
+                  0,
+                  -0.7071067811865476,
+                  0,
+                  0.7071067811865476
                 ]
               },
               {
@@ -93835,8 +95771,8 @@
             "sections": [
               {
                 "at": [
-                  0.00008,
-                  -0.00009,
+                  8e-05,
+                  -9e-05,
                   0
                 ],
                 "rx": 0.008,
@@ -93868,7 +95804,7 @@
               {
                 "at": [
                   0.06629,
-                  -0.00009,
+                  -9e-05,
                   0
                 ],
                 "rx": 0.008,
@@ -93897,7 +95833,7 @@
             "sections": [
               {
                 "at": [
-                  0.00001,
+                  1e-05,
                   -0.0001,
                   0
                 ],
@@ -93943,7 +95879,7 @@
             "sections": [
               {
                 "at": [
-                  0.00004,
+                  4e-05,
                   -0.00011,
                   0
                 ],
@@ -94013,10 +95949,10 @@
                 "ry": 0.0152,
                 "exponent": 2,
                 "rotation": [
-                  0.00212,
-                  -0.7071,
-                  0.00212,
-                  0.7071
+                  0,
+                  -0.7071067811865476,
+                  0,
+                  0.7071067811865476
                 ]
               },
               {
@@ -95230,7 +97166,7 @@
                   -0.00148
                 ],
                 "rx": 0.014,
-                "ry": 0.003,
+                "ry": 0.0036,
                 "exponent": 2.3,
                 "rotation": [
                   0.11656,
@@ -95245,8 +97181,8 @@
                   0.01511,
                   -0.01295
                 ],
-                "rx": 0.003,
-                "ry": 0.003,
+                "rx": 0.0036,
+                "ry": 0.0036,
                 "exponent": 2.3,
                 "rotation": [
                   0.11656,
@@ -95277,12 +97213,12 @@
                 ],
                 "rx": 0.003,
                 "ry": 0.016,
-                "exponent": 2.6,
+                "exponent": 2,
                 "rotation": [
                   0,
-                  -0.79711,
+                  -0.7071067811865476,
                   0,
-                  0.60385
+                  0.7071067811865476
                 ]
               },
               {
@@ -95355,7 +97291,7 @@
                 ],
                 "rx": 0.0055,
                 "ry": 0.0055,
-                "exponent": 2.2,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -95401,7 +97337,7 @@
                 ],
                 "rx": 0.0045,
                 "ry": 0.0045,
-                "exponent": 2.2,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -95495,7 +97431,7 @@
                 ],
                 "rx": 0.0115,
                 "ry": 0.005,
-                "exponent": 2.6,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -95541,7 +97477,7 @@
                 ],
                 "rx": 0.012,
                 "ry": 0.003,
-                "exponent": 2.8,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -95587,7 +97523,7 @@
                 ],
                 "rx": 0.006,
                 "ry": 0.006,
-                "exponent": 2.2,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -95649,7 +97585,7 @@
                 ],
                 "rx": 0.0055,
                 "ry": 0.0052,
-                "exponent": 2.2,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -95695,7 +97631,7 @@
                 ],
                 "rx": 0.0042,
                 "ry": 0.0042,
-                "exponent": 2.6,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -95773,7 +97709,7 @@
                 ],
                 "rx": 0.012,
                 "ry": 0.003,
-                "exponent": 2.8,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -96024,7 +97960,7 @@
                   0.00148
                 ],
                 "rx": 0.014,
-                "ry": 0.003,
+                "ry": 0.0036,
                 "exponent": 2.3,
                 "rotation": [
                   0.54935,
@@ -96039,8 +97975,8 @@
                   0.01511,
                   0.01295
                 ],
-                "rx": 0.003,
-                "ry": 0.003,
+                "rx": 0.0036,
+                "ry": 0.0036,
                 "exponent": 2.3,
                 "rotation": [
                   0.54935,
@@ -96071,12 +98007,12 @@
                 ],
                 "rx": 0.003,
                 "ry": 0.016,
-                "exponent": 2.6,
+                "exponent": 2,
                 "rotation": [
                   0,
-                  -0.60385,
+                  -0.7071067811865476,
                   0,
-                  0.79711
+                  0.7071067811865476
                 ]
               },
               {
@@ -96149,7 +98085,7 @@
                 ],
                 "rx": 0.0055,
                 "ry": 0.0055,
-                "exponent": 2.2,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -96195,7 +98131,7 @@
                 ],
                 "rx": 0.0045,
                 "ry": 0.0045,
-                "exponent": 2.2,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -96289,7 +98225,7 @@
                 ],
                 "rx": 0.0115,
                 "ry": 0.005,
-                "exponent": 2.6,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -96335,7 +98271,7 @@
                 ],
                 "rx": 0.012,
                 "ry": 0.003,
-                "exponent": 2.8,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -96381,7 +98317,7 @@
                 ],
                 "rx": 0.006,
                 "ry": 0.006,
-                "exponent": 2.2,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -96443,7 +98379,7 @@
                 ],
                 "rx": 0.0055,
                 "ry": 0.0052,
-                "exponent": 2.2,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -96489,7 +98425,7 @@
                 ],
                 "rx": 0.0042,
                 "ry": 0.0042,
-                "exponent": 2.6,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -96567,7 +98503,7 @@
                 ],
                 "rx": 0.012,
                 "ry": 0.003,
-                "exponent": 2.8,
+                "exponent": 2,
                 "rotation": [
                   0,
                   -0.70711,
@@ -96589,9 +98525,9 @@
             "role": "body",
             "tone": 0.5,
             "radii": [
-              0.006,
-              0.006,
-              0.006
+              0.037083,
+              0.037083,
+              0.037083
             ],
             "transform": {
               "translation": [
@@ -96617,9 +98553,9 @@
             "role": "body",
             "tone": 0.5,
             "radii": [
-              0.0075,
-              0.0075,
-              0.0075
+              0.02047,
+              0.02047,
+              0.02047
             ],
             "transform": {
               "translation": [
@@ -96645,9 +98581,9 @@
             "role": "body",
             "tone": 0.5,
             "radii": [
-              0.008,
-              0.008,
-              0.008
+              0.015834,
+              0.015834,
+              0.015834
             ],
             "transform": {
               "translation": [
@@ -96673,9 +98609,9 @@
             "role": "body",
             "tone": 0.5,
             "radii": [
-              0.0075,
-              0.0075,
-              0.0075
+              0.015375,
+              0.015375,
+              0.015375
             ],
             "transform": {
               "translation": [
@@ -96701,9 +98637,9 @@
             "role": "body",
             "tone": 0.5,
             "radii": [
-              0.007,
-              0.007,
-              0.007
+              0.013795,
+              0.013795,
+              0.013795
             ],
             "transform": {
               "translation": [
@@ -96729,9 +98665,9 @@
             "role": "body",
             "tone": 0.5,
             "radii": [
-              0.0075,
-              0.0075,
-              0.0075
+              0.020434,
+              0.020434,
+              0.020434
             ],
             "transform": {
               "translation": [
@@ -96757,9 +98693,9 @@
             "role": "body",
             "tone": 0.5,
             "radii": [
-              0.008,
-              0.008,
-              0.008
+              0.015826,
+              0.015826,
+              0.015826
             ],
             "transform": {
               "translation": [
@@ -96785,9 +98721,9 @@
             "role": "body",
             "tone": 0.5,
             "radii": [
-              0.0075,
-              0.0075,
-              0.0075
+              0.015375,
+              0.015375,
+              0.015375
             ],
             "transform": {
               "translation": [
@@ -96813,9 +98749,9 @@
             "role": "body",
             "tone": 0.5,
             "radii": [
-              0.007,
-              0.007,
-              0.007
+              0.013796,
+              0.013796,
+              0.013796
             ],
             "transform": {
               "translation": [
@@ -96841,9 +98777,9 @@
             "role": "body",
             "tone": 0.7,
             "radii": [
-              0.012,
-              0.012,
-              0.012
+              0.038437,
+              0.038437,
+              0.038437
             ],
             "transform": {
               "translation": [
@@ -96869,9 +98805,9 @@
             "role": "body",
             "tone": 0.7,
             "radii": [
-              0.012,
-              0.012,
-              0.012
+              0.038437,
+              0.038437,
+              0.038437
             ],
             "transform": {
               "translation": [
@@ -96897,9 +98833,9 @@
             "role": "body",
             "tone": 0.7,
             "radii": [
-              0.012,
-              0.012,
-              0.012
+              0.038437,
+              0.038437,
+              0.038437
             ],
             "transform": {
               "translation": [
@@ -96925,9 +98861,9 @@
             "role": "body",
             "tone": 0.7,
             "radii": [
-              0.012,
-              0.012,
-              0.012
+              0.038437,
+              0.038437,
+              0.038437
             ],
             "transform": {
               "translation": [
@@ -96962,6 +98898,10 @@
           {
             "en": "Five caudal sections wrap beside the seated paws. The tear surface follows the exposed front of the cornea. The fine views distinguish the iris and vertical pupil.",
             "de": "Fünf Schwanzabschnitte schmiegen sich seitlich um die sitzenden Pfoten. Der Tränenfilm folgt der freien Hornhautvorderseite. In den feinen Ansichten sind Iris und senkrechte Pupille getrennt."
+          },
+          {
+            "en": "The structural cross-sections use conservative elliptical stations on the authored bone shafts; the compact joints and mass markers are broadened for 1:500 without lengthening the bones.",
+            "de": "Die Tragwerksquerschnitte verwenden konservative elliptische Stationen an den verfassten Knochenschäften; kompakte Gelenk- und Massenmarkierungen sind für 1:500 verbreitert, ohne die Knochen zu verlängern."
           }
         ]
       }

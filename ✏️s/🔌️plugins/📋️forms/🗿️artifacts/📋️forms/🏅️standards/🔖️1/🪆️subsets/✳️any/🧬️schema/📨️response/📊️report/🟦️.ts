@@ -21,8 +21,14 @@ const COUNTED = new Set(["single", "multi", "boolean", "ranking", "matrix", "rat
 
 /** 🏛️ The answerable questions of the current definition in form order. */
 export function definitionColumns(definition: ReportDefinition): ReportColumn[] {
-  return definition.steps.flatMap(step => step.blocks).filter(question => question.kind !== "note" && question.kind !== "image")
-    .map(question => ({ ...questionColumn(question), label: preview(definition, question.label) }));
+  const questions = definition.steps.flatMap(step => step.blocks);
+  let labels: Map<string, string> | undefined;
+  if (questions.some(question => question.label.includes("{{"))) {
+    labels = new Map();
+    for (const question of questions) if (!labels.has(question.id)) labels.set(question.id, question.label);
+  }
+  return questions.filter(question => question.kind !== "note" && question.kind !== "image")
+    .map(question => ({ ...questionColumn(question), label: preview(definition, question.label, labels) }));
 }
 
 /** 🏛️ One question as a column. */

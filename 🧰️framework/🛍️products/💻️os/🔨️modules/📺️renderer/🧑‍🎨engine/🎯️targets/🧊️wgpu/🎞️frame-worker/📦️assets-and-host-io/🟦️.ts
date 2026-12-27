@@ -2,6 +2,7 @@ import { ASSET_RESPONSE_BYTE_CAPACITY, ASSET_RESPONSE_PAGE_BYTES, ASSET_SEAL_ATT
 import { macrotask, monitoredSuspension, ownedStep, post } from "../⏱️steps-and-reporting/🟦️.ts";
 import { assertBrowserAssetResponseContinuation } from "../🧩️asset-cancellation/🟦️.ts";
 import { publishedPageUrl } from "@semio-tech/assets/published-page";
+import { parseStoredPluginModuleUrlV1, storedPluginModuleUrlV1 } from "@semio-tech/plugin-registry/hub-source/store";
 import { meshWorkerTransportUrlV1 } from "./🥽️delivery.ts";
 import { MESH_DELIVERY_CATALOG } from "@semio-tech/assets/mesh/catalog";
 import { concatenateReferenceImageSource, decodeReferenceImage, referenceImageBitmapForStage, referenceImageSourceDigest, referenceImageSourceDimensions, referenceImageTargetSize, streamReferenceImageBitmapRows } from "../../🖼️reference-image-decode/🟦️.ts";
@@ -222,20 +223,43 @@ async function pumpAsset(): Promise<void> {
   }
 }
 
-export function requestHostIo(requestJson: string, bytes: Uint8Array | null): Promise<string> {
+export function requestHostIo(requestJson: string, bytes: Uint8Array | null, signal?: AbortSignal): Promise<string> {
   if (closed || closing || failed) return Promise.reject(new Error("wgpu-host-io: the frame Worker is closing"));
+  if (signal?.aborted) return Promise.reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
   setHostIoSeq(hostIoSeq + (1));
   const requestId = hostIoSeq;
   return new Promise<string>((resolve, reject) => {
-    pendingHostIo.set(requestId, { resolve, reject });
+    const cleanup = () => signal?.removeEventListener("abort", cancel);
+    const cancel = () => {
+      if (!pendingHostIo.delete(requestId)) return;
+      cleanup();
+      try { scope.postMessage({ kind: "host-io-cancel", lifecycle, requestId }); } catch {}
+      reject(signal?.reason ?? new DOMException("Aborted", "AbortError"));
+    };
+    pendingHostIo.set(requestId, { resolve: value => { cleanup(); resolve(value); }, reject: error => { cleanup(); reject(error); } });
+    signal?.addEventListener("abort", cancel, { once: true });
     try {
       const carried = bytes ? new Uint8Array(bytes) : null;
       scope.postMessage({ kind: "host-io", lifecycle, requestId, request: requestJson, bytes: carried }, carried ? [carried.buffer] : []);
     } catch (error) {
       pendingHostIo.delete(requestId);
+      cleanup();
       reject(error instanceof Error ? error : new Error(String(error)));
     }
   });
+}
+
+/** 🌎️ Acquires the page-owned Hub's verified, content-addressed plugin generation when available. */
+export async function acquireHubPluginGeneration(pluginId: string, signal: AbortSignal, generationId?: string): Promise<{ pluginId: string; generationId: string; bundleSha256: string; programId: string; moduleUrl: string } | null> {
+  signal.throwIfAborted();
+  const raw = await requestHostIo(JSON.stringify(generationId === undefined ? { op: "plugin-generation-acquire", pluginId } : { op: "plugin-generation-scoped-acquire", pluginId, generationId }), null, signal);
+  signal.throwIfAborted();
+  const value = JSON.parse(raw);
+  if (value?.available === false) return null;
+  if (value?.available !== true || value.pluginId !== pluginId || typeof value.generationId !== "string" || typeof value.bundleSha256 !== "string" || typeof value.programId !== "string" || typeof value.moduleUrl !== "string") throw new Error("plugin-generation.invalid-answer");
+  const parsed = parseStoredPluginModuleUrlV1(value.moduleUrl);
+  if ((generationId !== undefined && value.generationId !== generationId) || !parsed || parsed.generationId !== value.generationId || parsed.bundleSha256 !== value.bundleSha256 || storedPluginModuleUrlV1(parsed.generationId, parsed.bundleSha256, parsed.path) !== value.moduleUrl || new URL(value.moduleUrl, scope.location.href).pathname !== value.moduleUrl) throw new Error("plugin-generation.invalid-answer");
+  return { pluginId, generationId: value.generationId, bundleSha256: value.bundleSha256, programId: value.programId, moduleUrl: value.moduleUrl };
 }
 
 export function settleHostIo(message: Extract<BrowserFrameUiMessage, { readonly kind: "host-io-result" }>): void {

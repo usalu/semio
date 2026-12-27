@@ -49,6 +49,14 @@ pub struct ProgramBridgeEntry {
     pub manifest: PluginManifest,
     #[cfg(not(target_arch = "wasm32"))]
     native_consumes: Vec<String>,
+    #[cfg(not(target_arch = "wasm32"))]
+    native_artifact_kinds: Vec<String>,
+    #[cfg(not(target_arch = "wasm32"))]
+    native_identity: std::sync::Arc<()>,
+    #[cfg(not(target_arch = "wasm32"))]
+    native_generation_lease: Option<std::sync::Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    native_generation_bytes: Option<u64>,
     backend: ProgramBridgeBackend,
     #[cfg(not(target_arch="wasm32"))]
     native_observed_mtime:Option<std::time::SystemTime>,
@@ -144,6 +152,10 @@ impl ProgramBridgeEntry {
             manifest,
             backend: ProgramBridgeBackend::Wasm { client: KernelClient::get(), wasm_path },
             native_consumes: Vec::new(),
+            native_artifact_kinds: Vec::new(),
+            native_identity: std::sync::Arc::new(()),
+            native_generation_lease: None,
+            native_generation_bytes: None,
             native_observed_mtime:None,
             #[cfg(any(test, feature = "testkit"))]
             fixture_render: None,
@@ -156,6 +168,73 @@ impl ProgramBridgeEntry {
             #[cfg(any(test, feature = "testkit"))]
             fixture_document: None,
         })
+    }
+
+    /// 🔍️ Checks the selected native component bytes before replacing a resident program.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn preflight_native_component(&self, cancel: &semio_framework_async::CancelToken) -> Result<(), String> {
+        let expected = self.component_sha256.as_deref().ok_or_else(|| format!("native component digest missing: {}", self.plugin_id))?;
+        let ProgramBridgeBackend::Wasm { client, wasm_path } = &self.backend;
+        match semio_framework_async::select2(cancel.cancelled(), client.preflight_component(wasm_path, &self.plugin_id, expected, self.native_generation_bytes, self.native_generation_lease.clone())).await {
+            semio_framework_async::Either::Left(()) => Err("plugin reload was cancelled".to_owned()),
+            semio_framework_async::Either::Right(result) => result.map_err(|error| error.to_string()),
+        }
+    }
+
+    /// 🌉️ Checks that both views retain the same browser program handle generation.
+    #[cfg(target_arch = "wasm32")]
+    pub fn same_browser_identity(&self, other: &Self) -> bool {
+        Rc::ptr_eq(self.js_bridge(), other.js_bridge())
+    }
+
+    /// 🪪️ Checks that both views name the same resident native entry generation.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn same_native_identity(&self, other: &Self) -> bool {
+        std::sync::Arc::ptr_eq(&self.native_identity, &other.native_identity)
+    }
+
+    /// 🪢️ Retains the producer's model generation for every clone of this entry.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn retain_native_generation(&mut self, lease: std::sync::Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>, wasm_bytes: u64) {
+        self.native_generation_lease = Some(lease);
+        self.native_generation_bytes = Some(wasm_bytes);
+    }
+
+    /// ✅️ Acknowledges an immutable producer lease or observes cancellation.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn accept_native_generation(&self, cancel: &semio_framework_async::CancelToken) -> Result<(), String> {
+        let Some(lease) = self.native_generation_lease.as_ref() else { return Ok(()); };
+        match semio_framework_async::select2(cancel.cancelled(), lease.accept()).await {
+            semio_framework_async::Either::Left(()) => Err("plugin reload was cancelled".into()),
+            semio_framework_async::Either::Right(result) => result,
+        }
+    }
+
+    /// 🩺️ Whether the attached producer lease remains accepted and live.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn native_generation_is_active(&self) -> bool {
+        self.native_generation_lease.as_ref().is_none_or(|lease| {
+            let ProgramBridgeBackend::Wasm { wasm_path, .. } = &self.backend;
+            self.package_id.as_deref().zip(self.component_sha256.as_deref()).is_some_and(|(package, digest)| lease.is_active_identity(&self.plugin_id, package, wasm_path, digest))
+        })
+    }
+
+    /// 🔒️ Whether the selected model is retained by its generation owner.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn has_native_generation_lease(&self) -> bool {
+        self.native_generation_lease.is_some()
+    }
+
+    /// 🎬️ Returns artifact activation kinds from the admitted native descriptor.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn native_artifact_kinds(&self) -> &[String] {
+        &self.native_artifact_kinds
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn with_native_artifact_kinds(mut self, kinds: Vec<String>) -> Self {
+        self.native_artifact_kinds = kinds;
+        self
     }
 
     /// 🧾️ Returns the installed runtime registry's consumed topics for this native program.
@@ -230,6 +309,8 @@ impl ProgramBridgeEntry {
     /// 🐣️ Opens one instance of `app_id`. A refusal keeps the structured fault behind it when the host or the browser bridge
     /// raised one — the host's guest admission (`plugin.channel-mismatch`) — so the shell tells it as its localized notice.
     pub async fn create_app(&self, app_id: &str) -> Result<u32, ProgramFault> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if !self.native_generation_is_active() { return Err(ProgramFault::from("native generation identity is unavailable".to_string())); }
         match &self.backend {
             #[cfg(target_arch = "wasm32")]
             ProgramBridgeBackend::Js(handle) => {
@@ -241,7 +322,7 @@ impl ProgramBridgeEntry {
                 Ok(instance_id)
             }
             #[cfg(not(target_arch = "wasm32"))]
-            ProgramBridgeBackend::Wasm { client, wasm_path } => client.create_app(wasm_path, &self.plugin_id, app_id, self.app_document_schema(app_id)).await.map_err(ProgramFault::from),
+            ProgramBridgeBackend::Wasm { client, wasm_path } => client.create_app_with_purpose_and_generation(wasm_path, &self.plugin_id, app_id, self.app_document_schema(app_id), self.component_sha256.as_deref(), semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary, self.native_generation_lease.clone()).await.map_err(ProgramFault::from),
         }
     }
 
@@ -456,13 +537,14 @@ impl ProgramBridgeEntry {
         mut retain_instance: impl FnMut(u32),
     ) -> Result<Option<semio_framework::kernel::NaturalSourceWireAck>, String> {
         use semio_framework::kernel::{ActorInstanceOpenPurpose, NaturalSourcePrepare};
+        if !self.native_generation_is_active() { return Err("native generation identity is unavailable".to_string()); }
         let declaration = declaration.natural_pdf_source().ok_or("Open File requires the mounted PDF declaration")?;
         let ProgramBridgeBackend::Wasm { client, wasm_path } = &self.backend;
         if cancel.is_cancelled_now() { return Ok(None); }
         let sequence = semio_renderer_wgpu_kernel_protocol::next_seq()?;
-        let instance = client.create_app_with_purpose(
-            wasm_path, &self.plugin_id, app_id, self.app_document_schema(app_id),
-            ActorInstanceOpenPurpose::NaturalSource { declaration: declaration.clone(), extent },
+        let instance = client.create_app_with_purpose_and_generation(
+            wasm_path, &self.plugin_id, app_id, self.app_document_schema(app_id), self.component_sha256.as_deref(),
+            ActorInstanceOpenPurpose::NaturalSource { declaration: declaration.clone(), extent }, self.native_generation_lease.clone(),
         ).await.map_err(|error| error.to_string())?;
         retain_instance(instance);
         let prepare = NaturalSourcePrepare { instance_id: instance, seq: sequence, declaration, extent, action: None };
@@ -627,8 +709,9 @@ impl ProgramBridgeEntry {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) async fn activate_extension_instance(&self, parent_instance: u32, parent_plugin: &str, capabilities: &[String]) -> Result<u32, ProgramFault> {
         let ProgramBridgeBackend::Wasm { client, wasm_path } = &self.backend;
+        if !self.native_generation_is_active() { return Err(ProgramFault::from("native generation identity is unavailable".to_string())); }
         let activation = semio_renderer_wgpu_kernel_protocol::ExtensionActivation { parent_instance, parent_plugin: parent_plugin.to_string(), extension: semio_renderer_wgpu_kernel_protocol::ExtensionRecord::installed(&self.plugin_id, capabilities) };
-        client.activate_extension(wasm_path, activation).await
+        client.activate_extension_with_generation(wasm_path, activation, self.component_sha256.as_deref(), self.native_generation_lease.clone()).await
     }
 
     /// 🗑️ Begins retiring this extension's kernel instance (the ordinary app close).
@@ -848,3 +931,5 @@ pub fn window_engagements_from_section(document: &UiDocumentLease) -> Result<Has
     let payload = document.read_paged_text().map_err(|error| format!("window engagements section unreadable: {error:?}"))?;
     serde_json::from_str(&payload).map_err(|error| format!("window engagements section parse: {error}"))
 }
+
+

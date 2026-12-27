@@ -1809,7 +1809,10 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "stdio"
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
             ],
             "dialectArtifactKinds": [
               "s.note.note"
@@ -1856,7 +1859,10 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "stdio"
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
             ],
             "dialectArtifactKinds": [
               "s.note.note"
@@ -1902,7 +1908,10 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "stdio"
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
             ],
             "dialectArtifactKinds": [
               "s.note.note"
@@ -1948,8 +1957,14 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "stdio",
-              "stdio"
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              },
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
             ],
             "dialectArtifactKinds": [
               "s.note.note"
@@ -1995,7 +2010,10 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "stdio"
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
             ],
             "extendsPluginId": null,
             "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
@@ -2038,7 +2056,10 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "stdio"
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
             ],
             "dialectArtifactKinds": [
               "s.note.note"
@@ -2084,7 +2105,10 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "stdio"
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
             ],
             "dialectArtifactKinds": [
               "s.note.note"
@@ -2113,7 +2137,10 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "stdio"
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
             ],
             "dialectArtifactKinds": [
               "s.note.note"
@@ -2176,7 +2203,10 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "stdio"
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
             ],
             "dialectArtifactKinds": [
               "s.note.note"
@@ -2222,7 +2252,10 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "stdio"
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
             ],
             "dialectArtifactKinds": [
               "s.note.note"
@@ -2240,7 +2273,10 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "note"
+              {
+                "pluginId": "note",
+                "version": "=0.1.0"
+              }
             ],
             "dialectArtifactKinds": [],
             "extendsPluginId": "note",
@@ -2284,7 +2320,10 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "stdio"
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
             ],
             "dialectArtifactKinds": [
               "s.note.note"
@@ -2330,7 +2369,10 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "stdio"
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
             ],
             "dialectArtifactKinds": [
               "s.note.note"
@@ -2375,12 +2417,518 @@
             "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
             "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
             "dependencies": [
-              "stdio"
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
             ],
             "dialectArtifactKinds": [
               "s.note.note"
             ],
             "extendsPluginId": " ",
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🗒️note/🌉️bridge.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tagged-index",
+      "schemaValid": true,
+      "accepted": true,
+      "index": {
+        "schema": "semio.os.plugin-module-index/v1",
+        "generationId": "2222222222222222222222222222222222222222222222222222222222222222",
+        "modules": [
+          {
+            "pluginId": "draw",
+            "packageId": "semio:draw",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [],
+            "dialectArtifactKinds": [
+              "s.draw.drawing",
+              "s.draw.symbol"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🖍️draw/🌉️bridge.js",
+            "tags": [
+              "3d-artifacts",
+              "video"
+            ]
+          },
+          {
+            "pluginId": "note",
+            "packageId": "semio:note",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
+            ],
+            "dialectArtifactKinds": [
+              "s.note.note"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🗒️note/🌉️bridge.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "duplicate-index-tag",
+      "schemaValid": false,
+      "accepted": false,
+      "index": {
+        "schema": "semio.os.plugin-module-index/v1",
+        "generationId": "2222222222222222222222222222222222222222222222222222222222222222",
+        "modules": [
+          {
+            "pluginId": "draw",
+            "packageId": "semio:draw",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [],
+            "dialectArtifactKinds": [
+              "s.draw.drawing",
+              "s.draw.symbol"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🖍️draw/🌉️bridge.js",
+            "tags": [
+              "video",
+              "video"
+            ]
+          },
+          {
+            "pluginId": "note",
+            "packageId": "semio:note",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
+            ],
+            "dialectArtifactKinds": [
+              "s.note.note"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🗒️note/🌉️bridge.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "invalid-index-tag",
+      "schemaValid": false,
+      "accepted": false,
+      "index": {
+        "schema": "semio.os.plugin-module-index/v1",
+        "generationId": "2222222222222222222222222222222222222222222222222222222222222222",
+        "modules": [
+          {
+            "pluginId": "draw",
+            "packageId": "semio:draw",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [],
+            "dialectArtifactKinds": [
+              "s.draw.drawing",
+              "s.draw.symbol"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🖍️draw/🌉️bridge.js",
+            "tags": [
+              "Video"
+            ]
+          },
+          {
+            "pluginId": "note",
+            "packageId": "semio:note",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              }
+            ],
+            "dialectArtifactKinds": [
+              "s.note.note"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🗒️note/🌉️bridge.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "index-dependency-bare-id",
+      "schemaValid": false,
+      "accepted": false,
+      "index": {
+        "schema": "semio.os.plugin-module-index/v1",
+        "generationId": "2222222222222222222222222222222222222222222222222222222222222222",
+        "modules": [
+          {
+            "pluginId": "draw",
+            "packageId": "semio:draw",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [],
+            "dialectArtifactKinds": [
+              "s.draw.drawing",
+              "s.draw.symbol"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🖍️draw/🌉️bridge.js"
+          },
+          {
+            "pluginId": "note",
+            "packageId": "semio:note",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [
+              "stdio"
+            ],
+            "dialectArtifactKinds": [
+              "s.note.note"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🗒️note/🌉️bridge.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "index-dependency-range",
+      "schemaValid": false,
+      "accepted": false,
+      "index": {
+        "schema": "semio.os.plugin-module-index/v1",
+        "generationId": "2222222222222222222222222222222222222222222222222222222222222222",
+        "modules": [
+          {
+            "pluginId": "draw",
+            "packageId": "semio:draw",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [],
+            "dialectArtifactKinds": [
+              "s.draw.drawing",
+              "s.draw.symbol"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🖍️draw/🌉️bridge.js"
+          },
+          {
+            "pluginId": "note",
+            "packageId": "semio:note",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [
+              {
+                "pluginId": "stdio",
+                "version": "^0.1.0"
+              }
+            ],
+            "dialectArtifactKinds": [
+              "s.note.note"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🗒️note/🌉️bridge.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "index-dependency-invalid-version",
+      "schemaValid": false,
+      "accepted": false,
+      "index": {
+        "schema": "semio.os.plugin-module-index/v1",
+        "generationId": "2222222222222222222222222222222222222222222222222222222222222222",
+        "modules": [
+          {
+            "pluginId": "draw",
+            "packageId": "semio:draw",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [],
+            "dialectArtifactKinds": [
+              "s.draw.drawing",
+              "s.draw.symbol"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🖍️draw/🌉️bridge.js"
+          },
+          {
+            "pluginId": "note",
+            "packageId": "semio:note",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0\n"
+              }
+            ],
+            "dialectArtifactKinds": [
+              "s.note.note"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🗒️note/🌉️bridge.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "index-dependency-extra-field",
+      "schemaValid": false,
+      "accepted": false,
+      "index": {
+        "schema": "semio.os.plugin-module-index/v1",
+        "generationId": "2222222222222222222222222222222222222222222222222222222222222222",
+        "modules": [
+          {
+            "pluginId": "draw",
+            "packageId": "semio:draw",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [],
+            "dialectArtifactKinds": [
+              "s.draw.drawing",
+              "s.draw.symbol"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🖍️draw/🌉️bridge.js"
+          },
+          {
+            "pluginId": "note",
+            "packageId": "semio:note",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0",
+                "activation": "on-demand"
+              }
+            ],
+            "dialectArtifactKinds": [
+              "s.note.note"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🗒️note/🌉️bridge.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "index-dependency-overflow",
+      "schemaValid": true,
+      "accepted": false,
+      "index": {
+        "schema": "semio.os.plugin-module-index/v1",
+        "generationId": "2222222222222222222222222222222222222222222222222222222222222222",
+        "modules": [
+          {
+            "pluginId": "draw",
+            "packageId": "semio:draw",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [],
+            "dialectArtifactKinds": [
+              "s.draw.drawing",
+              "s.draw.symbol"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🖍️draw/🌉️bridge.js"
+          },
+          {
+            "pluginId": "note",
+            "packageId": "semio:note",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [
+              {
+                "pluginId": "stdio",
+                "version": "=18446744073709551616.0.0"
+              }
+            ],
+            "dialectArtifactKinds": [
+              "s.note.note"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🗒️note/🌉️bridge.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "index-dependency-u64-max",
+      "schemaValid": true,
+      "accepted": true,
+      "index": {
+        "schema": "semio.os.plugin-module-index/v1",
+        "generationId": "2222222222222222222222222222222222222222222222222222222222222222",
+        "modules": [
+          {
+            "pluginId": "draw",
+            "packageId": "semio:draw",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [],
+            "dialectArtifactKinds": [
+              "s.draw.drawing",
+              "s.draw.symbol"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🖍️draw/🌉️bridge.js"
+          },
+          {
+            "pluginId": "note",
+            "packageId": "semio:note",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [
+              {
+                "pluginId": "stdio",
+                "version": "=18446744073709551615.0.0"
+              }
+            ],
+            "dialectArtifactKinds": [
+              "s.note.note"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🗒️note/🌉️bridge.js"
+          }
+        ]
+      }
+    },
+    {
+      "id": "index-dependency-same-id-different-pin",
+      "schemaValid": true,
+      "accepted": false,
+      "index": {
+        "schema": "semio.os.plugin-module-index/v1",
+        "generationId": "2222222222222222222222222222222222222222222222222222222222222222",
+        "modules": [
+          {
+            "pluginId": "draw",
+            "packageId": "semio:draw",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [],
+            "dialectArtifactKinds": [
+              "s.draw.drawing",
+              "s.draw.symbol"
+            ],
+            "extendsPluginId": null,
+            "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
+            "bundleByteLength": 2131,
+            "entry": "🖍️draw/🌉️bridge.js"
+          },
+          {
+            "pluginId": "note",
+            "packageId": "semio:note",
+            "version": "0.1.0",
+            "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "descriptorByteSha256": "480c8ddf797f627bdd3c089852303cbd5494b181bff6d439301c22db8111501f",
+            "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "dependencies": [
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.0"
+              },
+              {
+                "pluginId": "stdio",
+                "version": "=0.1.1"
+              }
+            ],
+            "dialectArtifactKinds": [
+              "s.note.note"
+            ],
+            "extendsPluginId": null,
             "bundleSha256": "e6152ec7c295945fa1e050284c1e222a4aa744ccde3c220775cc1c9b4c5b2f5a",
             "bundleByteLength": 2131,
             "entry": "🗒️note/🌉️bridge.js"

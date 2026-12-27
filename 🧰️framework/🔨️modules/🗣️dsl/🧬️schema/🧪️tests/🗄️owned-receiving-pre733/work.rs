@@ -1,5 +1,5 @@
 use super::*;
-#[path="../../../🎟️work/🧪️tests/📥️bank/🦀️.rs"]mod funding;
+#[path="../../🫴️receiving/📥️owned/🎟️work/🧪️tests/📥️bank/🦀️.rs"]mod funding;
 use funding::{Bank,observe};
 use std::sync::atomic::{AtomicUsize,Ordering};
 static CONSTRUCTORS:AtomicUsize=AtomicUsize::new(0);

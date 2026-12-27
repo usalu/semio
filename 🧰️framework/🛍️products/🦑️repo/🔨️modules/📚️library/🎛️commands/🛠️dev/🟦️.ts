@@ -21,6 +21,13 @@ function requireRepoMcpBinary(root: string): string {
   return bin;
 }
 
+/** 🗂️ Binds the selected catalog for one build and restores the caller environment on every exit. */
+export async function withBrowserBuildCatalogV1<T>(environment:Record<string,string|undefined>,select:()=>Promise<string>,run:()=>Promise<T>,prepare:()=>Promise<void>=async()=>{}):Promise<T> {
+  const previous=environment.SEMIO_PLUGIN_CATALOG;
+  if(previous===undefined)environment.SEMIO_PLUGIN_CATALOG=await select();
+  try{await prepare();return await run();}finally{if(previous===undefined)delete environment.SEMIO_PLUGIN_CATALOG;else environment.SEMIO_PLUGIN_CATALOG=previous;}
+}
+
 //#region 🔖️DevScript
 export class DevScript extends Script {
   protected async runProcessMatrixChildV1(launch: Readonly<{digest:string;hubArgs:string[];artifactDirectory:string}>): Promise<void> {
@@ -36,6 +43,45 @@ export class DevScript extends Script {
   }
 
   async run(segments: string[]): Promise<void> {
+    if (segments[0] === "browser-assets") {
+      const { issueRepositoryScriptProvidersV1 } = await import("../../🏃️process/🔌️providers/🟦️.ts");
+      issueRepositoryScriptProvidersV1(process.env);
+      const { publishBrowserAssetsV1 } = await import("./🌐️browser-assets/🟦️.ts");
+      return publishBrowserAssetsV1(this.repoRoot, this.invocation, segments.slice(1));
+    }
+    if (segments[0] === "browser-tools") {
+      const { issueRepositoryScriptProvidersV1 } = await import("../../🏃️process/🔌️providers/🟦️.ts");
+      issueRepositoryScriptProvidersV1(process.env);
+      const { BrowserToolsScript } = await import("./🌐️browser-tools/🟦️.ts");
+      return new BrowserToolsScript(this.implementationRoot, this.repoRoot, this.invocation).run(segments.slice(1));
+    }
+    if (segments[0] === "browser-build") {
+      if (segments.length !== 3) throw Error("usage: dev browser-build <variant> <prototype|release>");
+      const { issueRepositoryScriptProvidersV1 } = await import("../../🏃️process/🔌️providers/🟦️.ts");
+      issueRepositoryScriptProvidersV1(process.env);
+      return withBrowserBuildCatalogV1(process.env, async () => {
+        const { ensurePlaygroundCatalogV1 } = await import("./🎮️playground/🗂️catalog/🔄️refresh/🟦️.ts");
+        return ensurePlaygroundCatalogV1(this.repoRoot, this.invocation);
+      }, async () => {
+        const { BuildScript } = await import("../../../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts");
+        const owner = join(this.repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution");
+        return new BuildScript(owner, this.repoRoot, this.invocation).run([segments[1]!, "react", segments[2]!]);
+      }, async () => {
+        const { readNativeCallerAuthorityV1, sameCallerCheckoutV1 } = await import("../../📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
+        const { distributionSelectionV1 } = await import("../../../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts");
+        const authority = readNativeCallerAuthorityV1(this.invocation.capabilities);
+        const { variant, profile: mode } = distributionSelectionV1([segments[1]!, "react", segments[2]!], authority.original.buildMode, sameCallerCheckoutV1(authority.original, this.repoRoot));
+        const { readRequiredCatalogProjectionV1 } = await import("../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts");
+        const projection = readRequiredCatalogProjectionV1();
+        if (!projection.playgrounds.some(row => row.variant === variant)) throw new Error("Selected playground requires current compiled descriptors: " + variant);
+        const { playgroundSessionsRootV1 } = await import("../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts");
+        const { retainedPlaygroundSessionProjectionV1 } = await import("../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts");
+        const { refreshPlaygroundSessionPublicationV1, stagePlaygroundSession } = await import("../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/🟦️.ts");
+        const manifest = join(playgroundSessionsRootV1(this.repoRoot, mode), variant, ".semio-artifact.json");
+        const changed = await refreshPlaygroundSessionPublicationV1(projection, () => existsSync(manifest) ? retainedPlaygroundSessionProjectionV1(this.repoRoot, this.invocation, variant) : Promise.resolve(undefined), async current => { await stagePlaygroundSession(this.repoRoot, this.invocation, variant, current); });
+        if (changed) console.log(`Playground session ${variant} staged`);
+      });
+    }
     if (segments[0] === "hub") {
       const argv = ["dev", ...segments];
       const {rootDevHubRequestV1} = await import("./🌱️birth/🌐️hub-request/🟦️.ts");

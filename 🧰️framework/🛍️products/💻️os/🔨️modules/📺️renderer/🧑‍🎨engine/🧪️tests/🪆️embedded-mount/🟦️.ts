@@ -206,6 +206,35 @@ function installBrowserRuntime() {
 }
 
 describe("embedded WGPU mount lifecycle", () => {
+
+  it("opts a mounted WGPU shell into only its host-issued same-origin Hub scope", async () => {
+    installBrowserRuntime();
+    const root = document.createElement("main");
+    root.id = "scoped-hub-smoke";
+    document.body.append(root);
+    const serviceWorker = Object.getOwnPropertyDescriptor(navigator, "serviceWorker");
+    const locks = Object.getOwnPropertyDescriptor(navigator, "locks");
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: {} });
+    Object.defineProperty(navigator, "locks", { configurable: true, value: {} });
+    vi.stubGlobal("caches", {});
+    const hash = "a".repeat(64);
+    const entry = (pluginId: string) => ({ pluginId, packageId: "semio:" + pluginId, version: "0.1.0", bundleSha256: hash, componentSha256: hash, descriptorByteSha256: hash, receiptSha256: hash, dependencies: [], tags: [], dialectArtifactKinds: [], extendsPluginId: null, bundleByteLength: 100, entry: "index.js" });
+    const fetchIndex = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ schema: "semio.os.plugin-module-index/v1", generationId: hash, modules: [entry("video"), entry("outside")] }));
+    try {
+      const dispose = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: root.id, hub: { hubUrl: location.origin, user: "", dataDir: "" }, hubPluginDiscovery: { pluginIds: ["video"] }, locks: { locale: "en" } });
+      cleanups.push(dispose);
+      const boot = MountWorker.owners.at(-1)!.messages.find(message => message.kind === "boot");
+      expect(boot.hubPluginDiscoveryAvailable).toBe(true);
+      const result = await dispose.discoverHubPlugins(new AbortController().signal);
+      expect(result.plugins.map(plugin => plugin.pluginId)).toEqual(["video"]);
+      expect(fetchIndex).toHaveBeenCalledWith("/_semio/hub/trusted-catalog/plugin-modules", expect.anything());
+      await dispose();
+      await expect(dispose.discoverHubPlugins(new AbortController().signal)).rejects.toThrow();
+    } finally {
+      if (serviceWorker) Object.defineProperty(navigator, "serviceWorker", serviceWorker); else delete (navigator as any).serviceWorker;
+      if (locks) Object.defineProperty(navigator, "locks", locks); else delete (navigator as any).locks;
+    }
+  });
   
 
   it("keeps independent DOM roots and retirement equal to React's root oracle", async () => {

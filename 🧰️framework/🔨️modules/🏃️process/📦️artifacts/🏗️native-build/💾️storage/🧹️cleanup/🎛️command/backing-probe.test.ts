@@ -1,3 +1,4 @@
+import{NATIVE_IMAGE_DETACH_POLICY_V1}from"../../🍎️image/🔁️detach/🟦️.ts";
 import{expect,test}from"bun:test";
 import{Database}from"bun:sqlite";
 import{readFileSync}from"node:fs";
@@ -5,12 +6,12 @@ import ts from"typescript";
 import cases from"./backing-probe.json";
 
 function declaration(path:string,name:string):string{const source=ts.createSourceFile(path,readFileSync(new URL(path,import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),node=source.statements.find(value=>ts.isFunctionDeclaration(value)&&value.name?.text===name);if(!node)throw Error(name+" missing");return node.getText(source).replace(/^export /u,"");}
-const text=declaration("../../🍎️image/🔁️detach/🟦️.ts","requireNativeImageCensusV1")+"\n"+declaration("./🔭️probe.ts","nativeImageOwnedProbeRunnerV1");
+const text=declaration("../../🍎️image/🔁️detach/🟦️.ts","nativeImageCensusDiagnosticsV1")+"\n"+declaration("../../🍎️image/🔁️detach/🟦️.ts","requireNativeImageCensusV1")+"\n"+declaration("./🔭️probe.ts","nativeImageOwnedProbeRunnerV1");
 const js=ts.transpileModule(text+";return nativeImageOwnedProbeRunnerV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
 test.each(cases)("owned backing census: $name",async row=>{
  using db=new Database(":memory:");const oracle=db.query("select (?1 is null and ?2='' and ((?3=1 and ?4='') or (?3=0 and ?4='p123\ncworker\n'))) as accepted").get(row.signal,row.stderr,row.status,row.stdout) as {accepted:number};expect(Boolean(oracle.accepted)).toBe(row.accept);
  let captured=0;const actual={version:1,...row},control={signal:new AbortController().signal};
- const make=new Function("captureOwnedCommandV1","captureOwnedCommandResultV1","nativeImageExitMessageV1",js)(()=>{throw Error("census used tail capture");},async(_p:string,_a:unknown,_c:string,options:any)=>{captured++;expect(options.output.overflow).toBe("refuse");expect(options.control).toBe(control);return actual;},()=>"census refused");
+ const make=new Function("captureOwnedCommandV1","captureOwnedCommandResultV1","nativeImageExitMessageV1","policy",js)(()=>{throw Error("census used tail capture");},async(_p:string,_a:unknown,_c:string,options:any)=>{captured++;expect(options.output.overflow).toBe("refuse");expect(options.control).toBe(control);return actual;},()=>"census refused",NATIVE_IMAGE_DETACH_POLICY_V1);
  const run=make("/test",control,{maximumBytes:1024,maximumLines:20}),result=run("lsof",["-F","pc","--","/test/image"],undefined,{holderCensus:true,acceptedStatuses:[0,1]});
  if(row.accept)expect(await result).toBe(row.stdout);else await expect(result).rejects.toThrow();expect(captured).toBe(1);
 });

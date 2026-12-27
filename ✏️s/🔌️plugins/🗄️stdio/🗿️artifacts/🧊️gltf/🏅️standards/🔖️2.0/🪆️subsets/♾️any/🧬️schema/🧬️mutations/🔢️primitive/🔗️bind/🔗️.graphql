@@ -3,5 +3,6 @@ input GltfBindPrimitiveIndicesPayloadV1 {
   mesh: Int!
   primitive: Int!
   accessor: Int!
+  restoring: Boolean
 }
 type GltfBindPrimitiveIndicesMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

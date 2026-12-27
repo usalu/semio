@@ -6,6 +6,7 @@
  * @see ../🟦️.ts — the rules a window obeys
  * @see ../../../⏯️transport/🟦️.tsx — the transport
  */
+import { effectiveRouteDuration } from "../../🚶️movement/🟦️.ts";
 import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 import { formatNumber } from "@teaching/staffage";
 import type { Asset } from "@teaching/staffage";
@@ -14,8 +15,8 @@ import { useArchive } from "../../../🧭️context/🟦️.tsx";
 import { useSize } from "../../../🥞️levels/🟦️.tsx";
 import { Transport } from "../../../⏯️transport/🟦️.tsx";
 import { Bar, Button, CheckField, Cell, Column, NumberField, ScrollPane, cn } from "../../../🪟️chrome/🟦️.tsx";
-import type { Placement, Track } from "../../../💾️persistence/🟦️.ts";
-import { clipDurationS, passS, readTrack, windowEndS } from "../🟦️.ts";
+import type { Placement } from "../../../💾️persistence/🟦️.ts";
+import { clipDurationS, passS, phaseFractionAt, readTrack, windowEndS } from "../🟦️.ts";
 
 const LABEL_PX = 160;
 const MIN_BAR_PX = 10;
@@ -45,7 +46,7 @@ export function TimelinePanel(props: {
   readonly clock: StaffageClock;
   readonly selected: string | null;
   readonly onSelect: (id: string) => void;
-  readonly onChange: (id: string, patch: Partial<Track>, text: string) => void;
+  readonly onChange: (id: string, patch: Partial<Placement>, text: string) => void;
   readonly onTimeline: (timelineS: number | null) => void;
 }): ReactElement {
   const { placements, assets, titleOf, timelineS, chosenS, clock, selected, onSelect, onChange, onTimeline } = props;
@@ -53,6 +54,8 @@ export function TimelinePanel(props: {
   const state = useClock(clock)!;
   const [attach, size] = useSize({ width: 800, height: 0 });
   const [drag, setDrag] = useState<Drag | null>(null);
+  const [phaseDrag, setPhaseDrag] = useState<{ id: string; index: number; originX: number; originAt: number; at: number } | null>(null);
+  const phaseGesture = useRef<typeof phaseDrag>(null);
   const trackPx = Math.max(120, size.width - LABEL_PX);
   const pxPerS = trackPx / timelineS;
   const seconds = (value: number): string => `${formatNumber(value, 2, language)} s`;
@@ -83,7 +86,13 @@ export function TimelinePanel(props: {
     setDrag(null);
     if (g === null || result === null) return;
     if (g.kind === "start") onChange(g.id, { startS: result.startS }, t("playground.timeline.said.start", { title: titleOf(placements.find((placement) => placement.id === g.id)?.asset ?? g.id), start: seconds(result.startS) }));
-    else if (result.durationS !== null) onChange(g.id, { durationS: result.durationS }, t("playground.timeline.said.length", { title: titleOf(placements.find((placement) => placement.id === g.id)?.asset ?? g.id), length: seconds(result.durationS) }));
+    else if (result.durationS !== null) onChange(g.id, { durationS: result.durationS, autoTiming: false }, t("playground.timeline.said.length", { title: titleOf(placements.find((placement) => placement.id === g.id)?.asset ?? g.id), length: seconds(result.durationS) }));
+  };
+  const changePhase = (placement: Placement, index: number, value: number): void => {
+    const phases = placement.phases ?? [];
+    const at = phaseFractionAt(phases, index, value);
+    if (at === null || at === phases[index]?.at) return;
+    onChange(placement.id, { phases: phases.map((phase, i) => i === index ? { ...phase, at } : phase) }, language === "de" ? "Phase geändert" : "Phase changed");
   };
   const keyed = (placement: Placement, kind: Drag["kind"], windowS: number) => (event: ReactKeyboardEvent): void => {
     const step = sliderStep(event);
@@ -96,9 +105,9 @@ export function TimelinePanel(props: {
       onChange(placement.id, { startS }, t("playground.timeline.said.start", { title, start: seconds(startS) }));
     } else if ("deltaS" in step) {
       const durationS = Math.max(0.1, roundTo(windowS + step.deltaS, 0.01));
-      onChange(placement.id, { durationS }, t("playground.timeline.said.length", { title, length: seconds(durationS) }));
-    } else if (step.to === "end") onChange(placement.id, { durationS: null }, t("playground.timeline.said.toEnd", { title }));
-    else onChange(placement.id, { durationS: 0.1 }, t("playground.timeline.said.length", { title, length: seconds(0.1) }));
+      onChange(placement.id, { durationS, autoTiming: false }, t("playground.timeline.said.length", { title, length: seconds(durationS) }));
+    } else if (step.to === "end") onChange(placement.id, { durationS: null, autoTiming: false }, t("playground.timeline.said.toEnd", { title }));
+    else onChange(placement.id, { durationS: 0.1, autoTiming: false }, t("playground.timeline.said.length", { title, length: seconds(0.1) }));
   };
   return (
     <Column as="section" aria-label={t("playground.timeline.title")} data-timeline="" data-staffage-scroll-parent="">
@@ -122,8 +131,8 @@ export function TimelinePanel(props: {
             const asset = assets.get(placement.asset);
             const title = titleOf(placement.asset);
             const clipS = asset === undefined ? 0 : clipDurationS(asset, placement.pick);
-            const shown = drag?.id === placement.id ? { ...placement, startS: drag.startS, durationS: drag.durationS } : placement;
-            const endS = windowEndS(shown, timelineS);
+            const shown = drag?.id === placement.id ? { ...placement, startS: drag.startS, durationS: drag.durationS, autoTiming: drag.kind === "length" ? false : placement.autoTiming } : placement;
+            const endS = shown.autoTiming && (shown.path?.length ?? 0) > 0 ? shown.startS + effectiveRouteDuration(shown, timelineS) : windowEndS(shown, timelineS);
             const windowS = Math.max(endS - shown.startS, 0.1);
             const reading = asset === undefined ? null : readTrack(placement, clipS, state.timeS, timelineS);
             const pass = passS(clipS, placement) * pxPerS;
@@ -159,6 +168,18 @@ export function TimelinePanel(props: {
                     style={{ left: shown.startS * pxPerS, width: widthPx, backgroundImage: pass > 4 ? `repeating-linear-gradient(90deg, transparent 0, transparent ${pass - 1}px, currentColor ${pass - 1}px, currentColor ${pass}px)` : undefined }}
                   >
                   </div>
+                  {(placement.path?.length ?? 0) > 0 && (placement.phases ?? []).map((phase, index) => {
+                    const at = phaseDrag?.id === placement.id && phaseDrag.index === index ? phaseDrag.at : phase.at;
+                    const clip = asset?.clips.find((entry) => entry.id === phase.clip)?.title[language] ?? phase.clip;
+                    const label = language === "de" ? `Phase ${index + 1}: ${clip} für ${title}` : `Phase ${index + 1}: ${clip} for ${title}`;
+                    return <div key={index} role="slider" tabIndex={0} aria-label={label} aria-valuemin={1} aria-valuemax={99} aria-valuenow={Math.round(at * 100)} aria-valuetext={`${Math.round(at * 100)}%`} data-phase-boundary={index} onFocus={() => onSelect(placement.id)}
+                      onKeyDown={(event) => { const step = sliderStep(event); if (step === null) return; event.preventDefault(); event.stopPropagation(); changePhase(placement, index, "deltaS" in step ? phase.at + step.deltaS / 10 : step.to === "start" ? 0.01 : 0.99); }}
+                      onPointerDown={(event) => { event.stopPropagation(); onSelect(placement.id); event.currentTarget.setPointerCapture?.(event.pointerId); const next = { id: placement.id, index, originX: event.clientX, originAt: phase.at, at: phase.at }; phaseGesture.current = next; setPhaseDrag(next); }}
+                      onPointerMove={(event) => { const current = phaseGesture.current; if (current === null) return; const nextAt = phaseFractionAt(placement.phases ?? [], index, current.originAt + (event.clientX - current.originX) / widthPx); if (nextAt !== null) { const next = { ...current, at: nextAt }; phaseGesture.current = next; setPhaseDrag(next); } }}
+                      onPointerUp={(event) => { const current = phaseGesture.current; phaseGesture.current = null; setPhaseDrag(null); event.currentTarget.releasePointerCapture?.(event.pointerId); if (current !== null) changePhase(placement, index, current.at); }}
+                      onPointerCancel={() => { phaseGesture.current = null; setPhaseDrag(null); }}
+                      className="absolute inset-y-0 z-10 w-2 -translate-x-1/2 cursor-ew-resize touch-none bg-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current" style={{ left: shown.startS * pxPerS + at * widthPx }} />;
+                  })}
                   <div
                     role="slider"
                     tabIndex={0}
@@ -172,7 +193,7 @@ export function TimelinePanel(props: {
                     data-bar-end={placement.id}
                     onFocus={() => onSelect(placement.id)}
                     onKeyDown={keyed(placement, "length", windowS)}
-                    onDoubleClick={() => onChange(placement.id, { durationS: null }, t("playground.timeline.said.toEnd", { title }))}
+                    onDoubleClick={() => onChange(placement.id, { durationS: null, autoTiming: false }, t("playground.timeline.said.toEnd", { title }))}
                     onPointerDown={(event) => begin(placement, "length", event, windowS)}
                     onPointerMove={move}
                     onPointerUp={end}

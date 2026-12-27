@@ -8,6 +8,8 @@
  * @see ../../../../../🔌️plugin/🗿️artifact-access/🟦️.ts */
 import { ArtifactAccessErrorV1, type ArtifactTargetV1, type ArtifactAccessPortV1, type ArtifactAnswerV1, type ArtifactControlV1, type ArtifactReferenceV1, type ArtifactSnapshotV1, type ArtifactWriteV1 } from "../../../../../🔌️plugin/🗿️artifact-access/🟦️.ts";
 
+import { creationProgressV1, CreationCancelledErrorV1, type CreationProgressV1 } from "../⏳️creation-progress/🟦️.ts";
+
 /** 🪟️ One open program that holds a document. */
 export type ShellArtifactInstanceV1 = Readonly<{ pluginId: string; instanceId: number; kind: string; name: string; spaceId: string; writable: boolean }>;
 
@@ -38,7 +40,8 @@ export type ShellArtifactBridgeV1 = Readonly<{
   pause(milliseconds: number, signal: AbortSignal): Promise<void>;
   creatable(): readonly string[];
   spawn(kind: string, name: string): Promise<ShellArtifactInstanceV1 | string>;
-  keep(instance: ShellArtifactInstanceV1, signal: AbortSignal): Promise<void>;
+  switching?(name: string): () => void;
+  keep(instance: ShellArtifactInstanceV1, signal: AbortSignal, progress: (done: number) => void): Promise<void>;
   discard(instance: ShellArtifactInstanceV1): Promise<void>;
   describe(instance: ShellArtifactInstanceV1): Promise<Readonly<Record<string, unknown>>>;
   title(kind: string): string;
@@ -92,9 +95,12 @@ type Initial = Readonly<{ name: string; mutation: string; argument: string }>;
 
 const INVALID_FAULTS: readonly string[] = ["transaction.unknown-mutation", "transaction.member-rejected"];
 
+const KEEP_STEPS = 5;
+const CREATION_STEPS = 2 + KEEP_STEPS;
+
 type Open = Readonly<{ instance: ShellArtifactInstanceV1; documentId: string; revision: string }>;
 
-export function createShellArtifactAccessV1(bridge: ShellArtifactBridgeV1): ArtifactAccessPortV1 {
+export function createShellArtifactAccessV1(bridge: ShellArtifactBridgeV1, creations: CreationProgressV1 = creationProgressV1): ArtifactAccessPortV1 {
   const opened = async (instances: readonly ShellArtifactInstanceV1[]): Promise<readonly Open[]> => {
     const rows = await Promise.all(instances.map(async (instance) => {
       const identity = await bridge.identity(instance).catch(() => null);
@@ -211,7 +217,7 @@ export function createShellArtifactAccessV1(bridge: ShellArtifactBridgeV1): Arti
     return initial.filter((entry) => names.includes(entry.name)).map((entry) =>
       [`${write.mutationId}/${entry.name}`, { mutation: entry.mutation, [entry.argument]: write.inputs[entry.name] }] as const);
   };
-  const create = async (write: ArtifactWriteV1, signal: AbortSignal): Promise<ArtifactAnswerV1> => {
+  const make = async (write: ArtifactWriteV1, signal: AbortSignal, step: (done: number) => void): Promise<ArtifactAnswerV1> => {
     const { mutationId } = write;
     const artifactId = await createdArtifactIdV1("local", mutationId);
     const made = await held(LOCAL, artifactId);
@@ -220,6 +226,8 @@ export function createShellArtifactAccessV1(bridge: ShellArtifactBridgeV1): Arti
     if (typeof instance === "string") return { mutationId, code: "unavailable", reason: instance };
     let kept = false;
     try {
+      step(1);
+      signal.throwIfAborted();
       const claimed = await bridge.claim(instance, artifactId);
       if (claimed !== null) return { mutationId, code: "unavailable", reason: claimed };
       const steps = await creation(instance, write);
@@ -228,8 +236,9 @@ export function createShellArtifactAccessV1(bridge: ShellArtifactBridgeV1): Arti
         const fault = await bridge.apply(instance, transactionId, mutation);
         if (fault !== null) return refusal(write, fault);
       }
+      step(2);
       signal.throwIfAborted();
-      await bridge.keep(instance, signal);
+      await bridge.keep(instance, signal, (done) => step(2 + done));
       kept = true;
       const identity = await bridge.identity(instance);
       if (identity === null) return { mutationId, code: "unavailable", reason: "create" };
@@ -237,6 +246,13 @@ export function createShellArtifactAccessV1(bridge: ShellArtifactBridgeV1): Arti
     } finally {
       if (!kept) await bridge.discard(instance);
     }
+  };
+  const create = (write: ArtifactWriteV1, signal: AbortSignal): Promise<ArtifactAnswerV1> => {
+    const name = write.name ?? bridge.title(write.kind!), switched = bridge.switching?.(name);
+    return creations.run(name, CREATION_STEPS, signal, (either, step) => make(write, either, step)).catch((error: unknown): ArtifactAnswerV1 => {
+      if (error instanceof CreationCancelledErrorV1) return { mutationId: write.mutationId, code: "cancelled" };
+      throw error;
+    }).finally(switched);
   };
   const update = async (write: ArtifactWriteV1, control: ArtifactControlV1): Promise<ArtifactAnswerV1> => {
     const { mutationId, artifactId } = write;

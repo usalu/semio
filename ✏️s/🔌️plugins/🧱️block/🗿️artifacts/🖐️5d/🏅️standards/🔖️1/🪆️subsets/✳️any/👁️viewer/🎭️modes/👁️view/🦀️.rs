@@ -1,14 +1,10 @@
-//! 👁️ Block 5D viewer — the `view` mode: a single full-pane World window, the read-only counterpart
-//! of the editor's two-window (board + world) `edit` mode. Ticket
-//! 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET contract §1 only requires "at least one real
-//! window" for a viewer packet — a read-only Board window is a documented follow-up, not a purity
-//! or completeness requirement.
+//! 👁️ Block 5D viewer mode with read-only plan and world windows.
 
-use crate::modes::view::windows::world;
+use crate::modes::view::windows::{board, world};
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::ModeDefinition;
 use semio_plugin::WindowLayout;
-use semio_plugin::WindowLayoutNode;
+use semio_plugin::{create_default_layout, Axis};
 
 pub const BLOCK5D_VIEW_MODE_VIEW: &str = "view";
 
@@ -18,20 +14,17 @@ pub fn definition() -> ModeDefinition {
     ModeDefinition { id: BLOCK5D_VIEW_MODE_VIEW.into(), label: LocalizedLabel::native("View", "Ansicht"), icon_id: "eye".into(), tools: Vec::new(), layout_id: None, commands: Vec::new() }
 }
 
-/// 🪟️ Single full-pane World window — the read-only viewer has no board/world split to allocate.
+/// 🪟️ Gives the plan and world equal space.
 pub fn layout() -> WindowLayout {
-    WindowLayout {
-        root: WindowLayoutNode::Stack { size: None,
-            active_window_id: None,
-            children: vec![WindowLayoutNode::Window { window_kind_id: world::WINDOW_KIND_ID.into(), title: Some("World".into()), instance_id: None, template_id: None, corner: None }],
-        },
-    }
+    create_default_layout(&[board::WINDOW_KIND_ID.into(), world::WINDOW_KIND_ID.into()], Axis::Horizontal, Some(&[0.5, 0.5]), None)
 }
 //#endregion 🔖️Definition
 
 //#region 🪢️Mounts
 #[path = "."]
 pub mod windows {
+    #[path = "🪟️windows/📋️board/🦀️.rs"]
+    pub mod board;
     #[path = "🪟️windows/🌐️world/🦀️.rs"]
     pub mod world;
 }

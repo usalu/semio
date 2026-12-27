@@ -73,6 +73,9 @@ pub fn pick_item<I: AsRef<str>, L: TryInto<semio_ui_contract::Label>>(
 /// domain this app declares — node/edge/handle granularities over the node-graph canvas.
 pub const FLOW_INTERACTION_GRAPH: &str = "graph";
 
+/// 📄️ Viewer-local paging state for the preview outline, separate from graph selection.
+pub const FLOW_PREVIEW_OPTIONS: &str = "preview-options";
+
 /// 🕹️ The document panel tree's own row id prefix for "node"-granularity targets (widgets) — see
 /// `document_panel::render`'s doc comment; `interaction_topology` registers the SAME ids.
 pub const FLOW_GRAPH_NODE_TARGET_PREFIX: &str = "flow-play-document.widget.";

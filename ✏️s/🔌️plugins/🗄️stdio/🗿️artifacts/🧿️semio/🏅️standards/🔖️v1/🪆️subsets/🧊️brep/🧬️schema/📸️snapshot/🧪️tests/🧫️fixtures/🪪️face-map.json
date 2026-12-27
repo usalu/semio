@@ -1,0 +1,16 @@
+{
+  "faces": [
+    {
+      "id": "north-face",
+      "orientation": true
+    },
+    {
+      "id": "south-face",
+      "orientation": false
+    },
+    {
+      "id": "42",
+      "orientation": true
+    }
+  ]
+}

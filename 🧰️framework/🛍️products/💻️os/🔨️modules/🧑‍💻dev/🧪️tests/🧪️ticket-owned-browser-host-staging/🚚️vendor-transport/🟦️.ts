@@ -192,7 +192,7 @@ export async function registerVendorTransportTests(vitest: NonNullable<ImportMet
       const pluginSource = ts.createSourceFile("🟦️.ts", readFileSync(join(dirname(fileURLToPath(source.url)), "../../🔌️vite-plugins/🚧️production-test-boundary/🟦️.ts"), "utf8"), ts.ScriptTarget.Latest, true);
       const node = pluginSource.statements.find((item) => ts.isFunctionDeclaration(item) && item.name?.text === "semioProductionTestBoundaryVitePlugin");
       const emitted = node ? ts.transpileModule(node.getText(pluginSource).replace("export function", "function"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText : "";
-      const config = readFileSync(join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts"), "utf8");
+      const config = readFileSync(join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📦️release.ts"), "utf8");
       const active = config.includes("semioProductionTestBoundaryVitePlugin(),");
       const result = JSON.parse(execFileSync("node", ["--input-type=module", "--eval", `
         import { build } from 'vite';
@@ -296,7 +296,7 @@ export async function registerVendorTransportTests(vitest: NonNullable<ImportMet
       const ts = await import("typescript"), { execFileSync } = await import("node:child_process");
       const fixturePath = join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧫️fixtures/🧹️production-tests.json");
       const fixture = JSON.parse(readFileSync(fixturePath, "utf8"));
-      const config = ts.createSourceFile("🟦️.ts", readFileSync(join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts"), "utf8"), ts.ScriptTarget.Latest, true);
+      const config = ts.createSourceFile("🟦️.ts", readFileSync(join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📦️release.ts"), "utf8"), ts.ScriptTarget.Latest, true);
       let definition: string | undefined;
       const visit = (node: import("typescript").Node) => {
         if (ts.isPropertyAssignment(node) && ts.isStringLiteral(node.name) && node.name.text === "import.meta.vitest" && ts.isStringLiteral(node.initializer)) definition = node.initializer.text;

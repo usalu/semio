@@ -1,0 +1,5 @@
+# FEM mesh state conversion
+
+The release cut ad1da71c3d50 failed to compile `semio-s-artifact-fem-3d-model` because the artifact-to-reference conversion omitted the newly persisted optional `mesh` field. The model now stores `Option<FemMeshSettings>` with the same artifact, DSL block and value annotations as the reference snapshot and carries it in all three conversion methods. Default is None. A language-neutral fixture exercises absent and two authored sizes through both reference construction and replacement; serde_json parses it in the Rust law. The focused Rust test is queued for capacity. The coordinator independently validated the GraphQL field and full protobuf binary round-trip with Ajv and protobufjs, and corrected the authored protobuf references. The failed retained pass is allowed to finish unrelated units before a fresh source cut.
+
+The fixture now ends with None after populated settings to exercise clearing; the independent Ajv, GraphQL and protobufjs oracle passed all four cases (run 20261227T001419948Z-69103-si7bqa). The initial focused repo/test_rust call timed out after 300 seconds without a result while waiting for capacity.

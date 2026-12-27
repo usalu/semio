@@ -9,14 +9,14 @@ export type PackedLoadStage = "loading" | "unpacking" | "preparing" | "ready" | 
 export type PackedLoadCode = "missing" | "corrupt" | "incomplete" | "network" | "insecure" | "compile" | "cancelled";
 export type PackedLoadEvent = { readonly kind: "load"; readonly file: string; readonly stage: PackedLoadStage; readonly loadedBytes: number; readonly totalBytes: number; readonly unpackedBytes: number; readonly sizeBytes: number; readonly code?: PackedLoadCode; readonly part?: string };
 export type PackedLoadCommand = { readonly kind: "cancel" };
-export type PackedLoaderPolicyV1 = { readonly manifestFile: string; readonly manifestSchema: string; readonly channel: string; readonly cachePrefix: string; readonly parallelParts: number; readonly attempts: number; readonly retryDelayMs: number; readonly stallMs: number };
+export type PackedLoaderPolicyV1 = { readonly manifestFile: string; readonly manifestSchema: string; readonly channel: string; readonly cachePrefix: string; readonly parallelParts: number; readonly attempts: number; readonly retryDelayMs: number; readonly stallMs: number; readonly cacheReadMs: number };
 
 /** 🧊️ The loader of one realm; `load` answers `null` when the build's manifest does not list the URL. Where `compile` refuses a sound stream,
  * `collected` gets the whole core as one buffer, filled by a second pass over the parts (from the cache where there is one).
  * Self-contained on purpose: the generated shard worker embeds this function's source text. */
 export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: string, assetRoot = "/") {
   const running = new Set<AbortController>();
-  let channel: BroadcastChannel | undefined;
+  let channel: BroadcastChannel | undefined, writes = 0, pruning = false;
   const manifests = new Map<string, ReturnType<typeof readManifest>>();
 
   function fault(code: PackedLoadCode, part?: string, cause?: unknown) {
@@ -40,6 +40,18 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
     }
   }
 
+  function interruptible<T>(work: Promise<T>, signal: AbortSignal, timeout?: number): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const finish = () => { signal.removeEventListener("abort", abort); if (timer !== undefined) clearTimeout(timer); };
+      const abort = () => { finish(); reject(signal.reason); };
+      if (signal.aborted) { void work.catch(() => undefined); abort(); return; }
+      signal.addEventListener("abort", abort, { once: true });
+      if (timeout !== undefined) timer = setTimeout(() => { finish(); reject(new Error("cache timeout")); }, timeout);
+      work.then((value) => { finish(); resolve(value); }, (error) => { finish(); reject(error); });
+    });
+  }
+
   async function verified(bytes: Uint8Array, part: PackedPartV1) {
     if (!globalThis.crypto?.subtle) throw fault("insecure", part.path);
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as Uint8Array<ArrayBuffer>));
@@ -54,10 +66,15 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
 
   async function compileEntry<Module>(base: URL, entry: PackedFileV1, controller: AbortController, compile: (response: Response) => Promise<Module>, collected?: (bytes: Uint8Array) => Promise<Module>): Promise<Module> {
     const { signal } = controller;
-    const cache = typeof caches === "undefined" ? null : await caches.open(policy.cachePrefix + entry.sha256).catch(() => null);
+    let cacheUsable = true;
+    const optional = async <T>(work: Promise<T>): Promise<T | undefined> => {
+      try { return await interruptible(work, signal, Math.min(policy.stallMs, policy.cacheReadMs)); }
+      catch (error) { signal.throwIfAborted(); cacheUsable = false; return undefined; }
+    };
+    let cache: Cache | undefined;
     let stage: PackedLoadStage = "loading", loadedBytes = 0, unpackedBytes = 0, reportedAt = 0, failure: unknown;
     const report = (force: boolean, code?: PackedLoadCode, part?: string) => {
-      if (!force && Date.now() - reportedAt < 100) return;
+      if ((signal.aborted && stage !== "cancelled") || (!force && Date.now() - reportedAt < 100)) return;
       reportedAt = Date.now();
       channel?.postMessage({ kind: "load", file: entry.path, stage, loadedBytes, totalBytes: entry.encodedBytes, unpackedBytes, sizeBytes: entry.bytes, code, part } satisfies PackedLoadEvent);
     };
@@ -76,14 +93,14 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
         const url = new URL(part.path.split("/").map(encodeURIComponent).join("/"), base);
         url.searchParams.set("h", part.sha256.slice(0, 32));
         const cacheKey = new URL("/" + policy.cachePrefix + encodeURIComponent(part.sha256), base).href;
-        const hit = await cache?.match(cacheKey).catch(() => undefined);
+        const hit = cache && cacheUsable ? await optional(cache.match(cacheKey)) : undefined;
         if (hit) {
-          const held = await hit.arrayBuffer().catch(() => undefined);
+          const held = await optional(hit.arrayBuffer());
           if (held?.byteLength === part.bytes) {
             const kept = new Uint8Array(held);
             if (await verified(kept, part)) { loadedBytes += kept.length; report(false); return kept; }
           }
-          await cache?.delete(cacheKey).catch(() => undefined);
+
         }
         const bytes = new Uint8Array(part.bytes);
         let filled = 0, reached = 0, idle = 0, refetched = false;
@@ -119,7 +136,10 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
           }
           if (overflow || filled === part.bytes) {
             if (!overflow && await verified(bytes, part)) {
-              await cache?.put(cacheKey, new Response(bytes)).catch(() => undefined);
+              if (cache && cacheUsable && writes < policy.parallelParts) {
+                writes += 1;
+                void cache.put(cacheKey, new Response(bytes)).catch(() => undefined).finally(() => { writes -= 1; });
+              }
               return bytes;
             }
             if (refetched) throw fault("corrupt", part.path);
@@ -162,7 +182,7 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
         },
       }));
       try {
-        return await use(unpacked);
+        return await interruptible(use(unpacked), signal);
       } finally {
         halt.abort();
         signal.removeEventListener("abort", drop);
@@ -179,12 +199,13 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
       return bytes;
     };
     try {
+      cache = typeof caches === "undefined" ? undefined : await optional(caches.open(policy.cachePrefix + entry.sha256));
       let module: Module;
       try {
         module = await unpack((unpacked) => compile(new Response(unpacked, { headers: { "Content-Type": "application/wasm" } })));
       } catch (error) {
         if (!collected || failure || signal.aborted) throw error;
-        module = await collected(await unpack(collect));
+        module = await interruptible(collected(await unpack(collect)), signal);
       }
       signal.throwIfAborted();
       stage = "ready";
@@ -210,30 +231,34 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
       const core = new URL(coreUrl), base = new URL(assetRoot, core);
       const directory = decodeURIComponent(base.pathname), path = decodeURIComponent(core.pathname);
       if (!path.startsWith(directory)) return null;
-      const url = new URL(policy.manifestFile, base), key = url.href;
-      let manifest = manifests.get(key);
-      if (!manifest) {
-        manifest = readManifest(url).catch((error) => { manifests.delete(key); throw error; });
-        manifests.set(key, manifest);
-      }
-      const files = await manifest;
-      if (!files) return null;
-      const entry = files.find((file) => file.path === path.slice(directory.length));
-      if (!entry) return null;
       listen();
       const controller = new AbortController();
       running.add(controller);
-      let started = false;
+      let started = false, entry: PackedFileV1 | undefined;
       try {
-        const run = () => { started = true; return compileEntry(url, entry, controller, compile, collected); };
+        const url = new URL(policy.manifestFile, base), key = url.href;
+        let manifest = manifests.get(key);
+        if (!manifest) {
+          manifest = readManifest(url).catch((error) => { manifests.delete(key); throw error; });
+          manifests.set(key, manifest);
+        }
+        const files = await interruptible(manifest, controller.signal);
+        if (!files) return null;
+        entry = files.find((file) => file.path === path.slice(directory.length));
+        if (!entry) return null;
+        const found = entry;
+        const run = () => { started = true; return compileEntry(url, found, controller, compile, collected); };
         const unguarded = (refusal: unknown) => (!controller.signal.aborted && (refusal as { name?: string }).name === "SecurityError" ? run() : Promise.reject(refusal));
         channel?.postMessage({ kind: "load", file: entry.path, stage: "loading", loadedBytes: 0, totalBytes: entry.encodedBytes, unpackedBytes: 0, sizeBytes: entry.bytes } satisfies PackedLoadEvent);
         const module = typeof navigator !== "undefined" && navigator.locks ? await (navigator.locks.request(policy.cachePrefix + entry.sha256, { signal: controller.signal }, run) as Promise<Module>).catch(unguarded) : await run();
-        await prune(files).catch(() => undefined);
+        if (!pruning) {
+          pruning = true;
+          void prune(files).catch(() => undefined).finally(() => { pruning = false; });
+        }
         return module;
       } catch (error) {
         if (!started && controller.signal.aborted) {
-          channel?.postMessage({ kind: "load", file: entry.path, stage: "cancelled", loadedBytes: 0, totalBytes: entry.encodedBytes, unpackedBytes: 0, sizeBytes: entry.bytes, code: "cancelled" } satisfies PackedLoadEvent);
+          if (entry) channel?.postMessage({ kind: "load", file: entry.path, stage: "cancelled", loadedBytes: 0, totalBytes: entry.encodedBytes, unpackedBytes: 0, sizeBytes: entry.bytes, code: "cancelled" } satisfies PackedLoadEvent);
           throw fault("cancelled");
         }
         throw error;

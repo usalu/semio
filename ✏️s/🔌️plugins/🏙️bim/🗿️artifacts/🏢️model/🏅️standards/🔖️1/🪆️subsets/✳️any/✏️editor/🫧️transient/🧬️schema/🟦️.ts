@@ -35,6 +35,7 @@ export interface BimTextEdit {
 export interface BimPreview {
   marks: BimMark[];
   running: boolean;
+  surface?: boolean;
   edit?: BimTextEdit;
 }
 const member = <T extends string>(value: unknown, at: string, allowed: readonly T[]): T => { if (typeof value !== "string" || !(allowed as readonly string[]).includes(value)) throw new TypeError(`${at} must be one of ${allowed.join(", ")}`); return value as T; };
@@ -49,8 +50,8 @@ const parseEdit = (value: unknown, at: string): BimTextEdit => {
   return { element: text(row.element, `${at}.element`), at: place, text: text(row.text, `${at}.text`), multiline: flag(row.multiline, `${at}.multiline`), name: text(row.name, `${at}.name`) };
 };
 const parsePreview = (value: unknown, at: string): BimPreview => {
-  const row = exact(value, at, ["marks", "running"], ["edit"]);
-  return { marks: list(row.marks, `${at}.marks`, parseMark), running: flag(row.running, `${at}.running`), ...("edit" in row ? { edit: parseEdit(row.edit, `${at}.edit`) } : {}) };
+  const row = exact(value, at, ["marks", "running"], ["edit", "surface"]);
+  return { marks: list(row.marks, `${at}.marks`, parseMark), running: flag(row.running, `${at}.running`), ...("surface" in row ? { surface: flag(row.surface, `${at}.surface`) } : {}), ...("edit" in row ? { edit: parseEdit(row.edit, `${at}.edit`) } : {}) };
 };
 /** 🪜️ The step the gesture of one tool has reached. */
 export interface BimGestureStage {

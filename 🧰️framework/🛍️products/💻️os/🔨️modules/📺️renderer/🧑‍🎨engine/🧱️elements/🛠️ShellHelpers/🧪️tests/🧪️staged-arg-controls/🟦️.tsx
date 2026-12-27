@@ -22,6 +22,10 @@ import {
   type StagedArgContextV1
 } from "../../🪟️window-panes/📝️staged-args/🟦️.tsx";
 import { syncShellLabelLocale, type ResolvedActionArgDef } from "../../🏷️labels/🟦️.tsx";
+import { commandCategoryLabel } from "../../🎛️command-registry/🟦️.tsx";
+import { ToggleView } from "../../../🗣️Interpreter/✍️input-views/🟦️.tsx";
+import { menuBarRows } from "../../../🍔️MenuBar/🟦️.tsx";
+import { UiContainerFrame } from "../../../🗣️Interpreter/🎛️control-port/container.tsx";
 import { uiNumberControlsFixture as numberControls } from "@semio-tech/ui/testing/fixtures";
 import { manifestNumberFacetsFixture as numberFacets } from "@semio-tech/framework-manifest/testing/fixtures";
 import type { ActionArgNumberFacets } from "@semio-tech/framework";
@@ -210,7 +214,7 @@ describe("🎛️ staged mutation-input controls", () => {
     };
     vi.stubGlobal("ResizeObserver", class { observe(): void {} unobserve(): void {} disconnect(): void {} });
     try {
-      expect([fieldOf({ id: "stepper.named", "aria-label": "Count" }), fieldOf({ id: "stepper.bare" }), fieldOf({ id: "stepper.shown", showLabel: true }).labelledBy]).toEqual([{ labelledBy: null, name: "Count" }, { labelledBy: null, name: "" }, true]);
+      expect([fieldOf({ id: "stepper.named", "aria-label": "Count" }), fieldOf({ id: "stepper.bare" }), fieldOf({ id: "ui.common.reset", showLabel: true }).labelledBy]).toEqual([{ labelledBy: null, name: "Count" }, { labelledBy: null, name: "" }, true]);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -328,6 +332,16 @@ describe("🎛️ staged mutation-input controls", () => {
     expect(rgb.changes).toEqual([[1, 1, 1]]);
   });
 
+  it("shows a toggle's label once: in the row, and as the toggle's accessible name", () => {
+    for (const label of ["Selection Only (PNG, SVG, PDF)", "Nur Auswahl (PNG, SVG, PDF)"]) {
+      const def: Def = { id: "selection", label, schema: { kind: "boolean" }, required: false };
+      const view = mount(def, true);
+      const toggle = view.getByRole("button", { name: label });
+      expect([toggle.textContent, toggle.getAttribute("aria-pressed"), view.container.textContent?.split(label).length]).toEqual(["", "true", 2]);
+      cleanup();
+    }
+  });
+
   it("offers a nullable input a pressed clear toggle that stages null and gives the value back", () => {
     syncShellLabelLocale("en");
     const scale: Def = { id: "newScale", label: "New Scale", schema: { kind: "number", min: 0.1, max: 10, step: 0.1, integer: false }, required: false, nullable: true };
@@ -374,4 +388,50 @@ for (const locale of choiceLaw.locales) it(`renders staged mutation choices in $
     for (const value of law.invalid) expect(validate({ mutation: "createItem", item: { kind: "alpha", mode: "plain", [law.id]: value } })).toBe(false);
     view.unmount();
   }
+});
+
+describe("🎛️ panel and menu presentation", () => {
+  afterEach(() => cleanup());
+  afterAll(() => syncShellLabelLocale("en"));
+
+  it("shows an optional number that is not set as empty, never as its lower bound", () => {
+    const pixels: Def = { id: "width", label: "PNG Width", schema: { kind: "number", min: 1, max: 16384, step: 1, integer: true }, required: false };
+    const scale: Def = { id: "scale", label: "PNG Scale", schema: { kind: "number", min: 0.01, max: 64, integer: false }, required: false };
+    for (const def of [pixels, scale]) {
+      const view = mount(def, undefined);
+      const field = view.container.querySelector<HTMLInputElement>("input");
+      expect([field?.value, field?.placeholder], def.id).toEqual(["", "Automatic"]);
+      cleanup();
+    }
+  });
+
+  it("marks a pressed plugin toggle that names no icon of its own", () => {
+    const record = { id: 1, key: "visible", component: { type: "toggle", on: true }, accessibility: { label: "Visible" }, bindings: [] } as never;
+    const context = { controls: { surface: () => "s", disabled: () => false } } as never;
+    const view = render(createElement(ToggleView, { record, context }));
+    expect(view.getByRole("button", { name: "Visible" }).querySelector("svg")).not.toBeNull();
+  });
+
+  it("names every command category the shell ships in both languages", () => {
+    const names = (locale: "en" | "de") => {
+      syncShellLabelLocale(locale);
+      return ["help", "view", "artifact", "document", "transfer", "history", "edit"].map(commandCategoryLabel);
+    };
+    expect(names("en")).toEqual(["Help", "View", "Open with", "Document", "Import and export", "History", "Edit"]);
+    expect(names("de")).toEqual(["Hilfe", "Ansicht", "Öffnen mit", "Dokument", "Import und Export", "Verlauf", "Bearbeiten"]);
+  });
+
+  it("writes a menu shortcut as the keys of this machine, not as its binding text", () => {
+    const entries = new Map([["all", { id: "all", label: "Select All", onSelect: () => {}, menu: { category: "edit", controlId: "all" } } as never]]);
+    const [row] = menuBarRows({ id: "edit", label: { en: "Edit", de: "Bearbeiten" }, sections: [["all"]] } as never, entries, new Map([["all", "mod+a,alt+a"]]));
+    expect(row?.shortcut).toMatch(/^(Ctrl|⌘️)\+?A$/u);
+  });
+
+  it("wraps a row of bordered controls that asks to wrap", () => {
+    const record = { id: 1, key: "swatches", component: { type: "container", role: "none" }, layout: { kind: "stack", axis: "horizontal", wrap: true, gap: "none", padding: { all: "none" }, align: "stretch", justify: "start" }, style: {}, accessibility: {}, activity: "idle" } as never;
+    const view = render(createElement(UiContainerFrame, { record, id: "swatches", row: true }, createElement("button", null, "a")));
+    const row = view.container.querySelector<HTMLElement>('[id="swatches"]')!;
+    expect(row.style.flexWrap).toBe("wrap");
+    expect(row.hasAttribute("data-shared-border-wrap")).toBe(true);
+  });
 });

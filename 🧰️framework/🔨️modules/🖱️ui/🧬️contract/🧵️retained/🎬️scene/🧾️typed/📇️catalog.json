@@ -189,6 +189,10 @@
           "?text"
         ],
         [
+          "rigJson",
+          "?text"
+        ],
+        [
           "frameJson",
           "?text"
         ],

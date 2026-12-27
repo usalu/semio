@@ -76,6 +76,8 @@ export interface ContextMenuControllerProps {
   title: UiLabel;
   /** 📚️ Catalog icon in the title chip. */
   titleIcon?: IconSource;
+  /** 🍔️ Opens below `position` with no title chip, for a menu that hangs from a bar whose button already names it. */
+  under?: boolean;
   /** ☑️ When false, selecting a row does not dismiss — the row action owns closing (e.g. acceptSuggestion). Outside pointer / Escape still dismiss. Default true. */
   closeOnSelect?: boolean;
   focusOwnerRef?: React.RefObject<HTMLElement | null>;
@@ -100,7 +102,8 @@ export function findCheckedContextMenuItem(items: readonly ContextMenuItem[]): C
 /**
  * 🧩️ Controlled right-click menu whose title chip bottom-left anchors at viewport coordinates (puzzle 2d canvas bridge), keeping the first row beside the pointer. Portals to the owning shell's floating layer (or `document.body` standalone) for unclipped `fixed` placement; outside-dismiss uses a `window` capture listener (same as {@link CanvasPickMenu}) so a canvas `stopImmediatePropagation` on pointer-down cannot swallow the bubble phase and leave the menu stuck open.
  **/
-export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ open, position, items, onOpenChange, title, titleIcon = "list", closeOnSelect = true, focusOwnerRef }) => {
+export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ open, position, items, onOpenChange, title, titleIcon = "list", closeOnSelect = true, focusOwnerRef, under = false }) => {
+  const top = (y: number): string => (under ? `${y}px` : `calc(${y}px - var(--chip-row-height))`);
   const close = reactHostPort.useCallback(() => onOpenChange(false), [onOpenChange]);
   const floatingHost = useShellFloatingSurfaceHost();
   const flow = useFlow();
@@ -298,7 +301,7 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
     });
     const measure = (): void => {
       chrome.style.left = `${position.x}px`;
-      chrome.style.top = `calc(${position.y}px - var(--chip-row-height))`;
+      chrome.style.top = top(position.y);
       const rect = chrome.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
         chrome.style.left = `${Math.min(Math.max(rect.left, 0), Math.max(0, window.innerWidth - rect.width))}px`;
@@ -353,7 +356,7 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
   };
   return renderPortalInto(
     <div ref={portalOwner} style={{ display: "contents" }} onPointerDown={(event) => event.stopPropagation()} onPointerMove={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()} onPointerCancel={(event) => event.stopPropagation()}>
-      <ContextMenuChrome ref={chromeRef} style={{ left: position.x, position: "fixed", top: `calc(${position.y}px - var(--chip-row-height))` }} title={title} icon={titleIcon}>
+      <ContextMenuChrome ref={chromeRef} style={{ left: position.x, position: "fixed", top: top(position.y) }} title={under ? undefined : title} icon={titleIcon}>
         <div
           aria-label={title}
           data-context-menu-scroll=""

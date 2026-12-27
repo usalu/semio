@@ -85,6 +85,12 @@ pub fn validate_hosted_artifact_catalog_contributions(host_plugin_id: &str, cont
     Ok(())
 }
 
+/// 🔐️ Validates the exact semantic catalog commitment of one native codec owner.
+pub fn validate_native_artifact_catalog_contributions_for_owner(owner: &str, contributions: &[semio_framework::TopicContribution]) -> Result<(), PluginAssemblyError> {
+    native_owner(owner)?;
+    if owner == "stdio" { validate_native_artifact_catalog_contributions(contributions) } else { validate_hosted_artifact_catalog_contributions(owner, contributions) }
+}
+
 /// 📊 Returns the selected artifact schemas' validated ledger.
 pub fn capability_ledger() -> Result<CapabilityLedger, PluginAssemblyError> {
     selected_registry()?.capability_ledger()
@@ -215,11 +221,75 @@ pub fn native_codec_factory_receipts() -> Result<Vec<NativeCodecFactoryReceipt>,
 pub fn live_native_codec_factory_receipts() -> Result<Vec<NativeCodecFactoryReceipt>, PluginAssemblyError> {
     selected_registry()?.native_codec_factory_receipts("stdio", component_package_id()?, env!("CARGO_PKG_VERSION"))
 }
+
+/// 🗂️ Lists the artifact-authored native codec owners.
+pub fn native_codec_owner_ids() -> Vec<&'static str> {
+    selected_native_factory_owners().iter().map(|(_, owner)| *owner).collect::<BTreeSet<_>>().into_iter().collect()
+}
+
+fn native_owner(owner: &str) -> Result<&'static str, PluginAssemblyError> {
+    selected_native_factory_owners().iter().find_map(|(_, candidate)| (*candidate == owner).then_some(*candidate)).ok_or_else(|| failure(format!("unknown native codec owner {owner}")))
+}
+
+fn native_owner_factories(owner: &str) -> Result<Vec<NativeCodecFactory>, PluginAssemblyError> {
+    let owner = native_owner(owner)?;
+    let claims = selected_native_factory_owners();
+    let mut seen = BTreeSet::new();
+    let mut selected = Vec::new();
+    for factory in selected_native_contributions().into_iter().flat_map(|row| (row.native_codecs)()) {
+        let matches = claims.iter().filter(|(id, _)| *id == factory.id).collect::<Vec<_>>();
+        if matches.len() != 1 || !seen.insert(factory.id) { return Err(failure(format!("invalid native factory owner for {}", factory.id))); }
+        if matches[0].1 == owner { selected.push(factory); }
+    }
+    if seen.len() != claims.len() { return Err(failure("native factory claims differ from contributions")); }
+    Ok(selected)
+}
+
+/// 🧷️ Derives the owner-specific native receipts directly from artifact definitions.
+pub fn live_native_codec_factory_receipts_for_owner(owner: &str) -> Result<Vec<NativeCodecFactoryReceipt>, PluginAssemblyError> {
+    let plugin = native_owner(owner)?;
+    let package = format!("semio:{plugin}");
+    let ids = native_owner_factories(owner)?.into_iter().map(|factory| factory.id).collect::<BTreeSet<_>>();
+    let mut receipts = Vec::new();
+    for contribution in selected_native_contributions() {
+        receipts.extend(semio_s_artifact_stdio_contract::native_codec_factory_receipts(&contribution, plugin, &package, env!("CARGO_PKG_VERSION"))?.into_iter().filter(|receipt| ids.contains(receipt.factory_id.as_str())));
+    }
+    if receipts.len() != ids.len() { return Err(failure("native owner receipts differ from factories")); }
+    Ok(receipts)
+}
+
+/// 🛂️ Validates the owner's projected receipts against its artifact-owned native factories.
+pub fn native_codec_factory_receipts_for_owner(owner: &str) -> Result<Vec<NativeCodecFactoryReceipt>, PluginAssemblyError> {
+    let plugin = native_owner(owner)?;
+    let source = selected_native_projection(owner).ok_or_else(|| failure(format!("missing native projection for {owner}")))?;
+    let receipts = live_native_codec_factory_receipts_for_owner(owner)?;
+    semio_hub_stdio_catalog_projection::validate_native_codec_projection_selection(source, plugin, &format!("semio:{plugin}"), &receipts, &native_owner_factories(owner)?)?;
+    Ok(receipts)
+}
+
+/// 🧩️ Lists native artifact kinds for one codec owner.
+pub fn native_codec_artifact_kinds_for_owner(owner: &str) -> Result<Vec<semio_plugin::ArtifactKindSpec>, PluginAssemblyError> {
+    semio_hub_stdio_catalog_projection::native_codec_kind_specs(native_owner_factories(owner)?)
+}
+
+/// 🔎️ Requires the descriptor kinds to equal one owner's exact native factory kinds.
+pub fn validate_native_codec_artifact_kinds_for_owner(owner: &str, kinds: &[semio_plugin::ArtifactKindSpec]) -> Result<(), PluginAssemblyError> {
+    let expected = native_codec_artifact_kinds_for_owner(owner)?;
+    let actual = kinds.iter().map(|kind| (kind.id.as_str(), kind)).collect::<BTreeMap<_, _>>();
+    if actual.len() != kinds.len() || expected.len() != kinds.len() || expected.iter().any(|kind| actual.get(kind.id.as_str()).copied() != Some(kind)) {
+        return Err(failure(format!("native artifact kinds differ from owner {owner}")));
+    }
+    Ok(())
+}
 //#endregion NativeCodecFactoryReceipts
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️definition-roster/🦀️.rs"]
 mod definition_roster_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️native-owner/🦀️.rs"]
+mod native_owner_tests;
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]

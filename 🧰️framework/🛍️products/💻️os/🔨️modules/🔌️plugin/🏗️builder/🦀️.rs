@@ -32,6 +32,7 @@ pub struct Ready;
 /// already uses (see that struct's doc for why a bare, non-capturing `fn` cannot close over `def`).
 pub struct PluginBuilder<State, PA: PluginApp = semio_plugin_reactor_app::NoPluginApp> {
     pub plugin_id: String,
+    tags: Vec<String>,
     pub package_id: Option<String>,
     pub label: Option<LocalizedLabel>,
     pub version: Option<String>,
@@ -155,6 +156,7 @@ impl<PA: PluginApp> PluginBuilder<NeedsLabel, PA> {
     pub fn new(plugin_id: impl Into<String>) -> Self {
         Self {
             plugin_id: plugin_id.into(),
+            tags: Vec::new(),
             package_id: None,
             label: None,
             version: None,
@@ -188,6 +190,7 @@ impl<PA: PluginApp> PluginBuilder<NeedsLabel, PA> {
     pub fn label(self, label: LocalizedLabel) -> PluginBuilder<NeedsVersion, PA> {
         PluginBuilder {
             plugin_id: self.plugin_id,
+            tags: self.tags,
             package_id: self.package_id,
             label: Some(label),
             version: None,
@@ -223,6 +226,7 @@ impl<PA: PluginApp> PluginBuilder<NeedsVersion, PA> {
     pub fn version(self, version: impl Into<String>) -> PluginBuilder<Ready, PA> {
         PluginBuilder {
             plugin_id: self.plugin_id,
+            tags: self.tags,
             package_id: self.package_id,
             label: self.label,
             version: Some(version.into()),
@@ -257,6 +261,12 @@ impl<PA: PluginApp> PluginBuilder<Ready, PA> {
     /// 📱️ Registers the plugin's shell hooks (layout from the device, keys before the shell defaults, accessible names) process-wide under this plugin's id, so a shell that opens one of its apps consults them.
     pub fn shell_hooks(self, hooks: std::sync::Arc<dyn semio_framework::PluginShellHooks>) -> Self {
         semio_framework::register_shell_hooks(self.plugin_id.clone(), hooks);
+        self
+    }
+
+    /// 🔖️ Replaces the stable group tags emitted with this plugin's manifest.
+    pub fn tags(mut self, tags: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.tags = tags.into_iter().map(Into::into).collect();
         self
     }
 
@@ -681,6 +691,7 @@ pub fn asset(mut self, declaration: AssetDeclaration) -> Self {
     pub fn try_build(self) -> Result<Plugin<PA>, PluginAssemblyError> {
         let Self {
             plugin_id,
+            tags,
             package_id,
             label,
             version,
@@ -721,6 +732,7 @@ pub fn asset(mut self, declaration: AssetDeclaration) -> Self {
         {
             return Err(PluginAssemblyError::new("plugin-assembly.package-id", "component package identity must exactly match semio:<plugin-id> in canonical lowercase form"));
         }
+        semio_framework::PluginManifest::check_tags(&tags).map_err(|error| PluginAssemblyError::new("plugin-assembly.tags", error.to_string()))?;
         semio_plugin_extension::preflight_artifact_declarations(&plugin_id, &declared_artifacts)?;
         let component_app_ids: Vec<String> = app_defs.iter().map(|(app, _)| app.definition.id.clone()).collect();
         let declared_registration = semio_plugin_decl_registry::declarations::project_artifact_declarations(&declared_artifacts).map_err(PluginAssemblyError::from_fault)?;
@@ -804,6 +816,7 @@ pub fn asset(mut self, declaration: AssetDeclaration) -> Self {
         runtime.extend_contributions(contributed_inference_services, &owner_mutation_rosters, contributed_mutation_runtime)?;
 
         let mut plugin = Plugin::new(plugin_id.clone(), label, version).with_runtime_registry(runtime);
+        plugin.manifest.tags = tags;
         plugin.manifest.dependencies = dependencies;
         plugin.manifest.contributions = contribution_descriptors;
         plugin.manifest.topic_contributions = topic_contributions;

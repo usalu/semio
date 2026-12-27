@@ -1,16 +1,14 @@
 import * as React from "react";
 import { Stepper } from "../../🪜️Stepper/🟦️.tsx";
-import { useSharedBorderFrameRef } from "../../🗂️WindowChrome/shared-border.ts";
 import { Slider } from "../../🎚️Slider/🟦️.tsx";
 import { Toggle } from "../../🔀️Toggle/🟦️.tsx";
 import { CheckIcon, CloseIcon } from "../../🔣️Icons/🟦️.tsx";
 import { Input } from "../../✏️Input/🟦️.tsx";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "../../🔽️Select/🟦️.tsx";
 import { Textarea } from "../../🔤️Textarea/🟦️.tsx";
-import { domSizePx, uiSpacingLen, STYLING_DOM } from "@semio-tech/ui-styling";
 import { cn } from "../../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
-import { TreeContext, TreeAlignedRow } from "../📏️row-alignment/🟦️.tsx";
+import { TreeValueRow, TreeContext, TreeAlignedRow } from "../📏️row-alignment/🟦️.tsx";
 import { useFlow, FlowProvider } from "../../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
 import { TreeStateProvider, hasNonEmptyChildren, useTreeOpenState } from "../🌿️state/🟦️.tsx";
 import { treeFoldChevronIcon, treePresentationLabelStyle } from "../🎨️chrome/🟦️.tsx";
@@ -163,25 +161,6 @@ interface ControlTreeFolderProps {
   renderControl: (def: ControlDef) => React.ReactNode;
   classNames?: ControlTreeClassNames;
 }
-const controlTreeValueColumnWidthPx = domSizePx("controlValueColumnUiSpacing");
-interface ControlTreeRowProps {
-  className?: string;
-  left: React.ReactNode;
-  right?: React.ReactNode;
-}
-const ControlTreeRow: React.FC<ControlTreeRowProps> = ({ className, left, right }) => {
-  const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
-  return (
-  <div ref={frameRef} data-dim data-slot="control-tree-row" data-shared-border-frame="" data-shared-border-edges="bottom" className={cn("grid min-w-0 w-full items-center gap-x-tiny min-h-small", className)} style={{ gridTemplateColumns: `minmax(0, 1fr) ${uiSpacingLen(STYLING_DOM.controlValueColumnUiSpacing)}` }}>
-    <div data-slot="control-tree-row-left" className="relative min-w-0">
-      {left}
-    </div>
-    <div data-slot="control-tree-row-right" className="min-w-0">
-      {right}
-    </div>
-  </div>
-  );
-};
 interface ControlTreeFolderRowProps {
   node: ControlTreeNode;
   classNames?: ControlTreeClassNames;
@@ -198,8 +177,8 @@ const ControlTreeFolderRow: React.FC<ControlTreeFolderRowProps> = ({ node, class
   const FolderChevron = treeFoldChevronIcon(direction, inline, open);
   return (
     <>
-      <ControlTreeRow
-        className={cn("hover:bg-hover-interactive-fill select-none overflow-hidden group", classNames?.folderRow)}
+      <TreeValueRow slot="control-tree-row"
+        className={cn("min-h-small hover:bg-hover-interactive-fill select-none overflow-hidden group", classNames?.folderRow)}
         left={
           <TreeAlignedRow
             level={level}
@@ -250,8 +229,8 @@ interface ControlTreeLeafRowProps {
 const ControlTreeLeafRow: React.FC<ControlTreeLeafRowProps> = ({ node, renderControl, classNames }) => {
   const { level, isLastAtLevel, showLines } = reactHostPort.useContext(TreeContext);
   return (
-    <ControlTreeRow
-      className={cn("hover:bg-hover-interactive-fill select-none overflow-hidden group", classNames?.controlRow)}
+    <TreeValueRow slot="control-tree-row"
+      className={cn("min-h-small hover:bg-hover-interactive-fill select-none overflow-hidden group", classNames?.controlRow)}
       left={
         <TreeAlignedRow level={level} isLastAtLevel={isLastAtLevel} showLines={showLines} connectCurrentLevel={level > 0} slotOffsetPx={2} contentClassName="flex min-w-0 items-center gap-double">
           <span data-slot="control-tree-control-label" className={cn("text-xs font-normal truncate text-element group-hover:text-emphasized", classNames?.controlLabel)} style={treePresentationLabelStyle}>

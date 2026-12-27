@@ -325,6 +325,10 @@ fn the_shell_learns_of_a_gesture_exactly_while_it_runs() {
         assert!(!flagged(world_scene(&mut app, &wall).await), "cancelled");
         let window = ViewModel { active_utility_id: Some("window".into()), ..view(Locale::En, &windows, Some("bim-world")) };
         let idle = world_scene(&mut app, &window).await;
+        assert!(idle.selection_json.contains("\"engagementSurface\":true"), "window placement uses the visible surface");
+        let door = ViewModel { active_utility_id: Some("door".into()), ..view(Locale::En, &windows, Some("bim-world")) };
+        assert!(world_scene(&mut app, &door).await.selection_json.contains("\"engagementSurface\":true"), "door placement uses the visible surface");
+        assert!(!world_scene(&mut app, &wall).await.selection_json.contains("engagementSurface"), "wall placement uses the working plane");
         assert!(idle.selection_json.contains("\"engagementCycle\":true") && !flagged(idle), "Tab cycles the end distances of a new opening before its first click");
     });
 }

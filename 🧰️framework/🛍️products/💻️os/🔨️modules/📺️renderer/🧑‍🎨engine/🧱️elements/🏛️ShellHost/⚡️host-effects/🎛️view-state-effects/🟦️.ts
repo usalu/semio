@@ -1,6 +1,7 @@
 /** 🎛️ The host effects that change the shell view state: active utility, active tool and dialog opening.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: each function is one effect arm of the `applyHostEffects` pass, moved verbatim. */
+import { toolChoiceV1 } from "../../🧰️tool-choice/🟦️.ts";
 import { shellDialogSessionIsCurrentV1 } from "../../🗨️dialog-origin/🟦️.ts";
 import { type Effect } from "@semio-tech/framework";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
@@ -12,8 +13,10 @@ export function applySetActiveUtilityEffect({ writeUtilityRegister, activeWindow
   readonly effect: Extract<Effect, Readonly<Record<"setActiveUtility", unknown>>>;
   readonly answeredSeq: number | null;
   readonly nextViewState: ActiveSession["viewState"];
+  readonly inputSeq: number | null;
 }) {
   const { windowId, utilityId } = effect.setActiveUtility;
+  if (answeredSeq !== null && toolChoiceV1.outdated(windowId, utilityId, answeredSeq)) return nextViewState;
   if (utilityAnswerIsOvertakenV1(activeWindowIdRef, windowId, answeredSeq)) return nextViewState;
   writeUtilityRegister(windowId, utilityId || null, null);
   if (windowId === activeWindowIdRef.current) nextViewState = { ...nextViewState, activeUtilityId: utilityId || undefined };

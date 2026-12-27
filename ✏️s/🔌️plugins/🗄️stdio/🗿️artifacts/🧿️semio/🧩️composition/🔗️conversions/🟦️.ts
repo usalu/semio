@@ -46,9 +46,26 @@ export function admitSemioConversionsV1(value: unknown): SemioConversionsV1 {
 }
 
 /** 🧾️ Renders format dependencies, preserving explicitly feature-gated targets. */
-export function renderConversionDependenciesV1(conversion: SemioConversionV1, features: Readonly<Record<string, readonly string[]>> = {}): string {
-  const optional = new Set(Object.values(features).flatMap((edges) => edges.filter((edge) => edge.startsWith("dep:")).map((edge) => edge.slice(4))));
-  return conversion.targets.map((target) => `${target} = { workspace = true${optional.has(target) ? ", optional = true" : ""} }`).join("\n");
+export function renderConversionDependenciesV1(conversion: SemioConversionV1, manifest: string): string {
+  const native = Bun.TOML.parse(manifest) as { features?: Record<string, string[]>; dependencies?: Record<string, unknown> };
+  const begin = "# 🧩️ Capability Dependencies\n", end = "# /🧩️ Capability Dependencies";
+  if (manifest.includes(begin) || manifest.includes(end)) {
+    const outside = Bun.TOML.parse(region(manifest, begin, end, "")) as { dependencies?: Record<string, unknown> };
+    for (const target of conversion.targets) if (Object.hasOwn(outside.dependencies ?? {}, target)) throw new Error(`Semio conversion dependency ${target} is declared outside the capability region`);
+  }
+  const optional = new Set(Object.values(native.features ?? {}).flatMap((edges) => edges.flatMap((edge) => edge.startsWith("dep:") ? [edge.slice(4)] : edge.includes("?/") ? [edge.split("?/")[0]!] : [])));
+  return conversion.targets.map((target) => {
+    const value = native.dependencies?.[target];
+    if (value !== undefined && (!value || typeof value !== "object" || Array.isArray(value))) throw new Error(`Invalid Semio conversion dependency ${target}`);
+    const dependency = (value ?? {}) as Record<string, unknown>;
+    if (Object.keys(dependency).some((key) => !["workspace", "optional", "features", "default-features"].includes(key)) || (value !== undefined && dependency.workspace !== true) || (dependency.optional !== undefined && typeof dependency.optional !== "boolean") || (dependency["default-features"] !== undefined && typeof dependency["default-features"] !== "boolean") || (dependency.features !== undefined && (!Array.isArray(dependency.features) || dependency.features.some((feature) => typeof feature !== "string")))) throw new Error(`Invalid Semio conversion dependency ${target}`);
+    const fields = ["workspace = true"];
+    if (optional.has(target) || dependency.optional === true) fields.push("optional = true");
+    else if (dependency.optional === false) fields.push("optional = false");
+    if (dependency["default-features"] !== undefined) fields.push(`default-features = ${dependency["default-features"]}`);
+    if (dependency.features !== undefined) fields.push(`features = ${JSON.stringify(dependency.features)}`);
+    return `${target} = { ${fields.join(", ")} }`;
+  }).join("\n");
 }
 
 /** 📇️ The catalog's `ALL` list and its `# 🔗️ Conversion Dependencies` lines, in authority order. */
@@ -114,7 +131,7 @@ export function prepareSemioConversionDefinitionV1(repoRoot: string, ownerRoot: 
     const path = resolve(ownerRoot, conversion.manifest), manifest = read(repoRoot, path), native = Bun.TOML.parse(manifest) as any;
     if (native.package?.name !== conversion.package) throw new Error(`Semio conversion manifest names another package: ${conversion.manifest}`);
     observed.set(path, manifest);
-    outputs.set(path, region(manifest, "# 🧩️ Capability Dependencies\n", "# /🧩️ Capability Dependencies", renderConversionDependenciesV1(conversion, native.features ?? {})));
+    outputs.set(path, region(manifest, "# 🧩️ Capability Dependencies\n", "# /🧩️ Capability Dependencies", renderConversionDependenciesV1(conversion, manifest)));
   }
   const catalog = renderCatalogV1(authority);
   const manifestPath = resolve(ownerRoot, authority.catalog.manifest), rustPath = resolve(ownerRoot, authority.catalog.source);

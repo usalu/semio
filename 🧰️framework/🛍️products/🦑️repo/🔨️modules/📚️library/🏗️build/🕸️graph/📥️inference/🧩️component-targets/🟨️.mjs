@@ -8,7 +8,7 @@ import { dirname, join, relative } from "node:path";
 import { observedFs } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import { printArtifactNxOutputV1 } from "../../../../../../../📓️print/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { storeReceiptOutputV1 } from "../../../🧾️store-receipt/🟨️.mjs";
-import {generatedCargoComponentTargetV1,generatedCargoComponentModelTargetV1,generatedCargoComponentModelArgumentsV1,hasGeneratedCargoComponentV1} from "../../../📸️snapshot/🎯️source/🧬️generated/🟨️.mjs";
+import {generatedCargoComponentTargetV1,generatedCargoComponentModelTargetV1,generatedCargoComponentDescribeTargetV1,generatedCargoComponentModelArgumentsV1,hasGeneratedCargoComponentV1} from "../../../📸️snapshot/🎯️source/🧬️generated/🟨️.mjs";
 const { existsSync, readFileSync, statSync } = observedFs;
 
 /** 🏷️ Names this component as its roster entry does. */
@@ -103,6 +103,13 @@ export function componentBuildTargets(root, workspaceRoot) {
     outputs: [generatedCargoComponentTargetV1.output],
     options: { cwd: ".", command: `repo ${JSON.stringify(script)} component --manifest ${JSON.stringify(buildPath(relative(workspaceRoot, path)))}`, forwardAllArgs: false },
   }), "deterministic", "pure-function-of-inputs"),
+  [generatedCargoComponentDescribeTargetV1.name]: withCacheDecision(executionTargetV1("orchestration", {
+    executor: DEFAULT_EXECUTOR, cache:false, parallelism:false, outputs:[],
+    metadata:{semio:{orchestrator:true,componentStoreV1:{version:1}}},
+    dependsOn:["@semio-tech/os-plugin-describe-rs:build","@semio-tech/os-plugin-native-transpile-rs:build","@semio-tech/framework-plugin-web:support","workspace:deps-wasm-opt"],
+    inputs:["nativeSources","^nativeSources",{dependentTasksOutputFiles:"**/*",transitive:true}],
+    options:{cwd:".",command:`repo ${JSON.stringify(generatedCargoComponentDescribeTargetV1.driver)} ${generatedCargoComponentDescribeTargetV1.command} --manifest ${JSON.stringify(buildPath(relative(workspaceRoot,path)))}`,forwardAllArgs:false},
+  }),"side-effecting","mutates-workspace"),
   [generatedCargoComponentModelTargetV1.name]: withCacheDecision(executionTargetV1("orchestration", {
     executor: DEFAULT_EXECUTOR, cache: true, parallelism: false,
     metadata: { semio: { orchestrator: true, componentStoreV1: { version: 1 } } },

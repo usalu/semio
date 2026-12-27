@@ -22,6 +22,7 @@ export type ComponentSourceOwnerV1 = {
 };
 export type PluginBuildTargetV1 = ComponentSourceOwnerV1 & { readonly directoryName: InstallationDirectoryV1 };
 export type CompiledComponentOwnerV1 = ComponentSourceOwnerV1 & {
+  readonly tags?: readonly string[];
   readonly capabilities: readonly string[];
   readonly contributes: readonly string[];
   readonly activationEvents: readonly string[];

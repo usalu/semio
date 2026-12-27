@@ -513,11 +513,23 @@ impl<'ctx> ChromeOverlaysCtx<'ctx> {
                     }
                 }
             }
-            7 => input.register_hit(HitTarget { rect: action, event: None, control_id: Some(PLUGIN_INSTALL_CANCEL_CONTROL_ID.to_string()), kind: HitKind::Button, drag_axis: None, drag_data: None }),
-            8 => {
-                if self.chrome.chrome_build.clicked_this_frame && action.contains(input.pointer_x, input.pointer_y) {
-                    self.plugins.cancel_plugin_install();
-                }
+            7 => {
+                note_chrome_control_name(PLUGIN_INSTALL_CANCEL_CONTROL_ID, Some(action_label));
+                input.register_hit(HitTarget {
+                    rect: action,
+                    event: Some(ActionDescriptor {
+                        controller_id: "framework".into(),
+                        action: semio_renderer_wgpu_shell_plugins::CANCEL_PLUGIN_INSTALL_ACTION.into(),
+                        args: Some(semio_framework::DslValue::Object(vec![(
+                            "operation".into(),
+                            semio_framework::DslValue::String(install.operation_id().to_string()),
+                        )])),
+                    }),
+                    control_id: Some(PLUGIN_INSTALL_CANCEL_CONTROL_ID.to_string()),
+                    kind: HitKind::Button,
+                    drag_axis: None,
+                    drag_data: None,
+                });
             }
             _ => return true,
         }

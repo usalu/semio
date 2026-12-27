@@ -707,6 +707,7 @@ where
                     Err(diagnostic) => return self.reject(diagnostic),
                 };
                 if self.local_genesis.is_none() && self.snapshot.is_none() { return self.reject(MemberOpenDiagnostic::Stale); }
+                let archived_parent_id = match self.witness.as_mut().unwrap().take_archived_parent_id(cx) { Ok(parent) => parent, Err(diagnostic) => return self.reject(diagnostic) };
                 let history = self.decoded_history.take().expect("decoded history remains retained");
                 let identity = semio_os_store_document::persisted_document_hydration::PersistedDocumentHydrationIdentity { id: expected.artifact_id, dialect: Some(expected.dialect) };
                 let owners = self.owners.take().expect("original admitted member owner catalog remains retained");
@@ -717,7 +718,7 @@ where
                     let snapshot = self.snapshot.take().expect("decoded initial snapshot remains retained");
                     semio_os_store_document::persisted_document_hydration::RetainedPersistedDocumentHydration::from_decoded_pack(snapshot, self.genesis_pack.take().expect("admitted genesis Pack remains retained"), *self.genesis_hasher.finalize().as_bytes(), history, identity, owner, schema.to_string(), owners, cx.operation(), cx.generation(), self.expires_at_us, target, actor)
                 };
-                let mut hydration = hydration;
+                let mut hydration = hydration.with_archived_parent_id(archived_parent_id);
                 let end = usize::try_from(self.witness.as_ref().unwrap().verified_end()).ok();
                 if let Some(head) = end.and_then(|end| self.witness.as_mut().unwrap().original_history_source(cx).ok().and_then(|source| verified_member_head::<P>(&source, end))) {
                     hydration.open_from_head(head);
@@ -879,6 +880,12 @@ where
         if self.active.is_none() && self.hydration.as_ref().is_some_and(|owner| owner.has_original_failure_to_retire()) { "member-open/hydration-failure" } else if self.history_receiving.is_some() { "member-open/history-receiving" } else if self.active.is_some() { "member-open/active-retirement" } else if self.constructor_error.is_some() { "member-open/constructor-error" } else if self.genesis_request.is_some() { "member-open/genesis-request" } else if self.genesis_pack.is_some() { "member-open/genesis-pack" } else if self.hydration.is_some() { "member-open/hydration" } else if self.member.is_some() { "member-open/member" } else if self.decoded_history.is_some() { "member-open/decoded-history" } else if self.witness.is_some() { "member-open/witness" } else if self.dictionary.is_some() { "member-open/dictionary" } else if self.selected.is_some() { "member-open/selected" } else if self.rejected_history_input.is_some() { "member-open/rejected-history" } else if self.selection.is_some() { "member-open/selection" } else if self.history.is_some() { "member-open/history" } else if let Some(snapshot) = self.snapshot_open.as_ref() { MemberSnapshotOpenOperation::retirement_diagnostic(snapshot) } else if self.local_genesis.is_some() { "member-open/local-genesis" } else if self.snapshot.is_some() { "member-open/snapshot" } else if self.owners.is_some() { "member-open/owners" } else if self.history_page.is_some() { "member-open/history-page" } else { "member-open/source" }
     }
     fn terminal_is_empty(&self) -> bool { self.ownership_is_empty()&&!self.history_page_due()&&self.source_loan.is_none() }
+    fn next_open_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+        if self.phase == Phase::RetireInput {
+            return semio_os_store_read::retirement_owner_demands(&self.witness, body);
+        }
+        self.retirement_demands(body)
+    }
     fn next_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.retirement_demands(0)?.copy_bytes) }
     fn next_capacity_byte_demand(&self, body: usize) -> Result<usize, ValueError> { Ok(self.retirement_demands(body)?.capacity_bytes) }
     fn next_release_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.retirement_demands(0)?.release_bytes) }

@@ -35,7 +35,7 @@ test("activation and Vite instance agree on the same cut", () => {
 });
 
 test("Vite binds its serve roots to the selected cut", () => {
-  const source = readFileSync(new URL("../../../../🏗️builder/🌐️vite/🟦️.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../../../../🏗️builder/🌐️vite/📦️release.ts", import.meta.url), "utf8");
   expect(source).toContain('semioRuntimeChannelV1("playground-cut-v1")');
   expect(source).toContain("readSourceCutViteChannelV1(cutChannel, repoRoot)");
   expect(source).toContain("sourceCutProductsRootV1(products, sourceCut)");

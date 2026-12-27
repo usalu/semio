@@ -99,6 +99,18 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     async fn advance_typed_operation_publication_unit(&mut self,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         let retained=semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(self.mounted_policy.preparation,cx.retained_grant());if cx.fuel_exhausted(){return Ok(())}
         let projection = self.ingest.projection_capture_worker(cx).and_then(|wanted| self.tools.tool_operations.entries_from(0).find(|(_, (_, mounted))| mounted.operation.operation == wanted && (mounted.stage == MountedTypedCommandFullOperationStage::Worker || self.ingest.projection_capture_closing(cx) && mounted.stage == MountedTypedCommandFullOperationStage::Retiring)).map(|(index, (id, _))| (index, *id)));
+        let mut replacing = None;
+        self.ingest.document_archive_loads.each_id(|load| {
+            if let Some(load) = self.ingest.document_archive_loads.get(load).filter(|load| !load.merge && load.loading()) {
+                replacing = Some(load.mounted_archive.map(|mounted| mounted.0.0));
+            }
+        });
+        if let Some(issuer) = replacing {
+            if !cx.should_yield() && self.tools.refuse_displaced_write(issuer)? {
+                record_typed_operation_unit(TypedOperationUnitKind::Retirement);
+                return Ok(());
+            }
+        }
         if projection.is_none() && !cx.should_yield() && !self.tools.latest_wins_commands.is_empty() && (self.tools.latest_wins_turn || self.tools.tool_operations.is_empty()) {
             self.tools.latest_wins_turn = false;
             record_typed_operation_unit(TypedOperationUnitKind::LatestWins);

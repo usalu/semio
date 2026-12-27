@@ -7,5 +7,6 @@ message GltfBindMorphTargetAttributePayloadV1 {
   uint32 target = 3;
   string semantic = 4;
   uint32 accessor = 5;
+  bool restoring = 6;
 }
 message GltfBindMorphTargetAttributeMutationV1 { string id = 1; uint32 version = 2; bool accepted = 3; repeated string touched_paths = 4; string rejection_code = 5; }

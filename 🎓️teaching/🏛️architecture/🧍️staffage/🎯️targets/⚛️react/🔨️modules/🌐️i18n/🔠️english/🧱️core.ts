@@ -70,6 +70,7 @@ export const CORE_EN = {
   "completion.authored": "Authored",
   "completion.verified": "Verified",
   "state.loading.title": "Loading…",
+  "state.workspaceFailed.title": "This page could not be loaded",
   "state.assetLoading.title": "Loading {title}…",
   "state.checking.title": "Checking this asset…",
   "state.checking.body": "The asset is already shown. Findings of the check appear here when it ends.",

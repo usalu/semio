@@ -5,8 +5,20 @@ use directory::os_directory::{ArtifactFrontier, DocumentScope};
 use semio_hub_inference::wal::CommittedInferenceWalWitnessV1;
 use std::future::Future;
 use semio_hub_inference::{InferenceErrorV1, InferencePrivateBytesV1};
+use semio_hub_inference_ledger::InferenceJobLedgerV1;
 use crate::job_types_and_port::InferenceMapBaseV1;
 use semio_hub_inference_binding::MapBindingRefusalV1;
+
+/// 🔐️ Exact catalogue custody across one protected inference operation.
+pub trait InferenceCatalogLeaseV1: Send + Sync {}
+impl<T: Send + Sync> InferenceCatalogLeaseV1 for T {}
+
+/// 🪪️ Acquires current-generation custody without exposing publication authority.
+pub trait InferenceCatalogAuthorityV1: Send + Sync {
+    fn matches_binding(&self, binding: &(dyn std::any::Any + Send + Sync)) -> bool;
+    fn retain<'a>(&'a self) -> std::pin::Pin<Box<dyn Future<Output = Result<Box<dyn InferenceCatalogLeaseV1>, InferenceRouteErrorV1>> + Send + 'a>>;
+    fn try_retain(&self) -> Result<Box<dyn InferenceCatalogLeaseV1>, InferenceRouteErrorV1>;
+}
 
 /// 🚦️ The one stable failure vocabulary the four authenticated inference routes may publish.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -131,6 +143,7 @@ pub trait GisMapApprovalIngressAuthorityV1: Send + Sync {
     fn user_id(&self) -> &str;
     fn session_id(&self) -> &str;
     fn authorization_generation(&self) -> u64;
+    fn catalog_authority(&self) -> Arc<dyn InferenceCatalogAuthorityV1>;
 }
 
 /// 🔒 One exact Hub document-write exclusion held from actor recheck through durable verification.
@@ -138,14 +151,16 @@ pub struct GisMapDocumentWriteAuthorityV1 {
     pub gate: Arc<tokio::sync::Mutex<()>>,
     pub request: Arc<GisMapApprovalRequestTokenV1>,
     pub(super) _guard: tokio::sync::OwnedMutexGuard<()>,
+    pub(super) _catalog: Box<dyn InferenceCatalogLeaseV1>,
 }
 
 pub struct GisMapApprovalRequestTokenV1;
 
 impl GisMapDocumentWriteAuthorityV1 {
-    pub async fn acquire(gate: Arc<tokio::sync::Mutex<()>>, request: Arc<GisMapApprovalRequestTokenV1>) -> Self {
+    pub async fn acquire(gate: Arc<tokio::sync::Mutex<()>>, request: Arc<GisMapApprovalRequestTokenV1>, catalog: Arc<dyn InferenceCatalogAuthorityV1>) -> Result<Self, GisMapApprovalCommitErrorV1> {
         let guard = gate.clone().lock_owned().await;
-        Self { gate, request, _guard: guard }
+        let lease = catalog.retain().await.map_err(|_| GisMapApprovalCommitErrorV1::Unavailable)?;
+        Ok(Self { gate, request, _guard: guard, _catalog: lease })
     }
 }
 
@@ -392,7 +407,8 @@ pub trait GisMapApprovalCheckpointPublisherV1: Send + Sync {
 pub trait GisMapApprovalCommitterV1: Send + Sync {
     fn commit<'a>(&'a self, request: GisMapApprovalCommitRequestV1<'a>) -> std::pin::Pin<Box<dyn Future<Output = Result<GisMapApprovalReceiptV1, GisMapApprovalCommitErrorV1>> + Send + 'a>>;
     fn undo<'a>(&'a self, request: GisMapApprovalUndoCommitRequestV1<'a>) -> std::pin::Pin<Box<dyn Future<Output = Result<GisMapApprovalUndoCommitReceiptV1, GisMapApprovalCommitErrorV1>> + Send + 'a>>;
-    fn close<'a>(&'a self) -> std::pin::Pin<Box<dyn Future<Output = Result<(), GisMapApprovalCommitErrorV1>> + Send + 'a>>;
+    fn close<'a>(&'a self, catalog: Arc<dyn InferenceCatalogAuthorityV1>) -> std::pin::Pin<Box<dyn Future<Output = Result<(), GisMapApprovalCommitErrorV1>> + Send + 'a>>;
+    fn drain_idle<'a>(&'a self, _catalog: Arc<dyn InferenceCatalogAuthorityV1>) -> std::pin::Pin<Box<dyn Future<Output = Result<(), GisMapApprovalCommitErrorV1>> + Send + 'a>> { Box::pin(async { Err(GisMapApprovalCommitErrorV1::Unavailable) }) }
 
     /// ⏰️ The document's OWN hybrid logical clock, as the retained parent Store carries it, or
     /// `None` while no Store is mounted for this scope — which is exactly the genesis case, where the
@@ -400,6 +416,13 @@ pub trait GisMapApprovalCommitterV1: Send + Sync {
     /// hub's wall clock alone, so the stamp the command hash is computed over is strictly after the
     /// document's last edit by construction.
     fn document_clock<'a>(&'a self, scope: &'a DocumentScope) -> std::pin::Pin<Box<dyn Future<Output = Option<protocol::HybridLogicalTimestamp>> + Send + 'a>>;
+}
+
+/// 🏠️ Process-owned durable committer state that lends a publisher-bound generation view.
+pub trait GisMapApprovalCommitterFamilyV1: Send + Sync {
+    fn try_quiescent(&self) -> Result<bool, GisMapApprovalCommitErrorV1>;
+    fn ledger(&self) -> Arc<InferenceJobLedgerV1>;
+    fn bind(&self, publisher: Arc<dyn GisMapApprovalCheckpointPublisherV1>) -> Arc<dyn GisMapApprovalCommitterV1>;
 }
 
 /// 🚧️ Fail-closed committer for every deployment where no composition transaction is registered.
@@ -423,7 +446,7 @@ impl GisMapApprovalCommitterV1 for UnavailableGisMapApprovalCommitterV1 {
         Box::pin(async { Err(GisMapApprovalCommitErrorV1::Unavailable) })
     }
 
-    fn close<'a>(&'a self) -> std::pin::Pin<Box<dyn Future<Output = Result<(), GisMapApprovalCommitErrorV1>> + Send + 'a>> {
+    fn close<'a>(&'a self, _catalog: Arc<dyn InferenceCatalogAuthorityV1>) -> std::pin::Pin<Box<dyn Future<Output = Result<(), GisMapApprovalCommitErrorV1>> + Send + 'a>> {
         Box::pin(async { Ok(()) })
     }
 

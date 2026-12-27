@@ -393,3 +393,17 @@ fn raster_diagnostic_matches_neutral_oracle_and_limits_samples() {
         assert_eq!(periodic.record(("raster", "path"), 0, 0, true), call == 1 || call == fixture["interval"].as_u64().unwrap());
     }
 }
+
+#[test]
+fn a_picture_past_the_download_limit_is_named_by_its_layer(){
+    let document=|bytes:usize|->semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot{
+        let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../🧬️schema/✅️validation/🧪️.json")).unwrap();
+        let mut value:semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot=serde_json::from_value(fixture["base"].clone()).unwrap();
+        let mut json=serde_json::to_value(&value).unwrap();
+        json["assets"]["pixel"]["source"]["data"]=serde_json::Value::String(semio_framework_value::bytes::encode_base64(&vec![0u8;bytes]));
+        value=serde_json::from_value(json).unwrap();
+        value
+    };
+    assert_eq!(super::oversized_picture(&document(1024)),None);
+    assert!(super::oversized_picture(&document(super::RAW_OUTPUT_LIMIT)).is_some());
+}

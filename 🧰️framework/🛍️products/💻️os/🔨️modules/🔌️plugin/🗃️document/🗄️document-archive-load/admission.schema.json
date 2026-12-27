@@ -38,6 +38,10 @@
           },
           "accepted": {
             "type": "boolean"
+          },
+          "orderingTurnLimit": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }

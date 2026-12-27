@@ -3,8 +3,18 @@
 import{mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
+import{createHash}from"node:crypto";
+import Ajv from "ajv";
+import{Database}from"bun:sqlite";
+import{remoteRunArgumentsV1}from"../../⌨️command/🟦️.ts";
+import{remoteOperationTableV1,resolveRemoteOperationV1}from"../../📐️policy/🟦️.ts";
+import workerCases from "./worker-verification.json" with {type:"json"};
+import buildRoute from "../../../../../⌨️command/🦀️cargo/📥️request/🧬️schema/build-route.json" with {type:"json"};
+import rows from "./🔣️.json" with {type:"json"};
+import{repositoryCachePartitionRootV1}from"../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
+import{cargoLockReceiptPathV1}from"../../../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🟦️.ts";
 import{expect,test}from"bun:test";
-import{remoteLockEnsureWithV1,remoteWorkspaceLockCurrentV1}from"../../📌️pins/🔒️lock/🟦️.ts";
+import{remoteLockEnsureWithV1,remoteWorkerVerifiedLockPinsCurrentV1,remoteWorkerVerifiedLockPinsV1,remoteWorkspaceLockCurrentV1}from"../../📌️pins/🔒️lock/🟦️.ts";
 
 const signal=new AbortController().signal;
 
@@ -27,22 +37,100 @@ test("a lock that cannot be made current is refused with the reason in both lang
  await expect(remoteWorkspaceLockCurrentV1("/c","cargo build",{workspace:["ws"]},{},stop.signal,(async()=>{throw Error("boom");}) as never)).rejects.toThrow("stop");
 });
 
-test("the default ensure step runs the launcher without --locked and without the raw ingress, and reads the outcome from the lock digest",async()=>{
+test("the portable cases agree with the receipt and refresh decision in SQLite", async()=>{
+ const step={type:"object",additionalProperties:false,required:["status"],properties:{status:{type:["integer","null"]},stderr:{type:"string"},write:{type:"boolean"}}};
+ const schema={type:"array",minItems:1,items:{type:"object",additionalProperties:false,required:["name","receipt","results","expected","routes"],properties:{name:{type:"string"},receipt:{enum:["current","stale","incomplete","absent"]},results:{type:"array",minItems:1,maxItems:3,items:step},expected:{enum:["current","refreshed","refused"]},routes:{type:"array",items:{enum:["inspect","verify","refresh"]}}}}};
+ expect(new Ajv({strict:true,allowUnionTypes:true}).compile(schema)(rows)).toBe(true);
+ const sql=new Database(":memory:");
+ const independent=sql.query(`SELECT CASE
+  WHEN ?1 IS NOT 0 THEN 'refused'
+  WHEN ?2 = 'current' OR ?3 IS 0 THEN 'current'
+  WHEN ?3 IS NOT NULL AND ?4 LIKE '%lock file %needs to be updated%--locked%' AND ?5 IS 0
+    THEN CASE WHEN ?6 THEN 'refreshed' ELSE 'current' END
+  ELSE 'refused' END AS outcome`);
+ for(const row of rows){
+  const [inspect, verify, refresh]=row.results;
+  expect(independent.get(inspect!.status,row.receipt,verify?.status??null,verify?.stderr??"",refresh?.status??null,Number(refresh?.write??false))).toEqual({outcome:row.expected});
+ }
+ sql.close();
+});
+
+for(const row of rows)test(row.name, async()=>{
  const root=mkdtempSync(join(tmpdir(),"lock-"));
  try{
-  mkdirSync(join(root,"ws"),{recursive:true});writeFileSync(join(root,"ws/Cargo.lock"),"version = 4\n");
-  const calls:{program:string;args:readonly string[];cwd:string;offline:string|undefined}[]=[];
-  const make=(write:string|undefined,status:number|null=0,stderr="")=>remoteLockEnsureWithV1(async(program,args,input)=>{calls.push({program,args,cwd:input.cwd,offline:input.environment.CARGO_NET_OFFLINE});if(write!==undefined)writeFileSync(join(root,"ws/Cargo.lock"),write);return{status,stderr};});
-  const input={root,manifest:"ws/Cargo.toml",environment:{SEMIO_REPO_BINARY:"/bin/repo"},signal};
-  expect(await make(undefined)(input)).toBe("current");
-  expect(await make("version = 4\n[[package]]\nname = \"b\"\n")(input)).toBe("refreshed");
-  expect(await make(undefined)(input)).toBe("current");
-  const call=calls[0]!;
-  expect(call.program).toBe("/bin/repo");expect(call.args.slice(0,4)).toEqual(["cargo","--store=shared","--configuration=prototype","--"]);
-  expect(call.args).toContain("metadata");expect(call.args).toContain("--offline");expect(call.args.join(" ")).not.toContain("--locked");
-  expect(call.args.at(-1)).toBe(join(root,"ws/Cargo.toml"));expect(call.cwd).toBe(root);expect(call.offline).toBe("true");
-  await expect(make(undefined,101,"error: first\nerror: lock needs a registry row\n")(input)).rejects.toThrow("lock needs a registry row");
-  await expect(make(undefined,null,"")(input)).rejects.toThrow("interrupted");
-  expect((await remoteWorkspaceLockCurrentV1(root,"cargo build",{workspace:["ws"]},input.environment,signal,make(undefined,2,"error: no"))).kind).toBe("refused");
+  const workspace=join(root,"ws"),owner=join(workspace,"Cargo.toml"),member=join(workspace,"member","Cargo.toml"),lock=join(workspace,"Cargo.lock");
+  mkdirSync(join(workspace,"member"),{recursive:true});
+  writeFileSync(owner,"[workspace]\n");writeFileSync(member,"[package]\n");writeFileSync(lock,"version = 4\n");
+  const sha=(path:string)=>createHash("sha256").update(readFileSync(path)).digest("hex");
+  if(row.receipt!=="absent"){
+   const directory=join(repositoryCachePartitionRootV1(root,"rust"),"cargo/lock");mkdirSync(directory,{recursive:true});
+   writeFileSync(cargoLockReceiptPathV1(directory,root,owner),JSON.stringify({version:1,lock:{path:lock,sha256:row.receipt==="stale"?"0".repeat(64):sha(lock)},manifests:(row.receipt==="incomplete"?[owner]:[owner,member]).map(path=>({path,sha256:sha(path)}))}));
+  }
+  const calls:string[]=[];
+  const ensure=remoteLockEnsureWithV1(async(program,args,input)=>{
+   expect(program).toBe("/bin/repo");expect(args.slice(0,4)).toEqual(["cargo","--store=shared","--configuration=prototype","--"]);
+   expect(args).toContain("--offline");expect(args).toContain(member);
+   expect(input.cwd).toBe(root);expect(input.environment.CARGO_NET_OFFLINE).toBe("true");
+   const index=calls.length;
+   calls.push(args.includes("--locked")?(args.includes("--no-deps")?"inspect":"verify"):"refresh");
+   const result=row.results[index]!;
+   expect(result).toBeDefined();
+   if(result.write)writeFileSync(lock,"version = 4\n[[package]]\nname = \"member\"\n");
+   return {status:result.status,stderr:result.stderr??"",stdout:index===0?JSON.stringify({workspace_root:workspace,packages:[{manifest_path:member}]}):""};
+  });
+  const result=await remoteWorkspaceLockCurrentV1(root,"cargo build",{workspace:["ws/member"]},{SEMIO_REPO_BINARY:"/bin/repo"},signal,ensure);
+  expect(result.kind).toBe(row.expected);
+  expect(calls).toEqual(row.routes);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test("explicit worker verification is a requester setting and the native operation stays locked",()=>{
+ const schema={type:"array",minItems:1,items:{type:"object",additionalProperties:false,required:["name","operation","flags","result"],properties:{name:{type:"string"},operation:{type:"string"},flags:{type:"array",items:{type:"string"}},result:{enum:["default","worker","refused"]}}}};
+ expect(new Ajv({strict:true}).compile(schema)(workerCases)).toBe(true);
+ expect(buildRoute.const.cargo).toEqual(["build","--locked"]);
+ const sql=new Database(":memory:"),decision=sql.query(`SELECT CASE
+  WHEN json_array_length(?2)=0 THEN 'default'
+  WHEN ?1='cargo build' AND json_array_length(?2)=1 AND json_extract(?2,'$[0]')='--worker-verify-lock' THEN 'worker'
+  ELSE 'refused' END AS result`);
+ try{
+  const table=remoteOperationTableV1();
+  for(const row of workerCases){
+   expect(decision.get(row.operation,JSON.stringify(row.flags))).toEqual({result:row.result});
+   const parse=()=>remoteRunArgumentsV1(["run","--on","any",...row.operation.split(" "),...row.flags,"ws"]);
+   if(row.result==="refused"){expect(parse).toThrow();continue;}
+   const parsed=parse();
+   expect(parsed.workerVerifyLock).toBe(row.result==="worker"?true:undefined);
+   expect(parsed.arguments).toEqual({workspace:["ws"]});
+   const resolved=resolveRemoteOperationV1(table,parsed.id,parsed.arguments);
+   expect(resolved.ok).toBe(true);
+   if(resolved.ok)expect(resolved.argv).not.toContain("--worker-verify-lock");
+  }
+ }finally{sql.close();}
+});
+
+test("worker verification only reads established nested workspace pins and refuses missing or changed bytes",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"remote-worker-lock-"));
+ try{
+  const ws=join(root,"ws"),leaf=join(ws,"leaf"),manifest=join(leaf,"Cargo.toml"),owner=join(ws,"Cargo.toml"),lock=join(ws,"Cargo.lock");
+  mkdirSync(leaf,{recursive:true});
+  writeFileSync(manifest,"member-manifest");writeFileSync(owner,"owner-manifest");writeFileSync(join(leaf,"Cargo.lock"),"unrelated");
+  const calls:string[][]=[],probe=async(_program:string,words:readonly string[])=>{
+   calls.push([...words]);return{status:0,stdout:JSON.stringify({workspace_root:ws,packages:[{manifest_path:manifest}]}),stderr:""};
+  };
+  const pins=()=>remoteWorkerVerifiedLockPinsV1(root,"cargo build",{workspace:["ws/leaf"]},{},signal,probe);
+  await expect(pins()).rejects.toThrow("Cargo.lock");
+  writeFileSync(lock,"lock-original");
+  const accepted=await pins();
+  expect(accepted.map(pin=>pin.path)).toEqual(["ws/leaf/Cargo.toml","ws/Cargo.toml","ws/Cargo.lock"]);
+  expect(accepted[2]!.sha256).toBe(createHash("sha256").update("lock-original").digest("hex"));
+  expect(calls.map(words=>words.slice(-2))).toEqual([["--locked","--no-deps"],["--locked","--no-deps"]]);
+  remoteWorkerVerifiedLockPinsCurrentV1(root,accepted);
+  writeFileSync(lock,"lock-altered");
+  expect(()=>remoteWorkerVerifiedLockPinsCurrentV1(root,accepted)).toThrow("Cargo input changed: ws/Cargo.lock");
+  rmSync(lock);
+  expect(()=>remoteWorkerVerifiedLockPinsCurrentV1(root,accepted)).toThrow("Cargo.lock");
+  await expect(remoteWorkerVerifiedLockPinsV1(root,"cargo check",{workspace:["ws/leaf"]},{},signal,probe)).rejects.toThrow("exact cargo build");
+  expect(calls).toHaveLength(2);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

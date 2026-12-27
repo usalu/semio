@@ -38,6 +38,39 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual((self.pages / "index.html").read_text(), "Published")
         self.assertFalse((self.pages / "shared.js").exists())
 
+    def test_differently_cased_directory_routes_refuse_publication(self):
+        for bundle, directory, entry in [(self.map, "base", "map.js"), (self.terrain, "Base", "terrain.js")]:
+            folder = bundle / directory
+            folder.mkdir()
+            (folder / entry).write_text(entry)
+        with self.assertRaises(SystemExit) as failure:
+            self.assemble()
+        self.assertIn("case or normalization", str(failure.exception))
+        self.assertEqual((self.pages / "index.html").read_text(), "Published")
+
+    def test_windows_reserved_names_are_refused(self):
+        check = runpy.run_path(str(SITE / "assemble.py"))["check_portable_path"]
+        for name in ("aux.csv", "trailing.", "stream:tile", "logo?.svg"):
+            with self.subTest(name=name), self.assertRaisesRegex(SystemExit, "Reserved Windows publication path"):
+                check(Path("assets") / name, self.pages, {})
+
+    def test_destination_path_length_refuses_publication(self):
+        destination = self.pages / ("d" * 50) / ("e" * 60) / ("f" * 70)
+        with self.assertRaises(SystemExit) as failure:
+            self.assemble(destination)
+        self.assertIn("256 UTF-16 code units", str(failure.exception))
+        self.assertFalse(destination.exists())
+
+    def test_keeps_private_build_markers_out_of_published_content(self):
+        for bundle, owner in ((self.map, "map"), (self.terrain, "terrain")):
+            (bundle / ".semio-artifact.json").write_text(owner)
+        plugin = self.map / "module"
+        plugin.mkdir()
+        (plugin / "🧾️receipt.json").write_text("runtime")
+        self.assemble()
+        self.assertFalse((self.pages / ".semio-artifact.json").exists())
+        self.assertEqual((self.pages / "module/🧾️receipt.json").read_text(), "runtime")
+
     def test_publish_preserves_checkout_and_removes_managed_stale_files(self):
         (self.map / "old.js").write_text("old")
         self.assemble()
@@ -50,6 +83,17 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual((self.pages / "custom.txt").read_text(), "Keep this")
         self.assertTrue((self.pages / ".git").is_dir())
         self.assertIn("semio · Map", (self.pages / "map/index.html").read_text(encoding="utf-8"))
+
+    def test_editors_have_bilingual_navigation_when_scripts_are_disabled(self):
+        self.assemble()
+        for route in ("map", "terrain"):
+            html = (self.pages / route / "index.html").read_text(encoding="utf-8")
+            self.assertIn('<noscript>', html)
+            fallback = html.split('<noscript>', 1)[1].split('</noscript>', 1)[0]
+            self.assertIn('visibility:visible', fallback)
+            self.assertIn('<p lang="en">', fallback)
+            self.assertIn('<p lang="de">', fallback)
+            self.assertIn('<a href="/">semio GIS</a>', fallback)
 
     def test_nested_entry_points_use_the_shared_favicon(self):
         (self.map / "favicon.svg").write_text("<svg/>")

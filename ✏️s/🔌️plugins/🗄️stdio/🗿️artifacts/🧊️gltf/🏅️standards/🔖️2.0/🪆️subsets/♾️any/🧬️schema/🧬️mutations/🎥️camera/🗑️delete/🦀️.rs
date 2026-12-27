@@ -38,7 +38,7 @@ where
     let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_camera::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_camera::GltfCreateCameraPayload { position: p.index, projection: base.document.cameras[p.index].projection.clone(), camera: Some(Box::new(base.document.cameras[p.index].clone())) })];
     for (node, entry) in base.document.nodes.iter().enumerate() {
         if entry.camera == Some(p.index) {
-            rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_camera::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_camera::GltfBindNodeCameraPayload { node, camera: p.index }));
+            rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_camera::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_camera::GltfBindNodeCameraPayload { restoring: false, node, camera: p.index }));
         }
     }
     rows.reverse();

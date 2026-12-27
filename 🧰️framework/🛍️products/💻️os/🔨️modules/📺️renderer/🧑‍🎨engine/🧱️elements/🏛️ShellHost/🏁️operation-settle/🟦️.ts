@@ -222,6 +222,7 @@ export function createOperationSettleV1() {
       const key = keyOf(handle, completion.instanceId, completion.operation);
       const waiter = waiters.get(key);
       if (waiter) { waiter.resolve(completion); return; }
+      if (completion.fault === undefined && settled.get(key)?.fault !== undefined) return;
       settled.delete(key);
       settled.set(key, completion);
       if (settled.size > OPERATION_SETTLE_RING_SLOTS) settled.delete(settled.keys().next().value!);

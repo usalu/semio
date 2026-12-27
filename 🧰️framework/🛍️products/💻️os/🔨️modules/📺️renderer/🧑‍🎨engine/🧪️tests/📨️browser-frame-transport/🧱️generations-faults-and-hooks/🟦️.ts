@@ -6,6 +6,31 @@ import { FRAME_WORKER_POINTER_CAPACITY } from "@semio-tech/framework-renderer-wg
 import { FakeWorker, TEST_HOST_APPEARANCE, TEST_HOST_PLATFORM, TEST_HOST_STORAGE, testBootDescriptor, transport } from "../🧰️transport-test-support/🟦️.ts";
 
 describe("browser frame worker transport", () => {
+  it("cancels only the matching host request and ignores its late answer", async () => {
+    const worker = new FakeWorker(), signals = new Map<string, AbortSignal>(), complete = new Map<string, (value: string) => void>();
+    const subject = new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(), worker,
+      boot: { bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer.wasm", canvas: {} as OffscreenCanvas, width: 1, height: 1, dpr: 1, locale: "en", descriptor: testBootDescriptor("s"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
+      setTimer: () => 1, clearTimer: () => {},
+      hostIo: (request, _bytes, signal) => { signals.set(request, signal!); return new Promise(resolve => complete.set(request, resolve)); },
+    });
+    worker.reply({ kind: "host-io", lifecycle: 1, requestId: 1, request: "first", bytes: null });
+    worker.reply({ kind: "host-io", lifecycle: 1, requestId: 2, request: "second", bytes: null });
+    worker.reply({ kind: "host-io-cancel", lifecycle: 2, requestId: 1 });
+    expect(signals.get("first")!.aborted).toBe(false);
+    worker.reply({ kind: "host-io-cancel", lifecycle: 1, requestId: 1 });
+    expect(signals.get("first")!.aborted).toBe(true);
+    expect(signals.get("second")!.aborted).toBe(false);
+    complete.get("first")!("late"); complete.get("second")!("ok");
+    await Promise.resolve();
+    expect(worker.messages.filter(message => message.kind === "host-io-result")).toEqual([{ kind: "host-io-result", lifecycle: 1, requestId: 2, json: "ok", detail: undefined }]);
+    worker.reply({ kind: "host-io", lifecycle: 1, requestId: 3, request: "closing", bytes: null });
+    subject.close();
+    expect(signals.get("closing")!.aborted).toBe(true);
+    complete.get("closing")!("late");
+    await Promise.resolve();
+    expect(worker.messages.filter(message => message.kind === "host-io-result")).toHaveLength(1);
+    worker.reply({ kind: "closed", lifecycle: 1 });
+  });
   it("fails closed when distinct pointer identities exceed fixed slot authority", () => {
     const worker = new FakeWorker();
     const subject = transport(worker);

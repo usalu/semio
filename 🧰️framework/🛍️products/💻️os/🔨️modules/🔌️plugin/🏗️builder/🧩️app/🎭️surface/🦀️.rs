@@ -189,6 +189,7 @@ surface_builder_forward!(
     shell_command(id: impl Into<String>, label: impl Into<LocalizedLabel>, category: impl Into<String>),
     command_args(command_id: impl AsRef<str>, args: Vec<ActionArgDef>),
     utility(utility: UtilityDefinition),
+    utility_group(id: impl Into<String>, label: impl Into<LocalizedLabel>),
     interaction(interaction: InteractionDefinition),
     window_catalogue(),
     ambient_tool(tool: ToolDefinition),

@@ -149,7 +149,7 @@ export class CanvasEffectCache {
     const surface = entry.surface, { width, height } = painted.canvas;
     surface.canvas.width = width;
     surface.canvas.height = height;
-    if ("filter" in surface) {
+    if (typeof (surface as { readonly filter?: unknown }).filter === "string") {
       surface.filter = effectFilter(effect);
       surface.drawImage(painted.canvas, 0, 0);
       surface.filter = "none";

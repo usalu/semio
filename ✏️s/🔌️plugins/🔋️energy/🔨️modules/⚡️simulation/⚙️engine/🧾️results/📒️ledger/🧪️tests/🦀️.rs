@@ -277,6 +277,28 @@ fn faces_publish_one_closed_month_after_the_other_with_their_scales() {
 }
 
 #[test]
+fn packed_readers_refuse_invalid_calendar_headers() {
+    let mut plan = plan(&law());
+    plan.faces = 1;
+    let ledger = Ledger::admit(&plan).expect("admitted");
+    let source = ledger.bytes();
+    assert!(LedgerFigures::read(&source).is_some());
+    assert!(FaceMonths::read(&source).is_some());
+    for row in include_str!("../📅️date/🧪️tests/starts.csv").lines().skip(1) {
+        let fields: [&str; 5] = row.split(',').collect::<Vec<_>>().try_into().unwrap();
+        let [year, month, day, hours, valid] = fields;
+        if valid == "true" { continue; }
+        let mut bytes = source.to_vec();
+        for (offset, field) in [(8, hours), (16, year), (20, month), (24, day)] {
+            let value = field.parse::<u32>().unwrap().to_le_bytes();
+            bytes[offset..offset + value.len()].copy_from_slice(&value);
+        }
+        assert!(LedgerFigures::read(&bytes.as_slice()).is_none(), "{row}");
+        assert!(FaceMonths::read(&bytes.as_slice()).is_none(), "{row}");
+    }
+}
+
+#[test]
 fn design_loads_appear_zone_by_zone() {
     let law = law();
     let mut ledger = run(&law, 48);

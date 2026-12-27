@@ -35,10 +35,10 @@ where
     if validate(p, base).is_err() {
         return Vec::new();
     }
-    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_skin::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_skin::GltfCreateSkinPayload { position: p.index, skin: Some(Box::new(base.document.skins[p.index].clone())) })];
+    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_skin::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_skin::GltfCreateSkinPayload { restoring: crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::check_skin(&base.document.skins[p.index], &crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::GltfLengths::of(base)).is_err(), position: p.index, skin: Some(Box::new(base.document.skins[p.index].clone())) })];
     for (node, entry) in base.document.nodes.iter().enumerate() {
         if entry.skin == Some(p.index) {
-            rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_skin::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_skin::GltfBindNodeSkinPayload { node, skin: p.index }));
+            rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_skin::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_skin::GltfBindNodeSkinPayload { restoring: false, node, skin: p.index }));
         }
     }
     rows.reverse();

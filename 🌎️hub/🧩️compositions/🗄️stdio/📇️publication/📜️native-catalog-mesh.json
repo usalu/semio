@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "pluginId": "stdio-mesh",
+  "packageId": "semio:stdio-mesh",
+  "version": "0.1.0",
+  "nativeCodecs": [
+    {
+      "artifactKind": "s.stdio.gltf",
+      "artifactSchema": "stdio.gltf",
+      "packSchemaHash": "f00bfa9ea08ec5235139f7b262adf94c2f53908efbdeae1f98540d23cbf9c01f",
+      "factoryId": "stdio.native.gltf.v1",
+      "extension": "gltf",
+      "protocolSourceSha256": "61c5bbfcfc6428c9a2032ed51b3137d916b8b28375ee1e7e6f0300ce9ea2a6fb"
+    },
+    {
+      "artifactKind": "s.stdio.las",
+      "artifactSchema": "stdio.las",
+      "packSchemaHash": "d87bca2d5758e45c87c770de1997f5d92e2b5a080e8ed3802dca83dfa78d404d",
+      "factoryId": "stdio.native.las.v1",
+      "extension": "las",
+      "protocolSourceSha256": "3d07b09db063f9f6d96d9692f22272214e6540197e98c11bebc8d54000094195"
+    },
+    {
+      "artifactKind": "s.stdio.obj",
+      "artifactSchema": "stdio.obj",
+      "packSchemaHash": "beaa2742cc2a1451a46a0e3fe32b8eb26e214724cfaa64b0691499963ba1415d",
+      "factoryId": "stdio.native.obj.v1",
+      "extension": "obj",
+      "protocolSourceSha256": "bfa9231eaeabb552ef0c359bdbd671ff917e62bc95d2dd7c5e92564e2646a130"
+    },
+    {
+      "artifactKind": "s.stdio.ply",
+      "artifactSchema": "stdio.ply",
+      "packSchemaHash": "b68749fcf458b876c161121f83e4fddda3adea098a3d3defd280711c7bacb2ce",
+      "factoryId": "stdio.native.ply.v1",
+      "extension": "ply",
+      "protocolSourceSha256": "d819de2699732fcc95c03a0a84b79f60b96f1c9ae3d61f8830bb3d0b93cb35c8"
+    },
+    {
+      "artifactKind": "s.stdio.stl",
+      "artifactSchema": "stdio.stl",
+      "packSchemaHash": "7cf1c0c897c63144f82cf57d1fa56a101698b8d0e29f66ce2bb49dd10835dbaa",
+      "factoryId": "stdio.native.stl.v1",
+      "extension": "stl",
+      "protocolSourceSha256": "cd915d9935b7678c3459b5df0dee0948392af76092d74215e00a425d591213f7"
+    }
+  ],
+  "openTargets": [],
+  "publication": "committed",
+  "hubBundle": "withheld",
+  "componentAdmission": {
+    "status": "absent",
+    "limitBytes": 1073741824
+  }
+}

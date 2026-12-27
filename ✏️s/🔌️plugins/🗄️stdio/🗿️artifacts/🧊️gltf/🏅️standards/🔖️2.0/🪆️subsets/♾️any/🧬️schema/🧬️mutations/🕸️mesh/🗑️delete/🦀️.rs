@@ -35,10 +35,10 @@ where
     if validate(p, base).is_err() {
         return Vec::new();
     }
-    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_mesh::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_mesh::GltfCreateMeshPayload { position: p.index, mesh: Some(Box::new(base.document.meshes[p.index].clone())) })];
+    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_mesh::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_mesh::GltfCreateMeshPayload { restoring: crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::check_mesh(&base.document.meshes[p.index], &crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::GltfLengths::of(base)).is_err(), position: p.index, mesh: Some(Box::new(base.document.meshes[p.index].clone())) })];
     for (node, entry) in base.document.nodes.iter().enumerate() {
         if entry.mesh == Some(p.index) {
-            rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_mesh::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_mesh::GltfBindNodeMeshPayload { node, mesh: p.index }));
+            rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_mesh::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_mesh::GltfBindNodeMeshPayload { restoring: false, node, mesh: p.index }));
         }
     }
     rows.reverse();

@@ -5,7 +5,7 @@
     "packageId": "semio:gis",
     "execution": "isolated",
     "executionProtocol": {
-      "appChannelVersion": 27
+      "appChannelVersion": 28
     },
     "manifest": {
       "pluginId": "gis",

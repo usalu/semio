@@ -1,5 +1,11 @@
 use super::*;
 
+#[test]
+fn a_new_drawing_is_born_without_layers() {
+    let born = <DrawingViewer as ArtifactViewer>::reference_birth().expect("birth")().expect("born");
+    assert_eq!(born.layers.len(), 0);
+}
+
 async fn restore_archive(app: &mut impl semio_plugin::PluginApp, operation: u64, archive: protocol::DocumentArchivePack, cx: &mut semio_plugin::StepContext<'_>) -> Result<(), String> {
     use semio_plugin::artifact_app_laws as laws;
     laws::admit_document_archive_load(app, operation, archive, cx).map_err(|error| format!("{error:?}"))?;
@@ -33,6 +39,10 @@ async fn drawing_viewer_restores_edited_archive_and_preserves_history() {
         semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut editor, &DrawingCommand::PatchLayers(semio_s_artifact_draw_drawing_editor_commands::patch_layers::PatchLayers { preview:None,index:None, layer_ids: vec![created_id.clone()], field: "name".into(), value: fixture["after"].as_str().unwrap().into() }), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
         laws::settle_registered_typed_operation(&mut *editor, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
         let expected = editor.document_archive().await.map_err(|error| format!("{error:?}"))?;
+        match semio_os_kernel::os_spr::history_head(&expected.parent_spr).await {
+            Ok(semio_os_kernel::os_spr::HistoryHead::Current { later_edits, later_transitions: 0, .. }) if later_edits <= 4 => {}
+            other => return Err(format!("the saved archive carries no usable history head: {other:?}")),
+        }
         restore_archive(&mut *viewer, 91, expected.clone(), scope.cx()).await?;
         let actual = viewer.document_archive().await.map_err(|error| format!("{error:?}"))?;
         if actual != expected { return Err("viewer changed edited drawing or retained history bytes".into()); }
@@ -45,7 +55,9 @@ async fn drawing_viewer_restores_edited_archive_and_preserves_history() {
             let (replica, instance) = if row["actor"] == "observer" { (&mut observer, meta.instance_id + 3) } else { (&mut reopened, meta.instance_id + 2) };
             let history_meta = semio_plugin::ActionMeta { instance_id: instance, ..laws::meta(fixture[row["actor"].as_str().unwrap()].as_str().unwrap()) };
             let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut **replica, action, None, &history_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.map_err(|error| format!("{error:?}"))?;
-            semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut **replica, admitted, scope.cx()).await.map_err(|error| format!("{error:?}"))?;
+            let settled = semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut **replica, admitted, scope.cx()).await.map_err(|error| format!("{error:?}"))?;
+            let rejected = settled.output.get("rejected").and_then(|code| code.as_str());
+            if rejected != row["rejected"].as_str() { return Err(format!("{action} told {rejected:?} instead of {:?}", row["rejected"])); }
             laws::settle_registered_typed_operation(&mut **replica, history_meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
             let snapshot = replica.snapshot().map_err(|error| format!("{error:?}"))?;
             if snapshot.layers.len() != count { return Err(format!("{action} lost the pre-switch rectangle history")); }

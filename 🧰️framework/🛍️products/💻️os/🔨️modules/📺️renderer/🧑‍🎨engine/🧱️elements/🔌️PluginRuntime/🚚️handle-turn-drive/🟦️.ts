@@ -36,12 +36,13 @@ import {
   isolatedJobYieldsLane,
   requestIsolatedJobUiPoll
 } from "../🛰️runtime-singletons/🟦️.ts";
-import { commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor, waitForCommandIngressContinuationV1, wakeCommandIngressContinuationV1, watchPluginTurnIngressV1 } from "../🧵️turn-dispatch/🟦️.ts";
+import { commandIngressBusyV1, subscribeCommandIngressReleaseV1, commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor, waitForCommandIngressContinuationV1, wakeCommandIngressContinuationV1, watchPluginTurnIngressV1 } from "../🧵️turn-dispatch/🟦️.ts";
 import { commandNoProgressMessageV1, createNoProgressWatchV1, commandStalledMessageV1, type CommandStallProgressV1, isCommandStalledFaultV1 } from "../⏱️command-stall/🟦️.ts";
 import { compactAcknowledgedTurns } from "../🔁️turn-settle/📥️acknowledged/🟦️.ts";
 import type { NaturalSourceLaneV1 } from "../📚️natural-source/🚪️runtime/🟦️.ts";
 import { commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, COMMAND_INGRESS_IDLE_WALL_MS, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
 import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
+import { calmByPollingV1, createCommitOrderV1 } from "../🤫️commit-order/🟦️.ts";
 import {
   partitionChannelHostEffectsV1,
   pendingCompletionEffects,
@@ -612,8 +613,9 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
         }
         if (importSignal?.aborted) await cancelImportAtBoundary();
         stage = "settling the acknowledged turns";
+        let settledTurns = 0;
         if (exportTiming) exportTiming.settling = performance.now();
-        const settled = await settleAcknowledgedPluginTurns(actorId, results, acknowledgements, (turn) => acceptUiPatches(instanceId, turn), activation, call);
+        const settled = await settleAcknowledgedPluginTurns(actorId, results, acknowledgements, (turn) => { stage = `settling the acknowledged turns (${++settledTurns} returned)`; return acceptUiPatches(instanceId, turn); }, activation, call);
         createStartedOperationObserverV1(instanceId, inspected.seq, ({ operationId }) => noteStartedOperationV1(instanceId, BigInt(operationId)), () => true)(settled.effects);
         importSignal?.throwIfAborted();
         await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn.port ?? undefined, activation);
@@ -670,6 +672,36 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
    * other caller, so a real command always wins the actor and this poll waits behind it. */
   const drainingInstances = new Set<number>();
   const rearmedDrains = new Set<number>();
+  const drainPolls = new Map<number, number>();
+  const drainSteps = new Set<() => void>();
+  const drainStepped = (): void => { for (const listener of [...drainSteps]) listener(); };
+  const lastPollStatus = new Map<number, string | undefined>();
+  const calmAfterLoad = (instanceId: number, limit: number): Promise<boolean> => calmByPollingV1({
+    poll: async () => {
+      const actorId = actorIdByInstance.get(instanceId);
+      if (closingInstances.has(instanceId) || actorId === undefined) return { moreWork: false };
+      if (drainingInstances.has(instanceId) || commandIngressBusyV1(actorId)) return null;
+      const before = drainPolls.get(instanceId) ?? 0;
+      await drainTypedOperations(instanceId);
+      return (drainPolls.get(instanceId) ?? 0) > before ? { moreWork: lastPollStatus.get(instanceId) === "more-work" } : null;
+    },
+    now: () => performance.now(),
+    turn: yieldPluginUiContinuation,
+    wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+  }, limit);
+  const commitOrder = createCommitOrderV1({
+    busy: (instanceId) => {
+      const actorId = actorIdByInstance.get(instanceId);
+      return !closingInstances.has(instanceId) && actorId !== undefined && (drainingInstances.has(instanceId) || commandIngressBusyV1(actorId));
+    },
+    polls: (instanceId) => drainPolls.get(instanceId) ?? 0,
+    changed: () => new Promise<void>((resolve) => {
+      const release = subscribeCommandIngressReleaseV1(() => done());
+      const done = (): void => { release(); drainSteps.delete(done); resolve(); };
+      drainSteps.add(done);
+    }),
+    turn: yieldPluginUiContinuation,
+  });
   const drainTypedOperations = async (instanceId: number): Promise<void> => {
     const live = (): boolean => !state.disposing && !closingInstances.has(instanceId) && actorIdByInstance.has(instanceId);
     if (!live()) return;
@@ -703,6 +735,9 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
           if (leftover.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error(`typed-operation host effects for instance ${instanceId} exceeded their ${PLUGIN_OPERATION_EFFECT_CAPACITY}-entry authority`);
         pendingCompletionEffects.set(instanceId, leftover);
           if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
+          drainPolls.set(instanceId, (drainPolls.get(instanceId) ?? 0) + 1);
+          lastPollStatus.set(instanceId, wireTurnStatusTag(settled.status));
+          drainStepped();
           polls += 1;
           const quietBoundReached = noProgress.observe(patched || settled.effects.length > 0);
           patched = false;
@@ -722,6 +757,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
       turnOutcomes.push({ instanceId, error });
     } finally {
       drainingInstances.delete(instanceId);
+      drainStepped();
       rearmedDrains.delete(instanceId);
     }
   };
@@ -823,6 +859,6 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
       now: () => performance.now(),
     });
   };
-  return { runQueuedTurn, drainTypedOperations, holdNaturalSourceLane, openOriginalMediaIngress,acknowledgeHostDocumentOutcome };
+  return { calmAfterLoad, commitOrder, runQueuedTurn, drainTypedOperations, holdNaturalSourceLane, openOriginalMediaIngress,acknowledgeHostDocumentOutcome };
 }
 //#endregion 🔖️plugin-runtime

@@ -1,0 +1,8 @@
+[
+  {"name":"dependency load", "entries":[["app",["base"]],["base",[]]], "selected":["app"], "active":[], "protected":[], "load":["base","app"], "unload":[], "blocked":[]},
+  {"name":"reverse unload", "entries":[["app",["base"]],["base",[]]], "selected":["base","app"], "active":["base","app"], "protected":[], "load":[], "unload":["app","base"], "blocked":[]},
+  {"name":"outside dependent", "entries":[["app",["base"]],["base",[]]], "selected":["base"], "active":["base","app"], "protected":[], "load":[], "unload":[], "blocked":["base"]},
+  {"name":"protected dependent", "entries":[["app",["base"]],["base",[]]], "selected":["base","app"], "active":["base","app"], "protected":["app"], "load":[], "unload":[], "blocked":["app","base"]},
+  {"name":"missing dependency", "entries":[["app",["missing"]]], "selected":["app"], "active":[], "protected":[], "error":true},
+  {"name":"cycle", "entries":[["a",["b"]],["b",["a"]]], "selected":["a"], "active":[], "protected":[], "error":true}
+]

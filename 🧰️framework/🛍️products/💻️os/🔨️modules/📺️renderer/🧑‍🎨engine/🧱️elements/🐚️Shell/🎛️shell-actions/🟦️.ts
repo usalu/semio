@@ -14,6 +14,7 @@ import type { ExtraWindowInstance, OverlayState, TransientNotice, TutorialShellU
 //#region actions
 export type ShellAction =
   | { readonly type: "UPSERT_LOADED_PLUGIN"; readonly value: LoadedProgramState }
+  | { readonly type: "REPLACE_LOADED_PLUGINS"; readonly value: readonly LoadedProgramState[] }
   | { readonly type: "REMOVE_LOADED_PLUGIN"; readonly pluginId: string }
   | { readonly type: "SET_PLUGIN_STATUS"; readonly pluginId: string; readonly value: PluginPanelStatus }
   | { readonly type: "SET_PLUGIN_SUPERVISOR"; readonly pluginId: string; readonly value: PluginSupervisorState }

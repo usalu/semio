@@ -10,7 +10,7 @@ import {connect} from "node:net";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {HERE} from "../🟦️.ts";
-import {createHostServiceV1,descriptorStampDueV1,sameCheckoutV1,supersededDrainDueV1} from "../../🏛️service/🌐️host/🟨️.mjs";
+import {createHostServiceV1,descriptorStampDueV1,readCustodiedDescriptorV1,sameCheckoutV1,supersededDrainDueV1} from "../../🏛️service/🌐️host/🟨️.mjs";
 import {createGraphPlannerPortV1} from "../../🔌️ports/🧭️plan/🟨️.mjs";
 import {requestHostStatusV1,requestPlanV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
 import {createFrameDecoderV1,encodeFrameV1} from "../../📨️protocol/🟨️.mjs";
@@ -28,17 +28,17 @@ const within=<T>(work:Promise<T>,milliseconds=20000)=>Promise.race([work,new Pro
 const host=(name:string,env:Record<string,string>,policy:Record<string,unknown>={},extra:Record<string,unknown>={})=>{
  const implementation=createHash("sha256").update("impl-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
  const inner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadGraph:async()=>JSON.parse(readFileSync(GRAPH,"utf8"))});
- let release!:()=>void,begun!:()=>void,beat:(done:number)=>void=()=>undefined;
+ let release!:()=>void,begun!:()=>void,beat:(done:number,semantic?:boolean)=>void=()=>undefined;
  const opened=new Promise<void>(resolve=>{release=resolve;}),started=new Promise<void>(resolve=>{begun=resolve;});
  const state={clock:1_000_000,held:true};
  const planner={...inner,async plan(request:any){
-  beat=done=>{void request.progress?.(1000,{phase:name,done,total:7});};
+  beat=(done,semantic)=>{void request.progress?.(1000,{phase:name,done,total:7,...semantic?{semantic:true}:{}},semantic);};
   beat(3);begun();
   if(state.held)await new Promise<void>((resolve,reject)=>{void opened.then(resolve);request.signal?.addEventListener("abort",()=>reject(request.signal.reason),{once:true});});
   return inner.plan(request);
  }};
  const service=createHostServiceV1({runtime,implementation,ports:{planner,...extra},now:()=>state.clock,policy:{residentCheckMilliseconds:60000,...policy}} as never);
- return{service,implementation,runtime,state,started,release,beat:(done:number)=>beat(done),advance:(milliseconds:number)=>{state.clock+=milliseconds;},ask:(root:string,onProgress:(frame:any)=>void=()=>undefined)=>requestPlanV1({root,implementation,targets:["app:test"],agent:"agent-1",language:"en",environment:env,onProgress,spawnService:async()=>{await service.start();}})};
+ return{service,implementation,runtime,state,started,release,beat:(done:number,semantic?:boolean)=>beat(done,semantic),advance:(milliseconds:number)=>{state.clock+=milliseconds;},ask:(root:string,onProgress:(frame:any)=>void=()=>undefined)=>requestPlanV1({root,implementation,targets:["app:test"],agent:"agent-1",language:"en",environment:env,onProgress,spawnService:async()=>{await service.start();}})};
 };
 const setup=(name:string)=>{
  const dir=join(base,name);mkdirSync(dir,{recursive:true});
@@ -59,6 +59,17 @@ const wire=async(h:ReturnType<typeof host>,root:string)=>{
  return{refusal,close:()=>socket.destroy()};
 };
 const supersede=(runtime:{directory:string;tag:string;identity?:unknown},identity:unknown=runtime.identity)=>writeFileSync(join(runtime.directory,"host-"+(runtime.tag==="0".repeat(12)?"1":"0").repeat(12)+".json"),JSON.stringify({v:1,pid:process.pid,instance:"newer",startedAt:9_000_000_000_000,endpoint:"none",protocol:1,implementation:"f".repeat(64),...identity?{identity}:{}}));
+
+test("the live descriptor advances only for semantic worker evidence",async()=>{
+ const {env,root}=setup("semantic-descriptor"),h=host("semantic",env,{residentCheckMilliseconds:50},{workers:{active:()=>1}}),run=h.ask(root).catch(()=>undefined);
+ try{
+  await h.started;h.advance(6000);h.beat(3,false);await new Promise(resolve=>setTimeout(resolve,150));
+  const first=JSON.parse(readFileSync(h.runtime.descriptor,"utf8"));expect(first.workSequence).toBe(0);
+  h.advance(6000);h.beat(4,true);await new Promise(resolve=>setTimeout(resolve,150));
+  const second=JSON.parse(readFileSync(h.runtime.descriptor,"utf8"));expect(second.workSequence).toBe(1);expect(second.instance).toBe(first.instance);expect(second.startMs).toBe(first.startMs);
+  if(process.platform!=="win32")expect(readCustodiedDescriptorV1({directory:h.runtime.directory,name:"host-"+h.runtime.tag+".json",read:()=>second})).toEqual(second);
+ }finally{h.release();await run;await h.service.stop("test");}
+});
 
 test("the drain decision of every case of the table equals the table and the SQLite oracle",()=>{
  const db=new Database(":memory:");

@@ -3,11 +3,11 @@ import ctypes, os, shutil, sys, time
 
 live, frozen = sys.argv[1], sys.argv[2]
 clonefile = ctypes.CDLL(None, use_errno=True).clonefile
-skip = {".cache", ".git", "node_modules", ".nx", "target", "🎫️tickets", "⚡️cache", "🗑️generated", ".venv", ".lake"}
+skip = {".cache", ".git", "node_modules", ".nx", "target", "🎫️tickets", "🗑️generated", ".venv", ".lake"}
 
 
 def excluded(path, name):
-    if name == "🎫️tickets":
+    if name in {"🎫️tickets", "⚡️cache"}:
         return "/.🧬semio/" in path
     return name in skip and not (name == "target" and os.path.isfile(os.path.join(path, "Cargo.toml")))
 

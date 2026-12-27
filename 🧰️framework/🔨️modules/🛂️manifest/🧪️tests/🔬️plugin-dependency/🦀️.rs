@@ -6,8 +6,9 @@ use super::*;
 
 async fn manifest(plugin_id: &str, version: &str, dependencies: Vec<PluginDependency>) -> PluginManifest {
     PluginManifest {
+        tags: Vec::new(),
         plugin_id: plugin_id.into(),
-        label: plugin_id.into(),
+        label: LocalizedLabel::data(plugin_id),
         version: version.into(),
         apps: Vec::new(),
         examples: Vec::new(),
@@ -230,6 +231,7 @@ async fn artifact_contribution_descriptor_round_trips() {
 #[semio_framework_async_macros::async_test]
 async fn plugin_manifest_with_dependencies_and_contributions_round_trips() {
     let manifest = PluginManifest {
+        tags: Vec::new(),
         dependencies: vec![PluginDependency::new("cad", pin(1, 0, 0))],
         contributions: vec![ArtifactContributionDescriptor { artifact_kind: "s.cad.building".into(), mutations: Vec::new(), inferences: Vec::new() }],
         ..manifest("aec-building", "0.1.0", Vec::new()).await

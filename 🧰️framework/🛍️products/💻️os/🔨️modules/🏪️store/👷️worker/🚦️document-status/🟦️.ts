@@ -7,7 +7,7 @@ import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 /** 🚦️ The one place `persisted` is derived. A folder document is saved only while nothing admitted awaits the folder, no write failed and the folder holds an archive (written or read); every other document keeps the value its owner reports. Callers never set `persisted` for a folder document. */
 export function setStatus(state: ArtifactState, patch: Partial<ArtifactSyncStatus>): void {
   const merged = { ...state.status, ...patch };
-  const folder = folderBinding(state.config) !== null;
+  const folder = archiveBinding(state.config) !== null;
   const settled = state.pendingMutations.length === 0 && merged.writeFailure === undefined;
   state.status = folder ? { ...merged, persisted: settled && state.folderArchive !== null } : hubBinding(state.config) !== null ? { ...merged, persisted: settled && state.frontier !== null } : merged;
   emitEvent(state, { kind: "status", ...state.status });
@@ -15,6 +15,13 @@ export function setStatus(state: ArtifactState, patch: Partial<ArtifactSyncStatu
 
 export function setRemote(state: ArtifactState, remote: RemoteState): void {
   setStatus(state, { remote });
+}
+
+export type ArchiveBinding = Extract<PersistenceBinding, { dataClass: "persistedLocalOnly" }>;
+
+/** 🗄️ The binding whose whole archive the folder lane reads and writes: a folder, or this browser's own store. */
+export function archiveBinding(config: ArtifactActorConfig): ArchiveBinding | null {
+  return config.bindings.find((entry): entry is ArchiveBinding => entry.kind === "folder" || entry.kind === "browser") ?? null;
 }
 
 export function folderBinding(config: ArtifactActorConfig): Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }> | null {

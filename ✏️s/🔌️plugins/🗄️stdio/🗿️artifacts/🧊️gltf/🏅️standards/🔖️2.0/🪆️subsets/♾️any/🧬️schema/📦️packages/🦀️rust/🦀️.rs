@@ -38,6 +38,8 @@ pub mod standards {
                 #[path = "."]
                 pub mod io {
                     pub use semio_s_artifact_stdio_gltf_model_snapshot::standards::v2_0::subsets::any::io::*;
+                    #[path = "../../../🚪️io/🎬️scene-assembly/🦀️.rs"]
+                    pub mod scene_assembly;
 pub mod binary {
     pub use semio_s_artifact_stdio_gltf_model_snapshot::standards::v2_0::subsets::any::io::binary::*;
     pub use semio_s_artifact_stdio_gltf_model_diff_aggregate::standards::v2_0::subsets::any::io::binary::diff;

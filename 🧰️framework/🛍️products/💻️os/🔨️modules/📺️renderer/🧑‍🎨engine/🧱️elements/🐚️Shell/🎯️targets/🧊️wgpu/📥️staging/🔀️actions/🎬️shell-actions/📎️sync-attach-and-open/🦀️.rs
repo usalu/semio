@@ -86,10 +86,69 @@ impl<'ctx> ActionsCtx<'ctx> {
         let row = self.history.local_files.iter().find(|row| row.document_id == document_id).cloned().ok_or("natural-file.kept-owner-retired")?;
         if self.docs.sync_program_identity().is_some_and(|identity| identity.document_id == row.document_id) { return Ok(()); }
         let source_instance = self.docs.session.as_ref().map(|session| session.instance_id).ok_or("natural-file.kept-owner-retired")?;
+        #[cfg(not(target_arch = "wasm32"))]
+        if semio_renderer_wgpu_host_base::native_generation_channel::enabled() && !self.plugins.plugins.iter().any(|entry| entry.plugin_id == row.plugin_id) {
+            if self.opening.document_opening.as_ref().is_some_and(ShellDocumentOpening::running) || self.opening.native_media_save.is_some() { return Err("document.open-busy".into()); }
+            let candidates = self.plugins.plan_native_catalog_install(&row.plugin_id)?;
+            if !candidates.iter().any(|entry| entry.plugin_id == row.plugin_id && entry.manifest.apps.iter().any(|app| app.id == row.app_id && app.io.artifact_schema == row.schema)) { return Err("natural-file.kept-surface-unavailable".into()); }
+            let continuation = semio_renderer_wgpu_shell_doc_open::KeptFileContinuation {
+                request: semio_renderer_wgpu_shell_doc_open::KeptFileRequest { document_id: row.document_id, schema: row.schema, name: row.name, target: row.target },
+                plugin_id: row.plugin_id, app_id: row.app_id, source_instance, admitted_at_ms: row.admitted_at_ms,
+                source_plugin_id: self.docs.session.as_ref().expect("source session is present").plugin_id.clone(),
+                source_app_id: self.docs.session.as_ref().expect("source session is present").app.id.clone(),
+                space: self.opening.open_space_id.clone(), pins: self.plugins.default_app_pins.clone(),
+            };
+            let residents = self.plugins.plugins.clone();
+            let suppressed = self.plugins.suppressed_native_plugins.clone();
+            let session = self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id, session.app.id.clone()));
+            let space = self.opening.open_space_id.clone();
+            let pins = self.plugins.default_app_pins.clone();
+            let worker_candidates = candidates;
+            let cancel = semio_framework_async::CancelToken::root_now();
+            let worker_cancel = cancel.clone();
+            let resolve_step = std::sync::Arc::new(std::sync::atomic::AtomicU8::new(1));
+            let reported = resolve_step.clone();
+            let pending = ShellDetached::spawn_waking(async move {
+                let result = async {
+                    for entry in &worker_candidates { entry.preflight_native_component(&worker_cancel).await?; }
+                    if worker_cancel.is_cancelled_now() || worker_candidates.iter().any(|entry| !entry.native_generation_is_active()) { return Err("native catalogue admission cancelled or stale".to_string()); }
+                    reported.store(3, std::sync::atomic::Ordering::Release);
+                    Ok(ShellDocumentOpenAnswer::NativeCatalogReady { candidates: worker_candidates, residents, suppressed, session, space, pins })
+                }.await.map_err(semio_renderer_wgpu_program_bridge::ProgramFault::from);
+                result
+            });
+            let mut opening = ShellDocumentOpening::new(continuation.request.name.clone(), ShellDocumentOpenPhase::Resolving, continuation.plugin_id.clone(), continuation.app_id.clone(), None, Some(pending));
+            opening.kept = true;
+            opening.native_kept = Some(continuation);
+            opening.cancel = Some(cancel);
+            opening.resolve_step = resolve_step;
+            self.opening.document_opening = Some(opening);
+            self.settle.owe_refresh(UiDirtyScope::Full);
+            return Ok(());
+        }
         self.plugins.install_plugin(&row.plugin_id).await.map_err(|error| error.to_string())?;
+        #[cfg(not(target_arch = "wasm32"))]
+        let program = self.plugins.native_program_for_new_actor(&row.plugin_id)?;
+        #[cfg(target_arch = "wasm32")]
         let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == row.plugin_id).cloned().ok_or("natural-file.kept-surface-unavailable")?;
         let app = program.manifest.apps.iter().find(|app| app.id == row.app_id && app.io.artifact_schema == row.schema).cloned().ok_or("natural-file.kept-surface-unavailable")?;
         let request = semio_renderer_wgpu_shell_doc_open::KeptFileRequest { document_id: row.document_id, schema: row.schema, name: row.name, target: row.target };
+        #[cfg(not(target_arch = "wasm32"))]
+        if semio_renderer_wgpu_host_base::native_generation_channel::enabled() {
+            if self.opening.document_opening.as_ref().is_some_and(ShellDocumentOpening::running) || self.opening.native_media_save.is_some() { return Err("document.open-busy".into()); }
+            let continuation = semio_renderer_wgpu_shell_doc_open::KeptFileContinuation {
+                request, plugin_id: row.plugin_id, app_id: row.app_id, source_instance, admitted_at_ms: row.admitted_at_ms,
+                source_plugin_id: self.docs.session.as_ref().expect("source session is present").plugin_id.clone(),
+                source_app_id: self.docs.session.as_ref().expect("source session is present").app.id.clone(),
+                space: self.opening.open_space_id.clone(), pins: self.plugins.default_app_pins.clone(),
+            };
+            let mut opening = ShellDocumentOpening::new(continuation.request.name.clone(), ShellDocumentOpenPhase::Resolving, continuation.plugin_id.clone(), continuation.app_id.clone(), None, None);
+            opening.kept = true;
+            opening.cancel = Some(CancelToken::root_now());
+            self.opening.resume_native_kept_file_open(opening, continuation, program, app);
+            self.settle.owe_refresh(UiDirtyScope::Full);
+            return Ok(());
+        }
         if !self.opening.start_kept_file_open(request, program, app, source_instance) { return Err("document.open-busy".into()); }
         Ok(())
     }

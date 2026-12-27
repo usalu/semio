@@ -1,0 +1,19 @@
+{
+  "title": "Workers stay awake",
+  "emoji": "☕️",
+  "status": "open",
+  "description": "Make staying awake a duty of the permanent repo background service on every Mac worker, so that nothing depends on a terminal with caffeinate -dims. Stage only, no landing.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY/REPO-MECHANISMS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:26:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Make staying awake a duty of the permanent repo background service on every Mac worker, so that nothing depends on a terminal with caffeinate -dims. Stage only, no landing.",
+      "llm": "opus-5-6"
+    }
+  ]
+}

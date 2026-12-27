@@ -108,8 +108,50 @@ fn long_lists_are_complete_and_every_part_fits_one_document() {
 }
 
 #[test]
+fn wide_matrix_columns_are_visible_in_both_languages_with_bounded_parts() {
+    let rows: Vec<Value> = (0..33).map(|index| serde_json::json!({"value":format!("r{index}"),"label":format!("Row {index}")})).collect();
+    let columns: Vec<Value> = (0..61).map(|index| serde_json::json!({"value":format!("c{index}"),"label":format!("Column {index}")})).collect();
+    let raw = serde_json::json!({"steps":[{"id":"s","title":"Page","blocks":[{"id":"q","kind":"matrix","label":"Table","rows":rows,"options":columns}]}]});
+    let definition = semio_framework_pack_json::from_json_str(&raw.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let document = form(definition);
+    for (locale, heading) in [(Locale::En, "Columns"), (Locale::De, "Spalten")] {
+        let all = parts(&document, 0, locale);
+        assert!(all.contains(heading));
+        for index in 0..61 { assert!(all.contains(&format!("Column {index}\"")), "column {index}"); }
+        assert!(!all.contains("setTryValue"));
+        for page in 0..8 {
+            let value: Value = serde_json::from_str(&shown(&document, 0, page, locale)).unwrap();
+            assert!(nodes(&value) <= 128, "part {page}: {}", nodes(&value));
+        }
+    }
+}
+
+#[test]
 fn a_form_without_pages_says_so() {
     let document = form(FormsDefinition::default());
     assert!(shown(&document, 0, 0, Locale::En).contains("This form has no pages yet."));
     assert!(shown(&document, 0, 0, Locale::De).contains("Dieses Formular hat noch keine Seiten."));
+}
+
+#[test]
+fn preview_image_uses_owned_resource_pages() {
+    let recipe = semio_framework_pack_json::parse(include_str!("../../../../../../../../../../../🧪️tests/🧫️fixtures/🖼️resource.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let source = format!("{}{}{}", recipe.get("prefix").unwrap().as_str().unwrap(), "x".repeat(recipe.get("repeat").unwrap().as_u64().unwrap() as usize), recipe.get("suffix").unwrap().as_str().unwrap());
+    let raw = serde_json::json!({"steps":[{"id":"s","title":"Page","blocks":[{"id":"picture","kind":"image","label":"Picture","src":source}]}]});
+    let definition = semio_framework_pack_json::from_json_str(&raw.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let document = form(definition);
+    let mut view = semio_plugin::ViewModel { window_id: Some("view-resource".into()), ..semio_plugin::ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
+    let config = FormsConfig::default();
+    let draw = |view: &semio_plugin::ViewModel| {
+        let node = render(&document, &config, view).expect("image");
+        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("bounded page")
+    };
+    let first = draw(&view);
+    let at = first.find("framework.resource.v1.").expect("resource address");
+    let end = first[at..].find('"').unwrap() + at;
+    let key = first[at..end].strip_suffix(".1").expect("first page").to_owned();
+    view.tree_windows.push(semio_framework::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: key.clone(), offset: 2, rows: 1, open: None });
+    assert!(draw(&view).contains(&format!("{key}.2")));
+    view.tree_windows.clear();
+    assert!(draw(&view).contains(&format!("{key}.1")));
 }

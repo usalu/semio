@@ -7,15 +7,17 @@ use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_os_kernel::io::io_mechanism::{ArchiveChildren, Serializer};
 use {semio_framework_artifact_reference::Dialect,semio_framework::io_schema::IoFidelity,semio_framework::io_schema::IoOutcome,semio_framework::io_schema::IoPayload,semio_framework::io_schema::IoResult};
 use {semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
-use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::io::text::snapshot::write_json_pretty;
+use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::io::text::snapshot::{write_json_pretty, write_json_text};
 use semio_s_artifact_stdio_json::JsonSnapshot;
 
 pub const JSON_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId::ANY };
 
-/// 🔣️ The pretty RFC 8259 text of one drawing document, shared by the borrowed serializer and the owned export job.
+/// 🔣️ The RFC 8259 text of one drawing document, shared by the borrowed serializer and the owned export job: pretty, and compact
+/// once it carries pictures, whose samples would take five times as many bytes on lines of their own.
 pub fn drawing_snapshot_json_text(from: &DrawingSnapshot) -> String {
     let value = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(from));
-    write_json_pretty(&JsonSnapshot::from_value(value).value)
+    let write = if from.assets.is_empty() { write_json_pretty } else { write_json_text };
+    write(&JsonSnapshot::from_value(value).value)
 }
 
 pub struct DrawingIntoJson;

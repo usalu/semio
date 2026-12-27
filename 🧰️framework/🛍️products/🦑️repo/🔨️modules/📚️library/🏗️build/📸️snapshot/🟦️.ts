@@ -620,7 +620,7 @@ export function snapshotHeavyMemberOfV1(root:string,cwd:string,heavyMembers:read
 type SnapshotRunRequestV1=Readonly<{root:string;cwd:string;operation:readonly string[];mode:SnapshotModeV1;entry:string;arguments:readonly string[];environment:NodeJS.ProcessEnv;lane?:string;required?:boolean;extraPaths?:readonly string[];extraDirectories?:readonly string[];expectedDigest?:string;isolated?:boolean;publish?:readonly string[];retain?:import("./🔁️reuse/🟦️.ts").SnapshotRetainV1}>;
 type SnapshotPreparedV1=Readonly<{kind:"prepared";run:()=>Promise<SnapshotRunV1>;discard:()=>Promise<void>}>;
 type SnapshotPreparationV1=SnapshotRunV1|SnapshotPreparedV1;
-type SnapshotRunPortsV1=SnapshotAdvancePortsV1&Readonly<{prepareCapacity?:SnapshotPreparationAdmissionV1;scopeRequest?:(request:SnapshotRunRequestV1)=>SnapshotRunRequestV1}>;
+type SnapshotRunPortsV1=SnapshotAdvancePortsV1&Readonly<{prepareCapacity?:SnapshotPreparationAdmissionV1;scopeRequest?:(request:SnapshotRunRequestV1)=>SnapshotRunRequestV1;refreshing?:boolean}>;
 
 /** 🎟️ An admission that ends after capture and manifest preparation, before the held snapshot starts its child. */
 export type SnapshotPreparationAdmissionV1=<T>(body:(environment:NodeJS.ProcessEnv,signal?:AbortSignal)=>Promise<T>,signal?:AbortSignal)=>Promise<T>;
@@ -766,13 +766,32 @@ async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotAdv
  if(request.mode==="digest"){
   writeAtomic(receiptFile,JSON.stringify(receipt));for(const line of snapshotNoticesV1(receipt,languages))notice(line);await manifestOf(undefined,undefined);Object.assign(environment,bound);
   const watch=frozen.snapshotWatchV1({liveRoot:receipt.liveRoot,base,files:receipt.files,manifest:manifestPath,command:request.operation[0]??"",digest:receipt.digest,heavyMembers:heavy,notice:(key,values)=>{for(const language of languages)notice(planningSnapshotTextV1(language,key,values));}},limits);
-  let released=false;
-  const release=()=>{if(!released){released=true;taken.release();}};
-  const exit=()=>{try{watch?.exit();}catch{}finally{release();}};
+  let released=false,refreshed=false,refreshUsed=false;
+  let replacementFinish:((signal?:AbortSignal)=>Promise<void>)|undefined;
+  const release=()=>{if(!released){released=true;snapshotRefresherSetV1(receiptFile,undefined);taken.release();}};
+  const exit=()=>{try{if(!refreshed)watch?.exit();}catch{}finally{release();}};
+  if(request.operation[0]==="run"&&!asked.required&&asked.expectedDigest===undefined&&asked.retain===undefined&&!ports.refreshing){
+   snapshotRefresherSetV1(receiptFile,async signal=>{
+    if(released||refreshUsed)return undefined;
+    refreshUsed=true;signal?.throwIfAborted();
+    const nextEnvironment={...environment,SEMIO_SOURCE_SNAPSHOT_FRESH:"1"};
+    const keys=[names.marker,names.liveRoot,names.receipt,names.used,...Object.keys(manifests.manifestEnvironmentV1("",""))];
+    for(const key of keys)delete nextEnvironment[key];
+    const next=await snapshotRunV1({...asked,environment:nextEnvironment,lane:"retry-"+randomBytes(8).toString("hex")},{...ports,signal,refreshing:true},limits);
+    if(next.kind!=="inline"||!next.receipt||!next.finish)return undefined;
+    try{
+     signal?.throwIfAborted();
+     if(released){await next.finish(AbortSignal.abort()).catch(()=>undefined);return undefined;}
+     for(const key of keys){if(nextEnvironment[key]===undefined)delete environment[key];else environment[key]=nextEnvironment[key];}
+     replacementFinish=next.finish;refreshed=true;watch?.discard();
+     return {digest:next.receipt.digest,root:next.receipt.snapshotRoot,...next.receipt.graphDigest===undefined?{}:{graph:next.receipt.graphDigest}};
+    }catch(error){await next.finish(AbortSignal.abort(error)).catch(()=>undefined);throw error;}
+   });
+  }
   process.once("exit",exit);handedOff=true;
   return {kind:"inline",receipt,async finish(signal){
    if(released)return;
-   try{await watch?.finish(signal);}catch(error){
+   try{if(replacementFinish)await replacementFinish(signal);else await watch?.finish(signal);}catch(error){
     for(const language of languages)notice(snapshotTextV1(language,"verdict.failed",{reason:String((error as Error).message??error).slice(0,200)}));
     if(fresh||signal?.aborted)throw error;
    }finally{process.off("exit",exit);release();}

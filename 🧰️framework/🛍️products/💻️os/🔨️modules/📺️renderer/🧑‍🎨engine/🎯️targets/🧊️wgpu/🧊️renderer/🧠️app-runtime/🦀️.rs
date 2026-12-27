@@ -102,6 +102,16 @@ impl AppRuntime {
         let index=self.native_hot_swap_program.unwrap();let interaction=&mut self.interaction;let answer=self.native_hot_swap_scan.as_mut().unwrap().try_modified(|observation|observation.is_some_and(|(path,time)|interaction.as_mut().and_then(|state|state.shell.plugins.plugins.get_mut(index)).is_some_and(|program|program.observe_native_modification(path,time))));
         match answer{None=>{},Some(Ok(changed))=>{self.native_reload_pending|=changed;self.native_hot_swap_scan.take();self.native_hot_swap_program=None},Some(Err(kind))=>{let error=self.native_hot_swap_scan.take().unwrap().failure(kind);self.native_hot_swap_program=None;log_debug(&format!("plugin hot-swap scan failed: {error}"));}}
     }
+    /// 🧬️ Receives one leased producer generation without holding the interaction.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn maybe_receive_native_generation(&mut self, handle: &AppHandle) {
+        let Some(held) = semio_renderer_wgpu_host_base::native_generation_channel::take_offer() else { return };
+        let Some(mailbox) = handle.upgrade().map(RuntimeMailbox) else { let _ = semio_renderer_wgpu_host_base::native_generation_channel::return_offer(held); return };
+        if !mailbox.reserve_future(Some("native-generation")) { let _ = semio_renderer_wgpu_host_base::native_generation_channel::return_offer(held); return; }
+        let revision = mailbox.0.next_revision.fetch_add(1, Ordering::Relaxed);
+        mailbox.0.finish(RuntimeCompletion { key: None, revision, requires_interaction: true, restores_interaction: false, apply: RuntimeApply::NativeGeneration(Some(held)) });
+    }
+
     /// 🎠️ Hot-reload preparation snapshots only the filter and module root. Loading runs on the
     /// process pool; its completion re-enters through the runtime mailbox.
     #[cfg(not(target_arch = "wasm32"))]
@@ -193,12 +203,13 @@ impl AppRuntime {
             }
             FrameBuildPhase::NativePoll => {
                 #[cfg(not(target_arch = "wasm32"))]
-                self.poll_native_plugin_hot_swap();
+                if !semio_renderer_wgpu_host_base::native_generation_channel::enabled() { self.poll_native_plugin_hot_swap(); }
                 cursor.phase = FrameBuildPhase::NativeReload;
             }
             FrameBuildPhase::NativeReload => {
                 #[cfg(not(target_arch = "wasm32"))]
-                self.maybe_reload_native_plugins(handle);
+                if semio_renderer_wgpu_host_base::native_generation_channel::enabled() { self.maybe_receive_native_generation(handle); }
+                else { self.maybe_reload_native_plugins(handle); }
                 cursor.phase = FrameBuildPhase::ThemeResolve;
             }
             FrameBuildPhase::ThemeResolve => {

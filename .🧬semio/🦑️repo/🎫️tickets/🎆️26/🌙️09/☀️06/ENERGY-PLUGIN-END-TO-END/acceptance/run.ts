@@ -1,6 +1,7 @@
 /** ✅️ Energy browser acceptance test: one headless browser runs every file of scenarios/ in name order.
  * usage: repo tools exec --light bun -- <this file> [scenario-name-part …]
  * Environment: ENERGY_URL (default http://127.0.0.1:6106/?plugin=energy), ENERGY_OUT (report folder name).
+ * ENERGY_BROWSER: chromium (default), firefox or webkit.
  * ENERGY_TRAPS (a file): records the call stack of every trap of the plugin.
  * A new feature gets a new file scenarios/NN-name.ts exporting `scenario: Scenario`.
  * Exit: 1 with a failed check, else 2 with a missing one (`context.pending`, a feature not landed yet), else 0. */
@@ -12,13 +13,18 @@ import {report, verdict, type Check, type Context, type Scenario} from "./lib.ts
 const repo = resolve(import.meta.dirname, "../../../../../../../.."), url = process.env.ENERGY_URL ?? "http://127.0.0.1:6106/?plugin=energy";
 const out = join(import.meta.dirname, "..", "🗑️generated", process.env.ENERGY_OUT ?? "acceptance");
 mkdirSync(out, {recursive: true});
-const {chromium} = await loadPlaywrightV1(repo);
-const browser = await chromium.launch({headless: true, args: [...process.env.ENERGY_TRAPS ? ["--remote-debugging-port=9338"] : [], "--enable-unsafe-webgpu", "--ignore-gpu-blocklist", ...process.platform === "darwin" ? ["--use-angle=metal"] : []]});
+const browserName = process.env.ENERGY_BROWSER ?? "chromium";
+if (browserName !== "chromium" && browserName !== "firefox" && browserName !== "webkit") throw Error(`Unknown browser engine ${browserName}`);
+if (browserName !== "chromium" && process.env.ENERGY_TRAPS) throw Error("Trap recording requires Chromium");
+const playwright = await loadPlaywrightV1(repo);
+const browser = await playwright[browserName].launch({headless: true, ...(browserName === "chromium" ? {args: [...process.env.ENERGY_TRAPS ? ["--remote-debugging-port=9338"] : [], "--enable-unsafe-webgpu", "--ignore-gpu-blocklist", ...process.platform === "darwin" ? ["--use-angle=metal"] : []]} : {})});
 if (process.env.ENERGY_TRAPS) await (await import("./crash-stack.ts")).recordTraps(9338, process.env.ENERGY_TRAPS);
 const page = await (await browser.newContext({viewport: {width: 1600, height: 1000}, acceptDownloads: true})).newPage();
 const checks: Check[] = [], measures: {name: string; value: number; unit: string}[] = [], errors: string[] = [], downloads: string[] = [];
+let crashed = false;
 page.on("console", (message: any) => {if (message.type() === "error") {errors.push(message.text()); console.log("[error]", message.text().slice(0, 4000));}});
 page.on("pageerror", (error: Error) => errors.push("pageerror " + String(error)));
+page.on("crash", () => {crashed = true; errors.push(`${browserName} page crashed`);});
 const record = (check: Check): boolean => {checks.push(check); console.log(`${verdict(check).toUpperCase()} ${check.scenario} ${check.id} ${check.detail}`.trim()); return check.ok;};
 const only = process.argv.slice(2);
 for (const file of readdirSync(join(import.meta.dirname, "scenarios")).filter(name => name.endsWith(".ts")).sort()) {
@@ -29,14 +35,16 @@ for (const file of readdirSync(join(import.meta.dirname, "scenarios")).filter(na
     check(id, ok, detail = "") {return record({scenario: scenario.id, id, ok: Boolean(ok), detail});},
     pending(id, ok, detail = "") {return record({scenario: scenario.id, id, ok: Boolean(ok), detail, missing: !ok});},
     measure(name, value, unit = "ms") {measures.push({name, value, unit}); console.log(`[measure] ${name} ${value.toFixed(0)} ${unit}`);},
-    async shot(name) {await page.screenshot({path: join(out, `${scenario.id}-${name}.png`)}).catch(() => {});},
+    async shot(name) {if (!crashed) await page.screenshot({path: join(out, `${scenario.id}-${name}.png`), timeout: 5000}).catch(() => {});},
   };
   const started = performance.now();
   try {await scenario.run(context);}
   catch (error) {context.check("ran", false, String(error).split("\n")[0]); await context.shot("failure");}
-  await page.keyboard.press("Escape").catch(() => {});
+  if (crashed && !checks.some(check => check.scenario === scenario.id && !check.ok)) context.check("browser page stayed responsive", false);
+  if (!crashed) await page.keyboard.press("Escape").catch(() => {});
   console.log(`[scenario] ${scenario.id} ${Math.round(performance.now() - started)} ms`);
   report(out, url, checks, measures, errors);
+  if (crashed) break;
 }
 await browser.close();
 const count = (result: string) => checks.filter(check => verdict(check) === result).length;

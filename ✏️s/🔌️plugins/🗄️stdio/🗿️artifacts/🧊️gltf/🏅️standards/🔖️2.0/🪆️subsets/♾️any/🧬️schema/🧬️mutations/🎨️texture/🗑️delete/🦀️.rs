@@ -35,7 +35,7 @@ where
     if validate(p, base).is_err() {
         return Vec::new();
     }
-    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_texture::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_texture::GltfCreateTexturePayload { position: p.index, texture: Some(Box::new(base.document.textures[p.index].clone())) })];
+    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_texture::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_texture::GltfCreateTexturePayload { restoring: crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::check_texture(&base.document.textures[p.index], &crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::GltfLengths::of(base)).is_err(), position: p.index, texture: Some(Box::new(base.document.textures[p.index].clone())) })];
 
     rows.reverse();
     rows

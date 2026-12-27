@@ -16,7 +16,6 @@ pub struct GltfUnbindSceneRootNodePayload {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfUnbindSceneRootNodePayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
     checked_index(payload.scene, base.document.scenes.len(), "document/scenes")?;
-    checked_index(payload.node, base.document.nodes.len(), "document/nodes")?;
     if !base.document.scenes[payload.scene].nodes.contains(&payload.node) {
         return Err(reject("gltf.mutation.relation-absent", format!("document/scenes/{}/nodes", payload.scene), "node is not a root of this scene"));
     }
@@ -41,7 +40,7 @@ where
     let Some(index) = base.document.scenes[p.scene].nodes.iter().position(|node| *node == p.node) else {
         return Vec::new();
     };
-    vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_scene_root_node::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_scene_root_node::GltfBindSceneRootNodePayload { scene: p.scene, node: p.node, position: index })]
+    vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_scene_root_node::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_scene_root_node::GltfBindSceneRootNodePayload { restoring: p.node >= base.document.nodes.len() || base.document.scenes[p.scene].nodes.iter().filter(|node| **node == p.node).count() > 1, scene: p.scene, node: p.node, position: index })]
 }
 
 //#region 🧬️DirectMutation

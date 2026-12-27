@@ -1,5 +1,6 @@
 /** 👆️ TiledMapHost pointer: the pointer state, the marquee reset, the feature selection emitter and the canvas pointer, context menu and gesture effect. */
-import { useCallback, useEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
+import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import { useContext, useCallback, useEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { marqueeCoverageFromGesture, marqueeModeFromModifiers, screenRectFromPoints, type SelectionMarqueePoint, type SelectionMarqueeMethod } from "@semio-tech/ui-react";
 import { GestureRecognizer, applyPinchToCamera, type MergeMode } from "@semio-tech/framework";
 import { openSurfaceContextMenu } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
@@ -17,6 +18,7 @@ type FeatureMove = { target: MapMoveTarget; start: SelectionMarqueePoint; from: 
 // #region TiledMapHost
 /** 👆️ Wires the canvas pointer gestures, marquee selection, hover and context menu. */
 export function useMapPointer(core: MapCore2) {
+  const windowInstanceId = useContext(WindowInstanceIdContext);
   const { canvasRef, clientToLocal, dispatch, editingRef, mapTiledContextMenu, mirrorSessionCameraToReact, node, overlayIndex, panningRef, queryFeatureHits, queryHit, queryHitFeature, renderAttempt, rendererRef, rendererUnavailable, requestContextMenu, scene, selectionMethod, setContextMenu, setMarqueeOverlay, setMovePreview, shellContextMenuFallback, shellScope, userAdjustedCameraRef } = core;
   const pointer = useRef({
     leftDown: false,
@@ -215,7 +217,7 @@ export function useMapPointer(core: MapCore2) {
         endPan(contact);
         publishFinishedCamera();
       } else if (point) {
-        pick(point, event, marqueeModeFromModifiers(event, shellScope?.selection.get()));
+        pick(point, event, marqueeModeFromModifiers(event, shellScope?.selection(windowInstanceId).get()));
       }
     };
     const onPointerDown = (event: PointerEvent): void => {
@@ -328,7 +330,7 @@ export function useMapPointer(core: MapCore2) {
       pointer.current.leftDown = false;
       if (canvas.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
       const distance = Math.hypot(point.x - pointer.current.start.x, point.y - pointer.current.start.y);
-      const mode = marqueeModeFromModifiers(event, shellScope?.selection.get());
+      const mode = marqueeModeFromModifiers(event, shellScope?.selection(windowInstanceId).get());
       const method = selectionMethod;
       const move = pointer.current.move;
       if (move?.active) {
@@ -416,7 +418,7 @@ export function useMapPointer(core: MapCore2) {
       canvas.removeEventListener("contextmenu", onContextMenu);
       window.removeEventListener("keydown", onEscape, true);
     };
-  }, [clientToLocal, dispatch, emitFeatureSelection, gestureRecognizer, mapTiledContextMenu, mirrorSessionCameraToReact, overlayIndex, queryFeatureHits, queryHitFeature, renderAttempt, rendererUnavailable, requestContextMenu, resetMarquee, scene, selectionMethod, shellContextMenuFallback]);
+  }, [clientToLocal, dispatch, emitFeatureSelection, gestureRecognizer, mapTiledContextMenu, mirrorSessionCameraToReact, overlayIndex, queryFeatureHits, queryHitFeature, renderAttempt, rendererUnavailable, requestContextMenu, resetMarquee, scene, selectionMethod, shellContextMenuFallback, shellScope, windowInstanceId]);
   return { emitFeatureSelection };
 }
 

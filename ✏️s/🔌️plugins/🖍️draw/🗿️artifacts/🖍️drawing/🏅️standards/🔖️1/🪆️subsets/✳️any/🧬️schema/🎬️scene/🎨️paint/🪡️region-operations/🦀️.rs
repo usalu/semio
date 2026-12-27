@@ -60,7 +60,7 @@ impl RegionRequest {
 }
 
 const EPSILON: f64 = 1e-8;
-const EMPTY_OUTSET: &str = "The outward offset came out empty and was not applied / Der Versatz nach aussen ergab nichts und wurde nicht angewendet";
+const EMPTY_OUTSET: &str = "drawing.path.offset-empty";
 const MAX_WORK: u64 = 1_000_000_000;
 
 fn kernel_rule(rule: &FillRule) -> BooleanFillRule {

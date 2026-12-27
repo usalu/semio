@@ -1017,36 +1017,81 @@ pub async fn history_tail(spr: &[u8], next: &[u8]) -> Result<Option<Vec<u8>>, Pr
     if old.edits.len() == new.edits.len() && old.transitions.len() == new.transitions.len() {
         return Ok(Some(Vec::new()));
     }
-    let mut entries = DictReader::new();
-    let mut cursor = FrameCursor::new(spr, HEADER_SIZE as u64).await;
-    while let Some(frame) = cursor.next_frame().await? {
-        if frame.kind == protocol::REC_STR_DICT {
-            apply_dict_record(&mut entries, frame.payload().await).await?;
-        }
-    }
-    let Some((chain, sequence, commit_offset)) = last_commit(spr).await? else { return Ok(None) };
-    let mut dict = DictBuilder::new();
-    for entry in entries.take_entries() {
-        dict.intern(&entry);
-    }
-    let mut dict_base = dict.len();
-    let mut ordinals = old.edits.iter().enumerate().map(|(index, edit)| (edit.id.clone(), index as u64)).collect::<HashMap<_, _>>();
-    let mut writer = SprWriter::resume_after_commit(spr.to_vec(), chain, sequence, commit_offset)?;
-    for edit in new.edits.iter().skip(old.edits.len()) {
-        let payload = encode_edit(edit, &mut dict, |id| ordinals.get(id).copied()).await?;
-        flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;
-        writer.write_record(protocol::REC_EDIT, true, &payload, CodecId(0)).await?;
-        ordinals.insert(edit.id.clone(), ordinals.len() as u64);
-    }
-    for transition in &new.transitions[old.transitions.len()..] {
-        let payload = encode_transition(transition, &mut dict).await?;
-        flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;
-        writer.write_record(REC_TRANSITION, true, &payload, CodecId(0)).await?;
-    }
-    writer.commit().await?;
-    Ok(Some(writer.into_sink().await.split_off(spr.len())))
+    let Some(mut held) = GrowingHistory::from_decoded(spr.to_vec(), &old).await? else { return Ok(None) };
+    held.append(new.edits.iter().skip(old.edits.len()), &new.transitions[old.transitions.len()..]).await?;
+    Ok(Some(held.bytes.split_off(spr.len())))
 }
 //#endregion ➕️Tail
+
+//#region 🗞️Growing
+/// 🗞️ A saved history held to grow: what appending needs is read from its bytes once, so every later append costs what it
+/// adds, not what the history holds.
+pub struct GrowingHistory {
+    bytes: Vec<u8>,
+    dict: DictBuilder,
+    dict_base: u32,
+    ordinals: HashMap<String, u64>,
+    chain: [u8; 32],
+    sequence: u64,
+    commit_offset: u64,
+}
+
+impl GrowingHistory {
+    /// `None` when `spr` does not end with a commit.
+    pub async fn open(spr: Vec<u8>) -> Result<Option<Self>, ProtocolError> {
+        let log = decode_history(&spr, &DecodeOptions { verification: VerificationLevel::Full, ..Default::default() }).await?;
+        Self::from_decoded(spr, &log).await
+    }
+
+    async fn from_decoded(spr: Vec<u8>, log: &HistoryLog) -> Result<Option<Self>, ProtocolError> {
+        let mut entries = DictReader::new();
+        let mut cursor = FrameCursor::new(&spr, HEADER_SIZE as u64).await;
+        while let Some(frame) = cursor.next_frame().await? {
+            if frame.kind == protocol::REC_STR_DICT {
+                apply_dict_record(&mut entries, frame.payload().await).await?;
+            }
+        }
+        let Some((chain, sequence, commit_offset)) = last_commit(&spr).await? else { return Ok(None) };
+        let mut dict = DictBuilder::new();
+        for entry in entries.take_entries() {
+            dict.intern(&entry);
+        }
+        let dict_base = dict.len();
+        let ordinals = log.edits.iter().enumerate().map(|(index, edit)| (edit.id.clone(), index as u64)).collect();
+        Ok(Some(Self { bytes: spr, dict, dict_base, ordinals, chain, sequence, commit_offset }))
+    }
+
+    pub fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    /// ➕️ Appends the events under a commit of their own. After an error the held history is spent and has to be dropped.
+    pub async fn append<'a>(&mut self, edits: impl Iterator<Item = &'a HistoryEdit>, transitions: &[HistoryTransitionRecord]) -> Result<(), ProtocolError> {
+        let mut edits = edits.peekable();
+        if edits.peek().is_none() && transitions.is_empty() {
+            return Ok(());
+        }
+        let mut writer = SprWriter::resume_after_commit(std::mem::take(&mut self.bytes), self.chain, self.sequence, self.commit_offset)?;
+        for edit in edits {
+            let ordinals = &self.ordinals;
+            let payload = encode_edit(edit, &mut self.dict, |id| ordinals.get(id).copied()).await?;
+            flush_dict_delta(&mut writer, &self.dict, &mut self.dict_base).await?;
+            writer.write_record(protocol::REC_EDIT, true, &payload, CodecId(0)).await?;
+            self.ordinals.insert(edit.id.clone(), self.ordinals.len() as u64);
+        }
+        for transition in transitions {
+            let payload = encode_transition(transition, &mut self.dict).await?;
+            flush_dict_delta(&mut writer, &self.dict, &mut self.dict_base).await?;
+            writer.write_record(REC_TRANSITION, true, &payload, CodecId(0)).await?;
+        }
+        self.commit_offset = writer.commit().await?;
+        self.chain = writer.committed_chain_hash();
+        self.sequence += 1;
+        self.bytes = writer.into_sink().await;
+        Ok(())
+    }
+}
+//#endregion 🗞️Growing
 
 //#region 🔖️Append
 // Streaming append API over protocol::format::SprWriter — the hot path. One edit -> one REC_EDIT

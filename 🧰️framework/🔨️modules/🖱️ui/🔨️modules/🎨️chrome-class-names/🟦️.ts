@@ -108,10 +108,10 @@ export const modeDockActiveTabFillClass = interactiveActiveFillClass;
 export const modeDockActiveTabClass = cn("relative z-20 box-border min-h-medium shrink-0 border-0", modeDockActiveTabFillClass);
 
 /** 📐️ Merged top-left Actions body beside the engagement chrome toggle: the active engagement's status/control (when present) stacked above the categorized ad-hoc actions tree; scrolls once content exceeds the window body. */
-export const windowEngagementBodyClass = "ui-scrollbar-hidden flex min-h-medium min-w-0 max-h-full flex-auto flex-col overflow-y-auto";
+export const windowEngagementBodyClass = "ui-scrollbar-hidden flex min-h-medium min-w-0 max-h-full flex-auto flex-col overflow-y-auto overscroll-contain";
 
 /** 🛠️ Utility row beside the utility bar chrome toggle — a single utility keeps the chrome's height, but the active utility's options tree (stacked above it) can grow taller; its inline `maxHeight` (see {@link useWindowUtilityBarMaxHeightPx}) caps it just below the top-anchored chrome and this scrolls the overflow instead of painting past that line. */
-export const utilityBarBodyClass = "ui-scrollbar-hidden flex min-h-medium min-w-0 flex-auto items-center gap-single overflow-x-auto overflow-y-auto px-single";
+export const utilityBarBodyClass = "ui-scrollbar-hidden flex min-h-medium min-w-0 flex-auto items-start overflow-auto overscroll-contain";
 
 /** 🌲️ Measure tree body: grows with content, scrolls once the stack hits the window bottom. */
-export const windowMeasuresBodyClass = "ui-scrollbar-hidden flex min-h-0 min-w-0 flex-auto flex-col overflow-y-auto overscroll-contain p-tiny";
+export const windowMeasuresBodyClass = "ui-scrollbar-hidden flex min-h-0 min-w-0 flex-auto flex-col overflow-y-auto overscroll-contain";

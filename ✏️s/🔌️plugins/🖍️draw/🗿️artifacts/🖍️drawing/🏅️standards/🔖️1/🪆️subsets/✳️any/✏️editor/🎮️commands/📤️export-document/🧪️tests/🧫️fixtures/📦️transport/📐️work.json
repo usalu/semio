@@ -11,7 +11,7 @@
     "unitsPerStep": {
       "type": "integer",
       "minimum": 2,
-      "maximum": 4096
+      "maximum": 65536
     },
     "stepMicros": {
       "type": "integer",

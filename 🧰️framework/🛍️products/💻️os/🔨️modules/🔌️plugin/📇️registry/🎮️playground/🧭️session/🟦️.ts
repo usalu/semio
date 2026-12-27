@@ -167,14 +167,20 @@ export async function stagePlaygroundSession(workspace:string,invocation:ScriptI
  return stagePlaygroundSessionInternalV1(workspace,invocation,variant,projection);
 }
 
-async function stagePlaygroundSessionInternalV1(workspace:string,invocation:ScriptInvocation,variant:string,projection:GeneratedCatalogProjection,prepared?:Readonly<{proof:PreparedComponentCutV1;control:ResourceLeaseControl}>):Promise<{readonly path:string;readonly session:PlaygroundSession}>{
+export async function stageLocalSiteSessionV1(workspace:string,invocation:ScriptInvocation,variant:string,projection:GeneratedCatalogProjection,control:ResourceLeaseControl,recheck:()=>Promise<void>):Promise<{readonly path:string;readonly session:PlaygroundSession}>{
+ return stagePlaygroundSessionInternalV1(workspace,invocation,variant,projection,undefined,{control,recheck});
+}
+
+async function stagePlaygroundSessionInternalV1(workspace:string,invocation:ScriptInvocation,variant:string,projection:GeneratedCatalogProjection,prepared?:Readonly<{proof:PreparedComponentCutV1;control:ResourceLeaseControl}>,local?:Readonly<{control:ResourceLeaseControl;recheck:()=>Promise<void>}>):Promise<{readonly path:string;readonly session:PlaygroundSession}>{
  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(variant)||variant.length>64)throw Error("Finite authored session variant required");
- const authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode;if(!sameCallerCheckoutV1(authority.original,workspace))throw Error("Actual session Original workspace required");const contents=playgroundSessionPublicationV1(variant,projection),session=buildPlaygroundSession(variant,projection),phase=prepared?.control??scriptCompilerAdmissionControlV1(invocation,"browser:session",0),cut=prepared?requirePreparedComponentCutV1(prepared.proof,invocation,phase):undefined,sessionsRoot=playgroundSessionsRootV1(workspace,mode,cut?{version:1,sourceDigest:cut.sourceDigest}:undefined),output=join(sessionsRoot,variant);
- const stage=()=>withRepositoryCacheStoreV1(workspace,"products",invocation,phase,(store,storePhase)=>withArtifactScratchV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,mode,owner:"browser/session/"+variant}},token=>withArtifactDestinationTaskV1(token,invocation,async sink=>{
+ const authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode;if(!sameCallerCheckoutV1(authority.original,workspace))throw Error("Actual session Original workspace required");const contents=playgroundSessionPublicationV1(variant,projection),session=buildPlaygroundSession(variant,projection),phase=prepared?.control??local?.control??scriptCompilerAdmissionControlV1(invocation,"browser:session",0),cut=prepared?requirePreparedComponentCutV1(prepared.proof,invocation,phase):undefined,sessionsRoot=playgroundSessionsRootV1(workspace,mode,cut?{version:1,sourceDigest:cut.sourceDigest}:undefined),output=local?join(sessionsRoot,"..","static-sites",variant,"session"):join(sessionsRoot,variant);if(local&&mode!=="release")throw Error("Release local site required");
+ const stage=()=>withRepositoryCacheStoreV1(workspace,"products",invocation,phase,(store,storePhase)=>withArtifactScratchV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,mode,owner:(local?"browser/static-site/":"browser/session/")+variant}},token=>withArtifactDestinationTaskV1(token,invocation,async sink=>{
   const files=new Map<string,string>();for(const row of contents){const path=join(sink.directory,row.path);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,row.text,{flag:"wx"});files.set(row.path,path);}
   if(prepared)requirePreparedComponentCutV1(prepared.proof,invocation,sink.control);
-  await withRepositoryArtifactDestinationV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:output},destination=>stageRepositoryArtifacts(destination,"playground-session:"+variant,files));
-  return {path:playgroundSessionStagedOutputPath(sessionsRoot,variant),session};
+  if(local)await local.recheck();
+  await withRepositoryArtifactDestinationV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:output},destination=>stageRepositoryArtifacts(destination,(local?"local-site-session:":"playground-session:")+variant,files));
+  if(local)await local.recheck();
+  return {path:local?playgroundSessionOutputPath(output):playgroundSessionStagedOutputPath(sessionsRoot,variant),session};
  })));
  return retryOnConcurrentEditV1("snapshot",stage,{onRetry:event=>process.stderr.write(event.text+"\n")});
 }

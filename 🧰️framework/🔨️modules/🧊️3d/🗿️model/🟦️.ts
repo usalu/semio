@@ -21,3 +21,4 @@ export { encodeGlb, type GlbOptions } from "./📤️export/🧊️glb/🟦️.t
 export { encodeFbx, encodeFbxDetailed, ownedCompressor, FbxCancelledError, FbxEncodeError, type Compressor, type FbxOptions, type FbxResult, type Notice } from "./📤️export/🎬️fbx/🟦️.ts";
 export { compose, multiply4, invert4, qMul, qSlerp, qRotate, transformPoint, type M4, type Q4, type V3 } from "./🧮️math/🟦️.ts";
 export * from "./🎞️keys/🟦️.ts";
+export { rangeAnimation, rangeAnimationAsync, validateModelExportRange, type ModelExportRange } from "./🎞️range/🟦️.ts";

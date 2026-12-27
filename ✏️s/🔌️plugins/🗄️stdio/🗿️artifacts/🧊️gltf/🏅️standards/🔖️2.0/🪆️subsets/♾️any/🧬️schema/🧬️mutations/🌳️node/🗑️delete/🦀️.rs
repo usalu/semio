@@ -36,15 +36,15 @@ where
     if validate(p, base).is_err() {
         return Vec::new();
     }
-    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_node::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_node::GltfCreateNodePayload { position: p.index, node: Some(Box::new(base.document.nodes[p.index].clone())) })];
+    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_node::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_node::GltfCreateNodePayload { restoring: crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::check_node(&base.document.nodes[p.index], p.index, &crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::GltfLengths::of(base)).is_err(), position: p.index, node: Some(Box::new(base.document.nodes[p.index].clone())) })];
     for (scene, entry) in base.document.scenes.iter().enumerate() {
         if let Some(position) = entry.nodes.iter().position(|node| *node == p.index) {
-            rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_scene_root_node::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_scene_root_node::GltfBindSceneRootNodePayload { scene, node: p.index, position }));
+            rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_scene_root_node::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_scene_root_node::GltfBindSceneRootNodePayload { restoring: false, scene, node: p.index, position }));
         }
     }
     for (parent, entry) in base.document.nodes.iter().enumerate() {
         if let Some(position) = entry.children.iter().position(|child| *child == p.index) {
-            rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_child::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_child::GltfBindNodeChildPayload { parent, child: p.index, position }));
+            rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_child::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_child::GltfBindNodeChildPayload { restoring: false, parent, child: p.index, position }));
         }
     }
     rows.reverse();

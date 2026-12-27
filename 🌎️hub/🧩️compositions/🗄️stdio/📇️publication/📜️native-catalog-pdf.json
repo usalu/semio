@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "pluginId": "stdio-pdf",
+  "packageId": "semio:stdio-pdf",
+  "version": "0.1.0",
+  "nativeCodecs": [
+    {
+      "artifactKind": "s.stdio.pdf",
+      "artifactSchema": "stdio.pdf",
+      "packSchemaHash": "b28921d3dd2e9e7b35883cec9e392147dff6904c7b17b27ed2fdcf919f5368c9",
+      "factoryId": "stdio.native.pdf.v1",
+      "extension": "pdf",
+      "protocolSourceSha256": "5b8b94d26a497072be460cc1083c95ac59a6a12e6381df3dc538597f24b21fb6"
+    },
+    {
+      "artifactKind": "s.stdio.pdf",
+      "artifactSchema": "stdio.pdf.1.7",
+      "packSchemaHash": "c233e3e6bdb24c76b0b81d2d8d3e73a220bd5ab137e869a00f4856923cddc7d3",
+      "factoryId": "stdio.native.pdf17.v1",
+      "extension": "pdf",
+      "protocolSourceSha256": "9c3f260b792c2d71461d6f46b493c17da850403061808e00ab7eedabaef9e7b8"
+    }
+  ],
+  "openTargets": [],
+  "publication": "committed",
+  "hubBundle": "withheld",
+  "componentAdmission": {
+    "status": "absent",
+    "limitBytes": 1073741824
+  }
+}

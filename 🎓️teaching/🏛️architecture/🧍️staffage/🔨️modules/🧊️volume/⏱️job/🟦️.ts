@@ -58,5 +58,6 @@ export const PHASES = {
   model: { en: "Building the model", de: "Modell wird aufgebaut" },
   tessellate: { en: "Tessellating solids", de: "Körper werden vernetzt" },
   edges: { en: "Finding feature edges", de: "Kanten werden gesucht" },
+  sample: { en: "Sampling animation", de: "Animation wird abgetastet" },
   encode: { en: "Encoding", de: "Kodiere" },
 } as const satisfies Record<string, Text>;

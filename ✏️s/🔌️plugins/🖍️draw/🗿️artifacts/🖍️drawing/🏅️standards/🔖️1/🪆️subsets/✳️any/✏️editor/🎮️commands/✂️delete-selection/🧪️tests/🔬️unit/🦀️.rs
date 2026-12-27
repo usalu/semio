@@ -9,6 +9,10 @@
 #[allow(unused_imports)] use semio_s_artifact_draw_drawing_editor_interaction::drawing_active_utility;
 use semio_s_artifact_draw_drawing_geometry::editing::PathPoint;
 
+fn plan(document:&DrawingSnapshot,utility:&str,ids:&[String],point_ids:&[String])->Result<Emit<DrawingMutation,NoConfigMutation>,Fault> {
+    semio_s_artifact_draw_drawing_editor_commands::delete_selection::plan(document,utility,ids,point_ids,&semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels::NATIVE_EN)
+}
+
 fn paths()->DrawingSnapshot {
     let layers=["first","second"].iter().map(|id| {
         let mut path=semio_s_artifact_draw_drawing_model::create_drawing_path_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(((id)).to_string().into()).expect("nonempty authored identity"), id,vec![semio_s_artifact_draw_drawing_model::PathSegment::Move {to:[0.0,0.0]},semio_s_artifact_draw_drawing_model::PathSegment::Line {to:[10.0,0.0]},semio_s_artifact_draw_drawing_model::PathSegment::Line {to:[10.0,10.0]}].into());

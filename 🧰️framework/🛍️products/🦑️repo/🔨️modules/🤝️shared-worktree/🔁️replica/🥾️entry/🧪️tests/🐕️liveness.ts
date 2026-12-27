@@ -5,10 +5,10 @@ import {chmodSync,copyFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSy
 import {basename,dirname,extname,join,relative as relativePath,resolve,sep} from "node:path";
 import {nativePromotionProofV1,nativePromotionHoldsV1,promoteNativeV1,gateCompanionsV1,gateClosureV1,runBootV1,clearBootFaultV1,nativeUpgradeHoldV1,rebaseliningV1,bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,watchdogVerdictV1,gracefulReloadV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
 import {admitEntryScriptV1,entryDirectoryV1,entryGuardedV1,entryScriptPathV1,maintainEntryV1,migrateAgentV1,readEntryStateV1,requireEntryShapeV1} from "../🟦️.ts";
-import {running,scratch,sandbox,startShim,until,ranOf,phaseOf,stopShim,put,relative,temp,fixture} from "./🧰️support.ts";
+import {endSandboxesV1,running,scratch,sandbox,startShim,until,ranOf,phaseOf,stopShim,put,relative,temp,fixture} from "./🧰️support.ts";
 
 setDefaultTimeout(180_000);
-afterAll(()=>{for(const proc of running)try{proc.kill("SIGKILL");}catch{}for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+afterAll(endSandboxesV1);
 
 test("a boot program whose shim was killed stops by itself and takes its daemon down with it",async()=>{
  const box=sandbox("orphan");

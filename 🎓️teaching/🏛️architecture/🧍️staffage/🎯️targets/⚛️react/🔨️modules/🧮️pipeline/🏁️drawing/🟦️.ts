@@ -1,4 +1,4 @@
-import type { Asset, DepictionOptions, DrawingScene, EvaluationQuery } from "@teaching/staffage";
+import type { Asset, DepictionOptions, DrawingScene, EvaluationQuery, Styling } from "@teaching/staffage";
 import { unpackAsset, type PackedAsset } from "../../📚️catalog/🗜️payload/🟦️.ts";
 import { evaluateState, inlineSvg, sceneOf, statePoints } from "../🟦️.ts";
 import { clipWindow } from "../🎥️framing/🟦️.ts";
@@ -17,8 +17,8 @@ function drawingQueryOf(asset: Asset, query: EvaluationQuery, options: Depiction
 }
 
 /** 🖌️ Draws one instant using the shared scene and SVG pipeline. */
-export function drawFigure(asset: Asset, options: DepictionOptions, query: EvaluationQuery, wrapLoops = false): Drawing {
-  const state = evaluateState(asset, wrapLoops ? drawingQueryOf(asset, query, options) : query, options.representation);
+export function drawFigure(asset: Asset, options: DepictionOptions, query: EvaluationQuery, wrapLoops = false, styling?: Styling): Drawing {
+  const state = evaluateState(asset, wrapLoops ? drawingQueryOf(asset, query, options) : query, options.representation, styling);
   const scene = sceneOf(state, options);
   const { origin, mmPerMetre, fidelity } = scene.metadata;
   return { widthMm: scene.widthMm, heightMm: scene.heightMm, origin, mmPerMetre, fidelity, markup: inlineSvg(scene, wrapLoops ? undefined : clipWindow(asset, query, options)), rootM: state.bones[asset.rig.root]?.origin.x ?? 0, points: statePoints(state) };
@@ -30,6 +30,8 @@ export type DrawingRequest =
   | { readonly kind: "asset"; readonly id: number; readonly asset: Asset }
   | { readonly kind: "packed"; readonly id: number; readonly packed: PackedAsset }
   | { readonly kind: "release"; readonly id: number }
+  | { readonly kind: "release-styling"; readonly lease: number }
+  | { readonly kind: "styling"; readonly lease: number; readonly styling: Styling }
   | { readonly kind: "draw"; readonly id: number; readonly lease: number; readonly options: DepictionOptions; readonly query: EvaluationQuery; readonly wrapLoops: boolean };
 
 /** 📨️ Replies to draw requests, with the owning lease for cancellation. */
@@ -40,14 +42,17 @@ export type DrawingReply =
 /** 🧰️ The worker's side of the protocol: keeps the assets it was handed and answers each draw request; every other request has no answer. */
 export function drawingBench(): (request: DrawingRequest) => DrawingReply | null {
   const assets = new Map<number, Asset>();
+  const stylings = new Map<number, Styling>();
   return (request) => {
     if (request.kind === "asset") return assets.set(request.id, request.asset), null;
     if (request.kind === "packed") return assets.set(request.id, unpackAsset(request.packed)), null;
     if (request.kind === "release") return assets.delete(request.id), null;
+    if (request.kind === "styling") return stylings.set(request.lease, request.styling), null;
+    if (request.kind === "release-styling") return stylings.delete(request.lease), null;
     try {
       const asset = assets.get(request.id);
       if (!asset) throw new Error("Drawing worker does not hold the requested asset");
-      return { lease: request.lease, drawing: drawFigure(asset, request.options, request.query, request.wrapLoops) };
+      return { lease: request.lease, drawing: drawFigure(asset, request.options, request.query, request.wrapLoops, stylings.get(request.lease)) };
     } catch (error) {
       return { lease: request.lease, error: error instanceof Error ? error.message : String(error) };
     }

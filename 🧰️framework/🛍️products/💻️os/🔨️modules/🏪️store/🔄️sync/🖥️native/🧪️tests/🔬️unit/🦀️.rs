@@ -126,6 +126,51 @@ mod archive_images {
         assert!(actor.folder_write_acknowledgment_test().0);
     }
 
+    /// 📨️ One operation another author made.
+    fn received(id: usize) -> semio_os_spr::MutationEnvelope {
+        let payload = || semio_framework_value::paged::PagedBytes::try_from_slice(&[7; 4]).expect("payload pages");
+        semio_os_spr::MutationEnvelope {
+            mutation_id: semio_os_spr::MutationId(format!("op-{id}")),
+            document_id: semio_os_spr::ArtifactId(DOCUMENT.into()),
+            actor: semio_os_spr::ActorId("peer".into()),
+            dependencies: Vec::new(),
+            observed: None,
+            target: Vec::new(),
+            diff: semio_os_spr::ArtifactDiff { schema: semio_os_spr::SchemaId(SCHEMA.into()), payload: payload() },
+            inverse: semio_os_spr::InverseMutation { schema: semio_os_spr::SchemaId(SCHEMA.into()), payload: payload() },
+            timestamp: semio_os_spr::HybridLogicalTimestamp { actor: 1, physical_ms: id as u64 + 1, logical: 0 },
+            transaction: None,
+            verb: None,
+            line: None,
+            references: None,
+        }
+    }
+
+    /// 🚧️ A folder file one operation above the bound opens and is not grown by what arrives (fixture `🚧️history-room`).
+    #[semio_framework_async_macros::async_test]
+    async fn a_folder_file_above_the_bound_is_not_grown_by_received_operations() {
+        let law: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🚧️history-room/🔣️.json")).expect("history room law");
+        let number = |name: &str| law["folder"][name].as_u64().expect("count") as usize;
+        let (limit, held) = (number("limit"), number("held"));
+        let mut edits = Vec::new();
+        for id in 0..held {
+            edits.push(semio_os_store_sync::history_edit_from_envelope(&received(id)).await);
+        }
+        let empty = semio_os_store_text_io::text_format::empty_document_spr(DOCUMENT, SCHEMA).await;
+        let spr = semio_os_store_text_io::text_format::append_history_events_to_spr(&empty, &edits, &[]).await.expect("history");
+        let bytes = semio_os_spr::encode_document_archive_bytes(&semio_os_spr::DocumentArchivePack { parent_pack: b"pack".to_vec(), parent_spr: spr, members: Vec::new() }).unwrap();
+        let directory = Folder::new("above-bound");
+        let (mut actor, _observed) = actor(&directory).await;
+        actor.handle_test_cmd(ArtifactActorMsg::LocalDocumentArchive { archive: bytes, references: Vec::new() }).await;
+        assert_eq!(actor.folder_writes_test(), 1);
+        actor.limit_history_identities(limit);
+        actor.persist_received(&[received(held)]).await;
+        assert_eq!(actor.folder_writes_test(), 1, "nothing is added to a file above the bound");
+        actor.limit_history_identities(held + number("received"));
+        actor.persist_received(&[received(held)]).await;
+        assert_eq!(actor.folder_writes_test(), 2, "below the bound it is written");
+    }
+
     #[semio_framework_async_macros::async_test]
     async fn an_archive_with_a_line_that_cannot_be_read_is_not_written() {
         let directory = Folder::new("broken");

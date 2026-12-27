@@ -1,6 +1,18 @@
 {
  "cases": [
   {
+   "name": "repeated and foreign selections preserve widget order and override preview off",
+   "widgets": ["z", "hidden", "ä"],
+   "previewOff": ["z", "ä"],
+   "selected": ["ä", "absent", "z", "ä"],
+   "eval": {
+    "z": { "out": { "drawing": { "$schema": "draw.drawing", "handle": "drawing-z" } } },
+    "hidden": { "out": { "drawing": { "$schema": "draw.drawing", "handle": "drawing-hidden" } } },
+    "ä": { "out": { "shape": { "$schema": "point", "x": 1, "y": 2, "z": 3 } } }
+   },
+   "expected": { "mode": "geometry", "items": ["z@drawing#0:drawing", "ä@shape#0:point"] }
+  },
+  {
    "name": "nothing selected shows every node with preview on in widget order",
    "widgets": [
     "circle",

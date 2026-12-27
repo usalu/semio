@@ -35,3 +35,4 @@ semio-s-artifact-draw-drawing-mutations = { workspace = true, features = ["testk
 semio-s-artifact-draw-drawing-scene = { workspace = true, features = ["testkit"] }
 semio-s-artifact-draw-drawing-transform = { workspace = true, features = ["testkit"] }
 serde_json = { workspace = true }
+base64_codec = { workspace = true }

@@ -35,11 +35,11 @@ where
     if validate(p, base).is_err() {
         return Vec::new();
     }
-    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_material::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_material::GltfCreateMaterialPayload { position: p.index, material: Some(Box::new(base.document.materials[p.index].clone())) })];
+    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_material::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_material::GltfCreateMaterialPayload { restoring: crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::check_material(&base.document.materials[p.index], &crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::GltfLengths::of(base)).is_err(), position: p.index, material: Some(Box::new(base.document.materials[p.index].clone())) })];
     for (mesh, entry) in base.document.meshes.iter().enumerate() {
         for (primitive, item) in entry.primitives.iter().enumerate() {
             if item.material == Some(p.index) {
-                rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_material::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_material::GltfBindPrimitiveMaterialPayload { mesh, primitive, material: p.index }));
+                rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_material::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_material::GltfBindPrimitiveMaterialPayload { restoring: false, mesh, primitive, material: p.index }));
             }
         }
     }

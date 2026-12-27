@@ -18,7 +18,7 @@ pub const LOWPOLY_PLAY_LAYOUT_PAINT: &str = "lowpoly-paint";
 /// the same information through `mode_definition_to_spec`, so setting it here needs no separate
 /// passthrough).
 pub fn definition() -> ModeDefinition {
-    ModeDefinition { id: LOWPOLY_PLAY_MODE_PAINT.into(), label: LocalizedLabel::native("Paint", "Malen"), icon_id: "paintbrush".into(), tools: Vec::new(), layout_id: Some(LOWPOLY_PLAY_LAYOUT_PAINT.into()), commands: Vec::new() }
+    ModeDefinition { id: LOWPOLY_PLAY_MODE_PAINT.into(), label: LocalizedLabel::native("Paint", "Malen"), icon_id: "paintbrush".into(), tools: ["brush", "eraser", "fill", "eyedropper"].iter().map(|id| (*id).into()).collect(), layout_id: Some(LOWPOLY_PLAY_LAYOUT_PAINT.into()), commands: Vec::new() }
 }
 
 /// 🪟️ The two-window paint layout (Model 60% / UV 40%), registered as an app-level named layout.

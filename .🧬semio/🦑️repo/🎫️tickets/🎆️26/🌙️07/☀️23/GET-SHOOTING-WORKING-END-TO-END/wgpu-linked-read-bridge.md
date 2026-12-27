@@ -1,0 +1,5 @@
+# WGPU linked-read bridge
+
+The WGPU plugin handle now owns a shared linked-read server and admits and retires its app instances through the existing lifecycle seam. Linked effects are routed only for an admitted instance. Responses use its existing completion door, and subsequent host effects enter the existing publication queue and wake path. A separate worker realm must register its authorized source through `registerLinkedArtifactSource` in that realm.
+
+A queued completion could previously pass its liveness check, wait behind another actor operation and submit after retirement began. A deferred real actor queue reproduced that race before the fix (run `20261226T184755977Z-68816-ey9ttb`); the completion now rechecks its owner inside the queue. The final focused run passed five tests and 15 assertions (`20261226T184805619Z-69251-4gjio1`), covering real source response bytes, duplicate requests, cancellation, isolated owners and the queued retirement race. AJV independently validates the neutral fixture.

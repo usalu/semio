@@ -29,7 +29,13 @@
               "type": "array",
               "uniqueItems": true,
               "items": { "type": "string", "pattern": "^(?![ .])(?!.*[ .]$)[^/\\\\:<>\"|?*\\x00-\\x1f]+$(?![\\s\\S])" },
-              "description": "Root directories kept at their original URLs across releases."
+              "description": "Root directories kept at their original URLs across releases, except for declared releaseRoots."
+            },
+            "releaseRoots": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^(?!\\.git(?:/|$))(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\:\\x00-\\x1f]+(?:/[^/\\\\:\\x00-\\x1f]+)+$" },
+              "description": "Nested directories within a stableRoot whose new bytes are stored under the immutable release URL."
             }
           }
         },

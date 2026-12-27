@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const standards = process.argv[2];
+const ifc4 = resolve(standards, "4️⃣4/🪆️subsets/✳️any/🧬️schema");
+const ifc43 = resolve(standards, "🔖️4x3/🪆️subsets/✳️any");
+const { projectSemantics, projectSemanticsWithSubtype } = await import(pathToFileURL(resolve(ifc4, "🔎️semantics/🟦️.ts")));
+const { ifcIsSubtype } = await import(pathToFileURL(resolve(ifc43, "🧬️schema/📚️catalog/🟦️.ts")));
+const { parseIfc4x3Step } = await import(pathToFileURL(resolve(ifc43, "🚪️io/step.ts")));
+const expected = JSON.parse(await readFile(resolve(ifc43, "✏️editor/selection-cases.json"), "utf8")).alignment;
+const snapshot = await parseIfc4x3Step(await readFile(resolve(ifc43, "🧪️fixtures/official/segmented-reference-curve.ifc"), "utf8"));
+const id = BigInt(expected.entityId);
+const projection = projectSemanticsWithSubtype(snapshot, id, ifcIsSubtype);
+assert.equal(projection.type, expected.entityType);
+for (const name of expected.fields) assert.ok(projection.fields.some(field => field.descriptor.id === name));
+for (const name of ["globalId", "ownerHistory"]) assert.equal(projection.fields.find(field => field.descriptor.id === name)?.value, expected[name]);
+assert.equal(projectSemantics(snapshot, id).fields.length, 0);
+console.log("IFC4x3 alignment projection twin passed");

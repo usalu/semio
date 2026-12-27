@@ -8,6 +8,9 @@ pub use resize::{resize_bilinear,resize_triangle};
 #[path="../🧭️orientation/🦀️.rs"]
 mod orientation;
 pub use orientation::{Orientation,tiff_orientation,encoded_orientation,apply_orientation};
+#[path="../🧼️metadata/🦀️.rs"]
+mod metadata;
+pub use metadata::{CleanImage,CleanImageBytes,ImagePart,MetadataRemovalJob,METADATA_PART_LIMIT,remove_image_metadata};
 #[path="../📜️contract/🦀️.rs"]
 mod image_contract;
 pub use image_contract::{MAX_IMAGE_SIDE,MAX_IMAGE_PIXELS,PixelProgress,PixelEditError,validate_extent,validate_image};

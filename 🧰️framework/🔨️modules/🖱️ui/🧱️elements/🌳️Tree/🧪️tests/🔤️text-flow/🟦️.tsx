@@ -72,7 +72,7 @@ describe("Tree label reading order", () => {
         const result = await page.locator('[data-case="' + flow + "-" + index + '"]').evaluate(element => {
           const root = element.querySelector('[role="tree"]')!;
           const label = root.querySelector('[data-slot="tree-label"]')!;
-          const text = label.firstChild!;
+          const text = document.createTreeWalker(label, NodeFilter.SHOW_TEXT).nextNode()!;
           const characters = Array.from(label.textContent!, (character, offset) => {
             const range = document.createRange();
             range.setStart(text, offset);

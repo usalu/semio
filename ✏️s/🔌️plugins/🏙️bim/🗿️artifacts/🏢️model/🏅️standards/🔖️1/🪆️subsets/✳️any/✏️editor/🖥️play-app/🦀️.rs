@@ -193,6 +193,7 @@ pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v
                 if held { world::config::BimWorldWindowConfig { framed: true, camera: shown.camera, ..config } } else { config }
             };
             let armed = semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(utility);
+            let preview = &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview { surface: matches!(utility, "window" | "door" | "opening"), ..preview.clone() };
             let cycles = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::tab_cycles(snapshot, elements, utility, preview);
             let empty = world::empty_world(snapshot, labels);
             let body = match semio_plugin::WindowResourceRequests::scene(view_state, body_key) {

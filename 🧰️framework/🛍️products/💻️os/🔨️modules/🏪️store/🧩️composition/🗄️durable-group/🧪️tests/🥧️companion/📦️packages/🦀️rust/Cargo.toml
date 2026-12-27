@@ -39,7 +39,7 @@ semio-os-store-document = { path = "../../../../../../🧾️document/📦️pac
 semio-os-store-durable-group = { path = "../../../../📦️packages/🦀️rust" }
 semio-os-store-durable-group-commit = { path = "../../../../🚢️commit/📦️packages/🦀️rust" }
 semio-os-store-durable-group-wire = { path = "../../../../📜️wire/📦️packages/🦀️rust" }
-semio-os-store-engine = { path = "../../../../../../⚙️engine/📦️packages/🦀️rust" }
+semio-os-store-engine = { path = "../../../../../../⚙️engine/📦️packages/🦀️rust", features = ["history-limit"] }
 semio-os-store-engine-owners = { path = "../../../../../../🏗️initialization/🏠️owners/📦️packages/🦀️rust" }
 semio-os-store-envelope = { path = "../../../../../../✉️envelope/📦️packages/🦀️rust" }
 semio-os-store-initialization-runtime = { path = "../../../../../../🏗️initialization/🏃️runtime/📦️packages/🦀️rust" }

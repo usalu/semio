@@ -9,9 +9,61 @@ import { tmpdir } from "node:os";
 import { test } from "bun:test";
 import { copyBrowserArtifacts } from "../../🟦️.ts";
 import { compressBrowserCore, gzipCoreLoader } from "../🟦️.ts";
+import { boundedCoreInputV1 } from "../🚿️bounded-input/🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
 import { trackBootDownload } from "../../../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import { evaluateGeneratedSourceV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
+
+test("the browser core input preserves bytes in bounded chunks", async () => {
+  const data = Uint8Array.from({ length: fixture.boundedInput.sourceBytes }, (_, index) => index % 251);
+  const input = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(data); controller.close(); } });
+  const reader = boundedCoreInputV1(input).getReader();
+  const chunks: Uint8Array[] = [];
+  for (;;) {
+    const result = await reader.read();
+    if (result.done) break;
+    chunks.push(result.value);
+  }
+  assert.deepEqual(chunks.map(chunk => chunk.byteLength), fixture.boundedInput.chunkSizes);
+  assert.deepEqual(Buffer.concat(chunks), Buffer.from(data));
+  assert.equal(input.locked, false);
+});
+
+test("cancelling a compressed core discards the buffered remainder and releases its source", async () => {
+  let pulls = 0;
+  let cancelled: unknown;
+  const input = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      pulls++;
+      controller.enqueue(new Uint8Array(fixture.boundedInput.sourceBytes));
+    },
+    cancel(reason) {
+      cancelled = reason;
+    },
+  }, { highWaterMark: 0 });
+  const reader = boundedCoreInputV1(input).getReader();
+  assert.equal(pulls, 0);
+  assert.equal((await reader.read()).value?.byteLength, fixture.boundedInput.chunkSizes[0]);
+  assert.equal(pulls, 1);
+  await reader.cancel("release cancelled");
+  assert.equal(cancelled, "release cancelled");
+  assert.equal(input.locked, false);
+});
+
+test("cancelling while a compressed core read is pending releases its source", async () => {
+  const started = Promise.withResolvers<void>();
+  const input = new ReadableStream<Uint8Array>({
+    pull() {
+      started.resolve();
+    },
+  }, { highWaterMark: 0 });
+  const reader = boundedCoreInputV1(input).getReader();
+  const pending = reader.read();
+  await started.promise;
+  await reader.cancel();
+  assert.deepEqual(await pending, { done: true, value: undefined });
+  assert.equal(input.locked, false);
+});
 
 test("the encoded delivery compiles to the same WebAssembly function", async () => {
   const root = await mkdtemp(join(process.env.SEMIO_TICKET_DIR ?? tmpdir(), "core-"));

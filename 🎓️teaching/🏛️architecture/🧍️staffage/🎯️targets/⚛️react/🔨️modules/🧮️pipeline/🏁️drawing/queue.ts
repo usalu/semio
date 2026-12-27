@@ -1,12 +1,12 @@
-import type { Asset, DepictionOptions, EvaluationQuery } from "@teaching/staffage";
+import type { Asset, DepictionOptions, EvaluationQuery, Styling } from "@teaching/staffage";
 import { packedAsset } from "../../📚️catalog/🗜️payload/🟦️.ts";
 import { drawFigure, type Drawing, type DrawingReply, type DrawingRequest } from "./🟦️.ts";
 
 type AssetReference = { readonly id: number; count: number };
-type Lease = { readonly asset: Asset; readonly reference: AssetReference; readonly options: DepictionOptions; readonly wrapLoops: boolean; readonly receive: (drawing: Drawing, query: EvaluationQuery) => void; readonly fail: (error: Error) => void; readonly rank: () => number; key: string };
+type Lease = { readonly asset: Asset; readonly reference: AssetReference; readonly options: DepictionOptions; readonly styling: Styling | undefined; readonly wrapLoops: boolean; readonly receive: (drawing: Drawing, query: EvaluationQuery) => void; readonly fail: (error: Error) => void; readonly rank: () => number; key: string };
 type Work = { readonly query: EvaluationQuery; readonly lease: Lease; readonly id: number };
 type DrawingPort = { postMessage(request: DrawingRequest): void; terminate(): void; onmessage: ((event: MessageEvent<DrawingReply>) => void) | null; onerror: ((event: ErrorEvent) => void) | null };
-type Slot = { readonly port: DrawingPort; active: Work | null; readonly shipped: Set<number> };
+type Slot = { readonly port: DrawingPort; active: Work | null; readonly shipped: Set<number>; readonly styled: Set<number> };
 
 /** 🪢️ A mounted drawing target and its coalescing submission port. */
 export type DrawingLease = { readonly request: (query: EvaluationQuery) => void; readonly cancelPending: () => void; readonly release: () => void };
@@ -42,7 +42,7 @@ export class DrawingQueue {
   }
 
   #adopt(port: DrawingPort): Slot {
-    const slot: Slot = { port, active: null, shipped: new Set() };
+    const slot: Slot = { port, active: null, shipped: new Set(), styled: new Set() };
     this.#slots.push(slot);
     port.onmessage = ({ data }) => {
       const active = slot.active;
@@ -72,14 +72,14 @@ export class DrawingQueue {
     slot.port.postMessage(packed === undefined ? { kind: "asset", id: reference.id, asset } : { kind: "packed", id: reference.id, packed });
   }
 
-  retain(asset: Asset, options: DepictionOptions, wrapLoops: boolean, receive: Lease["receive"], fail: Lease["fail"], rank: () => number = () => 0): DrawingLease {
+  retain(asset: Asset, options: DepictionOptions, wrapLoops: boolean, receive: Lease["receive"], fail: Lease["fail"], rank: () => number = () => 0, styling?: Styling): DrawingLease {
     let reference = this.#assets.get(asset);
     if (!reference) {
       this.#assets.set(asset, (reference = { id: ++this.#sequence, count: 0 }));
       if (this.#slots[0]) this.#ship(this.#slots[0], asset, reference);
     }
     reference.count++;
-    const lease: Lease = { asset, reference, options, wrapLoops, receive, fail, rank, key: "" };
+    const lease: Lease = { asset, reference, options, styling, wrapLoops, receive, fail, rank, key: "" };
     const id = ++this.#sequence;
     this.#leases.set(id, lease);
     return {
@@ -97,6 +97,7 @@ export class DrawingQueue {
       release: () => {
         if (!this.#leases.delete(id)) return;
         this.#pending.delete(id);
+        for (const slot of this.#slots) if (slot.styled.delete(id)) slot.port.postMessage({ kind: "release-styling", lease: id });
         if (--reference.count === 0) {
           this.#assets.delete(asset);
           for (const slot of this.#slots) if (slot.shipped.delete(reference.id)) slot.port.postMessage({ kind: "release", id: reference.id });
@@ -145,7 +146,7 @@ export class DrawingQueue {
         this.#pending.delete(work.id);
         const { query, lease } = work;
         try {
-          lease.receive(drawFigure(lease.asset, lease.options, query, lease.wrapLoops), query);
+          lease.receive(drawFigure(lease.asset, lease.options, query, lease.wrapLoops, lease.styling), query);
         } catch (error) {
           lease.fail(error instanceof Error ? error : new Error(String(error)));
         }
@@ -157,6 +158,10 @@ export class DrawingQueue {
       slot.active = work;
       const { query, lease } = work;
       this.#ship(slot, lease.asset, lease.reference);
+      if (lease.styling && !slot.styled.has(work.id)) {
+        slot.styled.add(work.id);
+        slot.port.postMessage({ kind: "styling", lease: work.id, styling: lease.styling });
+      }
       slot.port.postMessage({ kind: "draw", id: lease.reference.id, lease: work.id, options: lease.options, query, wrapLoops: lease.wrapLoops });
     }
   }
@@ -165,8 +170,8 @@ export class DrawingQueue {
 let queue: DrawingQueue | null = null;
 
 /** 🧵️ Retains a target on the browser's shared pool of drawing workers; `rank` says how near the reader the target is (higher is served first). */
-export function retainDrawing(asset: Asset, options: DepictionOptions, wrapLoops: boolean, receive: Lease["receive"], fail: Lease["fail"], rank?: () => number): DrawingLease | null {
-  if (typeof Worker !== "function") return null;
+export function retainDrawing(asset: Asset, options: DepictionOptions, wrapLoops: boolean, receive: Lease["receive"], fail: Lease["fail"], rank?: () => number, styling?: Styling): DrawingLease | null {
+  if (options.viewpoint === "axonometric" || typeof Worker !== "function") return null;
   if (queue === null) {
     try {
       const spawn = (): DrawingPort | null => {
@@ -183,5 +188,5 @@ export function retainDrawing(asset: Asset, options: DepictionOptions, wrapLoops
       return null;
     }
   }
-  return queue.retain(asset, options, wrapLoops, receive, fail, rank);
+  return queue.retain(asset, options, wrapLoops, receive, fail, rank, styling);
 }

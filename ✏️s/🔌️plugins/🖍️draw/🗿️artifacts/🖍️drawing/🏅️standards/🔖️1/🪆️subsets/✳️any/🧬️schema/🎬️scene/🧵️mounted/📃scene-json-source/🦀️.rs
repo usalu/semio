@@ -144,7 +144,7 @@ impl<'a> SceneJsonSource<'a> {
                     return Err(source_refused());
                 };
                 let asset = self.plan.assets.get(asset.ok_or_else(source_refused)?).ok_or_else(source_refused)?;
-                let crop = crop.map(|crop| semio_s_artifact_draw_drawing_scene::view::crop_fractions(crop, [asset.image.width, asset.image.height]));
+                let crop = crop.map(|crop| semio_s_artifact_draw_drawing_scene::view::crop_fractions(crop, asset.extent()));
                 image_field(&asset.id, *width, *height, crop.as_ref(), path)
             }
             (kind, path) => match &node.content {

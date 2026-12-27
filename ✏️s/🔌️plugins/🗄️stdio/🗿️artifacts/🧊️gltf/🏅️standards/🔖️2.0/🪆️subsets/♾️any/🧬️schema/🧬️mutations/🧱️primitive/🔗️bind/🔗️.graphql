@@ -3,5 +3,6 @@ input GltfBindPrimitiveMaterialPayloadV1 {
   mesh: Int!
   primitive: Int!
   material: Int!
+  restoring: Boolean
 }
 type GltfBindPrimitiveMaterialMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

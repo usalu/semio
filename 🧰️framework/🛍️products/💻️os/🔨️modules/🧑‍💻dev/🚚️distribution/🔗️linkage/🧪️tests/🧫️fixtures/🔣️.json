@@ -2,7 +2,14 @@
   "files": {
     "package.json": "{}",
     "src/entry.ts": "import { present, absent } from \"./library.ts\";\nimport \"./nowhere.ts\";\nimport { useState } from \"react\";\nimport url from \"./asset.svg\";\nconsole.log(present, absent, useState, url);\nimport \"./🤖️generated/claims.json\";\nimport \"@semio-tech/flow-core\";\n",
-    "src/library.ts": "export const present: number = 1;\n"
+    "src/library.ts": "export const present: number = 1;\n",
+    "src/renderer-entry.ts": "export const load = () => import(\"virtual:semio-active-renderer\");\nimport \"virtual:generated-other\";\n",
+    "🖥️renderer/⚛️react.ts": "import { absentSelected } from \"../src/selected.ts\";\nconsole.log(absentSelected);\nexport const selected = true;\n",
+    "src/selected.ts": "export const selected = true;\n",
+    "🖥️renderer/🧊️wgpu.ts": "export { absentUnused } from \"../src/unused.ts\";\n",
+    "src/unused.ts": "export const unused = true;\n",
+    "src/commonjs-entry.ts": "import authored from \"./authored.cjs\";\nexport const message = authored.message;\n",
+    "src/authored.cjs": "module.exports = { message: \"canvas runtime assets\" };\n"
   },
   "entry": "src/entry.ts",
   "problems": [
@@ -12,5 +19,16 @@
   "missing": [
     "absent",
     "./nowhere.ts"
-  ]
+  ],
+  "renderer": {
+    "entry": "src/renderer-entry.ts",
+    "problems": [
+      "missing export absentSelected in src/selected.ts"
+    ],
+    "unused": "absentUnused"
+  },
+  "commonjs": {
+    "entry": "src/commonjs-entry.ts",
+    "message": "canvas runtime assets"
+  }
 }

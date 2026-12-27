@@ -1,0 +1,15 @@
+{
+ "version": 1,
+ "capBytes": 1048576,
+ "usedBytes": 2000000,
+ "incomingBytes": 300000,
+ "writes": 200,
+ "cases": [
+  {"name": "no pins: the offered bytes cover the shortfall, the writes are admitted", "offeredBytes": 2000000, "objects": {}, "pins": [], "knownHolders": [], "expected": {"outcome": "admitted", "measurements": 1}},
+  {"name": "a live pin takes so much of the offered bytes that the rest is below the shortfall", "offeredBytes": 2000000, "objects": {"a": 1000000}, "pins": [{"holder": "server-live", "digests": ["a"]}], "knownHolders": [], "expected": {"outcome": "refused", "measurements": 1}},
+  {"name": "two holders of one object count it once", "offeredBytes": 2000000, "objects": {"a": 300000}, "pins": [{"holder": "server-live", "digests": ["a"]}, {"holder": "unit-spool", "digests": ["a"]}], "knownHolders": [], "expected": {"outcome": "admitted", "measurements": 1}},
+  {"name": "the pins hold everything that was offered", "offeredBytes": 2000000, "objects": {"a": 1500000, "b": 1500000}, "pins": [{"holder": "server-live", "digests": ["a", "b"]}], "knownHolders": [], "expected": {"outcome": "refused", "measurements": 1}},
+  {"name": "the measurement does not end in time: every write is refused and none waits for it", "offeredBytes": 2000000, "objects": {}, "pins": [], "knownHolders": [], "measurementNeverEnds": true, "expected": {"outcome": "refused", "measurements": 1}}
+ ],
+ "deadlineMilliseconds": 100
+}

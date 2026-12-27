@@ -203,6 +203,7 @@ where
     pub fold: ManuallyDrop<Option<semio_os_spr::HistoryFold>>,
     pub expected: ManuallyDrop<Option<PersistedDocumentHydrationIdentity>>,
     pub owner: ManuallyDrop<Option<OwnerRef>>,
+    pub archived_parent_id: ManuallyDrop<Option<String>>,
     pub schema: ManuallyDrop<Option<String>>,
     pub envelope: ManuallyDrop<Option<ArtifactEnvelope<P, M>>>,
     pub runtime: ManuallyDrop<Option<ArtifactStoreInitializationRuntime<P>>>,
@@ -236,6 +237,12 @@ where
     P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
     M: semio_os_spr::StoreMutationFor<P>+protocol::OpBinaryReceiving,
 {
+    /// 🪢️ Retains the validated source parent ID for direct-member copy admission.
+    pub fn with_archived_parent_id(mut self, parent: Option<String>) -> Self {
+        *self.archived_parent_id = parent;
+        self
+    }
+
     /// 📏️ Quotes the fixed local hydration header and the original HistoryLog Arc allocation.
     pub fn admitted_genesis_birth_demand() -> RetirementDemand {
         RetirementDemand { copy_bytes: 2 * std::mem::size_of::<Self>() + 2 * std::mem::size_of::<ArtifactEnvelope<P, M>>() + std::mem::size_of::<semio_os_spr::HistoryLog>(), capacity_bytes: semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<semio_os_spr::HistoryLog>(), depth: 1, ..Default::default() }
@@ -395,6 +402,7 @@ where
             fold: ManuallyDrop::new(None),
             expected: ManuallyDrop::new(Some(expected)),
             owner: ManuallyDrop::new(owner),
+            archived_parent_id: ManuallyDrop::new(None),
             schema: ManuallyDrop::new(Some(schema)),
             envelope: ManuallyDrop::new(None),
             runtime: ManuallyDrop::new(None),
@@ -556,7 +564,7 @@ where
     pub fn diagnostic(&self) -> String {
         let job = self.fold_job.as_ref().map_or_else(|| String::from("none"), |job| format!("completed={} output_ready={} rejection_ready={}", job.completed(), job.original_output_ready(), job.original_rejection_ready()));
         let mutation = self.mutation_receiving.as_ref().map(|cursor| (cursor.is_ready(), cursor.domain_failure().is_some(), cursor.terminal_is_empty()));
-        format!("hydration[retired={} phase={:?} record={} operation={} edit={} fold_completed={} progress={:?} active={} fold_job={job} mutation={mutation:?} constructing={} output={} diagnostic={:?} last_wait=[{}]]", self.retired, self.phase, self.record_index, self.operation_index, self.edit_index, self.fold_completed, self.progress(), self.active.is_some(), self.mutation_constructing, self.mutation_output.value.is_some(), self.diagnostic, self.last_wait)
+        format!("hydration[retired={} phase={:?} record={} operation={} edit={} fold_completed={} progress={:?} active={} fold_job={job} mutation={mutation:?} constructing={} output={} diagnostic={:?} last_wait=[{}]]", self.retired, self.phase, self.record_index, self.operation_index, self.edit_index, self.fold_completed, self.progress(), self.active.as_ref().map(|active| (active.next_demand(1 << 16), active.terminal_is_empty())).map_or_else(|| String::from("none"), |owner| format!("{owner:?} history={}", self.history.is_some())), self.mutation_constructing, self.mutation_output.value.is_some(), self.diagnostic, self.last_wait)
     }
 
     pub fn drive_active(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<bool, MemberOpenDiagnostic> {

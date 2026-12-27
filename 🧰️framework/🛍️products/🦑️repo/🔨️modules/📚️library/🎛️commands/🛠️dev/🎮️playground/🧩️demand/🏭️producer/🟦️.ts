@@ -25,7 +25,7 @@ export function requirePreparedComponentDemandChannelV1(invocation:ScriptInvocat
 export function withPreparedComponentDemandServiceV1<T>(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,control:ResourceLeaseControl,proof:PreparedComponentCutV1,ids:readonly string[],produce:Producer,body:(channel:ComponentDemandChannelV1)=>Promise<T>):Promise<T>{
  const check=(phase:ResourceLeaseControl,selection:ReadonlySet<string>)=>{if(requireOwnedPlaygroundSourceCutV1(invocation,cut)!==requirePreparedComponentCutV1(proof,invocation,phase))throw refuseDevV1("invalid","playground.exact-prepared-source-cut-required");requirePreparedComponentCutPlanV1(proof,invocation,phase,selection);};
  const selected=new Set(ids);if(selected.size!==ids.length||typeof produce!=="function")throw refuseDevV1("invalid","playground.unique-prepared-component-selection-required");check(control,selected);
- return withComponentDemandTransportV1([...selected],(id,signal)=>withRequestedIssuedResourceControlV1(control,0,async phase=>{check(phase,new Set([id]));await produce(id,invocation,phase,proof);check(phase,new Set([id]));},signal),async channel=>{channels.set(channel,{invocation,cut,control,proof});try{return await body(channel);}finally{channels.delete(channel);}});
+ return withComponentDemandTransportV1(cut.sourceDigest,[...selected],(id,signal)=>withRequestedIssuedResourceControlV1(control,0,async phase=>{check(phase,new Set([id]));await produce(id,invocation,phase,proof);check(phase,new Set([id]));},signal),async channel=>{channels.set(channel,{invocation,cut,control,proof});try{return await body(channel);}finally{channels.delete(channel);}});
 }
 
 /** 🏭️ Runs each selected component through the authored driver under the same prepared Original. */
@@ -55,7 +55,7 @@ export function withRetainedComponentDemandServiceV1<T>(invocation:ScriptInvocat
   return {version:1 as const,mode:"prototype" as const,pluginId:id,cratePath:relative(cut.workspace,dirname(pass.packages[0]!.manifest)).split(sep).join("/")};
  };
  for(const id of selected)intent(control,id);
- return withComponentDemandTransportV1([...selected],(id,signal)=>withRequestedIssuedResourceControlV1(control,0,async phase=>{
+ return withComponentDemandTransportV1(requireRetainedBrowserSourceV1(source,invocation,control).sourceDigest,[...selected],(id,signal)=>withRequestedIssuedResourceControlV1(control,0,async phase=>{
   const selectedIntent=intent(phase,id),workspace=requireRetainedBrowserSourceV1(source,invocation,phase).workspace;
   await withRetainedBrowserModelV1(workspace,invocation,source,selectedIntent,phase,(model,held)=>withRetainedBrowserAdmissionV1(invocation,source,model,held,environment,(memory,admitted)=>produce(id,invocation,held,source,model,memory,admitted)));
   intent(phase,id);

@@ -13,6 +13,8 @@
         "quarantineCorruptAfterMilliseconds": 600000,
         "quarantineCorruptAfterTurns": 20,
         "mergeBytes": 8388608,
+        "appendBatchFiles": 64,
+        "appendBatchMilliseconds": 2000,
         "chunkBytes": 268435456,
         "packCheckBytes": 134217728,
         "stageWorkers": 16,

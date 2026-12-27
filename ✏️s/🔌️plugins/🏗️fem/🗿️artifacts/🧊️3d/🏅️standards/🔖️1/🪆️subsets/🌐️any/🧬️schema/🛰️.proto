@@ -1,12 +1,14 @@
 syntax = "proto3";
 package semio.s.fem.fem3d.artifact;
 
+import "📸️snapshot/🛰️.proto";
+
 // 🧬️ Fem3d artifact schema
 message Fem3dArtifact {
   // @state artifact
   repeated FemNode nodes = 1;
   // @state artifact
-  repeated FemElement elements = 2;
+  repeated .semio.s.fem.fem3d.snapshot.FemElement elements = 2;
   // @state artifact
   repeated FemMaterial materials = 3;
   // @state artifact
@@ -16,9 +18,9 @@ message Fem3dArtifact {
   // @state artifact
   repeated FemSupport supports = 6;
   // @state artifact
-  repeated FemLoadCase load_cases = 7;
+  repeated .semio.s.fem.fem3d.snapshot.FemLoadCase load_cases = 7;
   // @state artifact
-  repeated FemCombination combinations = 8;
+  repeated .semio.s.fem.fem3d.snapshot.FemCombination combinations = 8;
   // @state artifact
   FemAnalysisSettings analysis = 9;
   optional FemMeshSettings mesh = 10;

@@ -188,12 +188,17 @@ pub(crate) fn render_mounted(plan: Option<&DocumentScenePlan>, revision: u32, do
         (Some(raster), Some(frame)) => (raster, frame),
         _ => return Err(semio_plugin::PluginAssemblyError::new("drawing.viewer.canvas", "Raster scene publication required")),
     };
+    let scene = camera_scene(plan, Some(revision), document, config, Some(frame))?;
+    raster_surface(scene, raster.lane, raster.digest, raster.segments, view)
+}
+
+/// 🚚️ Publishes `scene`, whose inline layers become their own lane, with one page of the borrowed raster lane.
+fn raster_surface<S: semio_plugin::ScenePageSegment, P: semio_plugin::ScenePageSource + ?Sized>(scene: Canvas2dScene, lane: &P, digest: u64, segments: &[S], view: &semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode> {
     let requests = semio_plugin::WindowResourceRequests::scene(view, BODY_KEY)
         .ok_or_else(|| semio_plugin::PluginAssemblyError::new("drawing.viewer.canvas", "Raster scene page receiver required"))?;
-    let scene = camera_scene(plan, Some(revision), document, config, Some(frame))?;
     semio_plugin::canvas2d_surface_from_borrowed_pages(
         SURFACE_ID, scene, semio_plugin::Canvas2dSceneLane::RasterSources,
-        raster.lane, raster.digest, raster.segments,
+        lane, digest, segments,
         semio_plugin::surface_name(view.locale, "Drawing canvas", "Zeichenfläche"), None, &requests,
     )
 }

@@ -606,3 +606,5 @@ fn a_fold_quote_beyond_the_step_grant_is_unfundable_instead_of_waiting_forever()
         if let FoldQuoteVerdict::Unfundable(axis) = verdict { let error = axis.error(); assert_eq!(error.kind, semio_framework_value::ValueRefusalKind::OwnershipLimit); assert!(!error.message.is_empty()); }
     }
 }
+#[path = "../../📥️fold/📖️resolved-history/🧪️tests/🦀️.rs"]
+mod resolved_history_tests;

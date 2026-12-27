@@ -920,6 +920,13 @@
       "componentKind": "plugin"
     },
     {
+      "id": "stdio-video",
+      "package": "semio-hub-stdio-video-component",
+      "path": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🎬️video/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+      "role": "hub",
+      "componentKind": "plugin"
+    },
+    {
       "id": "stdio-mesh",
       "package": "semio-hub-stdio-mesh-component",
       "path": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/🧩️component/📦️packages/🦀️rust/Cargo.toml",
@@ -930,6 +937,13 @@
       "id": "stdio-office",
       "package": "semio-hub-stdio-office-component",
       "path": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/💼️office/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+      "role": "hub",
+      "componentKind": "plugin"
+    },
+    {
+      "id": "stdio-documents",
+      "package": "semio-hub-stdio-documents-component",
+      "path": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📄️documents/🧩️component/📦️packages/🦀️rust/Cargo.toml",
       "role": "hub",
       "componentKind": "plugin"
     },

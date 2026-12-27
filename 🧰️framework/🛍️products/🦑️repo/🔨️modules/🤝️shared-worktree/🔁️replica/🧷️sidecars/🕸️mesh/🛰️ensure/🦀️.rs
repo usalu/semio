@@ -1,4 +1,4 @@
-//! 🛰️ Checks account mesh readiness using the rules shared with `🟨️.mjs` and starts detached enrolment from the newest hash-verified source snapshot when due. The native entrypoint runs this after workspace consent for routes that reach mesh startup. An interval stamp bounds retries, and notices go to the adjacent log.
+//! 🛰️ Checks account mesh readiness in a detached helper, so that no command ever touches the shared store on its way in: a silent store is named and the command goes on locally. The helper checks readiness using the rules shared with `🟨️.mjs` and starts detached enrolment from the newest hash-verified source snapshot when due. The native entrypoint runs this after workspace consent for routes that reach mesh startup. An interval stamp bounds retries, and notices go to the adjacent log.
 //! @see ../🧬️schema/🔣️.json `Policy.ensure`
 //! @see https://doc.rust-lang.org/std/net/struct.TcpStream.html#method.connect_timeout
 
@@ -167,8 +167,72 @@ fn spawn(runtime: &Path, program: &Path, arguments: &[String], home: &Path, log:
     command.spawn().map(|child| child.id())
 }
 
-/// 🛰️ The whole step for the checkout `root`: facts, decision and, on `run`, the stamped detached enrolment from the source snapshot. Returns the notice it logged, if any. Never panics on missing files and never waits for the enrolment.
+const HELPER_ROOT: &str = "SEMIO_MESH_ENSURE_HELPER";
+const HELPER_ANSWERED: &str = "SEMIO_MESH_ENSURE_ANSWERED";
+
+/// 🚪️ The step on the way into a command: it opens nothing on the shared store itself. A detached copy of this program does the whole step; when the store does not answer it within the deadline, both languages say so, the store counts as closed for a while and the command goes on.
 pub fn ensure(root: &Path) -> Option<Value> {
+    let program = std::env::current_exe().ok()?;
+    ensure_through(root, |answered| {
+        let mut command = Command::new(&program);
+        command.env(HELPER_ROOT, root).env(HELPER_ANSWERED, answered);
+        command
+    })
+}
+
+/// 🧵️ `ensure` with the helper of the caller, which creates the file it is given once the store answered it.
+pub fn ensure_through(root: &Path, helper: impl FnOnce(&Path) -> Command) -> Option<Value> {
+    let rule = &policy()["ensure"];
+    let closed = join(root, &text_list(&rule["closedFile"]));
+    let silent = || {
+        let notice = notice("mesh.ensure-store-silent", &[]);
+        let chosen = std::env::var("SEMIO_LANGUAGE").ok();
+        for language in ["en", "de"] {
+            if chosen.as_deref().is_none_or(|chosen| chosen == language || !["en", "de"].contains(&chosen)) { eprintln!("{}", notice[language].as_str().unwrap_or_default()); }
+        }
+        notice
+    };
+    read_json(&join(root, &text_list(&rule["machineFile"])))?;
+    let since = read_json(&closed).and_then(|row| row["atMs"].as_i64()).map(|at| now_ms() - at);
+    if since.is_some_and(|since| since >= 0 && since < rule["storeClosedMilliseconds"].as_i64().unwrap_or(0)) { return Some(silent()); }
+    fs::create_dir_all(closed.parent()?).ok()?;
+    let answered = closed.with_extension(format!("{}.answered", std::process::id()));
+    let _ = fs::remove_file(&answered);
+    let mut command = helper(&answered);
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0208);
+    command.spawn().ok()?;
+    let started = std::time::Instant::now();
+    while !answered.is_file() {
+        if started.elapsed() >= Duration::from_millis(rule["storeDeadlineMilliseconds"].as_u64().unwrap_or(0)) {
+            let _ = write_text_atomic(&closed, &json!({"atMs": now_ms()}).to_string(), &|| false);
+            return Some(silent());
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    let _ = fs::remove_file(&answered);
+    None
+}
+
+/// 🧵️ Runs this process as the helper of `ensure` when it was started as one: the store is asked first and the answer is recorded, then the whole step runs, for as long as the store takes. `false` for every other process.
+pub fn run_helper() -> bool {
+    let (Some(root), Some(answered)) = (std::env::var_os(HELPER_ROOT), std::env::var_os(HELPER_ANSWERED)) else { return false };
+    let root = PathBuf::from(root);
+    let rule = &policy()["ensure"];
+    if let Some(store) = read_json(&join(&root, &text_list(&rule["machineFile"]))).and_then(|machine| machine["storeRoot"].as_str().map(PathBuf::from)) {
+        let _ = fs::metadata(join(&store, &text_list(&rule["rosterDirectory"])));
+        let _ = fs::write(PathBuf::from(answered), b"");
+        std::env::remove_var(HELPER_ROOT);
+        ensure_now(&root);
+    }
+    true
+}
+
+/// 🛰️ The whole step for the checkout `root`: facts, decision and, on `run`, the stamped detached enrolment from the source snapshot. Returns the notice it logged, if any. Never panics on missing files and never waits for the enrolment. It reads the shared store, so only the helper of `ensure` calls it.
+pub fn ensure_now(root: &Path) -> Option<Value> {
     let policy = policy();
     let rule = &policy["ensure"];
     let machine = read_json(&join(root, &text_list(&rule["machineFile"])))?;

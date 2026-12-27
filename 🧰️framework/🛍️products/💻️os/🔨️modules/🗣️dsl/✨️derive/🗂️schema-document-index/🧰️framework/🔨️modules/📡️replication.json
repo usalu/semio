@@ -4,6 +4,7 @@
   "documents": {
     "framework.replication.mutation.diff.v1": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🔺️diff/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/replication/apply-refusal/schema.json": "🧰️framework/🔨️modules/📡️replication/🚧️apply-refusal/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/replication/mutation/blob-limits/schema.json": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧯️blob-limits/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/replication/mutation/canonical/authority/fixture.json": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧵️canonical/🛂️authority/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/replication/mutation/foreign/schema.json": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🌐️foreign/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/replication/mutation/map/schema.json": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🗂️map/🧬️schema/🔣️.json",

@@ -542,6 +542,13 @@ impl VerifiedMemberHistoryDictionary {
         Ok(bytes)
     }
 
+    pub fn take_archived_parent_id(&mut self, cx: &StepContext<'_>) -> Result<Option<String>, MemberOpenDiagnostic> {
+        self.check_step_authority(cx)?;
+        let input = self.owners.as_mut().and_then(|owners| owners.input.as_mut()).ok_or(MemberOpenDiagnostic::Stale)?;
+        let request = input.request.as_mut().ok_or(MemberOpenDiagnostic::Stale)?;
+        Ok(request.archived_parent_id.take())
+    }
+
     pub fn clone_initial_identity(&mut self, cx: &StepContext<'_>) -> Result<(semio_framework_artifact_reference::ArtifactRef, Option<semio_os_store_envelope::owner::OwnerRef>, &'static str, semio_os_spr::ActorId), MemberOpenDiagnostic> {
         self.check_step_authority(cx)?;
         let request = self.owners.as_ref().ok_or(MemberOpenDiagnostic::Stale)?.request()?;

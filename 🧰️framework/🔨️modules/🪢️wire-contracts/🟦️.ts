@@ -17,6 +17,7 @@ import {
   writeVarintU64
 } from "../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
 import { EDIT_MAXIMUM_BYTES } from "../📡️replication/🆔️ids/🟦️.ts";
+import archiveMemberMaximumBytes from "../../🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/📏️member-bytes.json" with { type: "json" };
 import { isPackInteger, packUIntSafeOrNull, type PackValue } from "../🎁️packs/🟦️.ts";
 
 //#region 🔖️Backbone
@@ -105,6 +106,7 @@ export type AppCommandValue =
   | { readonly ReadDocument: { readonly seq: number } }
   | { readonly LoadDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
   | { readonly MergeDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
+  | { readonly CopyDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
   | { readonly ReadDocumentArchive: { readonly seq: number } }
   | { readonly PollDocumentArchiveLoad: { readonly seq: number; readonly operation: number } }
   | { readonly CancelDocumentArchiveLoad: { readonly seq: number; readonly operation: number } }
@@ -300,6 +302,7 @@ export function readVecChildHeadPackEntry(bytes: Uint8Array, pos: [number]): Chi
   return Array.from({ length: count }, () => ({ slot: readStr(bytes, pos), child_id: readStr(bytes, pos), dialect: readStr(bytes, pos), head_pack: readBytes(bytes, pos), owner: readStr(bytes, pos) }));
 }
 export const DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS = 1_024;
+export const DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES = archiveMemberMaximumBytes;
 export function writeDocumentArchive(out: number[], archive: DocumentArchivePack): void {
   if (archive.members.length > DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS) throw new Error("document archive exceeds its fixed 1024-member authority");
   writeBytes(out, archive.parent_pack);

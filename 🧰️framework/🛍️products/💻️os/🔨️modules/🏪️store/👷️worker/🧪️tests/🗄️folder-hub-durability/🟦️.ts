@@ -5,9 +5,10 @@ import { encodeDocumentArchiveBytes, type PersistenceBinding } from "../../../..
 import { saveFailureTextV1 } from "../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import type { ArtifactState } from "../../🧾️document-state/🟦️.ts";
 import { setWorkerPostTestSink } from "../../🧾️document-state/🟦️.ts";
-import { captureFolderCoverage, discardUnsavedEdits, folderWorkUnacknowledged, persistFolderArchive, takeFolderCoverage } from "../../📁️folder/✍️write/🟦️.ts";
+import { captureFolderCoverage, discardUnsavedEdits, folderWorkUnacknowledged, persistFolderArchive, settleFolderArchive, takeFolderCoverage } from "../../📁️folder/✍️write/🟦️.ts";
 import { settleCommittedEnvelopes } from "../../🧮️hub-ack/🟦️.ts";
 import { bindDurableOutbox, queueOutbox } from "../../📮️hub-outbox/🟦️.ts";
+import { createTsCloseEndpointV1 } from "../../🛑️close-preparation/🟦️.ts";
 
 const folder = { kind: "folder", dataClass: "persistedLocalOnly", path: "/tmp/folder-hub-durability" } as const;
 const hub = { kind: "hub", dataClass: "persistedShared", baseUrl: "http://127.0.0.1:1", spaceId: "space" } as unknown as PersistenceBinding;
@@ -19,7 +20,7 @@ function document(bindings: readonly unknown[]) {
   const stored = new Set<string>();
   const state = {
     config: { documentId: "document", bindings }, status: {}, closed: false, docAbort: new AbortController(), socket: null, frontier: null,
-    pendingMutations: [] as MutationEnvelope[], outbox: [] as MutationEnvelope[], pendingBatches: new Map(), exactLocalEnvelopes: new Map(), ingestedMutationIds: new Set(),
+    pendingMutations: [] as MutationEnvelope[], outbox: [] as MutationEnvelope[], pendingBatches: new Map(), exactLocalEnvelopes: new Map(), ingestedMutationIds: new Set(), localOnly: new Map(),
     pendingDocumentBackboneBytes: 0, pendingDocumentBackboneMessages: 0, folderArchive: null, folderBootstrapped: false, canonicalFolderMirror: null,
   } as unknown as ArtifactState;
   bindDurableOutbox(state, { append: (records: readonly { id: string }[]) => records.forEach((record) => stored.add(record.id)), remove: (ids: readonly string[]) => ids.forEach((id) => stored.delete(id)) } as never);
@@ -42,6 +43,61 @@ async function withFolder(put: () => number, run: () => Promise<void>): Promise<
   }
 }
 
+test("folder settlement waits for the admitted archive write to be acknowledged", async () => {
+  const { state, admit } = document([folder]);
+  const original = globalThis.fetch, entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+  globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+    if (init?.method !== "PUT") return new Response(null, { status: 204 });
+    entered.resolve();
+    await release.promise;
+    return new Response(null, { status: 200 });
+  }) as unknown as typeof fetch;
+  try {
+    admit("edit-1");
+    const write = persistFolderArchive(state, folder, archive("one"));
+    await entered.promise;
+    let result: boolean | undefined;
+    const settlement = settleFolderArchive(state, 5_000).then(value => { result = value; });
+    await Promise.resolve();
+    expect(result).toBeUndefined();
+    release.resolve();
+    await write;
+    await settlement;
+    expect(result).toBe(true);
+    expect(folderWorkUnacknowledged(state)).toBe(false);
+  } finally { release.resolve(); globalThis.fetch = original; }
+});
+
+test("folder settlement refuses to claim an admitted edit when no archive is queued", async () => {
+  const { state, admit } = document([folder]);
+  admit("edit-1");
+  expect(await settleFolderArchive(state, 5_000)).toBe(false);
+  expect(folderWorkUnacknowledged(state)).toBe(true);
+});
+
+test("worker close preparation holds admission until the exact folder write is acknowledged", async () => {
+  const { state, admit } = document([folder]);
+  const original = globalThis.fetch, entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+  globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+    if (init?.method !== "PUT") return new Response(null, { status: 204 });
+    entered.resolve(); await release.promise; return new Response(null, { status: 200 });
+  }) as unknown as typeof fetch;
+  const receipts: { status: string; documentId: string; clientInstanceId: string; requestId: string }[] = [];
+  const endpoint = createTsCloseEndpointV1({ lookup: id => id === "document" ? state : undefined, client: () => "client", settle: owner => settleFolderArchive(owner, 5_000), post: receipt => receipts.push(receipt) });
+  try {
+    admit("edit-1");
+    expect(endpoint.admit(state, () => persistFolderArchive(state, folder, archive("one")))).toBe(true);
+    await entered.promise;
+    endpoint.prepare({ documentId: "document", clientInstanceId: "client", requestId: "r1" });
+    expect(endpoint.admit(state, async () => {})).toBe(false);
+    expect(receipts).toEqual([]);
+    release.resolve();
+    for (let i = 0; i < 100 && receipts.length === 0; i++) await new Promise(resolve => setTimeout(resolve, 5));
+    expect(receipts).toEqual([{ kind: "closeReceipt", documentId: "document", clientInstanceId: "client", requestId: "r1", status: "ready" }]);
+    expect(folderWorkUnacknowledged(state)).toBe(false);
+  } finally { release.resolve(); globalThis.fetch = original; }
+});
+
 for (const [name, bindings, kept] of [["a hub document keeps the edit until the hub acknowledges it", [folder, hub], 1], ["a folder document releases it once the folder wrote it", [folder], 0]] as const)
   test(name, async () => {
     const { state, stored, admit } = document(bindings);
@@ -53,7 +109,7 @@ for (const [name, bindings, kept] of [["a hub document keeps the edit until the 
     expect([state.pendingMutations.length, stored.size]).toEqual([0, 0]);
   });
 
-for (const [name, status] of [["a full disk", 507], ["a lost permission", 403]] as const)
+for (const [name, status, failure] of [["a full disk", 507, "quota-exceeded"], ["a lost permission", 403, "folder-write-failed"]] as const)
   test(`${name} keeps the edit, says so and is retried until the folder takes it`, async () => {
     const { state, stored, admit } = document([folder]);
     let answer: number = status;
@@ -61,7 +117,7 @@ for (const [name, status] of [["a full disk", 507], ["a lost permission", 403]] 
     admit("edit-1");
     await withFolder(() => ((puts += 1), answer), async () => {
       await persistFolderArchive(state, folder, archive("one"));
-      expect([state.pendingMutations.length, stored.size, state.status.persisted, state.status.writeFailure?.code]).toEqual([1, 1, false, "folder-write-failed"]);
+      expect([state.pendingMutations.length, stored.size, state.status.persisted, state.status.writeFailure?.code]).toEqual([1, 1, false, failure]);
       for (const locale of ["en", "de"]) expect(saveFailureTextV1(state.status.writeFailure!, locale).length).toBeGreaterThan(0);
       admit("edit-2");
       await persistFolderArchive(state, folder, archive("two"));

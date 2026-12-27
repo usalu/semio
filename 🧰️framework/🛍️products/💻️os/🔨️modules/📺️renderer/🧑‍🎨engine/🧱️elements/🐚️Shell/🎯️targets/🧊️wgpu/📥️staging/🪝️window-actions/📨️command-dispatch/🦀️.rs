@@ -84,6 +84,8 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 return Ok(());
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        let program = self.plugins.native_program_for_new_actor(plugin_id)?;
         let instance_id = program.create_app(&app.id).await.map_err(|refusal| self.prefs.note_refused_open(refusal, &mut self.chrome))?;
         self.windows.install_app_session(plugin_id, app, instance_id, &self.prefs, &mut self.directory, &mut self.docs);
         self.refresh_ui(UiDirtyScope::Full).await

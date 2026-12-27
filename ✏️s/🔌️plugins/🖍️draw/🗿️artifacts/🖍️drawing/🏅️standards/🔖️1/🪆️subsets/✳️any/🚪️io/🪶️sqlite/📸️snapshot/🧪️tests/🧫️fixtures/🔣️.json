@@ -444,27 +444,24 @@
     ],
     "assets": {
       "": {
-        "width": 4294967295,
-        "height": 0,
-        "samples": []
+        "width": 1,
+        "height": 1,
+        "mediaType": "image/png",
+        "source": {
+          "kind": "inline",
+          "hash": "2aa4fa20701cdd6d8d56046069001186b5267e3ee7d0ef618ad2f4a683723e11",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNgAAIAAAUAAen63NgAAAAASUVORK5CYII="
+        }
       },
       "!@/": {
         "width": 2,
         "height": 1,
-        "samples": [
-          [
-            0,
-            1,
-            255,
-            128
-          ],
-          [
-            17,
-            23,
-            42,
-            0
-          ]
-        ]
+        "mediaType": "image/png",
+        "source": {
+          "kind": "inline",
+          "hash": "ea94ce6d697128839866e9c1a604d88551f691d9ece781b351d622f97c62a03f",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR42mNgYPzfICiuxQAACWcB0/6NQ34AAAAASUVORK5CYII="
+        }
       }
     },
     "artboard": {

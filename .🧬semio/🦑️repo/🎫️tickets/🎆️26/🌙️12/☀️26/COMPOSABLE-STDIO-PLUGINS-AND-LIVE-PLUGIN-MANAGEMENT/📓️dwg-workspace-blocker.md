@@ -1,0 +1,3 @@
+# DWG workspace blocker
+
+The AC1024 workspace declares four packages whose manifests are absent: editor export, editor interaction support, viewer, and edits foundation. The surrounding editor, viewer and edits trees contain extensive overlapping removals and untracked replacement source, indicating an unfinished structural extraction. The claim service returned no owners but reported thousands of pending entries, so its result does not establish ownership. These packages require their extraction owner to complete the source and dependency contracts before workspace graph admission can succeed.

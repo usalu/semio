@@ -280,6 +280,9 @@ semio_ui_locale::app_labels! {
         option_lines: native_en "All choices, one per line", native_de "Alle Auswahlmöglichkeiten, eine je Zeile", reuse_en "All choices, one per line", reuse_de "Alle Auswahlmöglichkeiten, eine je Zeile";
         alt_text: native_en "Alternative text", native_de "Alternativtext", reuse_en "Alternative text", reuse_de "Alternativtext";
         option_image: native_en "Image", native_de "Bild", reuse_en "Image", reuse_de "Bild";
+        remove_image: native_en "Remove image", native_de "Bild entfernen", reuse_en "Remove image", reuse_de "Bild entfernen";
+        remove_source: native_en "Remove source", native_de "Quelle entfernen", reuse_en "Remove source", reuse_de "Quelle entfernen";
+        image_source_set: native_en "Image source is set", native_de "Bildquelle ist festgelegt", reuse_en "Image source is set", reuse_de "Bildquelle ist festgelegt";
         move_up: native_en "Move Up", native_de "Nach oben", reuse_en "Move Up", reuse_de "Nach oben";
         move_down: native_en "Move Down", native_de "Nach unten", reuse_en "Move Down", reuse_de "Nach unten";
         group_text: native_en "Text", native_de "Text", reuse_en "Text", reuse_de "Text";

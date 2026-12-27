@@ -2,14 +2,15 @@
 
 use std::sync::Arc;
 use semio_hub_inference_binding::ComposedMapCommitBindingV1;
-use semio_hub_inference_runtime_contract::{GisMapApprovalCommitErrorV1, GisMapApprovalCommitRequestV1, GisMapApprovalReceiptV1, GisMapApprovalRequestTokenV1, GisMapApprovalUndoCommitReceiptV1, GisMapApprovalUndoCommitRequestV1, GisMapClosingStoresV1, GisMapCommitConflictArmV1, GisMapCommitIdentityV1, GisMapDocumentStoresV1, GisMapDocumentWriteAuthorityV1, GisMapDocumentWriteLeaseV1, GisMapParentSnapshotV1, document_key, gis_map_commit_conflict, gis_map_storage_refusal, record_close_store_step};
+use semio_hub_inference_runtime_contract::{InferenceCatalogAuthorityV1, GisMapApprovalCommitErrorV1, GisMapApprovalCommitRequestV1, GisMapApprovalReceiptV1, GisMapApprovalRequestTokenV1, GisMapApprovalUndoCommitReceiptV1, GisMapApprovalUndoCommitRequestV1, GisMapClosingStoresV1, GisMapCommitConflictArmV1, GisMapCommitIdentityV1, GisMapDocumentStoresV1, GisMapDocumentWriteAuthorityV1, GisMapDocumentWriteLeaseV1, GisMapParentSnapshotV1, document_key, gis_map_commit_conflict, gis_map_storage_refusal, record_close_store_step};
 use crate::{GisMapApprovalRequestOwnerV1, GisMapClosingCursorV1, GisMapCommitTurnV1, GisMapJournalOwnerV1, RetainedGisMapApprovalCommitterV1, RetainedGisMapDocumentStateV1};
 use std::sync::atomic::Ordering;
 
 impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
     pub(super) async fn commit_retained(&self, request: GisMapApprovalCommitRequestV1<'_>, mut owner: GisMapApprovalRequestOwnerV1<B>, preflight: (GisMapCommitIdentityV1, GisMapParentSnapshotV1<B>)) -> Result<GisMapApprovalReceiptV1, GisMapApprovalCommitErrorV1> {
-        self.resume_parked_requests();
-        self.resume_parked_prepared();
+        let catalog = request.ingress.catalog_authority();
+        self.resume_parked_requests(catalog.clone());
+        self.resume_parked_prepared(catalog.clone());
         let (mut identity, snapshot) = preflight;
         owner.admit(identity.clone());
         let base = request.base;
@@ -19,7 +20,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
         let mut live_ingress = Some(request.ingress);
         let key = document_key(&identity.scope);
         let request_token = owner.request.clone();
-        self.prepare_retained_document(&identity.scope, base, document_write, request_token, &identity.actor).await?;
+        self.prepare_retained_document(&identity.scope, base, document_write, request_token, catalog, &identity.actor).await?;
         let result = loop {
             let turn = self.drive_turn(&key, &identity, &owner.request, &snapshot).await;
             self.announce_state_change();
@@ -60,14 +61,15 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
         mut owner: GisMapApprovalRequestOwnerV1<B>,
         preflight: (GisMapCommitIdentityV1, GisMapParentSnapshotV1<B>),
     ) -> Result<GisMapApprovalUndoCommitReceiptV1, GisMapApprovalCommitErrorV1> {
-        self.resume_parked_requests();
-        self.resume_parked_prepared();
+        let catalog = request.ingress.catalog_authority();
+        self.resume_parked_requests(catalog.clone());
+        self.resume_parked_prepared(catalog.clone());
         let (mut identity, snapshot) = preflight;
         owner.admit(identity.clone());
         let key = document_key(&identity.scope);
         let request_token = owner.request.clone();
         let mut live_ingress = Some(request.ingress);
-        self.prepare_retained_document(&identity.scope, request.base, request.document_write, request_token, &identity.actor).await?;
+        self.prepare_retained_document(&identity.scope, request.base, request.document_write, request_token, catalog, &identity.actor).await?;
         let result = loop {
             let turn = self.drive_turn(&key, &identity, &owner.request, &snapshot).await;
             self.announce_state_change();
@@ -292,17 +294,27 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
     }
 
     /// 🧹 Drives every retained Store, assembly and journal owner to one explicit terminal handoff.
-    pub async fn close(&self) -> Result<(), GisMapApprovalCommitErrorV1> {
+    pub async fn close(&self, catalog: Arc<dyn InferenceCatalogAuthorityV1>) -> Result<(), GisMapApprovalCommitErrorV1> {
+        self.drain_retained(catalog, true).await
+    }
+
+    pub async fn drain_idle(&self, catalog: Arc<dyn InferenceCatalogAuthorityV1>) -> Result<(), GisMapApprovalCommitErrorV1> {
+        self.drain_retained(catalog, false).await
+    }
+
+    async fn drain_retained(&self, catalog: Arc<dyn InferenceCatalogAuthorityV1>, shutdown: bool) -> Result<(), GisMapApprovalCommitErrorV1> {
+        let admission = catalog.retain().await.map_err(|_| GisMapApprovalCommitErrorV1::Unavailable)?;
         let mut closing = {
             let _jobs = self.cleanup_jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            self.closing.store(true, Ordering::Release);
+            if self.closing.swap(true, Ordering::AcqRel) { return Err(GisMapApprovalCommitErrorV1::Unavailable); }
             GisMapClosingCursorV1 { closing: self.closing.clone(), state_epoch: self.state_epoch.clone(), retained: true }
         };
+        drop(admission);
         self.announce_state_change();
         let mut state_changes = self.state_epoch.subscribe();
         loop {
-            self.resume_parked_requests();
-            self.resume_parked_prepared();
+            self.resume_parked_requests(catalog.clone());
+            self.resume_parked_prepared(catalog.clone());
             let active_request = {
                 let documents = self.documents.lock().await;
                 documents.values().any(Self::state_has_active_request)
@@ -349,7 +361,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 let maintenance_is_empty = self.maintenance.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty();
                 let cleanup_is_empty = self.cleanup_jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty();
                 if maintenance_is_empty && cleanup_is_empty {
-                    closing.surrender();
+                    if shutdown { closing.surrender(); }
                     return Ok(());
                 }
                 state_changes.changed().await.map_err(|_| GisMapApprovalCommitErrorV1::Unavailable)?;
@@ -361,7 +373,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 continue;
             }
             let _document_write = match gate {
-                Some(gate) => Some(Arc::new(GisMapDocumentWriteAuthorityV1::acquire(gate, Arc::new(GisMapApprovalRequestTokenV1)).await)),
+                Some(gate) => Some(Arc::new(GisMapDocumentWriteAuthorityV1::acquire(gate, Arc::new(GisMapApprovalRequestTokenV1), catalog.clone()).await?)),
                 None => None,
             };
             let recovering = {

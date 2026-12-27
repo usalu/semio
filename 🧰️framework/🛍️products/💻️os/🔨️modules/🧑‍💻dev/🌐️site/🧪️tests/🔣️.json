@@ -34,6 +34,14 @@
   ],
   "single": { "published": [".nojekyll", "404.html", "index.html", "site/alpha.svg", "site/icon.svg", "🔤️fonts/anta/latin/regular.woff2", "🛡️favicon.svg", "🧶️bundles/boot.js", "🧶️bundles/shell.css", "🧾️packed.json"], "address": "/", "cards": ["/?example=first-one"], "example": "first-one" },
   "outside": ["https://example.org/a.js", "//example.org/a.js", "relative.js", "/absent.js", "/../CNAME"],
+  "startupRecovery": [
+    { "event": "unhandledrejection", "target": null, "owner": "initial", "recover": true },
+    { "event": "error", "target": "script[type=module][src]", "owner": "initial", "recover": true },
+    { "event": "error", "target": "script[src='/semio-boot.js']", "owner": "initial", "recover": true },
+    { "event": "error", "target": "#root img", "owner": "initial", "recover": false },
+    { "event": "unhandledrejection", "target": null, "owner": "loader", "recover": false },
+    { "event": "unhandledrejection", "target": null, "owner": "editor", "recover": false }
+  ],
   "selection": [
     { "id": "built variant", "built": "alpha", "search": "", "site": null, "variant": "alpha" },
     { "id": "query names a sibling", "built": "alpha", "search": "?plugin=beta-2d", "site": null, "variant": "beta-2d" },

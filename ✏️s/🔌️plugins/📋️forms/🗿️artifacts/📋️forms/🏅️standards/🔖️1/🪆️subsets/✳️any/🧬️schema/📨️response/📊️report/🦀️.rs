@@ -56,7 +56,13 @@ impl ReportColumn {
 
 /// 🏛️ The answerable questions of the current definition in form order.
 pub fn definition_columns(definition: &FormsDefinition) -> Vec<ReportColumn> {
-    definition.steps.iter().flat_map(|step| &step.blocks).filter(|question| !matches!(question.kind.as_str(), "note" | "image")).map(|question| ReportColumn { label: piping::preview(definition, &question.label), ..question_column(question) }).collect()
+    let questions: Vec<_> = definition.steps.iter().flat_map(|step| &step.blocks).collect();
+    let labels = questions.iter().any(|question| question.label.contains("{{")).then(|| {
+        let mut labels = HashMap::with_capacity(questions.len());
+        for question in &questions { labels.entry(question.id.as_str()).or_insert(question.label.as_str()); }
+        labels
+    });
+    questions.iter().copied().filter(|question| !matches!(question.kind.as_str(), "note" | "image")).map(|question| ReportColumn { label: labels.as_ref().map_or_else(|| question.label.clone(), |labels| piping::preview_indexed(&question.label, labels)), ..question_column(question) }).collect()
 }
 
 /// 🏛️ One question as a column.

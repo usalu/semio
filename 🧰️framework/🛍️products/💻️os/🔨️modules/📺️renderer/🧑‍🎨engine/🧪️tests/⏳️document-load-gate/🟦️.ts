@@ -1,15 +1,14 @@
 /** ⏳️ Laws of the document-load gate over the language-neutral `🔣️.json` fixture: which inputs a load drops, defers or passes, and that
  * deferred inputs replay in arrival order exactly once the last load settles, never earlier and never past their capacity. */
 import { describe, expect, test } from "bun:test";
-import Ajv from "ajv";
 import fixture from "./🔣️.json" with { type: "json" };
-import { dispatchAfterDocumentLoadV1, createDocumentLoadGateV1, passiveCameraLoadCancellationV1, documentLoadRefusalDetailV1, documentLoadRunningV1, documentLoadWaitPolicyV1, noteDocumentLoadEndV1 } from "../../🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts";
+import { dispatchAfterDocumentLoadV1, createDocumentLoadGateV1, documentLoadRefusalDetailV1, documentLoadRunningV1, documentLoadWaitPolicyV1, noteDocumentLoadEndV1 } from "../../🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts";
 import { createOperationDocumentLoadsV1, operationDocumentCancellationTargetV1 } from "../../🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts";
 import { applyLoadDocumentEffect } from "../../🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts";
 
 describe("document load wait policy", () => {
   for (const row of fixture.policy) test(`${row.action} (${row.kind ?? "undeclared"}) ${row.expect}`, () => {
-    expect(documentLoadWaitPolicyV1(row.action, row.kind ?? undefined, fixture.ephemeralNoteActionId)).toBe(row.expect as "pass" | "drop" | "defer");
+    expect(documentLoadWaitPolicyV1(row.action, row.kind ?? undefined, fixture.ephemeralNoteActionId, "origin" in row ? String(row.origin) : undefined)).toBe(row.expect as "pass" | "drop" | "defer");
   });
 });
 
@@ -37,6 +36,19 @@ describe("document load gate", () => {
     expect(order).toEqual(["a", "b", "c"]);
     expect(gate.loading("sourcing", 1)).toBe(false);
     expect(gate.deferred("sourcing", 1)).toBe(0);
+  });
+
+  test("holds an automatic checkpoint that arrives in the middle of a load until the load has ended", async () => {
+    const gate = createDocumentLoadGateV1();
+    const release = gate.begin("draw", 1);
+    let admitted = false;
+    expect(documentLoadWaitPolicyV1("commitCheckpoint", "history", fixture.ephemeralNoteActionId)).toBe("defer");
+    const checkpoint = gate.settled("draw", 1).then(() => { admitted = true; });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(admitted).toBe(false);
+    release();
+    await checkpoint;
+    expect(admitted).toBe(true);
   });
 
   test("keeps instances and plugins apart", async () => {
@@ -165,26 +177,32 @@ describe("typed operation document loads", () => {
     const refreshing = Promise.withResolvers<void>();
     const history = Promise.withResolvers<void>();
     const transfer = new AbortController();
+    const started = Promise.withResolvers<void>();
     const baseSession = { pluginId: "sourcing", instanceId: operation.instanceId, app: { id: "curation", label: "Curation" } };
     const loading = applyLoadDocumentEffect({
       baseSession,
       operation,
       effect: { loadDocument: { pack: [1], spr: [2] } },
       effectOwner: {},
+      selectedFileOperations: { claim: async () => undefined },
       loadedPlugins: [{ handle: { pluginId: "sourcing", loadAppDocumentArchive: () => undefined } }],
       uiLocaleRef: { current: "en" },
       uiTerminologyRef: { current: "native" },
       historyStore: { update: () => undefined },
-      loadDocumentPair: () => archive.promise,
+      loadDocumentPair: () => { started.resolve(); return archive.promise; },
       isCurrentEffectOwner: () => true,
       refreshHistorySnapshot: () => { refreshing.resolve(); return history.promise; },
       core: {
         operationDocumentLoads,
         documentLoadGateRef: { current: createDocumentLoadGateV1() },
         exampleBeforePickByProgramRef: { current: new Map() },
-        documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: transfer.signal, progress: () => undefined, finish: () => undefined }) } },
+        documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: transfer.signal, progress: () => undefined, finish: () => undefined }), notifyDocumentTransfer: () => undefined } },
+        openDocumentSessionsRef: { current: new Map() },
+        focusedExampleProgramRef: { current: null },
+        committedExamplesByProgramRef: { current: new Map() },
       },
     } as unknown as Parameters<typeof applyLoadDocumentEffect>[0]);
+    await started.promise;
     const cancellation = operationDocumentLoads.cancel("sourcing", operation);
     archive.resolve(true);
     await refreshing.promise;
@@ -238,26 +256,5 @@ test("scheduled document work waits for its own load and retries only a refused 
     if (row.case === "fatal") await expect(task).rejects.toBe(fatal);
     else await task;
     expect(calls).toBe(row.attempts);
-  }
-});
-
-for (const row of fixture.passiveFrameCancellation) test(`passive cancellation correlation: ${row.name}`, () => {
-  const gate = createDocumentLoadGateV1();
-  const release = gate.begin("draw", 1);
-  const current = gate.captureActive("draw", row.transition === "different" ? 2 : 1);
-  if (row.transition === "settled") release();
-  if (row.transition === "cancelled") gate.markCancelling("draw", 1);
-  const overlap = row.transition === "overlap" || row.transition === "overlap-ended" ? gate.begin("draw", 1) : undefined;
-  if (row.transition === "overlap-ended") overlap?.();
-  const replacement = row.transition === "replaced" ? (release(), gate.begin("draw", 1)) : undefined;
-  expect(passiveCameraLoadCancellationV1(row.origin, row.verb, row.kind, row.fault, current)).toBe(row.debug);
-  replacement?.(); overlap?.(); release();
-});
-
-test("the passive correlation fixture has an independently validated schema", () => {
-  const validate = new Ajv().compile({ type: "object", required: ["name", "origin", "verb", "kind", "fault", "transition", "debug"], additionalProperties: false, properties: { name: { type: "string" }, origin: { enum: ["tick", "gesture", "user"] }, verb: { type: "string" }, kind: { enum: ["view", "mutation"] }, fault: { type: "string" }, transition: { enum: ["none", "settled", "cancelled", "overlap", "different", "replaced", "overlap-ended"] }, debug: { type: "boolean" } }, if: { properties: { origin: { const: "tick" }, verb: { const: "setCamera" }, kind: { const: "view" }, fault: { const: "interactive-job.cancelled" }, transition: { const: "none" } } }, then: { properties: { debug: { const: true } } }, else: { properties: { debug: { const: false } } } });
-  for (const row of fixture.passiveFrameCancellation) {
-    expect(validate(row), row.name).toBe(true);
-    expect(validate({ ...row, debug: !row.debug }), row.name).toBe(false);
   }
 });

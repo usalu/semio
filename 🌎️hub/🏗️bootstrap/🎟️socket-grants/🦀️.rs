@@ -156,6 +156,7 @@ pub enum SocketBindingValidityV1 {
 pub enum SocketGrantStateV1 {
     Pending,
     Consumed,
+    CatalogRetired,
 }
 
 /// 🔑 What a pending socket record answers to: a directory socket's one-use capability digest,
@@ -293,6 +294,7 @@ impl SocketBindingGatesV1 {
 pub enum SocketGrantLedgerErrorV1 {
     Rejected,
     Capacity,
+    CatalogRetired,
 }
 
 impl SocketGrantLedgerV1 {
@@ -379,13 +381,18 @@ impl SocketGrantLedgerV1 {
         let mut inner = self.inner.lock().map_err(|_| SocketGrantLedgerErrorV1::Rejected)?;
         Self::sweep_expired(&mut inner, issued_at_ms);
         let bindings = socket_record_bindings(&subject, &audience);
-        if inner.records.len() >= SOCKET_GRANT_LEDGER_CAPACITY
-            || bindings.iter().filter(|binding| !matches!(binding, SocketBindingKeyV1::DirectorySpaceAuthority { .. })).any(|binding| inner.pending_by_binding.get(binding).map_or(0, BTreeSet::len) >= SOCKET_GRANT_BINDING_PENDING_CAPACITY)
+        if bindings.iter().filter(|binding| !matches!(binding, SocketBindingKeyV1::DirectorySpaceAuthority { .. })).any(|binding| inner.pending_by_binding.get(binding).map_or(0, BTreeSet::len) >= SOCKET_GRANT_BINDING_PENDING_CAPACITY)
         {
             return Err(SocketGrantLedgerErrorV1::Capacity);
         }
         if inner.records.contains_key(&selector) {
             return Err(SocketGrantLedgerErrorV1::Rejected);
+        }
+        if inner.records.len() >= SOCKET_GRANT_LEDGER_CAPACITY {
+            let replaced = inner.records.values().filter(|record| record.state == SocketGrantStateV1::CatalogRetired)
+                .min_by(|left, right| (left.expires_at_ms, &left.selector).cmp(&(right.expires_at_ms, &right.selector)))
+                .map(|record| record.selector.clone()).ok_or(SocketGrantLedgerErrorV1::Capacity)?;
+            inner.records.remove(&replaced);
         }
         for binding in bindings {
             inner.pending_by_binding.entry(binding).or_default().insert(selector.clone());
@@ -423,14 +430,13 @@ impl SocketGrantLedgerV1 {
     pub fn pending_document_binding(&self, audience: &SocketAudienceV1, binding: &SocketBindingKeyV1, at_ms: i64) -> Result<SocketGrantRecordV1, SocketGrantLedgerErrorV1> {
         let mut inner = self.inner.lock().map_err(|_| SocketGrantLedgerErrorV1::Rejected)?;
         Self::sweep_expired(&mut inner, at_ms);
-        let record = inner
-            .records
-            .values()
-            .filter(|record| record.state == SocketGrantStateV1::Pending && record.key == SocketGrantKeyV1::CredentialBinding && record.audience == *audience && record.subject.binding() == *binding)
-            .min_by(|left, right| (left.issued_at_ms, &left.selector).cmp(&(right.issued_at_ms, &right.selector)))
-            .cloned()
-            .ok_or(SocketGrantLedgerErrorV1::Rejected)?;
-        Ok(record)
+        let mut records = inner.records.values().filter(|record| record.key == SocketGrantKeyV1::CredentialBinding && record.audience == *audience && record.subject.binding() == *binding);
+        if let Some(record) = records.clone().filter(|record| record.state == SocketGrantStateV1::Pending)
+            .min_by(|left, right| (left.issued_at_ms, &left.selector).cmp(&(right.issued_at_ms, &right.selector))) {
+            return Ok(record.clone());
+        }
+        let retired = records.any(|record| record.state == SocketGrantStateV1::CatalogRetired);
+        Err(if retired { SocketGrantLedgerErrorV1::CatalogRetired } else { SocketGrantLedgerErrorV1::Rejected })
     }
 
     pub fn consume(&self, candidate: &SocketGrantRecordV1, at_ms: i64) -> Result<SocketGrantRecordV1, SocketGrantLedgerErrorV1> {
@@ -513,6 +519,19 @@ impl SocketGrantLedgerV1 {
         };
         for notify in notifiers {
             notify.notify_one();
+        }
+    }
+
+    /// 🧹️ Retires pending document plans while preserving a bounded re-plan response.
+    pub fn retire_document_plans(&self) {
+        let Ok(mut inner) = self.inner.lock() else { return };
+        let selectors: Vec<_> = inner.records.values().filter(|record| record.state == SocketGrantStateV1::Pending && record.document_plan.is_some()).map(|record| record.selector.clone()).collect();
+        for selector in selectors {
+            if let Some(record) = inner.records.get_mut(&selector) {
+                record.state = SocketGrantStateV1::CatalogRetired;
+                let retired = record.clone();
+                Self::remove_pending_indexes(&mut inner, &retired);
+            }
         }
     }
 

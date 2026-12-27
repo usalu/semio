@@ -41,3 +41,13 @@ export function outlineDistance(point: Point, outline: readonly Point[]): Distan
   }
   return best;
 }
+
+/** 📐️ The line between two points: length, angle in degrees counter-clockwise on screen in (-180, 180], width and height. */
+export type Span = { readonly length: number; readonly angle: number; readonly width: number; readonly height: number };
+
+/** 📐️ Measures from `from` to `to` in document units, whose y axis points down. */
+export function span(from: readonly [number, number], to: readonly [number, number]): Span {
+  const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+  const angle = dx === 0 && dy === 0 ? 0 : (Math.atan2(0 - dy, dx) * 180) / Math.PI;
+  return { length: Math.hypot(dx, dy), angle, width: Math.abs(dx), height: Math.abs(dy) };
+}

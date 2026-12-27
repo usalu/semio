@@ -307,6 +307,22 @@ where
     /// 🪞️ Delegates to [`StoreLog::admit_history_shape`].
     #[inline] pub fn admit_history_shape(&self, envelopes: &[semio_os_spr::MutationEnvelope]) -> Result<(), VcsError> { self.log.admit_history_shape(envelopes) }
 
+    /// 🚧️ Delegates to [`StoreLog::admit_edit_room`].
+    #[inline] pub fn admit_edit_room(&self, operations: usize) -> Result<(), VcsError> { self.log.admit_edit_room(operations) }
+
+    /// 📊️ Delegates to [`StoreLog::history_full_percent`].
+    #[inline] pub fn history_full_percent(&self) -> u32 { self.log.history_full_percent() }
+
+    /// 🔒️ Delegates to [`StoreLog::history_read_only`].
+    #[inline] pub fn history_read_only(&self) -> bool { self.log.history_read_only() }
+
+    /// 👥️ Whether this replica misses a peer's change for lack of room.
+    #[inline] pub fn peer_changes_refused(&self) -> bool { self.log.dag.peers_refused() }
+
+    /// 🎚️ Lowers how many causal identities this document admits.
+    #[cfg(feature = "history-limit")]
+    #[inline] pub fn limit_history_identities(&mut self, limit: usize) { self.log.dag.limit_identities(limit) }
+
     /// 🪞️ Delegates to [`StoreReplay::withdraw`] with the open tool transaction lifted off the history, and reports what the
     /// replay found in the edits that remain, on the channel a remote merge reports on; `None` when nothing was withdrawn.
     pub(super) async fn withdraw(&mut self, refused: &[String]) -> Result<Option<semio_os_spr::MergeReport>, VcsError> where P: Clone, Mutation: semio_os_spr::ColdMutation<P> {
@@ -461,6 +477,38 @@ where
         let seal = self.history_head_seal();
         let envelope = self.log.envelope();
         async move { semio_os_store_text_io::text_format::print_document_pack_sealed(envelope, seal.as_ref().map(|seal| seal.as_seal())).await }
+    }
+
+    /// 🗞️ The `pack` and `spr` of [`Self::snapshot_pack`] for a document saved after every change: the events held since the
+    /// last call are appended to, not written again, and the head record closes them.
+    pub fn saved_pair(&self) -> impl std::future::Future<Output = Result<(Vec<u8>, Vec<u8>), VcsError>> + use<'_, P, Mutation> where P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot {
+        let seal = self.history_head_seal();
+        let appends = self.replay.pending_reprojection.is_none() && self.live.supersessions().is_empty();
+        let envelope = self.log.envelope();
+        let saved = &self.saved;
+        async move {
+            let mut held = saved.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take().filter(|_| appends);
+            let mut spr = semio_os_store_text_io::text_format::print_document_spr_after(&mut held, envelope).await?;
+            if let Some(seal) = seal.as_ref() {
+                let seal = seal.as_seal();
+                if let Ok(Some(head)) = semio_os_spr::history_head_record(&spr, seal.state, seal.edits as u64, seal.transitions as u64).await {
+                    spr.extend(head);
+                }
+            }
+            *saved.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = held;
+            Ok((envelope.vcs.genesis.pack().to_vec(), spr))
+        }
+    }
+
+    /// 🌱️ The `pack` and `spr` of a document that starts here: the shown state as its genesis and no event, under this
+    /// document's identity. The store and its history are not touched.
+    pub fn fresh_pair(&self) -> impl std::future::Future<Output = Result<(Vec<u8>, Vec<u8>), VcsError>> + use<'_, P, Mutation> where P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot {
+        let snapshot = self.snapshot_ref().encode_pack_with(&Default::default());
+        let envelope = self.log.envelope();
+        async move {
+            let pack = snapshot.map_err(|error| VcsError::Serialize(error.to_string()))?;
+            Ok((pack, semio_os_store_text_io::text_format::print_fresh_document_spr(envelope).await?))
+        }
     }
 
     /// 💾️ [`Self::snapshot_pack`] without its text mirror: the `(pack, spr)` pair a save writes and an archive carries.

@@ -27,10 +27,14 @@ semio_framework_dispatch_macros::dyn_enum_close! {
 pub fn plugin() -> Result<Plugin<StdioBinaryApps>, PluginAssemblyError> {
     let mut builder = semio_plugin::PluginBuilder::<semio_plugin::NeedsLabel, StdioBinaryApps>::new("stdio-binary").label(semio_plugin::LocalizedLabel::native("Stdio Binary", "Stdio Binär")).version(env!("CARGO_PKG_VERSION")).package_id("semio:stdio-binary").schema_documents("stdio", semio_s_artifact_stdio_contract::STDIO_REGISTRY_SCHEMA_DOCUMENTS).depends_on("stdio", semio_framework::tree_pin!());
     builder = builder.host_artifact(semio_s_artifact_stdio_binary::declaration(semio_s_artifact_stdio_binary::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.host_artifact(semio_s_artifact_stdio_deflate::declaration(semio_s_artifact_stdio_deflate::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.host_artifact(semio_s_artifact_stdio_zip::declaration(semio_s_artifact_stdio_zip::definition()?).map_err(PluginAssemblyError::definition)?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_deflate::assembly()?.into_runtime()?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_zip::assembly()?.into_runtime()?);
     builder = builder.host_artifact(semio_s_artifact_stdio_epw::declaration(semio_s_artifact_stdio_epw::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.contributes_topic(semio_framework::TopicContribution::new("stdio.epw", semio_framework::dsl_value!({ "artifactKind": "s.stdio.epw", "standard": "energyplus", "subset": "*" })));
+    let mut native_factories = Vec::new();
+    native_factories.extend(semio_s_artifact_stdio_deflate::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.deflate.v1")));
+    native_factories.extend(semio_s_artifact_stdio_zip::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.zip.v1")));
+    for kind in semio_hub_stdio_catalog_projection::native_codec_kind_specs(native_factories)? { builder = builder.artifact_kind(kind); }
+    builder = builder.contributes_topic(semio_hub_stdio_catalog_projection::hosted_artifact_catalog_contribution_for("stdio-binary", "semio:stdio-binary", &[semio_s_artifact_stdio_deflate::contribution(), semio_s_artifact_stdio_zip::contribution()])?);
     builder = builder.editor::<semio_s_artifact_stdio_binary::editor::binary::BinaryEditor>(semio_s_artifact_stdio_binary::editor::binary::create_binary_editor());
     builder = builder.viewer::<semio_s_artifact_stdio_binary::viewer::binary::BinaryViewer>(semio_s_artifact_stdio_binary::viewer::binary::create_binary_viewer());
     builder = builder.editor::<semio_s_artifact_stdio_deflate::editor::deflate::DeflateEditor>(semio_s_artifact_stdio_deflate::editor::deflate::create_deflate_editor());
@@ -42,9 +46,11 @@ pub fn plugin() -> Result<Plugin<StdioBinaryApps>, PluginAssemblyError> {
     builder = builder.editor::<semio_s_artifact_stdio_epw::editor::epw::EpwEditor>(semio_s_artifact_stdio_epw::editor::epw::create_epw_editor());
     builder = builder.viewer::<semio_s_artifact_stdio_epw::viewer::epw::EpwViewer>(semio_s_artifact_stdio_epw::viewer::epw::create_epw_viewer());
     builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_binary::artifact_kind().id });
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_deflate::artifact_kind().id });
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_zip::artifact_kind().id });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_deflate::definition()?.identity().as_str().into() });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_zip::definition()?.identity().as_str().into() });
     builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_epw::artifact_kind().id });
     builder = builder.execution(ExecutionMode::Isolated).requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist contributed editor operations to the open document".into(), optional: false });
-    builder.try_build()
+    let mut plugin = builder.try_build()?;
+    plugin.manifest.tags = vec!["stdio".into()];
+    Ok(plugin)
 }

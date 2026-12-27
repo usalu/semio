@@ -33,10 +33,48 @@ struct SpawnedJob {
     job: u64,
     stage: SpawnedJobStage,
     withdrawn: Option<RequestOutcome>,
+    patience: semio_framework_job::TurnPatience,
+    observed: u64,
 }
 
 semio_plugin_abi::component_persistent_local! {
     static SPAWNED_JOBS: RefCell<std::collections::VecDeque<SpawnedJob>> = const { RefCell::new(std::collections::VecDeque::new()) };
+    static SPAWNED_JOB_TURN: Cell<u64> = const { Cell::new(0) };
+}
+
+/// 🕰️ Opens one reactor turn for the patience of the queued jobs, however often the turn steps them.
+pub(super) fn open_spawned_job_turn() {
+    SPAWNED_JOB_TURN.with(|turn| turn.set(turn.get().wrapping_add(1)));
+}
+
+/// 🚱️ Ends a job whose next unit no whole turn can fund, or that no turn moved for the whole idle limit. A job that moved any
+/// stock or fuel is slow, never stuck. A close that is stuck too answers its caller and leaves the owner retained.
+fn refuse_stuck_job(queued: &mut SpawnedJob, moved: bool, offered: bool, cx: &semio_framework_job::StepContext<'_>) -> Option<RequestOutcome> {
+    if moved {
+        queued.patience.observe(true);
+        return None;
+    }
+    let turn = SPAWNED_JOB_TURN.with(Cell::get);
+    if !offered || queued.observed == turn {
+        return None;
+    }
+    queued.observed = turn;
+    let idle = queued.patience.observe(false);
+    let demand = semio_plugin_reactor_jobs::job_pending_demands(queued.job, cx).unwrap_or_default();
+    let semio_framework_job::TurnVerdict::Failed(refusal) = semio_framework_job::turn_verdict(demand, cx.original_turn_ceiling().0, idle) else { return None };
+    let fault = semio_plugin_actor_host::encode_fault_pack(&refusal.fault(&format!("job {}", queued.job)));
+    match &mut queued.stage {
+        SpawnedJobStage::Admitting(source) => {
+            source.take();
+            Some(RequestOutcome::Err(fault))
+        }
+        SpawnedJobStage::Running => {
+            queued.stage = SpawnedJobStage::Closing(fault);
+            queued.patience = Default::default();
+            None
+        }
+        SpawnedJobStage::Closing(first) => Some(RequestOutcome::Err(std::mem::take(first))),
+    }
 }
 
 fn job_fault_bytes(code: &'static str, message: String) -> Vec<u8> {
@@ -50,7 +88,7 @@ pub(super) fn queue_spawned_job(job: u64, kind: String, input: Vec<u8>) -> Optio
         if jobs.len() >= SPAWNED_JOB_SLOTS {
             return Some(RequestOutcome::Err(job_fault_bytes("job.queue-full", format!("job {job} of kind `{kind}` found {SPAWNED_JOB_SLOTS} jobs queued ahead of it"))));
         }
-        jobs.push_back(SpawnedJob { job, stage: SpawnedJobStage::Admitting(Some(OriginalJobSource { job, kind, input: Some(input), checkpoint: None })), withdrawn: None });
+        jobs.push_back(SpawnedJob { job, stage: SpawnedJobStage::Admitting(Some(OriginalJobSource { job, kind, input: Some(input), checkpoint: None })), withdrawn: None, patience: Default::default(), observed: 0 });
         None
     })
 }
@@ -78,6 +116,8 @@ fn step_front_job(cx: &mut semio_framework_job::StepContext<'_>) -> Option<(u64,
         let front = jobs.front_mut()?;
         let job = front.job;
         let withdrawn = front.withdrawn.is_some();
+        let before = (cx.fuel_remaining(), cx.retained_progress());
+        let offered = !cx.should_yield() && cx.retained_grant().maximum_items > 0;
         let settled = match &mut front.stage {
             SpawnedJobStage::Admitting(source) if withdrawn => {
                 source.take();
@@ -108,7 +148,9 @@ fn step_front_job(cx: &mut semio_framework_job::StepContext<'_>) -> Option<(u64,
                 Ok(false) => None,
                 Ok(true) | Err(_) => Some(RequestOutcome::Err(std::mem::take(fault))),
             },
-        }?;
+        };
+        let moved = (cx.fuel_remaining(), cx.retained_progress()) != before;
+        let settled = settled.or_else(|| refuse_stuck_job(front, moved, offered, cx))?;
         let queued = jobs.pop_front()?;
         Some((job, queued.withdrawn.unwrap_or(settled)))
     })

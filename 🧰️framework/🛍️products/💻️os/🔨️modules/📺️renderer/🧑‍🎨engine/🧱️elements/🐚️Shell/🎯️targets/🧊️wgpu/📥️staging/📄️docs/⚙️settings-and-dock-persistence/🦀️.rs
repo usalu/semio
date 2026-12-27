@@ -336,6 +336,14 @@ impl DocumentState {
             return false;
         }
         let before = plugins.plugins.len();
+        #[cfg(target_arch = "wasm32")]
+        if let Some(entry) = plugins.plugins.iter().find(|entry| entry.plugin_id == plugin_id) {
+            let reloadable = plugins.retained_plugin_groups.contains_key(plugin_id)
+                || semio_renderer_wgpu_program_bridge::plugin_catalog_v1().plugins.iter().any(|candidate| candidate.plugin_id == plugin_id);
+            if reloadable {
+                plugins.retained_plugin_groups.insert(plugin_id.to_string(), semio_renderer_wgpu_shell_plugins::PluginGroupMetadata::from_manifest(&entry.manifest));
+            }
+        }
         #[cfg(not(target_arch="wasm32"))]
         if directory.inference_port.as_ref().is_some_and(|runner|runner.owner==plugin_id) {directory.cancel_inference_port();}
         plugins.plugins.retain(|entry| entry.plugin_id != plugin_id);

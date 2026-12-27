@@ -215,7 +215,7 @@ impl Laps {
 }
 
 /// 🚶️ One publish walk in flight: the scan runs in time slices, then the paths are published chunk by chunk, one slice per turn, so edits the watcher reports never wait for the walk.
-struct WalkRun { walker: Walker, paths: Vec<String>, scanned: bool, cursor: usize, spent: u64, published: u64, deleted: u64, held: bool, started: u64, uninterrupted: bool }
+struct WalkRun { walker: Walker, paths: Vec<String>, gone: usize, scanned: bool, cursor: usize, spent: u64, published: u64, deleted: u64, held: bool, started: u64, uninterrupted: bool }
 
 fn walk_observation_continues(previous: bool, full: bool, resubscribed: bool, observing: bool) -> bool { previous && !full && !resubscribed && observing }
 
@@ -365,13 +365,23 @@ fn flush_deadline(queued: usize, added: usize, now: u64, deadline: u64, delay: u
     if queued == 0 && added > 0 { now.saturating_add(delay) } else { deadline }
 }
 
-/// 🪟️ The next `limit` outstanding paths after `after`, wrapping around, so that paths which are held and come back never starve the others and one turn publishes a bounded step.
-fn publish_window(pending: &BTreeSet<String>, after: &mut String, limit: usize) -> Vec<String> {
+/// 🚨️ What a replica says when it publishes nothing: at once when its binary is unsealed, else when outgoing paths have waited `limit` milliseconds without a publish, with the ground or `held` when the ground is `ok`.
+pub(crate) fn publish_blocked_reason(ground: &str, waiting: usize, quiet: u64, limit: u64) -> Option<&str> {
+    if ground == "unsealed" { Some(ground) } else if waiting > 0 && quiet >= limit { Some(if ground == "ok" { "held" } else { ground }) } else { None }
+}
+
+/// 🪟️ Every outstanding path whose file is gone, then the next `limit` present ones after `after`, wrapping around: the delete breaker judges the deletes it is given at once, so they are never published window by window, and present paths that are held and come back never starve the others.
+fn publish_window(pending: &BTreeSet<String>, after: &mut String, limit: usize, gone: &dyn Fn(&str) -> bool) -> Vec<String> {
     let past = pending.range::<str, _>((std::ops::Bound::Excluded(after.as_str()), std::ops::Bound::Unbounded));
-    let list: Vec<String> = past.chain(pending.range::<str, _>((std::ops::Bound::Unbounded, std::ops::Bound::Included(after.as_str())))).take(limit).cloned().collect();
-    if let Some(last) = list.last() { after.clone_from(last); }
+    let (mut list, present): (Vec<String>, Vec<String>) = past.chain(pending.range::<str, _>((std::ops::Bound::Unbounded, std::ops::Bound::Included(after.as_str())))).cloned().partition(|path| gone(path));
+    let window = &present[..limit.min(present.len())];
+    if let Some(last) = window.last() { after.clone_from(last); }
+    list.extend_from_slice(window);
     list
 }
+
+/// 🕳️ Whether nothing is at `path` any more.
+fn vanished(worktree: &Path, path: &str) -> bool { fs::symlink_metadata(worktree.join(path)).is_err_and(|error| matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory)) }
 
 /// ⚖️ The follow time of one turn: its configured slice, and as long as the last publish step took up to `cap`, so that reading and applying never starve behind publishing.
 fn follow_budget(base: u64, published: u64, cap: u64) -> u64 { base.max(published.min(cap)) }
@@ -397,6 +407,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
     let (mut was_working, mut last_turn, mut worked_ms) = (true, wall_ms(), 0u64);
     let (mut touched, mut hot) = (BTreeSet::<String>::new(), BTreeMap::<String, u64>::new());
     let (mut published_to, mut published_for) = (String::new(), 0u64);
+    let mut last_published = wall_ms();
     let mut walk_deferrals = 0u32;
     let mut peak = 0u64;
     let mut persist_gap = pace("persistMilliseconds");
@@ -455,7 +466,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
             }
             phase.mark("walk");
             let slice = Instant::now();
-            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
+            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), gone: 0, scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
             if let Some(run) = walk.as_mut() {
                 if !run.scanned {
                     if let Some(paths) = replica.walk_step(&mut run.walker, cancelled, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
@@ -504,13 +515,14 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 } else { laps.mark("watch"); }
                 replica.stop_checks = cancelled();
                 if !holding && !touched.is_empty() && now >= clock.flush {
-                    let list = publish_window(&touched, &mut published_to, pace("publishTurnPaths") as usize);
+                    let list = publish_window(&touched, &mut published_to, pace("publishTurnPaths") as usize, &|path| vanished(&worktree, path));
                     for path in &list { touched.remove(path); }
                     let waiting = !touched.is_empty();
                     let spent = Instant::now();
                     let done = replica.publish_paths(&list)?;
                     published_for = spent.elapsed().as_millis() as u64;
                     touched.extend(done.retry);
+                    if done.published + done.deleted > 0 || touched.is_empty() { last_published = wall_ms(); }
                     clock.flush = if waiting { now } else { now + pace("debounceMilliseconds") };
                     if done.published + done.deleted > 0 { dirty = true; busy = true; emit(notice("published", "daemon.published", &[("published", done.published.to_string()), ("deleted", done.deleted.to_string()), ("waited", wall_ms().saturating_sub(noted).to_string())])); }
                     if replica.paused { emit(notice("blocked", "daemon.delete-breaker", &[])); }
@@ -530,8 +542,9 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                     clock.hot = now + pace("hotMilliseconds");
                     hot.retain(|_, noted| now.saturating_sub(*noted) < pace("hotSeconds") * 1000);
                     if hot_cursor >= hot.len() { hot_cursor = 0; }
-                    let list: Vec<String> = hot.keys().skip(hot_cursor).take(pace("hotChunk") as usize).cloned().collect();
+                    let mut list: Vec<String> = hot.keys().skip(hot_cursor).take(pace("hotChunk") as usize).cloned().collect();
                     hot_cursor += list.len();
+                    list.retain(|path| !vanished(&worktree, path));
                     let spent = Instant::now();
                     let done = replica.publish_paths(&list)?;
                     let cost = spent.elapsed().as_secs_f64() * 1000.0;
@@ -544,14 +557,19 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 if rebasing && walk.is_none() { clock.walk = clock.walk.min(now + walk_every); }
                 let (walk_now, deferred) = walk_yield(now >= clock.walk, touched.len(), walk_deferrals);
                 walk_deferrals = deferred;
-                if walk_now && !holding && walk.is_none() { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
+                if walk_now && !holding && walk.is_none() { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), gone: 0, scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
                 if let Some(run) = walk.as_mut().filter(|_| !holding) {
                     let slice = Instant::now();
                     let pulse_check = || { if let Some(pulse) = pulse { pulse.turn(wall_ms()); } cancelled() };
                     if !run.scanned {
-                        if let Some(paths) = replica.walk_step(&mut run.walker, &pulse_check, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
+                        if let Some(paths) = replica.walk_step(&mut run.walker, &pulse_check, Duration::from_millis(pace("walkSliceMilliseconds"))) {
+                            let (gone, present): (Vec<String>, Vec<String>) = paths.into_iter().partition(|path| vanished(&worktree, path));
+                            run.gone = gone.len();
+                            run.paths = gone.into_iter().chain(present).collect();
+                            run.scanned = true;
+                        }
                     } else if run.cursor < run.paths.len() {
-                        let end = (run.cursor + pace("walkChunk") as usize).min(run.paths.len());
+                        let end = (run.cursor + pace("walkChunk") as usize).max(run.gone).min(run.paths.len());
                         replica.sampling = false;
                         let spent = Instant::now();
                         let done = replica.publish_paths(&run.paths[run.cursor..end]);
@@ -620,6 +638,10 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         if now >= clock.health + pace("healthMilliseconds") {
             clock.health = now;
             over = replica.capped.iter().map(|name| (name.clone(), semio_framework_replica_engine_base::policy("readEvents"))).collect();
+            match publish_blocked_reason(replica.publish_ground(), touched.len(), now.saturating_sub(last_published), pace("publishQuietMilliseconds")) {
+                Some(reason) => { let reason = reason.to_owned(); replica.faults.note(semio_framework_replica_journal::faults::Fault { kind: "publish-blocked", origin: origin.clone(), path: None, segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now); }
+                None => replica.faults.resolve_kind("publish-blocked"),
+            }
             let vitals = report::Vitals { wall: now, code: code.to_owned(), store_ok, store_since, failures: failures.list(), findings: replica.gate.findings(&origin).into_iter().chain(replica.faults.findings(4)).chain(replica.torn.findings(&origin, now)).take(8).collect(), trust: fleet.trust().to_value(), sidecars: supervision.sidecar_rows() };
             match report::write_health(local, &vitals) {
                 Ok(dropped) => {

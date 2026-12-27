@@ -354,6 +354,15 @@ pub fn layer_base_patch(layer_id: &(impl std::fmt::Display + ?Sized), patch: Dra
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "🧪️tests/🚧️limits/🦀️.rs"]
+mod limit_tests;
+#[cfg(test)]
+#[path="🧪️tests/🏋️budget-bench/🦀️.rs"]
+mod budget_bench;
+#[cfg(test)]
+#[path="🧪️tests/🏋️bulk-bench/🦀️.rs"]
+mod bulk_bench;
 
 //#region 🪢️TaxonomyMounts
 #[path = "."]

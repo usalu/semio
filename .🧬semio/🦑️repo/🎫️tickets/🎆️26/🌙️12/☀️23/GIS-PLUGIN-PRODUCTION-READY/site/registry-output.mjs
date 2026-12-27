@@ -18,3 +18,22 @@ export async function confinedOutput(root, output) {
   }
   return target;
 }
+
+/** 📦️ Preflights browser receipt locations; the Vite artifact reader verifies their custody and bytes. */
+export async function requireBrowserPublications(target, requests, canvas) {
+  for (const tree of canvas) {
+    for (const file of tree.files) {
+      const destination = join(target, tree.destination, file.name);
+      if (destination.length > 256) throw new Error(`Canvas bundle path exceeds 256 UTF-16 code units: ${destination}`);
+    }
+  }
+  const missing = [];
+  for (const { path, owner } of requests) {
+    const receipt = join(path, '.semio-artifact.json');
+    const entry = await lstat(receipt).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+    if (!entry?.isFile()) missing.push(`${owner}: ${receipt}`);
+  }
+  if (missing.length) throw new Error(`Missing managed browser publications:\n${missing.join('\n')}`);
+}

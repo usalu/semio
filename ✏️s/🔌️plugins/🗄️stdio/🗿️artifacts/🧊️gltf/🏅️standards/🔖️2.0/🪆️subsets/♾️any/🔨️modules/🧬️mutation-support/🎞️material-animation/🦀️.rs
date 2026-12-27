@@ -1,4 +1,33 @@
 //! 🔒 Shared finite-value, index, permutation, and rebasing mechanics for material/animation leaves.
+use crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level::{reject, GltfTopLevelMutationRejection};
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::diff::GltfDiff;
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{GltfPbrMetallicRoughness, GltfSnapshot};
+
+/// 🎨️ The `pbrMetallicRoughness` block after `edit`. An absent block stays absent while nothing differs from the defaults;
+/// `prune` also drops a block the edit leaves at the defaults, which is how an inverse restores an absent one.
+pub fn pbr_block(current: &Option<GltfPbrMetallicRoughness>, prune: bool, edit: impl FnOnce(&mut GltfPbrMetallicRoughness)) -> Option<GltfPbrMetallicRoughness> {
+    let mut next = current.clone().unwrap_or_default();
+    edit(&mut next);
+    (!(next == GltfPbrMetallicRoughness::default() && (prune || current.is_none()))).then_some(next)
+}
+
+/// 🫥️ Whether `diff` drops a `pbrMetallicRoughness` block the document spelled out with default values only.
+pub fn erases_default_block(base: &GltfSnapshot, material: usize, diff: &GltfDiff) -> bool {
+    base.document.materials.get(material).is_some_and(|record| record.pbr_metallic_roughness == Some(GltfPbrMetallicRoughness::default()))
+        && diff.materials.as_ref().is_some_and(|materials| materials.modified.iter().any(|row| row.diff.pbr_metallic_roughness == Some(None)))
+}
+
+/// 🌓️ Refuses a factor no document can hold; a value out of the glTF range is stored as it is, so that every undo applies.
+pub fn finite_factors(values: &[f64], path: &str) -> Result<(), GltfTopLevelMutationRejection> {
+    values.iter().all(|value| value.is_finite()).then_some(()).ok_or_else(|| reject("gltf.mutation.invalid-value", path, "factors are finite numbers"))
+}
+
+/// 💾️ The resident bytes of `buffer`, which must be exactly as long as its descriptor declares.
+pub fn resident_buffer(base: &GltfSnapshot, buffer: usize) -> Result<&[u8], GltfTopLevelMutationRejection> {
+    let descriptor = base.document.buffers.get(buffer).ok_or_else(|| reject("gltf.mutation.index-out-of-range", "document/buffers", "the addressed index must exist"))?;
+    let bytes = base.buffers.get(buffer).filter(|bytes| bytes.len() == descriptor.byte_length);
+    bytes.map(Vec::as_slice).ok_or_else(|| reject("gltf.mutation.buffer-alignment", "buffers", "descriptor and bytes must align"))
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GltfMaterialAnimationFailure {

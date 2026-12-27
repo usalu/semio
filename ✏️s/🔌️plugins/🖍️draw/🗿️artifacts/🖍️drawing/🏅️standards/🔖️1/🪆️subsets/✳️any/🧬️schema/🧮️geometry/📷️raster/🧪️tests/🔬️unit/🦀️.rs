@@ -24,7 +24,7 @@ fn painted_paths_consume_real_flattened_contours_before_conversion(){
  }}
 }
 fn input(value:&serde_json::Value)->PathRasterInput {
- PathRasterInput {width:value["width"].as_u64().unwrap() as u32,height:value["height"].as_u64().unwrap() as u32,origin:serde_json::from_value(value["origin"].clone()).unwrap(),segments:serde_json::from_value(value["segments"].clone()).unwrap(),transform:serde_json::from_value(value["transform"].clone()).unwrap(),tolerance:value["tolerance"].as_f64().unwrap(),fill_rule:serde_json::from_value(value["fillRule"].clone()).unwrap(),fill:serde_json::from_value(value["fill"].clone()).unwrap(),stroke:serde_json::from_value(value["stroke"].clone()).unwrap(),fill_tile:None,stroke_tile:None},fill_tile:None,stroke_tile:None}
+ PathRasterInput {width:value["width"].as_u64().unwrap() as u32,height:value["height"].as_u64().unwrap() as u32,origin:serde_json::from_value(value["origin"].clone()).unwrap(),segments:serde_json::from_value(value["segments"].clone()).unwrap(),transform:serde_json::from_value(value["transform"].clone()).unwrap(),tolerance:value["tolerance"].as_f64().unwrap(),fill_rule:serde_json::from_value(value["fillRule"].clone()).unwrap(),fill:serde_json::from_value(value["fill"].clone()).unwrap(),stroke:serde_json::from_value(value["stroke"].clone()).unwrap(),fill_tile:None,stroke_tile:None}}
 #[test]
 fn painted_paths_match_every_shared_rgba_fixture_under_bounded_grants() {
  let cases:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🧮️geometry/📷️raster/🔣️.json")).unwrap();

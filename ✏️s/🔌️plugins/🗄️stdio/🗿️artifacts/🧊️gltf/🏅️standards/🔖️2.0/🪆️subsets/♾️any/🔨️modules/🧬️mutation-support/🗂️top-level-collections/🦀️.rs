@@ -63,6 +63,13 @@ pub fn target_without_pair(target: &GltfMorphTarget, index: usize) -> GltfMorphT
 pub fn target_in_order(target: &GltfMorphTarget, order: &[usize]) -> GltfMorphTarget {
     GltfMorphTarget(order.iter().map(|old| target.0[*old].clone()).collect())
 }
+/// 📋️ `targets` with the one at `index` replaced by `next`.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn targets_with(targets: &[GltfMorphTarget], index: usize, next: GltfMorphTarget) -> Vec<GltfMorphTarget> {
+    let mut targets = targets.to_vec();
+    targets[index] = next;
+    targets
+}
 /// 📋️ The delta that replaces the target at `index` by `next`: its removal and the insertion of the new value at the same position.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn target_replacement(targets: &[GltfMorphTarget], index: usize, next: GltfMorphTarget) -> GltfTargetsDelta {
@@ -90,6 +97,27 @@ pub fn primitives_rows(mesh: usize, rows: GltfPrimitivesDiff) -> Option<GltfMesh
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn patch<T, D: Default + PartialEq>(index: usize, diff: D) -> Option<GltfCollectionDiff<T, D>> {
     changed(diff).map(|diff| GltfCollectionDiff { removed: Vec::new(), modified: vec![GltfModified { index, diff }], added: Vec::new(), amended: Vec::new() })
+}
+/// ♻️ The row at base `index` replaced as a whole by `item`: a list that holds the same row twice cannot be written as rows named by their own value.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn replacement<T, D>(index: usize, item: T) -> Option<GltfCollectionDiff<T, D>> {
+    Some(GltfCollectionDiff { removed: vec![index], modified: Vec::new(), added: vec![GltfAdded { index, item }], amended: Vec::new() })
+}
+/// ♊️ Whether a row occurs more than once.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn repeats<R: PartialEq>(rows: &[R]) -> bool {
+    rows.iter().enumerate().any(|(at, row)| rows[..at].contains(row))
+}
+/// 🧬️ The morph targets of a primitive become `next`: `rows` while every target differs, the whole primitive once two are equal.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn targets_diff(base: &GltfSnapshot, mesh: usize, primitive: usize, next: Vec<GltfMorphTarget>, rows: GltfTargetsDelta) -> GltfDiff {
+    let meshes = if repeats(&next) {
+        let item = GltfPrimitive { targets: next, ..base.document.meshes[mesh].primitives[primitive].clone() };
+        patch(mesh, GltfMeshDiff { primitives: replacement(primitive, item), ..Default::default() })
+    } else {
+        primitive_patch(mesh, primitive, GltfPrimitiveDiff { targets: Some(rows), ..Default::default() })
+    };
+    GltfDiff { meshes, ..Default::default() }
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn row<T, D: Default>(slot: &mut Option<GltfCollectionDiff<T, D>>, index: usize) -> &mut D {
@@ -145,7 +173,7 @@ pub fn moved_index(value: usize, from: usize, to: usize) -> usize {
 /// 🔢️ Where a reference lands after the collection is rebuilt as `order` (`order[new] = old`).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn after_reorder(order: &[usize]) -> impl FnMut(usize) -> Option<usize> + '_ {
-    move |value| order.iter().position(|candidate| *candidate == value)
+    move |value| Some(order.iter().position(|candidate| *candidate == value).unwrap_or(value))
 }
 /// 🔁️ The permutation that undoes `order`.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -207,6 +235,275 @@ fn texture_info(info: &Option<GltfTextureInfo>, remap: Remap<'_>) -> Option<Gltf
     info.as_ref().and_then(|info| remap(info.index).map(|index| GltfTextureInfo { index, ..info.clone() }))
 }
 
+/// 🧵️ Every texture index an `extensions` value binds: the `index` of each object under a key ending in `Texture`.
+/// https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos
+pub fn texture_references(extensions: &GltfJson) -> Vec<usize> {
+    let mut found = Vec::new();
+    remap_texture_references(extensions, &mut |index| {
+        found.push(index);
+        Some(index)
+    });
+    found
+}
+
+/// 🧵️ `extensions` with every texture index rebound through `remap`; an index `remap` answers `None` for is kept.
+pub fn remap_texture_references(extensions: &GltfJson, remap: &mut dyn FnMut(usize) -> Option<usize>) -> GltfJson {
+    fn walk(value: &GltfJson, texture: bool, remap: &mut dyn FnMut(usize) -> Option<usize>) -> GltfJson {
+        match value {
+            GltfJson::Object(members) => GltfJson::Object(members.iter().map(|(key, member)| match member {
+                GltfJson::Number(index) if texture && key == "index" && *index >= 0.0 && index.fract() == 0.0 => (key.clone(), GltfJson::Number(remap(*index as usize).map_or(*index, |mapped| mapped as f64))),
+                _ => (key.clone(), walk(member, key.ends_with("Texture"), remap)),
+            }).collect()),
+            GltfJson::Array(items) => GltfJson::Array(items.iter().map(|item| walk(item, false, remap)).collect()),
+            other => other.clone(),
+        }
+    }
+    walk(extensions, false, remap)
+}
+
+/// 🧩️ A record kind whose `extensions` hold indices into another top-level collection.
+#[derive(Clone, Copy)]
+enum ExtensionSite {
+    Node,
+    Primitive,
+    Texture,
+    BufferView,
+}
+
+/// 🧩️ Where `extensions` hold indices into `family`: the record kind and the member path, `*` standing for every member or item.
+/// Material texture references are found by [`texture_references`].
+/// https://github.com/KhronosGroup/glTF/tree/main/extensions
+fn extension_paths(family: GltfTopLevelFamily) -> &'static [(ExtensionSite, &'static [&'static str])] {
+    use ExtensionSite::{BufferView, Node, Primitive, Texture};
+    match family {
+        GltfTopLevelFamily::Nodes => &[(Node, &["MSFT_lod", "ids"])],
+        GltfTopLevelFamily::Accessors => &[(Node, &["EXT_mesh_gpu_instancing", "attributes", "*"])],
+        GltfTopLevelFamily::BufferViews => &[(Primitive, &["KHR_draco_mesh_compression", "bufferView"])],
+        GltfTopLevelFamily::Buffers => &[(BufferView, &["EXT_meshopt_compression", "buffer"]), (BufferView, &["KHR_meshopt_compression", "buffer"])],
+        GltfTopLevelFamily::Materials => &[(Primitive, &["KHR_materials_variants", "mappings", "*", "material"])],
+        GltfTopLevelFamily::Images => &[(Texture, &["EXT_texture_webp", "source"]), (Texture, &["EXT_texture_avif", "source"]), (Texture, &["KHR_texture_basisu", "source"]), (Texture, &["MSFT_texture_dds", "source"])],
+        _ => &[],
+    }
+}
+
+fn pointer_segment(family: GltfTopLevelFamily) -> &'static str {
+    match family {
+        GltfTopLevelFamily::Scenes => "/scenes/",
+        GltfTopLevelFamily::Nodes => "/nodes/",
+        GltfTopLevelFamily::Meshes => "/meshes/",
+        GltfTopLevelFamily::Accessors => "/accessors/",
+        GltfTopLevelFamily::BufferViews => "/bufferViews/",
+        GltfTopLevelFamily::Buffers => "/buffers/",
+        GltfTopLevelFamily::Materials => "/materials/",
+        GltfTopLevelFamily::Textures => "/textures/",
+        GltfTopLevelFamily::Images => "/images/",
+        GltfTopLevelFamily::Samplers => "/samplers/",
+        GltfTopLevelFamily::Skins => "/skins/",
+        GltfTopLevelFamily::Animations => "/animations/",
+        GltfTopLevelFamily::Cameras => "/cameras/",
+    }
+}
+
+/// 🔢️ `value` with every index found at `path` rebound through `remap`; an index `remap` answers `None` for is kept.
+pub fn remap_path(value: &GltfJson, path: &[&str], remap: &mut dyn FnMut(usize) -> Option<usize>) -> GltfJson {
+    let Some((step, rest)) = path.split_first() else {
+        return match value {
+            GltfJson::Number(index) if *index >= 0.0 && index.fract() == 0.0 => GltfJson::Number(remap(*index as usize).map_or(*index, |mapped| mapped as f64)),
+            GltfJson::Array(items) => GltfJson::Array(items.iter().map(|item| remap_path(item, path, remap)).collect()),
+            other => other.clone(),
+        };
+    };
+    match value {
+        GltfJson::Object(members) => GltfJson::Object(members.iter().map(|(key, member)| (key.clone(), if *step == "*" || *step == key.as_str() { remap_path(member, rest, remap) } else { member.clone() })).collect()),
+        GltfJson::Array(items) if *step == "*" => GltfJson::Array(items.iter().map(|item| remap_path(item, rest, remap)).collect()),
+        other => other.clone(),
+    }
+}
+
+fn animation_pointer(channel: &GltfAnimationChannel) -> Option<&str> {
+    let GltfJson::Object(members) = channel.target.extensions.as_ref()? else { return None };
+    let GltfJson::Object(pointer) = &members.iter().find(|(key, _)| key == "KHR_animation_pointer")?.1 else { return None };
+    match &pointer.iter().find(|(key, _)| key == "pointer")?.1 {
+        GltfJson::String(pointer) => Some(pointer),
+        _ => None,
+    }
+}
+
+/// 📌️ The index of `family` an animation pointer addresses, and the text behind it.
+/// https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_animation_pointer
+fn pointed(channel: &GltfAnimationChannel, family: GltfTopLevelFamily) -> Option<(usize, &str)> {
+    let rest = animation_pointer(channel)?.strip_prefix(pointer_segment(family))?;
+    let end = rest.find('/').unwrap_or(rest.len());
+    Some((rest[..end].parse().ok()?, &rest[end..]))
+}
+
+/// 🔎️ Every index of `family` that an animation pointer addresses.
+pub fn pointer_references(document: &GltfDocument, family: GltfTopLevelFamily) -> Vec<usize> {
+    document.animations.iter().flat_map(|animation| &animation.channels).filter_map(|channel| pointed(channel, family).map(|(index, _)| index)).collect()
+}
+
+/// 🔎️ Every index of `family` that `extensions` or an animation pointer hold.
+pub fn extension_references(document: &GltfDocument, family: GltfTopLevelFamily) -> Vec<usize> {
+    let mut found = pointer_references(document, family);
+    for (site, path) in extension_paths(family) {
+        let mut visit = |extensions: &Option<GltfJson>| {
+            if let Some(value) = extensions {
+                remap_path(value, path, &mut |index| {
+                    found.push(index);
+                    None
+                });
+            }
+        };
+        match site {
+            ExtensionSite::Node => document.nodes.iter().for_each(|node| visit(&node.extensions)),
+            ExtensionSite::Primitive => document.meshes.iter().flat_map(|mesh| &mesh.primitives).for_each(|primitive| visit(&primitive.extensions)),
+            ExtensionSite::Texture => document.textures.iter().for_each(|texture| visit(&texture.extensions)),
+            ExtensionSite::BufferView => document.buffer_views.iter().for_each(|view| visit(&view.extensions)),
+        }
+    }
+    found
+}
+
+/// 🎞️ `channel` with its node target and pointer rebound through `remap`.
+fn rewired_channel(channel: &GltfAnimationChannel, family: GltfTopLevelFamily, remap: Remap<'_>) -> GltfAnimationChannel {
+    let mut next = channel.clone();
+    if family == GltfTopLevelFamily::Nodes {
+        next.target.node = optional(channel.target.node, remap);
+    }
+    if let Some((at, rest)) = pointed(channel, family) {
+        let pointer = format!("{}{}{rest}", pointer_segment(family), remap(at).unwrap_or(at));
+        next.target.extensions = channel.target.extensions.as_ref().map(|extensions| set_pointer(extensions, &pointer));
+    }
+    next
+}
+
+/// 🎞️ Rebinds the node target and the pointer of every animation channel.
+fn rewire_channels(document: &GltfDocument, family: GltfTopLevelFamily, remap: Remap<'_>, diff: &mut GltfDiff) {
+    for (index, animation) in document.animations.iter().enumerate() {
+        let (removed, inserted) = rewritten_by::<GltfAnimationChannelKeys, _>(&animation.channels, |channel| Some(rewired_channel(channel, family, remap)));
+        if !removed.is_empty() || !inserted.is_empty() {
+            row(&mut diff.animations, index).channels = Some(GltfChannelsDelta::rows(removed, inserted, Vec::new()));
+        }
+    }
+}
+
+fn set_pointer(extensions: &GltfJson, pointer: &str) -> GltfJson {
+    let replace = |value: &GltfJson, key: &str, next: &dyn Fn(&GltfJson) -> GltfJson| match value {
+        GltfJson::Object(members) => GltfJson::Object(members.iter().map(|(name, member)| (name.clone(), if name == key { next(member) } else { member.clone() })).collect()),
+        other => other.clone(),
+    };
+    replace(extensions, "KHR_animation_pointer", &|extension| replace(extension, "pointer", &|_| GltfJson::String(pointer.to_string())))
+}
+
+/// 🧩️ Rebinds the indices into `family` that `extensions` hold.
+fn rewire_extensions(document: &GltfDocument, family: GltfTopLevelFamily, remap: Remap<'_>, diff: &mut GltfDiff) {
+    let paths = extension_paths(family);
+    let mut rebound = |site: ExtensionSite, extensions: &Option<GltfJson>| -> Option<Option<GltfJson>> {
+        let current = extensions.as_ref()?;
+        let next = paths.iter().filter(|(at, _)| *at as u8 == site as u8).fold(current.clone(), |value, (_, path)| remap_path(&value, path, remap));
+        (next != *current).then_some(Some(next))
+    };
+    for (index, node) in document.nodes.iter().enumerate() {
+        if let Some(next) = rebound(ExtensionSite::Node, &node.extensions) {
+            row(&mut diff.nodes, index).extensions = Some(next);
+        }
+    }
+    for (mesh, record) in document.meshes.iter().enumerate() {
+        for (position, primitive) in record.primitives.iter().enumerate() {
+            if let Some(next) = rebound(ExtensionSite::Primitive, &primitive.extensions) {
+                primitive_row(diff, mesh, position).extensions = Some(next);
+            }
+        }
+    }
+    for (index, texture) in document.textures.iter().enumerate() {
+        if let Some(next) = rebound(ExtensionSite::Texture, &texture.extensions) {
+            row(&mut diff.textures, index).extensions = Some(next);
+        }
+    }
+    for (index, view) in document.buffer_views.iter().enumerate() {
+        if let Some(next) = rebound(ExtensionSite::BufferView, &view.extensions) {
+            row(&mut diff.buffer_views, index).extensions = Some(next);
+        }
+    }
+}
+
+/// 🌳️ The node at `index` with its children and levels of detail rebound through `remap`, a remap of the node collection.
+pub fn rewired_node(base: &GltfSnapshot, index: usize, remap: Remap<'_>) -> GltfNode {
+    let node = &base.document.nodes[index];
+    let extensions = node.extensions.as_ref().map(|value| extension_paths(GltfTopLevelFamily::Nodes).iter().fold(value.clone(), |value, (_, path)| remap_path(&value, path, remap)));
+    GltfNode { children: node.children.iter().filter_map(|child| remap(*child)).collect(), extensions, ..node.clone() }
+}
+
+fn references_through(values: &[usize], remap: Remap<'_>) -> Vec<usize> {
+    values.iter().filter_map(|value| remap(*value)).collect()
+}
+
+/// ♻️ Exchanges any row for the entry at base position `at` with `item` at its after position.
+fn exchange<T, D>(slot: &mut Option<GltfCollectionDiff<T, D>>, at: usize, after: usize, item: T) {
+    let collection = slot.get_or_insert_with(GltfCollectionDiff::default);
+    collection.modified.retain(|entry| entry.index != at);
+    collection.removed.push(at);
+    collection.added.push(GltfAdded { index: after, item });
+}
+
+/// ♊️ A list whose rows are named by their own value cannot take keyed rows once two of its entries are equal, whether they
+/// were so before or become so through `remap`: every changed list of that kind replaces the record that holds it.
+fn fold_repeats(base: &GltfSnapshot, family: GltfTopLevelFamily, remap: Remap<'_>, diff: &mut GltfDiff) {
+    let document = &base.document;
+    if family == GltfTopLevelFamily::Nodes {
+        for (index, scene) in document.scenes.iter().enumerate() {
+            let nodes = references_through(&scene.nodes, remap);
+            if nodes != scene.nodes && repeats(&nodes) {
+                exchange(&mut diff.scenes, index, index, GltfScene { nodes, ..scene.clone() });
+            }
+        }
+        for (index, node) in document.nodes.iter().enumerate() {
+            let children = references_through(&node.children, remap);
+            if children != node.children && repeats(&children) {
+                if let Some(after) = remap(index) {
+                    exchange(&mut diff.nodes, index, after, rewired_node(base, index, remap));
+                }
+            }
+        }
+        for (index, skin) in document.skins.iter().enumerate() {
+            let joints = references_through(&skin.joints, remap);
+            if joints != skin.joints && repeats(&joints) {
+                let skeleton = optional(skin.skeleton, remap);
+                exchange(&mut diff.skins, index, index, GltfSkin { joints, skeleton, ..skin.clone() });
+            }
+        }
+    }
+    if family == GltfTopLevelFamily::Accessors {
+        for (mesh, record) in document.meshes.iter().enumerate() {
+            for (position, primitive) in record.primitives.iter().enumerate() {
+                let targets: Vec<GltfMorphTarget> = primitive.targets.iter().map(|target| GltfMorphTarget(target.0.iter().filter_map(|(semantic, accessor)| remap(*accessor).map(|mapped| (semantic.clone(), mapped))).collect())).collect();
+                if targets != primitive.targets && repeats(&targets) {
+                    let attributes = primitive.attributes.iter().filter_map(|(semantic, accessor)| remap(*accessor).map(|mapped| (semantic.clone(), mapped))).collect();
+                    let indices = optional(primitive.indices, remap);
+                    let mesh_row = row(&mut diff.meshes, mesh);
+                    exchange(&mut mesh_row.primitives, position, position, GltfPrimitive { attributes, indices, targets, ..primitive.clone() });
+                }
+            }
+        }
+    }
+    if family == GltfTopLevelFamily::Animations {
+        return;
+    }
+    for (index, animation) in document.animations.iter().enumerate() {
+        let channels: Vec<GltfAnimationChannel> = animation.channels.iter().map(|channel| rewired_channel(channel, family, remap)).collect();
+        let mut samplers = animation.samplers.clone();
+        if family == GltfTopLevelFamily::Accessors {
+            for sampler in &mut samplers {
+                sampler.input = remap(sampler.input).unwrap_or(sampler.input);
+                sampler.output = remap(sampler.output).unwrap_or(sampler.output);
+            }
+        }
+        if (channels != animation.channels && repeats(&channels)) || (samplers != animation.samplers && repeats(&samplers)) {
+            exchange(&mut diff.animations, index, index, GltfAnimation { channels, samplers, ..animation.clone() });
+        }
+    }
+}
+
 /// 🧵️ The sparse rows that rebind every typed reference to `family` through `remap`: a referrer is named only when one of its
 /// references lands elsewhere (or is dropped, when `remap` answers `None`). Entries of `family` itself that refer to `family`
 /// (node children) are named like any other referrer; the owning leaf folds or drops them.
@@ -239,12 +536,6 @@ pub fn rewire(base: &GltfSnapshot, family: GltfTopLevelFamily, remap: Remap<'_>)
                 }
                 if let Some(rows) = refs_through(&skin.joints, remap) {
                     row(&mut diff.skins, index).joints = Some(rows);
-                }
-            }
-            for (index, animation) in document.animations.iter().enumerate() {
-                let (removed, inserted) = rewritten_by::<GltfAnimationChannelKeys, _>(&animation.channels, |channel| Some(GltfAnimationChannel { target: GltfAnimationChannelTarget { node: optional(channel.target.node, remap), ..channel.target.clone() }, ..channel.clone() }));
-                if !removed.is_empty() || !inserted.is_empty() {
-                    row(&mut diff.animations, index).channels = Some(GltfChannelsDelta::rows(removed, inserted, Vec::new()));
                 }
             }
         }
@@ -345,6 +636,10 @@ pub fn rewire(base: &GltfSnapshot, family: GltfTopLevelFamily, remap: Remap<'_>)
                 if emissive != material.emissive_texture {
                     row(&mut diff.materials, index).emissive_texture = Some(emissive);
                 }
+                let extensions = material.extensions.as_ref().map(|value| remap_texture_references(value, remap));
+                if extensions != material.extensions {
+                    row(&mut diff.materials, index).extensions = Some(extensions);
+                }
             }
         }
         GltfTopLevelFamily::Images => {
@@ -381,6 +676,9 @@ pub fn rewire(base: &GltfSnapshot, family: GltfTopLevelFamily, remap: Remap<'_>)
             }
         }
     }
+    rewire_channels(document, family, remap, &mut diff);
+    rewire_extensions(document, family, remap, &mut diff);
+    fold_repeats(base, family, remap, &mut diff);
     if let Some(meshes) = &mut diff.meshes {
         for entry in &mut meshes.modified {
             sorted(&mut entry.diff.primitives);
@@ -407,6 +705,9 @@ pub fn rewire(base: &GltfSnapshot, family: GltfTopLevelFamily, remap: Remap<'_>)
 pub fn require_unreferenced(base: &GltfSnapshot, family: GltfTopLevelFamily, index: usize) -> Result<(), GltfTopLevelMutationRejection> {
     let document = &base.document;
     let in_use = |path: &str| Err(reject("gltf.reference.in-use", path, "deletion would drop a typed reference no mutation can restore"));
+    if extension_references(document, family).contains(&index) {
+        return in_use("document/extensions");
+    }
     match family {
         GltfTopLevelFamily::Nodes => {
             if document.skins.iter().any(|skin| skin.skeleton == Some(index) || skin.joints.contains(&index)) {
@@ -444,6 +745,7 @@ pub fn require_unreferenced(base: &GltfSnapshot, family: GltfTopLevelFamily, ind
                     || material.normal_texture.as_ref().is_some_and(|info| info.index == index)
                     || material.occlusion_texture.as_ref().is_some_and(|info| info.index == index)
                     || refers(&material.emissive_texture)
+                    || material.extensions.as_ref().is_some_and(|value| texture_references(value).contains(&index))
             }) {
                 return in_use("document/materials");
             }

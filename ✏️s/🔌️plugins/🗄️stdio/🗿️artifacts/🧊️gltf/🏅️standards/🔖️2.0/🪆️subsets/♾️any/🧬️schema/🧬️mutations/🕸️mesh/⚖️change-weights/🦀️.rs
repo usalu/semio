@@ -16,8 +16,8 @@ pub struct GltfChangeMeshMorphWeightsPayload {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfChangeMeshMorphWeightsPayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
     checked_index(payload.mesh, base.document.meshes.len(), "document/meshes")?;
-    if !payload.weights.iter().all(|value| value.is_finite()) || (!payload.weights.is_empty() && base.document.meshes[payload.mesh].primitives.iter().any(|primitive| primitive.targets.len() != payload.weights.len())) {
-        return Err(reject("gltf.mutation.invalid-morph-weights", "document/meshes/weights", "weights must be finite and match every primitive target list"));
+    if !payload.weights.iter().all(|value| value.is_finite()) {
+        return Err(reject("gltf.mutation.invalid-morph-weights", "document/meshes/weights", "weights must be finite"));
     }
     Ok(())
 }

@@ -8,7 +8,7 @@ import walkerDocument from "../../../../🧫️fixtures/🚶️reference-walker/
 import { ArchiveProvider } from "../../🔨️modules/🧭️context/🟦️.tsx";
 import { translator } from "../../🔨️modules/🌐️i18n/🟦️.ts";
 import { DimensionsSection } from "../../🔨️modules/🔬️detail/📐️dimensions/🟦️.tsx";
-import { AssetPage } from "../../🔨️modules/🔬️detail/🟦️.tsx";
+import { AssetPage } from "../../🔨️modules/🔬️detail/🚪️gate/🟦️.tsx";
 import { CatalogStore } from "../../🔨️modules/📚️catalog/🟦️.ts";
 import { NO_FILTERS, filterAndSort, type Row } from "../../🔨️modules/🔎️search/🟦️.ts";
 import { ArchiveStore, memoryStorage } from "../../🔨️modules/💾️persistence/🟦️.ts";
@@ -37,12 +37,13 @@ describe("🏷️ tag titles", () => {
     expect(screen.queryByText("hi-vis")).toBeNull();
   });
 
-  it("shows each localized tag once on the asset page", () => {
+  it("shows each localized tag once on the asset page", async () => {
     const url = window.location.href;
     const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     window.history.replaceState(null, "", `#/humans/${walker.id}?t=0`);
     try {
       render(wrap(<AssetPage row={row as never} view={{ opened: true, revealed: false }} />, "de"));
+      await screen.findByText("Warnkleidung");
       for (const title of ["Warnkleidung", "öffentlicher Raum", "Pendler"]) expect(screen.getAllByText(title), title).toHaveLength(1);
       expect(screen.queryAllByText("public space")).toHaveLength(0);
       expect(screen.queryAllByText("hi-vis")).toHaveLength(0);

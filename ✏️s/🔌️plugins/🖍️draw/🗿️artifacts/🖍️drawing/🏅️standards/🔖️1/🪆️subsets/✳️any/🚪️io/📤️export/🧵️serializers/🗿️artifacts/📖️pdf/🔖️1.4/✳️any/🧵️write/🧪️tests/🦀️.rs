@@ -2,6 +2,8 @@
 use super::*;
 #[path="../../../../../../🧪️tests/🎟️vector/🦀️.rs"]
 mod original_vector;
+#[path="🔏️digests/🦀️.rs"]
+mod digests;
 use semio_framework_test_fixtures::fixture_text;
 use semio_s_artifact_draw_drawing_scene::preparation::{DocumentSceneLimits, DocumentAlgorithmLimits};
 use semio_s_artifact_draw_drawing_scene::{booleans::DocumentBooleanLimits, raster::RasterSceneAsset, trace::DocumentTraceLimits};
@@ -95,6 +97,7 @@ fn pdf_write_neutral_styles_match_pdfium_and_exact_physical_close(){
     max_segments: limits["maxSegments"].as_u64().unwrap() as usize,
     max_references: limits["maxReferences"].as_u64().unwrap() as usize,
     max_source_bytes: limits["maxSourceBytes"].as_u64().unwrap() as usize,
+    pictures: semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole,
    }, algorithms());
    let mut job = PdfWriteJob::new(plan, self::limits());
    let bytes = if grant == 1 && row.get("originalFunding").is_some() {
@@ -120,12 +123,12 @@ fn pdf_write_neutral_styles_match_pdfium_and_exact_physical_close(){
  }
 }
 #[test]
-fn pdf_write_shared_image_preserves_channels_alpha_and_original_lease(){let image=semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::RasterImage{width:2,height:1,pixels:vec![255,0,0,255,0,0,255,128]});let pointer=image.samples.get(0).unwrap() as *const [u8;4];let plan=DocumentScenePlan{assets:vec![RasterSceneAsset{id:"image".into(),image:image.clone()}],nodes:vec![DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"image-layer".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Image{asset:"image".into(),width:2.0,height:1.0,crop:None}}]};let mut job=PdfWriteJob::new(plan,limits());assert_eq!(render(&[finish(&mut job,1)])[0],[255,0,0,255,127,127,255,255]);assert_eq!(image.samples.get(0).unwrap() as *const [u8;4],pointer);let(retired,pages)=job.into_retirement();close(retired);close(pages.unwrap());assert_eq!(std::sync::Arc::strong_count(&image),1);close(semio_framework_pixels::retirement::PagedRasterLease(image));}
+fn pdf_write_shared_image_preserves_channels_alpha_and_original_lease(){let image=semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::RasterImage{width:2,height:1,pixels:vec![255,0,0,255,0,0,255,128]});let pointer=image.samples.get(0).unwrap() as *const [u8;4];let plan=DocumentScenePlan{assets:vec![RasterSceneAsset{picture:None,id:"image".into(),image:image.clone()}],nodes:vec![DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"image-layer".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Image{asset:"image".into(),width:2.0,height:1.0,crop:None}}]};let mut job=PdfWriteJob::new(plan,limits());assert_eq!(render(&[finish(&mut job,1)])[0],[255,0,0,255,127,127,255,255]);assert_eq!(image.samples.get(0).unwrap() as *const [u8;4],pointer);let(retired,pages)=job.into_retirement();close(retired);close(pages.unwrap());assert_eq!(std::sync::Arc::strong_count(&image),1);close(semio_framework_pixels::retirement::PagedRasterLease(image));}
 #[test]
 fn pdf_write_interruptions_and_refusals_keep_original_candidate_until_funded_close(){for stop in [0,1,7,40,300]{let mut job=PdfWriteJob::new(DocumentScenePlan::default(),limits());if stop>0{job.advance(stop).unwrap();}job.cancel();assert!(job.result().is_err());let(retired,pages)=job.into_retirement();assert!(pages.is_none());close(retired);}for patch in [0,1,2]{let mut l=limits();if patch==0{l.max_output_bytes=64;}else if patch==1{l.max_work=1;}else{l.view_box[2]=0.0;}let mut job=PdfWriteJob::new(DocumentScenePlan::default(),l);while job.advance(1).is_ok(){}assert!(job.result().is_err());let(retired,pages)=job.into_retirement();assert!(pages.is_none());close(retired);}}
 
 #[test]
-fn pdf_write_shared_public_phase_cancellation_retains_original_candidate(){let law:Value=serde_json::from_str(fixture_text!("../../🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🧫️fixtures/⏹️cancellation/🔣️.json")).unwrap();let docs:Vec<Value>=serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();let styles:Vec<Value>=serde_json::from_str(fixture_text!("../../🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🧫️fixtures/🎨️paint/🔣️.json")).unwrap();let source=docs.iter().find(|row|row["name"]=="rectangle").unwrap();let mut raw=source["document"].clone();raw["layers"]=styles.iter().find(|row|row["name"]==law["styles"]).unwrap()["layers"].clone();let document:crate::DrawingSnapshot=serde_json::from_value(raw).unwrap();for phase in law["phases"].as_array().unwrap(){let l=&source["limits"];let(vector_close,plan)=original_vector::prepare(&document,DocumentSceneLimits{max_nodes:16,max_depth:l["maxDepth"].as_u64().unwrap()as usize,max_segments:l["maxSegments"].as_u64().unwrap()as usize,max_references:l["maxReferences"].as_u64().unwrap()as usize,max_source_bytes:l["maxSourceBytes"].as_u64().unwrap()as usize},algorithms());let mut job=PdfWriteJob::new(plan,limits());let mut reached=false;for _ in 0..100000{let p=job.advance(1).unwrap();if p.phase==phase.as_str().unwrap(){reached=true;break;}if p.done{break;}}assert!(reached,"{phase}");job.cancel();assert!(job.result().is_err());let(retired,pages)=job.into_retirement();assert!(pages.is_none());close(retired);vector_close.close();}}
+fn pdf_write_shared_public_phase_cancellation_retains_original_candidate(){let law:Value=serde_json::from_str(fixture_text!("../../🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🧫️fixtures/⏹️cancellation/🔣️.json")).unwrap();let docs:Vec<Value>=serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();let styles:Vec<Value>=serde_json::from_str(fixture_text!("../../🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🧫️fixtures/🎨️paint/🔣️.json")).unwrap();let source=docs.iter().find(|row|row["name"]=="rectangle").unwrap();let mut raw=source["document"].clone();raw["layers"]=styles.iter().find(|row|row["name"]==law["styles"]).unwrap()["layers"].clone();let document:crate::DrawingSnapshot=serde_json::from_value(raw).unwrap();for phase in law["phases"].as_array().unwrap(){let l=&source["limits"];let(vector_close,plan)=original_vector::prepare(&document,DocumentSceneLimits{max_nodes:16,max_depth:l["maxDepth"].as_u64().unwrap()as usize,max_segments:l["maxSegments"].as_u64().unwrap()as usize,max_references:l["maxReferences"].as_u64().unwrap()as usize,max_source_bytes:l["maxSourceBytes"].as_u64().unwrap()as usize,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole},algorithms());let mut job=PdfWriteJob::new(plan,limits());let mut reached=false;for _ in 0..100000{let p=job.advance(1).unwrap();if p.phase==phase.as_str().unwrap(){reached=true;break;}if p.done{break;}}assert!(reached,"{phase}");job.cancel();assert!(job.result().is_err());let(retired,pages)=job.into_retirement();assert!(pages.is_none());close(retired);vector_close.close();}}
 
 #[test]
 fn pdf_write_reuses_default_state_and_preserves_layer_opacity() {
@@ -141,7 +144,7 @@ fn pdf_write_reuses_default_state_and_preserves_layer_opacity() {
    content: DocumentSceneContent::Image { asset: "red".into(), width: 1.0, height: 1.0,crop:None },
   }
  }).collect();
- let plan = DocumentScenePlan { nodes, assets: vec![RasterSceneAsset { id: "red".into(), image: image.clone() }] };
+ let plan = DocumentScenePlan { nodes, assets: vec![RasterSceneAsset {picture:None, id: "red".into(), image: image.clone() }] };
  let mut job = PdfWriteJob::new(plan, limits());
  let pdf = finish(&mut job, 1);
  let text = String::from_utf8_lossy(&pdf);
@@ -173,7 +176,7 @@ fn pdf_write_paged_xref_records_match_document_and_work_bound() {
    opacity: law["opacity"].as_f64().unwrap(), blend_mode: "normal".into(), visible: true,
    content: DocumentSceneContent::Image { asset: "red".into(), width: 1.0, height: 1.0,crop:None },
   }).collect(),
-  assets: vec![RasterSceneAsset { id: "red".into(), image: image.clone() }],
+  assets: vec![RasterSceneAsset {picture:None, id: "red".into(), image: image.clone() }],
  };
  let limits = PdfWriteLimits { max_output_bytes: 1 << 20, ..limits() };
  let mut output = None;
@@ -239,7 +242,7 @@ fn pdf_write_paged_xref_records_match_document_and_work_bound() {
 fn pdf_xref_split_denial_and_cancel_never_publish() {
  let image=semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::RasterImage{width:1,height:1,pixels:vec![255,0,0,255]});
  let nodes=(0..48).map(|index|DocumentSceneNode{source_path:vec![index],locked_ancestors:0,id:index.to_string(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Image{asset:"red".into(),width:1.0,height:1.0,crop:None}}).collect();
- let mut job=PdfWriteJob::new(DocumentScenePlan{nodes,assets:vec![RasterSceneAsset{id:"red".into(),image:image.clone()}]},PdfWriteLimits{max_output_bytes:1<<20,..limits()});
+ let mut job=PdfWriteJob::new(DocumentScenePlan{nodes,assets:vec![RasterSceneAsset{picture:None,id:"red".into(),image:image.clone()}]},PdfWriteLimits{max_output_bytes:1<<20,..limits()});
  let stock=RetainedCloneGrant{maximum_items:1<<17,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:256};
  let mut caller=OriginalJobFixtureCaller::admit(OperationId(31),Generation(1),stock,||Some(0),u64::MAX,1<<24);
  let mut reached=false;
@@ -258,7 +261,7 @@ fn pdf_paged_image_spans_preserve_wire() {
  let width=fixture["width"].as_u64().unwrap() as u32;let height=fixture["height"].as_u64().unwrap() as u32;
  let rgba:Vec<u8>=serde_json::from_value(fixture["rgba"].clone()).unwrap();let pixels=rgba.repeat(width as usize * height as usize);
  let image=semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::RasterImage{width,height,pixels});
- let plan=DocumentScenePlan{assets:vec![RasterSceneAsset{id:"image".into(),image:image.clone()}],nodes:vec![DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"layer".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Image{asset:"image".into(),width:width as f64,height:height as f64,crop:None}}]};
+ let plan=DocumentScenePlan{assets:vec![RasterSceneAsset{picture:None,id:"image".into(),image:image.clone()}],nodes:vec![DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"layer".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Image{asset:"image".into(),width:width as f64,height:height as f64,crop:None}}]};
  let mut job=PdfWriteJob::new(plan,limits());for _ in 0..10000{if job.phase==33 {break}job.advance(1).unwrap();}assert_eq!(job.phase,33);
  let output=finish(&mut job,4096);assert!(output.windows(width as usize * 3).any(|window|window.chunks_exact(3).all(|p|p==&rgba[..3])));assert!(output.windows(width as usize).any(|window|window.iter().all(|v|*v==rgba[3])));
  let(retired,pages)=job.into_retirement();close(retired);close(pages.unwrap());close(semio_framework_pixels::retirement::PagedRasterLease(image));
@@ -307,7 +310,7 @@ fn pdf_write_paints_masks_and_native_effects_match_pdfium() {
    };
    DocumentSceneNode { source_path: vec![u16::try_from(index).unwrap()], locked_ancestors: 0, id: node["id"].as_str().unwrap().into(), groups, transform: serde_json::from_value(node["transform"].clone()).unwrap(), opacity: number(&node["opacity"]), blend_mode: node["blendMode"].as_str().unwrap().into(), visible: true, content }
   }).collect();
-  let plan = DocumentScenePlan { assets: images.iter().map(|(id, image)| RasterSceneAsset { id: id.clone(), image: image.clone() }).collect(), nodes };
+  let plan = DocumentScenePlan { assets: images.iter().map(|(id, image)| RasterSceneAsset {picture:None, id: id.clone(), image: image.clone() }).collect(), nodes };
   for limit in limits.iter().filter(|limit| limit["case"] == row["name"]) {
    let mut refused = PdfWriteJob::new(plan.clone(), PdfWriteLimits { view_box: view, max_output_bytes: limit["maxOutputBytes"].as_u64().unwrap() as usize, max_work: 1000000000 });
    let reason = loop { match refused.advance(4096) { Ok(progress) => assert!(!progress.done, "{name}: limit admitted"), Err(error) => break error } };

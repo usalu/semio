@@ -5,10 +5,10 @@ import type { SourceCutProductIdentityV1 } from "../🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 📸️ Reads bounded cut DATA from the parent-owned channel for this exact source root. */
-export async function readSourceCutViteChannelV1(channel: ViteRuntimeChannelV1, sourceRoot: string, request: typeof fetch = fetch): Promise<SourceCutProductIdentityV1 & Readonly<{sourceRoot:string;workspaceRoot:string;engineFacet:"default"|"renderer";sourceCutComponent?:"xlsx"}>> {
+export async function readSourceCutViteChannelV1(channel: ViteRuntimeChannelV1, sourceRoot: string, request: typeof fetch = fetch, signal?: AbortSignal): Promise<SourceCutProductIdentityV1 & Readonly<{sourceRoot:string;workspaceRoot:string;engineFacet:"default"|"renderer";sourceCutComponent?:"xlsx"}>> {
   const [selected] = readViteRuntimeChannelsV1([channel]);
   if (!selected || selected.name !== "playground-cut-v1" || !isAbsolute(sourceRoot) || resolve(sourceRoot) !== sourceRoot) throw Error("Exact source-cut channel and root required");
-  const response = await request(selected.endpoint, {method:"POST",headers:{"x-semio-cut-secret":selected.secret},signal:AbortSignal.timeout(10000),redirect:"error"});
+  const response = await request(selected.endpoint, {method:"POST",headers:{"x-semio-cut-secret":selected.secret},signal:signal ? AbortSignal.any([signal,AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000),redirect:"error"});
   const length = response.headers.get("content-length"), size = length && /^(0|[1-9][0-9]*)$/u.test(length) ? Number(length) : NaN;
   if (!response.ok || !response.body || !Number.isSafeInteger(size) || size < 1 || size > 4096) throw Error("Held source-cut response required");
   const reader = response.body.getReader(), chunks: Uint8Array[] = []; let total = 0;

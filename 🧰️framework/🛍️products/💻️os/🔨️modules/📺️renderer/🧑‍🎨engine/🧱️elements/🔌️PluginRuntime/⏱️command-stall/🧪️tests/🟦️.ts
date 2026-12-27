@@ -51,6 +51,29 @@ test("the stalled-command fault is named and reads in both languages", () => {
   expect(isCommandStalledFaultV1("plugin.command-page-invalid")).toBe(false);
 });
 
+test("no turn holds its lane for ever: a chrome note, a standing turn and a retired document are refused", async () => {
+  const fake = clock();
+  const watch = createCommandStallWatchV1(fake, 5000);
+  const warn = console.warn;
+  console.warn = () => undefined;
+  const never = () => new Promise<void>(() => undefined);
+  const outcome = (held: Promise<void>) => held.then(() => "ran", (error: Error) => error.message);
+  const note = outcome(watch.watch({ actorId: "a#1", programId: "p", commandId: "noteShellCommand" }, never));
+  fake.timers.at(-1)!();
+  expect(await note).toContain("plugin.command-cancelled");
+  let done = 0;
+  const moving = outcome(watch.watch({ actorId: "a#1", programId: "p", commandId: "import", progress: () => ({ phase: "work", done }) }, never));
+  for (let step = 0; step < 500; step++) { done++; fake.timers.at(-1)!(); }
+  expect(watch.stalls()).toHaveLength(1);
+  for (let step = 0; step < 12; step++) fake.timers.at(-1)!();
+  expect(await moving).toContain("plugin.command-cancelled");
+  const retired = outcome(watch.watch({ actorId: "b#2", programId: "p", commandId: "export" }, never));
+  watch.retire("b#2");
+  expect(await retired).toContain("plugin.command-cancelled");
+  expect(watch.stalls()).toHaveLength(0);
+  console.warn = warn;
+});
+
 test("a guest that answers more work without visible progress is stopped at the bound, naming the step in both languages", () => {
   let at = 0;
   const noProgress = createNoProgressWatchV1(() => at, 1_000);

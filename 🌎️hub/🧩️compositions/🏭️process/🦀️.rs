@@ -42,6 +42,7 @@ pub fn plugin() -> Result<Plugin<ProcessApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native("Process", "Prozess"))
         .version("0.1.0")
         .package_id("semio:process")
+        .tags(["3d-artifacts"])
         .artifact(semio_s_artifact_process_process3d::declaration().map_err(PluginAssemblyError::definition)?)
         .native_editor::<semio_s_artifact_process_process3d_editor::Process3dPlayApp, semio_s_artifact_process_process3d_editor::Process3dNativeRegistration>(semio_s_artifact_process_process3d_editor::create_process3d_app())?
         .editor_mutation_roster::<semio_s_artifact_process_process3d_editor::Process3dPlayApp>()

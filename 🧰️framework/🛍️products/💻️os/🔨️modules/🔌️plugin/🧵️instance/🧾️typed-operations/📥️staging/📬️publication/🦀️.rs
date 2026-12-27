@@ -37,7 +37,7 @@ use semio_ui_contract::*;
 use semio_plugin_instance_docs::docs_instance_root::tool_transaction_shape_fault;
 use semio_plugin_instance_docs::docs_instance_root::typed_operation_document_is_fresh;
 use semio_plugin_instance_docs::docs_instance_root::viewer_read_only_fault;
-use crate::typed_ops_instance_root::store_publication_fault;
+use crate::typed_ops_instance_root::{batch_admission_fault, store_publication_fault};
 use crate::typed_ops_plugin_app_impl::PUBLICATION_RETURNED_ROOT_ALLOWANCE;
 
 #[path = "🔁️stall-witness-and-unit-advance/🦀️.rs"]

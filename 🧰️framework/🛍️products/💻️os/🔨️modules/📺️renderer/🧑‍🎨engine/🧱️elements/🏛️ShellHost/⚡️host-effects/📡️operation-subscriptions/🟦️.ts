@@ -1,6 +1,8 @@
 /** 📡️ The operation completion, diagnostic and progress subscriptions of the host effects hook.
  *
  * 🧱️ Child hook module of {@link ../🟦️.ts | useApplyHostEffects}: runs the original `useEffect` statements in order. */
+import { operationFaultIsQuietV1, operationFaultIsSettlingV1 } from "../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
+import type { PluginOperationCompletion } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { backgroundWorkOvertakenV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { settleShellOperationCauseV1, shellOperationCauseV1 } from "../../🚧️agent-replacement-guard/🟦️";
 import { subscribeContributorOperationLeasesV1 } from "./🎟️contributors/🟦️.ts";
@@ -13,7 +15,9 @@ import { typedOperationCompletionRefreshV1 } from "../../../🛠️ShellHelpers/
 import { operationProgressPartsV1, type OperationProgressV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { logUnlessRetiredV1 } from "../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
-import { refusedCompletionNoticeV1 } from "../../🎯️input-ledger/🟦️.ts";
+import { completionFaultNotifiesV1, refusedCompletionNoticeV1 } from "../../🎯️input-ledger/🟦️.ts";
+
+const shellFaultSubscribers = new Map<number, number>();
 
 /** 🧬️ Gives a completion's effects the input that started its operation, so what that input caused stays attributed. */
 function attributedEffectOwnerV1<Owner extends { inputSeq: number | null }>(owner: Owner, target: Readonly<{ pluginId: string; instanceId: number }>, operation: bigint): Owner {
@@ -53,8 +57,11 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
   readonly applyHostEffects: (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>) => Promise<void>;
 }) {
   /** 🧯️ The one place every finished operation passes: a fault is never only a console line. */
-  const sayRefused = (completion: Parameters<typeof refusedCompletionNoticeV1>[0]): void => {
-    const text = refusedCompletionNoticeV1(completion, document.documentElement.lang);
+  const sayRefused = (completion: PluginOperationCompletion): void => {
+    const { instanceId, operation } = completion;
+    const quiet = operationFaultIsQuietV1(instanceId, operation);
+    const settling = operationFaultIsSettlingV1(instanceId, operation);
+    const text = refusedCompletionNoticeV1(completion, document.documentElement.lang, !completionFaultNotifiesV1(quiet, settling, shellFaultSubscribers.has(instanceId)));
     if (text !== null) showTransientNoticeRef.current(text, "error", completion!.fault!.fault.code);
   };
 
@@ -125,7 +132,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
         const owner = captureProgramEffectOwner(receiver);
         if (!isCurrentEffectOwner(owner)) return;
         settleOperation(entry.handle, completion);
-          sayRefused(completion);
+        sayRefused(completion);
         applyHistoryPatch(completion.historyPatch, false, { pluginId: lease.pluginId, instanceId });
         const refresh = typedOperationCompletionRefreshV1(completion);
         if (refresh !== null) void applyHostEffects(completion.requestedEffects, receiver, refresh, attributedEffectOwnerV1(owner, receiver, completion.operation)).catch(logUnlessRetiredV1("contributor typed-operation completion effects failed"));
@@ -157,11 +164,13 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
         showTransientNoticeRef.current(diagnostic.message, severity, diagnostic.code);
       }));
       const app = loaded?.manifest.apps.find(candidate => candidate.id === instance.appId);
-      disposers.push(plugin.subscribeOperationFaults(instance.instanceId, error => {
+      const disposeFault = plugin.subscribeOperationFaults(instance.instanceId, error => {
         if (backgroundWorkOvertakenV1(error.fault.code)) { console.debug(`[os-shell] background work overtaken by a newer document: ${error.fault.message}`); return; }
         const notice = settledFaultNoticeV1(error.fault, app, uiTerminologyRef.current);
         showTransientNoticeRef.current(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
-      }));
+      });
+      shellFaultSubscribers.set(instance.instanceId, (shellFaultSubscribers.get(instance.instanceId) ?? 0) + 1);
+      disposers.push(() => { disposeFault(); const count = shellFaultSubscribers.get(instance.instanceId) ?? 0; if (count <= 1) shellFaultSubscribers.delete(instance.instanceId); else shellFaultSubscribers.set(instance.instanceId, count - 1); });
     }
     return () => { for (const dispose of disposers) dispose(); };
   }, [hostMode, session, spawnedRosterKey]);

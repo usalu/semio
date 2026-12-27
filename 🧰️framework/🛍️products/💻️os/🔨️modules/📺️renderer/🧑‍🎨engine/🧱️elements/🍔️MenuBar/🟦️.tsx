@@ -2,7 +2,7 @@
  * shared context menu. Arrows move between menus, `Home`/`End` jump, `F10` enters the bar and `Escape` returns. */
 import { menuBarV1, type AppDefinition, type MenuBarMenuV1 } from "@semio-tech/framework";
 import { appShortcutRowsV1 } from "../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
-import { ContextMenuController, type ContextMenuItem, formatKeybindingShortcut, uiDataLabel, useShellScope } from "@semio-tech/ui-react";
+import { ContextMenuController, type ContextMenuItem, formatKeybindingShortcut, publishShellNavbarLeadingEndPx, uiDataLabel, useShellScope } from "@semio-tech/ui-react";
 import { NAVBAR_LEADING_BAND_VARIABLE } from "@semio-tech/ui/modules/panel-anchor";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "../⚛️react-port/🟦️.ts";
 import { type UISearchItem } from "../🔎️ShellSearch/🟦️.tsx";
@@ -30,7 +30,7 @@ export function menuBarRows(menu: MenuBarMenuV1, entries: ReadonlyMap<string, UI
     ...section.map((id): ContextMenuItem => {
       const entry = entries.get(id)!;
       const keys = entry.menu?.shortcut ?? shortcuts.get(entry.menu?.controlId ?? "");
-      return { id, label: uiDataLabel(entry.label), shortcut: keys ? formatKeybindingShortcut(keys) : undefined, onSelect: () => entry.onSelect() };
+      return { id, label: uiDataLabel(entry.label), shortcut: keys ? formatKeybindingShortcut(keys) : undefined, disabled: entry.disabled, reason: entry.reason === undefined ? undefined : uiDataLabel(entry.reason), onSelect: () => entry.onSelect() };
     }),
   ]);
 }
@@ -51,6 +51,7 @@ export function menuBarStep(key: string, index: number, count: number): number |
 
 export function ShellMenuBar({ items, app, locale, terminology, mobile = false }: { readonly items: readonly UISearchItem[]; readonly app: AppDefinition | null; readonly locale: "en" | "de"; readonly terminology: string; readonly mobile?: boolean }) {
   const { storage, rootRef } = useShellScope();
+  const barRef = useRef<HTMLDivElement | null>(null);
   const compact = useSyncExternalStore(subscribeNarrow, narrow, () => false) || mobile;
   const [overrides, setOverrides] = useState(() => readUiPreferences(storage).keybindingOverrides);
   useEffect(() => subscribeUiPreferences(storage, (preferences) => setOverrides(preferences.keybindingOverrides)), [storage]);
@@ -96,6 +97,20 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false }
     return () => window.removeEventListener("keydown", onKey, true);
   }, [open, compact, menus.length, openMenu, focusMenu]);
   const current = open && !compact ? menus[open.index] : undefined;
+  useEffect(() => {
+    const root = rootRef.current ?? undefined;
+    const bar = barRef.current ?? buttons.current[0]?.parentElement;
+    if (!root || !bar) return;
+    const publish = (): void => publishShellNavbarLeadingEndPx(root, Math.ceil(bar.getBoundingClientRect().right - root.getBoundingClientRect().left));
+    publish();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(publish) : null;
+    observer?.observe(bar);
+    observer?.observe(root);
+    return () => {
+      observer?.disconnect();
+      publishShellNavbarLeadingEndPx(root, 0);
+    };
+  }, [rootRef, compact, menus.length, locale]);
   if (compact) {
     return (
       <>
@@ -113,6 +128,7 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false }
           {COMPACT_MENU_LABEL[locale]}
         </button>
         <ContextMenuController
+          under
           title={uiDataLabel(COMPACT_MENU_LABEL[locale])}
           open={open !== null}
           position={open}
@@ -125,7 +141,7 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false }
     );
   }
   return (
-    <div role="menubar" aria-label={MENU_BAR_LABEL[locale]} data-slot="shell-menu-bar" className="flex h-full items-center">
+    <div ref={barRef} role="menubar" aria-label={MENU_BAR_LABEL[locale]} data-slot="shell-menu-bar" className="flex h-full items-center">
       {menus.map((menu, index) => (
         <button
           key={menu.id}
@@ -158,6 +174,7 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false }
         </button>
       ))}
       <ContextMenuController
+          under
         title={uiDataLabel(current?.label[locale] ?? MENU_BAR_LABEL[locale])}
         open={current !== undefined}
         position={open}

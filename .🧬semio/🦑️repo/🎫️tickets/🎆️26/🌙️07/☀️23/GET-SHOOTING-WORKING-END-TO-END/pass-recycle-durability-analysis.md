@@ -1,0 +1,9 @@
+# Pass-boundary recycle and durable progress
+
+The graph pass boundary retains complete inferred projects in `takenMemo`, a process-local cache used by the next source-inference pass. The owner checkpoint used by `createOwnerRecycleV1` holds different data: owner-half admission facts and their observations. Its `flush()` result cannot establish that the projects in `takenMemo` can be recovered after replacing the worker.
+
+Project inference has a separate observation-backed project-record store. Its publication is optional: `observeInferenceComputationV1` records a null used-inference digest when rows are racy or optional publication is declined, but still returns the computed project. The boundary has no per-project coverage receipt demonstrating that all retained projects have durable records. A report of zero newly written admission checkpoints alone does not establish whether project records exist or are reusable.
+
+The slice-pool handover carries the recycle state to the replacement worker. Existing policy bounds a read to three recycles and rejects a repeat handover when the new worker is not materially smaller. The observed handover establishes expensive replay, but does not by itself establish an infinite loop or state loss across a pool retry. The detached persisted-plan fleet publisher has a separate reader-lifetime issue and does not provide a pass-memo durability proof.
+
+No production change was made. Unconditionally suppressing recycle would remove the documented heap guard without proving that the existing grant can finish the read. A durable repair needs an owner-scoped receipt covering the actual inferred project records, or a bounded custody-preserving transfer of the taken memo, with the hard memory warden retained. Any outer retry that resets the carried counters would also need its own evidence and bounded regression.

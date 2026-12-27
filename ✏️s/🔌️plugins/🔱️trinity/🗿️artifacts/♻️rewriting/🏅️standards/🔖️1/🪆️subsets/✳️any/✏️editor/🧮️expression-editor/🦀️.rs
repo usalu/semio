@@ -1,6 +1,8 @@
 //! 🧮️ The draft of a condition or assignment expression while it is typed. Local to the instance: the preview follows the last
 //! text that parses, and only committing writes the rule.
 
+use std::borrow::Cow;
+
 use crate::standards::v1::subsets::any::schema::rule::{put_keyed, Rule, RuleGroup, RuleNode};
 use semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot;
 use semio_s_trinity_rewriting_expression::{suggest, tokens, Parameter, Port, Scope, SuggestionKind, TokenKind, Variable};
@@ -147,9 +149,9 @@ impl Draft {
     }
 
     /// 👁️ The rule the preview runs: the committed one with the last readable draft in place.
-    pub fn preview_rule(&self, rule: &Rule) -> Rule {
+    pub fn preview_rule<'a>(&self, rule: &'a Rule) -> Cow<'a, Rule> {
+        let Some(readable) = self.readable.as_ref() else { return Cow::Borrowed(rule) };
         let mut next = rule.clone();
-        let Some(readable) = self.readable.as_ref() else { return next };
         match &self.target {
             ExpressionTarget::Condition => next.condition = (!readable.trim().is_empty()).then(|| readable.clone()),
             ExpressionTarget::Assignment { var, property } => {
@@ -164,7 +166,7 @@ impl Draft {
                 }
             }
         }
-        next
+        Cow::Owned(next)
     }
 }
 

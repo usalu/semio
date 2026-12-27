@@ -23,3 +23,6 @@ semio-plugin = { path = "../../../../../../../🧰️framework/🛍️products/�
 semio-s-plugin-block = { path = "../../../../📦️packages/🦀️rust" }
 semio-s-plugin-puzzle-assembly = { path = "../../../../../🧩️puzzle/🔨️modules/🧩️assembly/📦️packages/🦀️rust" }
 semio-ui-locale = { path = "../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

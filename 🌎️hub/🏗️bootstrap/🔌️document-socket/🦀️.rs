@@ -31,7 +31,7 @@ use semio_hub_runtime::presence::{document_scope_key_v1, db_artifact_id, db_core
 #[cfg(any(test, feature = "testkit"))]
 use semio_hub_route_models::state::{DocumentPlanRefusalV1, record_document_plan_refusal};
 use semio_hub_state::HubState;
-use semio_hub_ledgers::socket_grants::{SESSION_PROTOCOL_V1, SocketAudienceV1, SocketSubjectV1, SocketBindingValidityV1, SocketGrantRecordV1, SocketGrantAdmissionV1, SocketLiveLeaseV1};
+use semio_hub_ledgers::socket_grants::{SESSION_PROTOCOL_V1, SocketAudienceV1, SocketSubjectV1, SocketBindingValidityV1, SocketGrantRecordV1, SocketGrantAdmissionV1, SocketGrantLedgerErrorV1, SocketLiveLeaseV1};
 use crate::socket_grants::socket_live_authority;
 use semio_hub_route_models::document_socket::{encode_document_fanout, submit_admitted_batch};
 use protocol::atomic_hub::{AtomicSocketEdit, client_atomic_part};
@@ -74,7 +74,7 @@ mod blob;
 /// bootstrap facts are no authority: [`document_plan_bootstrap_current`] checks them once, at admission.
 pub async fn document_plan_socket_validity(state: &HubState, record: &SocketGrantRecordV1, surface: Option<&str>) -> SocketBindingValidityV1 {
     let Some(authority) = record.document_plan.as_deref() else { return SocketBindingValidityV1::Active };
-    if !state.readiness.features.open_plan || !state.readiness.features.open_plan_exchange {
+    if !state.document_open_ready() || !state.document_open_exchange_ready() {
         return SocketBindingValidityV1::Unavailable;
     }
     if authority.validate().is_err() {
@@ -105,7 +105,7 @@ pub async fn document_plan_socket_validity(state: &HubState, record: &SocketGran
         #[cfg(not(test))]
         return SocketBindingValidityV1::Unauthorized;
     }
-    let Some(catalog) = state.openable_catalog.as_ref() else { return SocketBindingValidityV1::Unavailable };
+    let Some(catalog) = state.catalog_generation().openable_catalog.as_ref() else { return SocketBindingValidityV1::Unavailable };
     if catalog.resolve_document_open(&descriptor, Some(&authority.surface.surface_id), authority.grant.write).is_none_or(|selection| {
         selection.package != authority.package
             || selection.artifact != authority.artifact
@@ -141,7 +141,7 @@ pub async fn document_plan_socket_validity(state: &HubState, record: &SocketGran
 /// since its exchange is answered stale, never as a revocation.
 pub async fn document_plan_bootstrap_current(state: &HubState, record: &SocketGrantRecordV1) -> DocumentPlanBootstrapV1 {
     let Some(authority) = record.document_plan.as_deref() else { return DocumentPlanBootstrapV1::Current };
-    let Some(catalog) = state.openable_catalog.as_ref() else { return DocumentPlanBootstrapV1::Unavailable };
+    let Some(catalog) = state.catalog_generation().openable_catalog.as_ref() else { return DocumentPlanBootstrapV1::Unavailable };
     if catalog.generation_id() != authority.catalog.generation_id {
         return DocumentPlanBootstrapV1::Stale;
     }
@@ -173,10 +173,16 @@ pub(crate) async fn consume_scoped_directory_socket_grant(state: &HubState, head
 /// A plan whose bootstrap a Check In or a catalog publication outdated since its exchange is
 /// answered `409` and its grant rejected: nobody's access changed, the client re-plans.
 pub async fn consume_document_socket_grant(state: &HubState, subject: &SocketSubjectV1, audience: SocketAudienceV1, surface: Option<&str>) -> Result<SocketGrantAdmissionV1, (StatusCode, &'static str)> {
-    let candidate = state.socket_grants.pending_document_binding(&audience, &subject.binding(), now_ms()).map_err(|_| (StatusCode::UNAUTHORIZED, "socket-grant-pending"))?;
+    let candidate = state.socket_grants.pending_document_binding(&audience, &subject.binding(), now_ms()).map_err(|error| match error {
+        SocketGrantLedgerErrorV1::CatalogRetired => (StatusCode::CONFLICT, "socket-grant-stale"),
+        _ => (StatusCode::UNAUTHORIZED, "socket-grant-pending"),
+    })?;
     match document_plan_socket_validity(state, &candidate, surface).await {
         SocketBindingValidityV1::Active => match document_plan_bootstrap_current(state, &candidate).await {
-            DocumentPlanBootstrapV1::Current => state.socket_grants.consume(&candidate, now_ms()).map(|record| SocketGrantAdmissionV1 { record }).map_err(|_| (StatusCode::UNAUTHORIZED, "socket-grant-consume")),
+            DocumentPlanBootstrapV1::Current => {
+                let Some(_catalog) = state.catalog_current.retain(state.catalog_generation()).await else { return Err((StatusCode::CONFLICT, "socket-grant-stale")) };
+                state.socket_grants.consume(&candidate, now_ms()).map(|record| SocketGrantAdmissionV1 { record }).map_err(|_| (StatusCode::UNAUTHORIZED, "socket-grant-consume"))
+            }
             DocumentPlanBootstrapV1::Stale => {
                 state.socket_grants.reject_pending(&candidate.selector);
                 Err((StatusCode::CONFLICT, "socket-grant-stale"))
@@ -209,6 +215,7 @@ pub(crate) async fn consume_directory_socket_grant(state: &HubState, headers: &H
 /// plan grant issued to that binding, whose actor the socket is then bound to. Nothing about identity
 /// is read from the URL: an unknown query field is refused.
 pub async fn document_ws_v1(ws: WebSocketUpgrade, Path(scope_path): Path<String>, Query(query): Query<DocumentWsV1Query>, headers: HeaderMap, State(state): State<HubState>) -> Response {
+    let state = state.capture_current_catalog();
     let Some((space_id, document_id)) = scope_path.split_once('/').map(|(space_id, document_id)| (space_id.to_string(), document_id.to_string())).filter(|(space_id, document_id)| !space_id.is_empty() && !document_id.is_empty() && !space_id.contains('/')) else {
         return StatusCode::BAD_REQUEST.into_response();
     };
@@ -389,7 +396,12 @@ async fn handle_client_frame(
 async fn commit_admitted_commands(state: &HubState, handle: &db::ArtifactHandle, scope: &DocumentScope, subject: &SocketSubjectV1, fanout: &broadcast::Sender<ServerFrame>, actor: &ActorId, admitted: AdmittedCommandsV1, sender: &mut SplitSink<WebSocket, Message>) -> ClientFrameStepV1 {
     let document_id = scope.document_id.as_str();
     let AdmittedCommandsV1 { batch_id, envelopes, _document_write } = admitted;
+    let Some(catalog) = state.catalog_current.retain(state.catalog_generation()).await else {
+        close_retired_catalog(sender).await;
+        return ClientFrameStepV1::End;
+    };
     let (ack, relay) = submit_commands(handle, actor, batch_id, envelopes, state.merge_policy).await;
+    drop(catalog);
     if let Some(ServerFrame::Commands { envelopes, .. }) = relay.as_ref() {
         observe_checkpoint_policy(state, scope, subject, handle, envelopes);
     }
@@ -635,7 +647,14 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
         gate.socket_before_welcome.add_permits(1);
         gate.socket_welcome_release.acquire().await.expect("socket welcome test release").forget();
     }
+    let Some(catalog) = state.catalog_current.retain(state.catalog_generation()).await else {
+        close_retired_catalog(&mut sender).await;
+        hello_session.cancel();
+        state.release_color(&space_id, &actor.0);
+        return;
+    };
     let welcome_sent = tokio::time::timeout(std::time::Duration::from_secs(2), sender.send(welcome_bytes)).await;
+    drop(catalog);
     let welcome_acknowledged = welcome.acknowledge();
     if !matches!(welcome_sent, Ok(Ok(()))) || welcome_acknowledged.is_err() {
         hello_session.cancel();
@@ -683,11 +702,18 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
                         return;
                     }
                 };
+                let Some(catalog) = state.catalog_current.retain(state.catalog_generation()).await else {
+                    close_retired_catalog(&mut sender).await;
+                    hello_session.cancel();
+                    state.release_color(&space_id, &actor.0);
+                    return;
+                };
                 let send = async {
                     for bytes in frame_bytes { sender.send(bytes).await?; }
                     Ok::<_, axum::Error>(())
                 };
                 let sent = tokio::time::timeout(std::time::Duration::from_secs(2), send).await;
+                drop(catalog);
                 let acknowledged = frame.acknowledge();
                 if !matches!(sent, Ok(Ok(()))) || acknowledged.is_err() {
                     hello_session.cancel();
@@ -781,6 +807,10 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
     let mut original_upload = original_upload::OriginalUpload::default();
     loop {
         tokio::select! {
+            () = state.catalog_current.changed_from(state.catalog_generation()) => {
+                close_retired_catalog(&mut sender).await;
+                break;
+            }
             _ = authorization_tick.tick() => {
                 original_upload.expire().await;
                 match socket_live_authority(&state, &socket_grant, &socket_live.id).await {
@@ -872,7 +902,12 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
                                 if sender.send(encode(&ack, &document_id).await).await.is_err() { break; }
                                 continue;
                             }
+                            let Some(catalog) = state.catalog_current.retain(state.catalog_generation()).await else {
+                                close_retired_catalog(&mut sender).await;
+                                break;
+                            };
                             let (ack, relay) = submit_admitted_batch(&handle, &actor, batch_id, batch, state.merge_policy).await;
+                            drop(catalog);
                             if let Some(frame) = relay {
                                 if let ServerFrame::Commands { envelopes, .. } = &frame {
                                     observe_checkpoint_policy(&state, &scope, &socket_grant.subject, &handle, envelopes);
@@ -949,13 +984,16 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
                         let Some(message)=protocol::original::decode_upload_client(&text) else { continue };
                         let frontier=original_upload.frontier_for(&message);
                         if socket_live_authority(&state, &socket_grant, &socket_live.id).await.is_err() { break; }
-                        let response=original_upload.handle(&state, &socket_live, &handle, message).await;
-                        if socket_live_authority(&state, &socket_grant, &socket_live.id).await.is_err() { break; }
-                        if let Some(frontier)=frontier {
-                            if !original_upload.reply_current(&state, &socket_live, &handle, &frontier).await { break; }
+                        let (response, commit)=original_upload.handle(&state, &socket_live, &handle, message).await;
+                        if commit.is_none() {
+                            if socket_live_authority(&state, &socket_grant, &socket_live.id).await.is_err() { break; }
+                            if let Some(frontier)=frontier {
+                                if !original_upload.reply_current(&state, &socket_live, &handle, &frontier).await { break; }
+                            }
                         }
                         let Some(text)=protocol::original::encode_upload_server(&response) else { break; };
                         if !matches!(tokio::time::timeout(std::time::Duration::from_secs(2), sender.send(Message::Text(text.into()))).await, Ok(Ok(()))) { break; }
+                        drop(commit);
                     }
                     Some(Ok(Message::Ping(payload))) => {
                         if sender.send(Message::Pong(payload)).await.is_err() {
@@ -1045,6 +1083,12 @@ pub(crate) async fn verified_rebootstrap_control(state: &HubState, scope: &Docum
 /// 🛟️ Makes a lagged document socket's client — it lost frames — rebuild from the canonical checkpoint pair: the
 /// `RebootstrapRequired` control when the document has one, then `1013 rebootstrap-required`; a revoked or unreadable
 /// authority closes as it always does.
+/// 🔃️ Closes a connection whose open plan needs a fresh catalog selection.
+async fn close_retired_catalog(sender: &mut SplitSink<WebSocket, Message>) {
+    let close = Message::Close(Some(CloseFrame { code: 1013, reason: "rebootstrap-required".into() }));
+    let _ = tokio::time::timeout(std::time::Duration::from_secs(2), sender.send(close)).await;
+}
+
 async fn rebootstrap_document_socket(sender: &mut SplitSink<WebSocket, Message>, state: &HubState, record: &SocketGrantRecordV1, live_id: &str, scope: &DocumentScope) {
     let close = match send_socket_document_rebootstrap(sender, state, record, live_id, scope).await {
         Ok(_) => CloseFrame { code: 1013, reason: "rebootstrap-required".into() },

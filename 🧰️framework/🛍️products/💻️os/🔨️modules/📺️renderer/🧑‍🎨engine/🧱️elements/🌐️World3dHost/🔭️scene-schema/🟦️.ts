@@ -22,17 +22,36 @@ import {
 
 //#region 🔖️World3dHost
 //#region WorldSceneParsing
+/** 🔢️ A vertex float buffer: an authored number array, or the typed array a base64 `{ "f32" }` body decodes into. */
+export type WorldFloatBuffer = readonly number[] | Float32Array;
+/** 🔢️ An index or joint buffer: an authored number array, or the typed array a base64 `{ "u32" }` body decodes into. */
+export type WorldIndexBuffer = readonly number[] | Uint32Array;
+/** 🎭️ One morph target as deltas from the base vertices. */
+export type WorldMorphTarget = { readonly positions?: WorldFloatBuffer; readonly normals?: WorldFloatBuffer };
+
 export type WorldMeshData = {
-  readonly positions: readonly number[];
-  readonly normals: readonly number[];
-  readonly indices: readonly number[];
+  readonly positions: WorldFloatBuffer;
+  readonly normals: WorldFloatBuffer;
+  readonly indices: WorldIndexBuffer;
   /** 🎨️ Canonical per-vertex RGBA in linear color space. */
-  readonly colors?: readonly number[];
-  readonly uvs?: readonly number[];
+  readonly colors?: WorldFloatBuffer;
+  readonly uvs?: WorldFloatBuffer;
+  /** 🗺️ UV sets 1 and up; set 0 is `uvs`. */
+  readonly uvSets?: readonly WorldFloatBuffer[];
+  /** 🧭️ Four components per vertex: direction and handedness. */
+  readonly tangents?: WorldFloatBuffer;
+  /** 🦴️ Four joint indices per vertex. */
+  readonly joints?: WorldIndexBuffer;
+  /** ⚖️ Four joint weights per vertex. */
+  readonly weights?: WorldFloatBuffer;
+  readonly morphs?: readonly WorldMorphTarget[];
+  /** 📐️ What `indices` list: triangles (default), line pairs or points. */
+  readonly mode?: "triangles" | "lines" | "points";
   readonly faceIds?: readonly number[];
   readonly vertexIds?: readonly number[];
   readonly edgePositions?: readonly number[];
   readonly edgeIds?: readonly number[];
+  readonly edgeVertexIds?: readonly number[];
   readonly componentReferences?: Readonly<Record<string, readonly string[]>>;
   readonly paintTextureBase64?: string;
   readonly attributes?: Record<string, WorldMeshAttribute>;
@@ -56,11 +75,22 @@ type WorldCameraRecord = {
   readonly projectionFrame?: Viewport3dProjectionFramePolicy;
 };
 
+/** 🖼️ Encoded picture bytes: the MIME type and their base64 text. */
+export type WorldImageRecord = { readonly mime: string; readonly base64: string };
+
 export type WorldMeshRecord = {
   readonly id: string;
   readonly data?: WorldMeshData;
   /** 🔑️ Content reference of the `data` a paged scene carries out of line (`framework.scene.content`). */
   readonly content?: string;
+  /** 🖼️ An `image-{i}` record: encoded picture bytes every material of the scene shares. */
+  readonly image?: WorldImageRecord;
+  /** 🎨️ Materials by name, winning over the ones in `data`, so a material edit republishes no geometry. */
+  readonly materials?: Record<string, Record<string, unknown>>;
+  /** 🧶️ The one material of this record; it wins over every material the body names. */
+  readonly material?: Record<string, unknown>;
+  /** 🔺️ What the body's indices list; it wins over the body's own word. */
+  readonly mode?: "triangles" | "lines" | "points";
   readonly url?: string;
   /** 🗂️ Present while the guest does not know the source layers of `url` yet: the host reports them back under this token. */
   readonly layersToken?: string;
@@ -71,11 +101,16 @@ export type WorldMeshRecord = {
 };
 
 export type WorldInstanceRecord = {
+  /** 🏃️ Set by the host on an instance the rig moves; it keeps a node of its own. */
+  readonly animated?: boolean;
   readonly id: string;
+  readonly label?: string;
   readonly meshId?: string;
   readonly position?: readonly [number, number, number];
   readonly rotation?: readonly [number, number, number, number];
   readonly scale?: readonly [number, number, number];
+  /** 🔢️ Column-major 4×4 world transform; it wins over position, rotation and scale and may shear or mirror. */
+  readonly matrix?: readonly number[];
   readonly x?: number;
   readonly y?: number;
   readonly z?: number;
@@ -144,12 +179,14 @@ export type WorldSelectionRecord = {
   readonly selectionMode?: string;
   readonly activeObjectId?: string | null;
   readonly componentIds?: readonly number[];
+  readonly componentTransform?: { readonly instanceId: string; readonly vertexIds: readonly number[] };
   readonly targets?: WorldSelectionTargets;
   readonly transformMode?: string;
   readonly interactionMode?: "model" | "paint";
   /** 🖌️ The armed texture brush, outlined on the surface under the pointer. */
   readonly paintBrush?: { readonly radius: number; readonly square: boolean };
   readonly gumballTarget?: readonly [number, number, number];
+  readonly gumballPivotScope?: "selection";
   /** 🧭️ The orientation of the gumball axes: global, the object's own, or a selection normal. */
   readonly gumballFrame?: readonly [number, number, number, number];
   /** 🫥️ A component marquee takes only what the eye sees, not what lies behind the surface. */
@@ -178,6 +215,8 @@ export type WorldSelectionRecord = {
   readonly engagementSessionActive?: boolean;
   /** 📐️ The plane the engaged tool works on; the world ground z=0 when absent. */
   readonly engagementPlane?: World3dWorkingPlane;
+  /** 🧱️ The engaged tool requests the nearest drawn surface. */
+  readonly engagementSurface?: boolean;
   /** 🤏️ Whether the engaged tool takes the release of a press (`worldPointerUp`), so it can press, drag and let go. */
   readonly engagementDrag?: boolean;
   /** 👆️ Whether only a press on an already selected element engages (the select tool); every other press selects and navigates as usual. */
@@ -556,6 +595,18 @@ export type WorldEnvironmentRecord = {
   readonly sun?: { readonly enabled?: boolean; readonly azimuth?: number; readonly elevation?: number; readonly intensity?: number; readonly color?: string };
   readonly shadow?: { readonly enabled?: boolean; readonly opacity?: number; readonly softness?: number };
   readonly material?: WorldEnvironmentMaterialRecord;
+  /** 💡️ Which light the surface is seen in; absent keeps the host's own lights. */
+  readonly lighting?: string;
+  readonly exposure?: number;
+  readonly toneMapping?: string;
+  /** 🌗️ How every surface is painted: `material`, `clay`, `normals`, `uv`, `wireframe` or `overlay`. */
+  readonly shading?: string;
+  /** 🌐️ Shows or hides the ground grid; absent leaves it to the detail-level record. */
+  readonly grid?: boolean;
+  /** 🎨️ The material variant shown, by name; absent or `null` shows the records' own materials. */
+  readonly variant?: string | null;
+  /** 🖼️ Asks for a PNG of the view; every new `id` saves one. */
+  readonly pictureRequest?: { readonly id: string | number; readonly width?: number; readonly height?: number; readonly transparent?: boolean; readonly filename?: string };
 };
 
 type WorldFrameRecord = {
@@ -589,6 +640,11 @@ function parseJsonRecord<T>(json?: string): T | null {
 
 export const parseEnvironment = (json?: string) => parseJsonRecord<WorldEnvironmentRecord>(json);
 export const parseFrame = (json?: string) => parseJsonRecord<WorldFrameRecord>(json);
+/** 🌐️ Whether the ground grid shows: the view option wins over the detail-level record, which defaults to shown. */
+export function worldGridShown(environment: { readonly grid?: boolean } | null | undefined, lod: { readonly showLodGrid?: boolean }): boolean {
+  return environment?.grid ?? lod.showLodGrid ?? true;
+}
+
 export const parseFit = (json?: string) => parseJsonRecord<WorldFitRecord>(json);
 
 export function isTransparentWorldBackground(background?: string): boolean {
@@ -784,6 +840,19 @@ export type World3dMarkerInteractionFields = {
 };
 //#endregion 🎯️WorldInteractionDomain
 //#endregion 🔖️World3dHost
+/** 📍️ Where an instance carries the local point `(x, y, z)`: through its `matrix` when it has one (shear and mirror
+ * included), else scaled, rotated and placed. */
+export function worldInstancePoint(instance: Pick<WorldInstanceRecord, "matrix" | "position" | "rotation" | "scale" | "x" | "y" | "z">, x: number, y: number, z: number): [number, number, number] {
+  const m = instance.matrix;
+  if (m) return [m[0]! * x + m[4]! * y + m[8]! * z + m[12]!, m[1]! * x + m[5]! * y + m[9]! * z + m[13]!, m[2]! * x + m[6]! * y + m[10]! * z + m[14]!];
+  const [sx, sy, sz] = instance.scale ?? [1, 1, 1];
+  const [qx, qy, qz, qw] = instance.rotation ?? [0, 0, 0, 1];
+  const position = instance.position ?? [instance.x ?? 0, instance.y ?? 0, instance.z ?? 0];
+  const px = x * sx, py = y * sy, pz = z * sz;
+  const tx = 2 * (qy * pz - qz * py), ty = 2 * (qz * px - qx * pz), tz = 2 * (qx * py - qy * px);
+  return [px + qw * tx + (qy * tz - qz * ty) + position[0], py + qw * ty + (qz * tx - qx * tz) + position[1], pz + qw * tz + (qx * ty - qy * tx) + position[2]];
+}
+
 /** 🫥️ Whether edges also show behind faces: only in the see-through modes; every shaded mode hides hidden edges. */
 export function worldShadingShowsHiddenEdgesV1(shading: string | null | undefined): boolean {
   return shading === "wireframe" || shading === "xray";

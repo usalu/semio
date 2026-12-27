@@ -1,12 +1,16 @@
 {
   "version": 1,
-  "expectedPackages": 44,
+  "expectedPackages": 55,
   "requiredPackages": [
     "semio-s-artifact-draw-drawing",
     "semio-draw-member-decode",
     "semio-s-artifact-draw-drawing-editor-member-wire",
-    "semio-s-artifact-draw-drawing-editor-tests",
+    "semio-s-artifact-draw-drawing-editor-archive-tests",
     "semio-s-artifact-draw-drawing-editor-tests-2",
+    "semio-s-artifact-draw-drawing-editor-tests-3",
+    "semio-s-artifact-draw-drawing-editor-gesture-tests",
+    "semio-s-artifact-draw-drawing-editor-command-tests",
+    "semio-s-artifact-draw-drawing-editor-surface-tests",
     "semio-s-artifact-draw-drawing-model-tests",
     "semio-s-artifact-draw-drawing-viewer",
     "semio-s-artifact-draw-drawing-geometry",

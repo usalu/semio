@@ -250,6 +250,7 @@ impl ArtifactEditor for EnergyModelEditor {
         if let Some(bundle) = bundle_emit(command, doc, &interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids) {
             return bundle;
         }
+        ensure_results_export_current(command, doc.original_tool_run().as_ref(), _cfg.snapshot, doc.render_operation().map(|operation| operation.canonical_base_revision)).map_err(|fault| localized(fault, _view_state.map(|view| view.locale)))?;
         reduce_selected(command, doc, _view_state, &interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids)
     }
 
@@ -296,7 +297,7 @@ fn render_body(
         zones::BODY_KEY => zones::render(doc.snapshot, crate::editor_config::unit_system(cfg.snapshot), view_state.locale)?,
         simulation::BODY_KEY => simulation::render(doc.original_tool_run(), cfg.snapshot, doc.snapshot.model.read().run_period, doc.snapshot.weather_link.get().as_ref(), doc.render_operation().map(|operation| operation.canonical_base_revision), station, view_state.locale),
         model_window::BODY_KEY => {
-            let energy=doc.original_tool_run().filter(|run|run.tool_id==crate::editor_edit::tools::simulation::TOOL_ID).and_then(|run|run.payload).and_then(crate::editor_results::indexed::IndexedEnergyResults::new);
+            let energy=doc.original_tool_run().filter(|run|run.tool_id==crate::editor_edit::tools::simulation::TOOL_ID && results_current(run,cfg.snapshot,doc.render_operation().map(|operation| operation.canonical_base_revision))).and_then(|run|run.payload).and_then(crate::editor_results::indexed::IndexedEnergyResults::new);
             let months=energy.as_ref().and_then(crate::editor_results::monthly::published::PublishedMonths::new);
             model_window::period::render_period(&doc.snapshot.model.read(),interaction,energy.as_ref(),months.as_ref(),gesture.period,crate::editor_config::result_field(cfg.snapshot),view_state.locale,model_window::config::current(cfg),crate::editor_config::unit_system(cfg.snapshot),Some(model_window::Editing{state:gesture,tool:model_window::gestures::session::Tool::of(view_state.active_utility_id.as_deref())}))?
 

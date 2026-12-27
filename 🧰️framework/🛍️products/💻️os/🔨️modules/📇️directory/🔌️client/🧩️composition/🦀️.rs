@@ -30,3 +30,6 @@ pub use client::browser;
 pub mod identity;
 #[cfg(all(target_arch="wasm32",not(target_env="p2")))]
 pub use semio_framework_async as wasm_bindgen_futures;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use client::wire_helpers_and_credentials::{decode_native_protected_bootstrap, take_inherited_private_frame, take_inherited_private_text, WipeBytes};

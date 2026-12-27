@@ -1,5 +1,8 @@
 #!/usr/bin/env repo
 import { basename, dirname, join, relative } from "node:path";
+import type { BuildMode } from "@semio-tech/process/build-mode";
+import { recordStoreContentV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🟨️.mjs";
+import { artifactReceiptPathV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🧾️receipt-path/🟦️.ts";
 import { decodeCargoProvenanceV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
 import { withCapturedCargoArtifactsTaskV1, withCapturedCargoCompilationTaskV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import { buildAdmittedCargoArtifactsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
@@ -81,12 +84,23 @@ export async function ensureNativeTranspileV1(workspace: string, invocation: Scr
   nativeTranspileBinaryV1(workspace, mode, environment, platform);
 }
 
+/** 🧾️ Records the complete staged compiler directory for release-tool collection. */
+export async function recordPublishedNativeTranspileV1(workspace: string, mode: BuildMode, platform: string, environment: Readonly<Record<string, string | undefined>> = process.env): Promise<void> {
+  const executable = nativeTranspilePublicationPathV1(workspace, mode, platform);
+  const publication = artifactReceiptPathV1(workspace, dirname(executable), "products");
+  await recordStoreContentV1({ workspaceRoot: workspace, environment, paths: [publication], executablePaths: [join(publication, basename(executable))] });
+}
+
 /** 🏗️ Builds the native transpile in-process under the received script invocation and stages the executable beside the other browser tools.
  * @see {@link ./🟦️.ts} */
 class NativeTranspileBuildScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     const platform = segments.length ? requireHostPlatformBuildArgumentsV1(segments, process.platform) : process.platform;
     await buildNativeTranspileV1(this.repoRoot, this.invocation, platform, undefined, this.implementationRoot);
+    if (segments.length > 0) {
+      const mode = readNativeCallerAuthorityV1(this.invocation.capabilities).original.buildMode;
+      await recordPublishedNativeTranspileV1(this.repoRoot, mode, platform);
+    }
   }
 }
 

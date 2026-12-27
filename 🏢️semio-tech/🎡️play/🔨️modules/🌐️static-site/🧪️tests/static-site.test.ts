@@ -1,10 +1,12 @@
 /** 🧪️ The exported folder is complete, answers like a static host and is refused when it refers to another host. */
 import {expect, test} from "bun:test";
 import {sha256} from "@noble/hashes/sha2.js";
+import {relative as portableRelative} from "pathe";
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import {get} from "node:http";
+import {gunzipSync} from "fflate";
 import {exportStaticSite, serveStaticSite, staticSiteChannelFindings, staticSiteDescriptorFindings, staticSiteFindings} from "../🟦️.ts";
 import {startup} from "../🗄️browser-storage/release.mjs";
 import patterns from "../🗄️browser-storage/startup.json";
@@ -34,6 +36,7 @@ test("export and serve", async () => {
       const page = await (await fetch(url)).text();
       expect(page).toContain(law.title);
       expect(page).toContain("/storage-worker.js");
+      expect(page).toContain("<html><head>");
       write(distribution, "🧶️bundles/app.js", "export const a = 2;\n");
       const next = join(root, "next");
       await exportStaticSite(distribution, next, "energy", [], site, []);
@@ -68,6 +71,45 @@ test("the declared startup files are prefetched and deferred files remain availa
     expect(page).toContain(`${bundles}startup.js`);
     expect(page).not.toContain(`${bundles}optional.js`);
     expect(readFileSync(join(site, bundles.slice(1), "optional.js"), "utf8")).toBe(contents);
+  } finally {rmSync(root, {recursive: true, force: true});}
+});
+
+test("the site scrubs Windows paths in text, strings and file URLs", async () => {
+  const root = mkdtempSync(join(tmpdir(), "static-site-paths-")), distribution = join(root, "dist"), site = join(root, "site");
+  try {
+    for (const [name, text] of Object.entries(law.distribution)) write(distribution, name, text);
+    const {source, name, module, expected} = law.sourcePaths;
+    const literal = (text: string): string[] => JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1));
+    const reference = literal(module).map(path => portableRelative(source, path.startsWith("file:") ? decodeURIComponent(new URL(path).pathname).slice(1) : path));
+    expect(reference).toEqual(expected);
+    write(distribution, name, module);
+    await exportStaticSite(distribution, site, "energy", [source], undefined, []);
+    const {trees} = JSON.parse(readFileSync(join(site, "release.json"), "utf8"));
+    const bundles = trees.find((tree: string) => tree.startsWith("/🧶️bundles."));
+    const built = readFileSync(join(site, bundles.slice(1), name.split("/").at(-1)!), "utf8");
+    expect(literal(built)).toEqual(reference);
+  } finally {rmSync(root, {recursive: true, force: true});}
+});
+
+test("the exporter retains the typesetting font when a core contains a split marker", async () => {
+  const root = mkdtempSync(join(tmpdir(), "static-site-fonts-"));
+  const fixture = law.typesettingCore, fonts = "🪞️vendor/🔤️guestslim-typst-fonts.bin", plugin = "🔌️plugin-modules";
+  try {
+    for (const {marker, retainsFont} of fixture.cases) {
+      const distribution = join(root, marker, "dist"), site = join(root, marker, "site");
+      for (const [name, text] of Object.entries(law.distribution)) write(distribution, name, text);
+      const core = `${"a".repeat(fixture.prefixBytes)}${marker}`;
+      write(distribution, `${plugin}/example/example.core.wasm`, core);
+      write(distribution, `${plugin}/example/example.js`, fixture.loader);
+      write(distribution, `${plugin}/${fonts}`, fixture.font);
+      await exportStaticSite(distribution, site, "energy", [], undefined, []);
+      const {trees} = JSON.parse(readFileSync(join(site, "release.json"), "utf8"));
+      const tree = join(site, trees.find((tree: string) => tree.startsWith(`/${plugin}.`)).slice(1));
+      const unpacked = Buffer.from(gunzipSync(readFileSync(join(tree, "example/example.core.wasm.gz.bin"))));
+      expect(unpacked.toString()).toBe(core);
+      expect(unpacked.includes("typst")).toBe(retainsFont);
+      expect(readFileSync(join(tree, fonts)).equals(Buffer.from(fixture.font))).toBe(retainsFont);
+    }
   } finally {rmSync(root, {recursive: true, force: true});}
 });
 

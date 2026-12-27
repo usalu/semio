@@ -298,7 +298,9 @@ impl ArtifactViewer for DrawingViewer {
     fn build_transient_local_root_retirement_factory() -> Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<Self::Transient>>> { Some(semio_plugin::no_transient_local_root_retirement_factory()) }
 
     fn reference_birth()->Option<fn()->Result<DrawingSnapshot,semio_plugin::Fault>>{Some(||{
-        Ok(default_drawing_document("empty", None))
+        let mut born = default_drawing_document("empty", None);
+        born.layers = Default::default();
+        Ok(born)
     })}
 
     /// 🔒️ Camera publication requires the retained window-config route.

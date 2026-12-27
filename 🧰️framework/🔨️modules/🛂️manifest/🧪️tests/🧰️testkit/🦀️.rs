@@ -41,6 +41,7 @@ pub async fn app_with(actions: Vec<ActionDefinition>, window_actions: Vec<Action
         default_layout: None,
         terminologies: Vec::new(),
         terminology_breadcrumbs: Default::default(),
+        utility_groups: Default::default(),
         introduction: None,
         tutorials: Vec::new(),
         dialogs: Vec::new(),

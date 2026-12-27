@@ -537,6 +537,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     if let Err(error) = store::os_store::one_item::ArtifactStoreOneItemFootprint::for_gesture_iter::<A::Snapshot, A::Mutation>(emit.artifact_mutation_iter()) {
                         return Err(error.into_fault().into());
                     }
+                    if let Err(error) = self.stores.store.admit_edit_room(emit.artifact_mutation_iter().count()).and_then(|()| self.stores.config_store.admit_edit_room(emit.config_mutations.len())).and_then(|()| self.stores.draft_store.admit_edit_room(emit.draft_mutations.len())) {
+                        return Err(store_publication_fault(error).into());
+                    }
                     let streams=emit.transaction_phase==TransactionPhase::Stream;
                     let outbound=self.stores.store.backbone_ref().is_some();
                     let admitted = if self.media.original_picker.as_ref().is_some_and(|owner|
@@ -552,7 +555,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     } else {
                         self.stores.store.admit_apply_batch_with_pages(mounted.operation.operation,mounted.artifact_generation,mounted.canonical_revision,&mut mounted.actor_capture,&mut emit.artifact_mutations,&mut emit.artifact_mutation_pages,HistoryLane::Document,self.stores.artifact_one_item_factory.as_ref(),&mut emit.transaction,Some(&mounted.verb),None,outbound,retained)
                     };
-                    if let Some((mut publication,ownership)) = admitted.map_err(|error|plugin_sdk_fault(error.to_string()))? {
+                    if let Some((mut publication,ownership)) = admitted.map_err(|error|batch_admission_fault(error,self.stores.store.envelope().vcs.edits.len()))? {
                         publication.set_transaction_open(streams);
                         emit.transaction_phase=TransactionPhase::Commit;
                         mounted.publication_ownership_progress=Some((retained,ownership));
@@ -565,7 +568,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     let revision=self.stores.config_store.content_revision_now();
                     mounted.config_generation=self.stores.config_store.generation();
                     let mut transaction=None;
-                    if let Some((publication,ownership))=self.stores.config_store.admit_apply_batch(mounted.operation.operation,mounted.config_generation,revision,&mut mounted.actor_capture,&mut emit.config_mutations,HistoryLane::Document,self.stores.config_one_item_factory.as_ref(),&mut transaction,Some(&mounted.verb),None,false,retained).map_err(|error|plugin_sdk_fault(error.to_string()))? {
+                    if let Some((publication,ownership))=self.stores.config_store.admit_apply_batch(mounted.operation.operation,mounted.config_generation,revision,&mut mounted.actor_capture,&mut emit.config_mutations,HistoryLane::Document,self.stores.config_one_item_factory.as_ref(),&mut transaction,Some(&mounted.verb),None,false,retained).map_err(|error|batch_admission_fault(error,self.stores.config_store.envelope().vcs.edits.len()))? {
                         mounted.publication_ownership_progress=Some((retained,ownership));
                         mounted.pending_artifact_publication=Some(PendingArtifactStorePublication::Config(publication));
                     }
@@ -581,7 +584,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 } else if !emit.draft_mutations.is_empty() {
                     let revision=self.stores.draft_store.content_revision_now();
                     let mut transaction=None;
-                    if let Some((publication,ownership))=self.stores.draft_store.admit_apply_batch(mounted.operation.operation,mounted.draft_generation,revision,&mut mounted.actor_capture,&mut emit.draft_mutations,HistoryLane::Document,self.stores.draft_one_item_factory.as_ref(),&mut transaction,Some(&mounted.verb),None,false,retained).map_err(|error|plugin_sdk_fault(error.to_string()))? {
+                    if let Some((publication,ownership))=self.stores.draft_store.admit_apply_batch(mounted.operation.operation,mounted.draft_generation,revision,&mut mounted.actor_capture,&mut emit.draft_mutations,HistoryLane::Document,self.stores.draft_one_item_factory.as_ref(),&mut transaction,Some(&mounted.verb),None,false,retained).map_err(|error|batch_admission_fault(error,self.stores.draft_store.envelope().vcs.edits.len()))? {
                         mounted.publication_ownership_progress=Some((retained,ownership));
                         mounted.pending_artifact_publication=Some(PendingArtifactStorePublication::Draft(publication));
                     }
@@ -589,6 +592,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 } else if !emit.child_emits.is_empty() {
                     if mounted.pending_child_publication.is_some() {
                         return Err(plugin_sdk_fault("typed-operation retained more than one child-group publication owner").into());
+                    }
+                    if let Err(error) = self.stores.store.admit_edit_room(emit.artifact_mutations.len()).and_then(|()| self.stores.config_store.admit_edit_room(emit.config_mutations.len())).and_then(|()| self.stores.draft_store.admit_edit_room(emit.draft_mutations.len())) {
+                        return Err(store_publication_fault(error).into());
                     }
                     mounted.pending_child_publication = Some(PendingChildGroupPublication::new(std::mem::take(&mut emit.artifact_mutations), std::mem::take(&mut emit.child_emits), emit.transaction.take())?);
                     return Ok(());
@@ -814,7 +820,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if picker.archive_producer.is_some() { picker.close_input(cx)?; return Ok(()); }
         let id = mounted.operation.operation.0;
         let authority = (mounted.operation.operation, id, mounted.canonical_revision, picker.source, (self.child_composition.document_incarnation, self.stores.store.generation_now()));
-        if self.ingest.begin_document_archive_load(id, archive.as_mut().expect("archive owner"), None, &mut picker.archive_admission, false, Some(authority), cx)? {
+        if self.ingest.begin_document_archive_load(id, archive.as_mut().expect("archive owner"), None, &mut picker.archive_admission, semio_plugin_instance_docs::ArchiveLoadIntent::Restore, Some(authority), cx)? {
             *operation = Some(id);
         }
         Ok(())

@@ -6,7 +6,7 @@ import {Database} from "bun:sqlite";
 import corpus from "./🔣️.json" with {type:"json"};
 import minimumCases from "./🔣️minimum.json" with {type:"json"};
 import{spawnSync}from"node:child_process";
-import{mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync}from"node:fs";
+import{existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{NATIVE_IMAGE_SHARD_V1,appendNativeImageShardEventV1,nativeImageHostFloorBytesV1,nativeImageShardFoldV1,nativeImageShardLayoutV1,nativeImageShardPathV1,readNativeImageShardLedgerV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
@@ -279,7 +279,7 @@ test("idle lane images count what they hold against the commitment budget and a 
 });
 
 test("a full lane image either grows past what its crate set reached or is refused for a named reason, never left to restart empty",()=>{
- const facts={capacityBytes:16*GiB,usedBytes:16*GiB,peakBytes:16*GiB,hostFreeBytes:60*GiB};
+ const facts={capacityBytes:16*GiB,usedBytes:16*GiB,peakBytes:16*GiB,hostFreeBytes:92*GiB};
  expect(laneFullVerdictV1("darwin",rule,facts)).toEqual({kind:"grows",targetBytes:32*GiB});
  expect(laneFullVerdictV1("darwin",rule,{...facts,budgetRoomBytes:4*GiB})).toEqual({kind:"grows",targetBytes:20*GiB});
  expect(laneFullVerdictV1("darwin",rule,{...facts,budgetRoomBytes:0})).toEqual({kind:"capped",reason:"budget"});
@@ -401,4 +401,17 @@ test("a lane image refused for the host floor retires the largest idle lane imag
  const live=nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory));expect([...live.keys()].sort()).toEqual(["old2","old3","q57d9b5"]);
  const stuck=world(0),tight:LaneImagePortsV1={...stuck.ports,hostFreeBytes:()=>floor+GiB};
  expect(await ensureLaneImageV1(stuck.root,"q57d9b5",tight,stuck.fake)).toEqual({kind:"refused",id:"q57d9b5",detail:"host-free"});
+});
+
+test("a leaked lane of a partition without a home image is found, listed by a dry run and retired",async()=>{
+ const{sweepLeakedLaneImagesV1}=await import("../🟦️.ts"),workspace=mkdtempSync(join(tmpdir(),"semio-leak-")),directory=join(workspace,".cache","b","r"),shard=join(directory,"s","p000001");
+ try{
+  mkdirSync(join(directory,"m","u"),{recursive:true});mkdirSync(shard,{recursive:true});writeFileSync(join(shard,"fixed.dmg"),"leaked");
+  appendNativeImageShardEventV1(directory,{type:"born",id:"p000001",key:"p000001",root:0,path:"u/l/p000001",capacityBytes:17179869184,atMs:1});
+  if(process.platform!=="darwin")return;
+  expect(await sweepLeakedLaneImagesV1(workspace,{dryRun:true})).toEqual({retired:["p000001"],removed:[]});
+  expect(existsSync(shard)).toBe(true);expect([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).keys()]).toEqual(["p000001"]);
+  expect(await sweepLeakedLaneImagesV1(workspace,{dryRun:false})).toEqual({retired:["p000001"],removed:[]});
+  expect(existsSync(shard)).toBe(false);expect([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).keys()]).toEqual([]);
+ }finally{rmSync(workspace,{recursive:true,force:true});}
 });

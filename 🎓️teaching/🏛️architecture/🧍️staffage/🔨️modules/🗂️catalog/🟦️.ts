@@ -684,7 +684,7 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
     if (region.hydronic !== undefined) {
       const { key, rows, flowPosition } = region.hydronic;
       if (!declaredOperating.has(key)) add(`${path}.hydronic.key`, "unresolved-reference", `Circuit key "${key}" is not declared in thermal.operating.`, `Kreislaufschlüssel "${key}" ist nicht in thermal.operating deklariert.`);
-      if (rows.some((row, at) => (at > 0 && !(row.v > rows[at - 1]!.v)) || row.supplyTempC < row.returnTempC)) add(`${path}.hydronic.rows`, "circuit-rows", `The circuit rows of region "${region.id}" must ascend in level and supply at least the return temperature.`, `Die Kreislaufzeilen der Region "${region.id}" müssen in der Stufe aufsteigen und mindestens die Rücklauftemperatur vorlaufen.`);
+      if (rows.some((row, at) => at > 0 && !(row.v > rows[at - 1]!.v))) add(`${path}.hydronic.rows`, "circuit-rows", `The circuit rows of region "${region.id}" must ascend in level.`, `Die Kreislaufzeilen der Region "${region.id}" müssen in der Stufe aufsteigen.`);
       if (!(flowPosition >= 0 && flowPosition <= 1)) add(`${path}.hydronic.flowPosition`, "circuit-position", `The flow position of region "${region.id}" must lie between 0 and 1.`, `Die Strömungsposition der Region "${region.id}" muss zwischen 0 und 1 liegen.`);
     }
     if (region.coupled !== undefined) {

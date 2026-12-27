@@ -275,6 +275,7 @@ async fn registry_wired_app_dispatches_add_primitive() {
 
 #[semio_framework_async_macros::async_test]
 async fn every_registered_failed_load_body_uses_the_requested_locale() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     use semio_plugin::{ArtifactView, ConfigView, HistoryView};
     use semio_ui_locale::{Locale, Terminology};
     let contract: serde_json::Value = serde_json::from_str(include_str!("../../🎭️modes/✏️edit/🧪️tests/🔬️unit/locales.json")).expect("neutral locale cases");

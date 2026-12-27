@@ -6,6 +6,19 @@ use crate::editor::rewriting::TrinityRewritingCommand;
 use semio_s_artifact_stdio_semio_graph::schema::snapshot::{GraphNodeId, SemioGraphNode};
 use std::time::{Duration, Instant};
 
+#[test]
+fn fingerprint_preserves_the_utf8_byte_stream_across_fragment_boundaries() {
+    use std::fmt::Write;
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("fingerprint.json")).unwrap();
+    for vector in vectors.as_array().unwrap() {
+        let mut digest = Fingerprint::new();
+        for part in vector["parts"].as_array().unwrap() {
+            digest.write_str(part.as_str().unwrap()).unwrap();
+        }
+        assert_eq!(format!("{:016x}", digest.0), vector["digest"].as_str().unwrap());
+    }
+}
+
 fn graph(count: usize) -> Arc<SemioGraphSnapshot> {
     let mut graph = SemioGraphSnapshot::default();
     graph.nodes = (0..count).map(|index| {
@@ -121,17 +134,23 @@ fn a_rule_that_cannot_run_reports_its_diagnostic_and_owes_nothing() {
 
 #[test]
 fn the_step_control_scrubs_within_the_recorded_steps() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("scrub-announcement.json")).unwrap();
     let mut store = PreviewStore::default();
-    store.request(request(limited(growing_rule(), 3, 100), graph(1), 1));
+    store.request(request(limited(growing_rule(), fixture["steps"].as_u64().unwrap() as u32, 100), graph(1), 1));
     settle(&mut store);
-    let scrub = |store: &mut PreviewStore, to: &str| {
-        navigate(store, &TrinityRewritingCommand::ScrubStep { to: to.into() });
-        store.step
-    };
-    assert_eq!(scrub(&mut store, "previous"), Some(2));
-    assert_eq!(scrub(&mut store, "0"), Some(0));
-    assert_eq!(scrub(&mut store, "previous"), Some(0));
-    assert_eq!(scrub(&mut store, "latest"), None);
+    assert_eq!(store.scrub_announcement, None);
+    for row in fixture["cases"].as_array().unwrap() {
+        navigate(&mut store, &TrinityRewritingCommand::ScrubStep { to: row["to"].as_str().unwrap().into() });
+        assert_eq!(store.step, row["step"].as_u64().map(|value| value as usize));
+        let expected = row["announcement"].as_array().unwrap();
+        for (locale, key) in [(semio_plugin::Locale::En, "en"), (semio_plugin::Locale::De, "de")] {
+            let words = crate::editor::rewriting::messages::Message::Step.fill(locale, &[&expected[0].to_string(), &expected[1].to_string()]);
+            assert_eq!(words, row[key].as_str().unwrap());
+        }
+        assert_eq!(store.scrub_announcement, Some((expected[0].as_u64().unwrap() as usize, expected[1].as_u64().unwrap() as usize)));
+        store.advance(64);
+        assert_eq!(store.scrub_announcement, Some((expected[0].as_u64().unwrap() as usize, expected[1].as_u64().unwrap() as usize)));
+    }
 }
 
 #[test]
@@ -219,6 +238,7 @@ fn an_expression_draft_outlives_changes_that_do_not_concern_it() {
 fn a_result_too_long_for_one_edit_is_applied_up_to_the_last_step_that_fits() {
     use crate::editor::rewriting::apply::graph_leaves;
     use crate::editor::rewriting::commands::preview_controls::{fitting_steps, APPLY_LEAVES};
+    use semio_s_trinity_port_graph_rewriting::{Effect, Port, PortDirection};
     let base = graph(1);
     let mut store = PreviewStore::default();
     store.request(request(limited(growing_rule(), 700, 10_000), base.clone(), 1));
@@ -229,4 +249,49 @@ fn a_result_too_long_for_one_edit_is_applied_up_to_the_last_step_that_fits() {
     assert!(leaves.len() <= APPLY_LEAVES && graph_leaves(&base, &steps[..count + 1]).len() > APPLY_LEAVES);
     assert_eq!(leaves.len(), graph_leaves(&base, &steps[..count]).len());
     assert_eq!(fitting_steps(&base, &steps[..3]).0, 3);
+    let keep = Arc::new(Step { matches: vec![], effects: vec![Effect::Rename { node: "n000000".into(), name: "kept".into() }] });
+    let too_large = Arc::new(Step { matches: vec![], effects: vec![
+        Effect::Rename { node: "n000000".into(), name: "excluded".into() },
+        Effect::SetPorts { node: "n000000".into(), ports: (0..APPLY_LEAVES).map(|id| Port {
+            id: id.to_string(), kind: String::new(), direction: PortDirection::Undirected, properties: Default::default(),
+        }).collect() },
+    ] });
+    let (count, leaves) = fitting_steps(&base, &[keep, too_large]);
+    assert_eq!((count, leaves.len()), (1, 1));
+    assert!(matches!(&leaves[0], semio_s_artifact_stdio_semio_graph::schema::mutations::SemioGraphMutation::ChangeNodeLabel(change) if change.new_label == "kept"));
+}
+
+#[test]
+fn displayed_steps_follow_the_scrub_and_never_replay_on_new_inputs() {
+    let mut store = PreviewStore::default();
+    store.request(request(limited(growing_rule(), 3, 100), graph(1), 1));
+    settle(&mut store);
+    assert_eq!(store.displayed_steps().len(), 3);
+    assert!(store.matches_graph(&graph(1)));
+    assert!(!store.matches_graph(&graph(2)));
+    store.step = Some(1);
+    assert_eq!(store.displayed_steps().len(), 1);
+    assert_eq!(may_apply(&store, true), Ok(()));
+    store.step = Some(0);
+    assert!(store.displayed_steps().is_empty());
+    assert_eq!(may_apply(&store, true), Err(Message::ApplyNotReady));
+    store.request(request(limited(growing_rule(), 3, 100), graph(2), 2));
+    assert!(store.outdated());
+    assert!(store.displayed_steps().is_empty());
+}
+
+#[test]
+fn graph_read_failure_invalidates_the_result_and_recovers_on_the_same_request() {
+    let mut store = PreviewStore::default();
+    let asked = request(limited(growing_rule(), 3, 100), graph(1), 1);
+    store.request(asked.clone());
+    settle(&mut store);
+    store.fail_read();
+    assert!(store.read_failed());
+    assert!(store.shown().is_none() && !store.owes_work());
+    assert_eq!(may_apply(&store, true), Err(Message::ApplyNotReady));
+    assert!(store.request(asked));
+    assert!(!store.read_failed());
+    settle(&mut store);
+    assert_eq!(store.displayed_steps().len(), 3);
 }

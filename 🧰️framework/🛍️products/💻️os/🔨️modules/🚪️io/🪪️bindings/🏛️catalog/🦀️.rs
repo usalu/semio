@@ -47,6 +47,8 @@ pub fn propose(existing:&CatalogMap,rows:&[ArtifactCatalogBinding],codecs:&[semi
  for row in rows{if !row.validates(codecs){return Err(ArtifactCatalogBindingError::Invalid{schema:row.artifact.schema.clone()})}let key=row.key();if proposed.contains_key(&key){return Err(ArtifactCatalogBindingError::Duplicate{schema:row.artifact.schema.clone()})}if existing.get(&key).is_some_and(|installed|installed!=row){return Err(ArtifactCatalogBindingError::Conflict{schema:row.artifact.schema.clone()})}proposed.insert(key,row.clone());}
  Ok(proposed)
 }
+/// 🧬️ Validates catalog rows within one independent generation.
+pub fn validate_artifact_catalog_binding_generation(rows:&[ArtifactCatalogBinding],codecs:&[semio_os_store_text_io::ArtifactCodec])->Result<(),ArtifactCatalogBindingError>{propose(&CatalogMap::new(),rows,codecs).map(|_|())}
 /// 🔐️ Validates declarations under the caller's original assembly barrier.
 pub fn preflight_artifact_catalog_bindings_in_assembly(_assembly:&semio_framework_schema_registry::assembly::Transaction,rows:&[ArtifactCatalogBinding],codecs:&[semio_os_store_text_io::ArtifactCodec])->Result<(),ArtifactCatalogBindingError>{let registry=registry().read().map_err(|_|ArtifactCatalogBindingError::Unavailable)?;propose(&registry,rows,codecs).map(|_|())}
 /// 📚️ Lists all published declarations, including authentic unlinked Guest rows.

@@ -3,6 +3,14 @@ type FormsTryValue {
   chunks: [String!]!
 }
 
+type FormsTryBoundNotice {
+  questionId: String!
+  code: String!
+  limit: String!
+}
+
 type FormsTryWindowTransient {
   tryValues: [FormsTryValue!]! @state(class: WINDOW_TRANSIENT)
+  viewValues: [FormsTryValue!]! @state(class: WINDOW_TRANSIENT)
+  notice: FormsTryBoundNotice @state(class: WINDOW_TRANSIENT)
 }

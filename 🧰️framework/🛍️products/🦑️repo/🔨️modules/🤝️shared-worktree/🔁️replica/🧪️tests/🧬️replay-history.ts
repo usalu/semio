@@ -135,5 +135,6 @@ for(const row of baseless.cases)test(row.name,async()=>{
   const journal=await readHeadV1(store,"c"),sent:string[]=[];
   if(journal!==undefined)for(const event of (await readEventSpansV1(store,"c",undefined,undefined,journal)).events)sent.push(event.path);
   expect(sent.includes(row.path)).toBe(row.sent);
+  if("removed" in row){await followOnceV1(replica);expect(existsSync(target),"the delete is applied").toBe(false);}
  }finally{await closeReplicaV1(replica);dropBlindJournalV1(store);}
 },120_000);

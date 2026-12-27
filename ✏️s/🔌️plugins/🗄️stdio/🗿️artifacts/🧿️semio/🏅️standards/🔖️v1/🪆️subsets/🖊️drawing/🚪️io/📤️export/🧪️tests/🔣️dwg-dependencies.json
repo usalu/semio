@@ -1,0 +1,10 @@
+[
+  {
+    "crate": "semio-s-artifact-stdio-dwg-snapshot-objects",
+    "symbol": "DwgLogicalObjectBody"
+  },
+  {
+    "crate": "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
+    "symbol": "DwgEntityBody"
+  }
+]

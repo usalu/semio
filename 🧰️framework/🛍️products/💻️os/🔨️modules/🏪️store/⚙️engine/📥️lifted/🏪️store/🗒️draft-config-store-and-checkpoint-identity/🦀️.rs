@@ -21,6 +21,7 @@ where
     pub live: StoreLive<P, Mutation>,
     pub replay: StoreReplay<P, Mutation>,
     pub head: std::sync::Mutex<Option<semio_os_store_text_io::text_format::HistoryHeadSeal>>,
+    pub saved: std::sync::Mutex<Option<semio_os_store_text_io::text_format::SavedDocumentSpr>>,
 }
 
 pub use semio_os_spr::HISTORY_HEAD_MAXIMUM_LATER_EDITS;
@@ -121,6 +122,7 @@ where
             pending_report: std::mem::ManuallyDrop::new(PendingCommandReport::default()),
         },
         head: Default::default(),
+        saved: Default::default(),
     }
 }
 

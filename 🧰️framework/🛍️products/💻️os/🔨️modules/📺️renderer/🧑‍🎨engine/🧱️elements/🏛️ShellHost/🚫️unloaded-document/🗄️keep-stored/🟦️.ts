@@ -92,7 +92,7 @@ export type KeepStoredDocumentPortsV1 = Readonly<{
   stored: StoredDocumentsPortV1;
   present: () => Promise<Readonly<{ documentId: string; bytes: Uint8Array }>>;
   attach: (documentId: string) => Promise<boolean>;
-  download: (keptId: string, bytes: Uint8Array) => void;
+  download: (keptId: string, bytes: Uint8Array) => void | Promise<void>;
   now: () => Date;
 }>;
 
@@ -112,7 +112,7 @@ export async function keepUnloadedDocumentV1(documents: UnloadedDocumentsV1, row
   const download = (): void =>
     void ports.stored.read(replaced.keptId).then((bytes) => {
       if (bytes === null) throw new Error("stored-document.absent");
-      ports.download(replaced.keptId, bytes);
+      return ports.download(replaced.keptId, bytes);
     }).catch((error: unknown) => console.error("[os-shell] a kept document could not be downloaded", replaced.keptId, error));
   documents.patch(row, { kept: { name: replaced.keptId, download }, copy: undefined, keep: undefined, reload: undefined });
   const attach = async (): Promise<void> => {

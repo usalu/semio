@@ -17,6 +17,8 @@ export function upsertLoadedProgramV1(loaded: readonly LoadedProgramState[], ent
 
 export function pluginRuntimeReducer(state: PluginRuntimeState, action: ShellAction): PluginRuntimeState {
   switch (action.type) {
+    case "REPLACE_LOADED_PLUGINS":
+      return { ...state, loadedPlugins: action.value };
     case "UPSERT_LOADED_PLUGIN":
       return { ...state, loadedPlugins: upsertLoadedProgramV1(state.loadedPlugins, action.value) };
     case "REMOVE_LOADED_PLUGIN":

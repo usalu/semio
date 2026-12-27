@@ -276,7 +276,8 @@ fn an_armed_gating_utility_disables_every_app_row_but_not_the_frameworks_own() {
 
     let mut shell = actions_shell();
     let session = shell.docs.session.as_mut().expect("a session");
-    session.app.utilities.push(UtilityDefinition { id: "pane.gate".into(), label: LocalizedLabel::data("Gate"), icon_id: "lock".into(), group: None, keys: None, cursor: None, category: None, allows_actions_while_active: false, run: None });
+    session.app.utilities.push(UtilityDefinition::new("pane.gate", LocalizedLabel::data("Gate"), "lock"));
+    session.app.window_kinds.first_mut().utilities.push("pane.gate".into());
     shell.windows.active_utility_by_window.insert("pane-top".into(), "pane.gate".into());
     let node = WindowActionsCtx::of(&mut shell).build_window_actions_ui("pane-top").expect("a body");
     let UiNode::Stack(stack) = &node else { panic!("stack") };

@@ -10,10 +10,10 @@ describe("rendered window close admission", () => {
   for (const row of fixture.cases) it(`${row.decision} preserves the dock until the decision settles`, async () => {
     let resolve!: (accepted: boolean) => void, reject!: (error: Error) => void;
     const decision = new Promise<boolean>((accept, refuse) => { resolve = accept; reject = refuse; });
-    const request = vi.fn(() => decision);
+    const request = vi.fn(() => decision), activate = vi.fn();
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const windows = [{ id: "a", title: uiDataLabel("A"), iconId: "app-window" as const, children: <div>First document</div> }, { id: "b", title: uiDataLabel("B"), iconId: "app-window" as const, children: <div>Second document</div> }];
-    const view = render(<Mode windows={windows} activeWindowId="a" onWindowClose={request} layout={{ kind: "stack", children: windows.map(({ id }) => ({ kind: "window", windowKindId: id })) }} />);
+    const view = render(<Mode windows={windows} activeWindowId="a" onActiveWindowChange={activate} onWindowClose={request} layout={{ kind: "stack", children: windows.map(({ id }) => ({ kind: "window", windowKindId: id })) }} />);
     const ids = () => [...view.container.querySelectorAll('[data-slot="mode-dock-tab"]')].map((tab) => tab.getAttribute("data-window-id")).sort();
     const close = view.container.querySelector<HTMLElement>('[data-slot="mode-dock-tab"][data-window-id="a"] [data-slot="mode-dock-tab-close"]')!;
     expect(close).not.toBeNull();
@@ -27,5 +27,20 @@ describe("rendered window close admission", () => {
       await decision.catch(() => undefined);
     });
     await waitFor(() => expect(ids()).toEqual(row.remaining));
+    expect(activate.mock.calls.filter(([id]) => id === "b").length > 0).toBe(!row.remaining.includes("a"));
+  });
+});
+
+describe("the only window of a work surface", () => {
+  it("offers no way to close it, and offers one again beside a second window", () => {
+    const windows = ["a", "b"].map((id) => ({ id, title: uiDataLabel(id.toUpperCase()), iconId: "app-window" as const, children: <div>{id}</div> }));
+    const closers = (count: number) => {
+      const shown = windows.slice(0, count);
+      const view = render(<Mode keepLastWindow windows={shown} activeWindowId="a" layout={{ kind: "stack", children: shown.map(({ id }) => ({ kind: "window", windowKindId: id })) }} />);
+      const found = view.container.querySelectorAll('[data-slot="mode-dock-tab-close"]').length;
+      view.unmount();
+      return found;
+    };
+    expect([closers(1), closers(2)]).toEqual([0, 2]);
   });
 });

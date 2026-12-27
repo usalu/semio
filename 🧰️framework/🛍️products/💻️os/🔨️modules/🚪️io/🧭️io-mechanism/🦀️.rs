@@ -56,6 +56,10 @@ pub trait Deserializer<S> {
 /// 🪆️ Borrows the original admitted composed members without cloning their backing or bypassing their decoder.
 #[derive(Debug,Default,PartialEq,Eq)]
 pub struct ArchiveChildren{members:Vec<semio_os_channel::OwnedDocumentMemberPackEntry>}
+/// 🚫️ Refuses an ambiguous ownership edge or a child whose archived identity differs.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum ArchiveChildLookupError{Ambiguous,ReferenceMismatch}
+
 impl ArchiveChildren{
     /// 🈳️ Provides a view with no owned child backing.
     pub const fn empty()->Self{Self{members:Vec::new()}}
@@ -65,6 +69,15 @@ impl ArchiveChildren{
     pub fn reference(&self,slot:&str,child_id:&str)->Option<&semio_os_channel::DocumentArchiveArtifactRef>{self.find(slot,child_id).map(|member|&member.reference)}
     /// 📨️ Borrows the original envelope for the selected registered controlled child receiver.
     pub fn envelope(&self,slot:&str,child_id:&str)->Option<&[u8]>{self.find(slot,child_id).map(|member|member.envelope_pack.as_slice())}
+    /// 🧷️ Resolves one complete ownership edge and its original envelope, refusing ambiguous or mismatched children.
+    pub fn owned_member(&self,parent:&semio_framework_artifact_reference::ArtifactRef,slot:&str,child_id:&str,expected:&semio_framework_artifact_reference::ArtifactRef)->Result<Option<(&semio_os_channel::DocumentArchiveArtifactRef,&[u8])>,ArchiveChildLookupError>{
+        let same=|archived:&semio_os_channel::DocumentArchiveArtifactRef,reference:&semio_framework_artifact_reference::ArtifactRef| archived.artifact_id==reference.artifact_id&&archived.artifact_kind==reference.dialect.artifact_kind&&archived.standard==reference.dialect.standard&&archived.subset==reference.dialect.subset;
+        let mut matches=self.members.iter().filter(|member|same(&member.owner.parent,parent)&&member.owner.slot==slot&&member.owner.child_id==child_id);
+        let Some(member)=matches.next() else{return Ok(None)};
+        if matches.next().is_some(){return Err(ArchiveChildLookupError::Ambiguous)}
+        if !same(&member.reference,expected){return Err(ArchiveChildLookupError::ReferenceMismatch)}
+        Ok(Some((&member.reference,member.envelope_pack.as_slice())))
+    }
     fn find(&self,slot:&str,child_id:&str)->Option<&semio_os_channel::OwnedDocumentMemberPackEntry>{self.members.iter().find(|member|member.owner.slot==slot&&member.owner.child_id==child_id)}
 }
 

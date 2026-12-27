@@ -289,3 +289,30 @@ fn a_native_card_stack_lays_out_abutting_frames_and_paints_each_shared_line_once
     assert_eq!(matching(&exited, theme.border_normal), idle);
 }
 //#endregion 🃏️CardStackPaint
+
+#[test]
+fn retained_card_stack_measurement_refusal_preserves_previous_output() {
+    use semio_ui_declaration::ui::{UiCardStackNode, UiOverviewCardNode};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../\u{1f52c}\uFE0Ftargets-wgpu-text-renderer/\u{1f523}\uFE0Fretained-admission.json")).unwrap();
+    let first = fixture["first"].as_str().unwrap();
+    let refused = fixture["refused"].as_str().unwrap();
+    for (title, footer) in [(refused, None), (first, Some(refused))] {
+        let card = UiNode::OverviewCard(UiOverviewCardNode { id: "card".into(), title: Label::data(title), footer: footer.map(str::to_string), presence: UiPresence::default(), menu: None, children: Vec::new() });
+        let stack = UiNode::CardStack(UiCardStackNode { id: "stack".into(), presence: UiPresence::default(), menu: None, children: vec![card] });
+        let (tree, root, theme, mut atlas) = setup(&stack);
+        atlas.width = fixture["page"][0].as_u64().unwrap() as u32;
+        atlas.height = fixture["page"][1].as_u64().unwrap() as u32;
+        atlas.pixels = vec![0; atlas.width as usize * atlas.height as usize];
+        let mut previous = DrawList::default();
+        let mut glyph = semio_ui_wgpu_paint::RetainedGlyphCursor::default();
+        assert_eq!(semio_ui_wgpu_paint::paint_retained_glyph_step(first, Rect::new(0.0, 0.0, 100.0, 100.0), theme.font_size_body, theme.text, &mut atlas, &mut previous, &mut glyph), semio_ui_wgpu_paint::RetainedGlyphStep::Pending);
+        let previous_count = previous.layers.iter().map(|layer| layer.ui_instances.len()).sum::<usize>();
+        let pixels = atlas.pixels.clone();
+        let mut candidate = DrawList::default();
+        let mut cursor = RetainedNodePaintCursor::default();
+        assert_eq!(paint_node_step(&tree, root, 0.0, 0.0, &theme, &mut atlas, None, false, &mut candidate, &mut cursor), RetainedNodePaintStep::Fault);
+        assert_eq!(atlas.pixels, pixels);
+        assert_eq!(previous.layers.iter().map(|layer| layer.ui_instances.len()).sum::<usize>(), previous_count);
+        assert_eq!(candidate.layers.iter().map(|layer| layer.ui_instances.len()).sum::<usize>(), 0);
+    }
+}

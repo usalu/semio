@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "name": "Stall vectors: exchanges take and give back slots, ticks judge them (language-agnostic)",
+ "scenarios": [
+  {"name": "full and nothing finishes: the old holders are released once the bound passed", "ceiling": 2, "writeCeiling": 2, "stallMilliseconds": 100,
+   "events": [{"at": 0, "op": "hold", "id": "a"}, {"at": 0, "op": "hold", "id": "b"}, {"at": 10, "op": "tick"}, {"at": 109, "op": "tick"}, {"at": 110, "op": "tick"}, {"at": 400, "op": "tick"}],
+   "expected": [{"at": 110, "released": ["a", "b"]}]},
+  {"name": "a full server that keeps finishing exchanges releases nothing, however long one takes", "ceiling": 2, "writeCeiling": 2, "stallMilliseconds": 100,
+   "events": [{"at": 0, "op": "hold", "id": "slow"}, {"at": 0, "op": "hold", "id": "b"}, {"at": 0, "op": "tick"}, {"at": 60, "op": "done", "id": "b"}, {"at": 60, "op": "hold", "id": "c"}, {"at": 110, "op": "tick"}, {"at": 120, "op": "done", "id": "c"}, {"at": 120, "op": "hold", "id": "d"}, {"at": 170, "op": "tick"}],
+   "expected": []},
+  {"name": "slots left over: a holder that never ends is left alone", "ceiling": 3, "writeCeiling": 3, "stallMilliseconds": 100,
+   "events": [{"at": 0, "op": "hold", "id": "a"}, {"at": 0, "op": "tick"}, {"at": 1000, "op": "tick"}],
+   "expected": []},
+  {"name": "writes that never end fill their share while reads keep finishing: the writes are released", "ceiling": 4, "writeCeiling": 2, "stallMilliseconds": 100,
+   "events": [{"at": 0, "op": "hold", "id": "w1", "write": true}, {"at": 0, "op": "hold", "id": "w2", "write": true}, {"at": 0, "op": "tick"}, {"at": 50, "op": "hold", "id": "r"}, {"at": 90, "op": "done", "id": "r"}, {"at": 100, "op": "tick"}],
+   "expected": [{"at": 100, "released": ["w1", "w2"]}]},
+  {"name": "only holders older than the bound are released", "ceiling": 2, "writeCeiling": 2, "stallMilliseconds": 100,
+   "events": [{"at": 0, "op": "hold", "id": "a"}, {"at": 80, "op": "hold", "id": "young"}, {"at": 80, "op": "tick"}, {"at": 180, "op": "done", "id": "young"}, {"at": 180, "op": "hold", "id": "younger"}, {"at": 181, "op": "tick"}, {"at": 281, "op": "tick"}],
+   "expected": [{"at": 281, "released": ["a", "younger"]}]}
+ ]
+}

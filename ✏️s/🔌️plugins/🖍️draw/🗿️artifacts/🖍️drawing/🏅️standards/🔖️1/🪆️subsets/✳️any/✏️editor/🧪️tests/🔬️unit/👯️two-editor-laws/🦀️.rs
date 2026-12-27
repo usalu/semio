@@ -86,8 +86,8 @@ async fn concurrent_edits_of_one_layer_converge_and_each_author_undoes_only_thei
     let id = shared_rectangle(&mut a, &mut b).await;
     let start = position(&a, &id).expect("the shared rectangle");
     let (left, right) = (author(FIRST, "selectDirect"), author(SECOND, "selectDirect"));
-    settled(&mut a, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight {}), &left).await;
-    settled(&mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown {}), &right).await;
+    settled(&mut a, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()), &left).await;
+    settled(&mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown::default()), &right).await;
     exchange(&mut a, &mut b).await;
     let both = position(&a, &id).expect("the edited rectangle");
     assert_eq!(position(&b, &id), Some(both), "both editors converge");
@@ -128,8 +128,8 @@ async fn both_editors_keep_working_through_a_short_disconnect_and_converge_after
     let start = position(&a, &id).expect("the shared rectangle");
     a.0.detach_backbone().await.expect("a loses its connection");
     b.0.detach_backbone().await.expect("b loses its connection");
-    settled(&mut a, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight {}), &author(FIRST, "selectDirect")).await;
-    settled(&mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown {}), &author(SECOND, "selectDirect")).await;
+    settled(&mut a, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()), &author(FIRST, "selectDirect")).await;
+    settled(&mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown::default()), &author(SECOND, "selectDirect")).await;
     assert!(position(&a, &id).expect("a stays editable").0 > start.0 && position(&b, &id).expect("b stays editable").1 > start.1);
     let (near, far) = store::os_store::backbone::MemoryBackbone::pair("mem://draw-two-editors-back", "mem://draw-two-editors-back").await;
     a.0.attach_backbone(store::os_store::backbone::Backbones::Memory(near)).await.expect("a reconnects");

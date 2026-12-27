@@ -100,7 +100,7 @@ fn decode_framed<T:semio_framework_value::retirement::RetireOwned>(
       Framing::Envelope(envelope_id)=>work.measured(owner.native(),|native|semio_os_semio::unwrap_binary_controlled(bytes,envelope_id,semio_os_semio::Component::Pack,1,native))?,
       Framing::Prefix(prefix)=>bytes.strip_prefix(prefix).ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"native snapshot discriminator mismatch"))?
      };
-     let(record,report)=work.measured(owner.native(),|native|pack::record::decode_document_controlled(source,record_spec,&pack::record::DecodeOptions::default(),native).map_err(semio_os_pack::PackRefusal::into_value_error))?;(record,Some(report))
+     let(record,report)=work.measured(owner.native(),|native|pack::record::decode_document_controlled(source,record_spec,&pack::record::DecodeOptions::default(),native).and_then(|(record,report)|report.refuse_newer().map(|()|(record,report))).map_err(semio_os_pack::PackRefusal::into_value_error))?;(record,Some(report))
     },
     semio_framework_io_schema::IoPayload::Text(text)=>{
      let Framing::Envelope(envelope_id)=framing else{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"native snapshot discriminator frames only binary payloads").into())};

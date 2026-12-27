@@ -4,7 +4,7 @@ import * as React from "react";
 import { describe, expect, it } from "vitest";
 import { liveTreePanelDefinition, PanelTreeUnitsPane } from "@semio-tech/ui-react";
 import { createMemoryStoragePort } from "../../../../🔨️modules/🗄️storage-port/🟦️.ts";
-import { useShellChromePanelBoxes } from "../../../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
+import { publishShellNavbarLeadingEndPx, useShellChromePanelBoxes } from "../../../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { Panel } from "../../🟦️.tsx";
 import { createShellScope, ShellScopeProvider } from "../../../🐚️ShellScope/🟦️.tsx";
 import { singleTreeLeaf } from "../../../🧭️PanelTabBar/🟦️.tsx";
@@ -129,3 +129,39 @@ describe("🫧️ strip-only chrome-hosted panel", () => {
   });
 });
 // #endregion 🫧️TransientStrip
+
+// #region 🦶️HostedBandRow
+describe("🦶️ chrome-hosted panel band row", () => {
+  const nested = [{ kind: "branch", id: "command", icon: "layers", name: "Command", order: 0, children: [{ kind: "leaf", id: "document", icon: "layers", name: "Document", order: 0, trees: [] }, { kind: "leaf", id: "transfer", icon: "layers", name: "Transfer", order: 1, trees: [] }] }] as unknown as React.ComponentProps<typeof Panel>["tabs"];
+
+  it("keeps only the root tabs in the shell band and every deeper row in the body, so the band beside them stays free", () => {
+    const view = render(<Panel anchor="bottom-middle" tabBarHost="chrome" visible tabs={nested} activeTabPath={["command", "transfer"]} />);
+    const chip = view.container.querySelector<HTMLElement>("[data-window-frame-chip]")!;
+    const body = view.container.querySelector<HTMLElement>('[data-slot="panel-content"]')!;
+    const names = (root: HTMLElement) => ["Command", "Document", "Transfer"].filter((name) => root.textContent!.includes(name));
+    expect(names(chip)).toEqual(["Command"]);
+    expect(names(body)).toEqual(["Document", "Transfer"]);
+  });
+});
+// #endregion 🦶️HostedBandRow
+
+// #region 🍔️MenuBarStaysFree
+describe("🍔️ menu bar stays free", () => {
+  it("starts an open top-left panel where the navbar's leading controls end, and no other panel", () => {
+    const root = document.createElement("div");
+    document.body.append(root);
+    const scope = createShellScope({ shellId: "panel-leading", storage: createMemoryStoragePort(), initialLocale: "en" });
+    scope.rootRef.current = root;
+    const mounted = render(<ShellScopeProvider scope={scope}><Panel anchor="top-left" tabBarHost="chrome" visible tabs={tabs} /><Panel anchor="bottom-left" tabBarHost="chrome" visible tabs={tabs} /></ShellScopeProvider>);
+    try {
+      const left = (anchor: string) => mounted.container.querySelector<HTMLElement>(`[data-slot="panel"][data-anchor="${anchor}"]`)!.style.left;
+      expect(left("top-left")).not.toBe("229px");
+      act(() => publishShellNavbarLeadingEndPx(root, 229));
+      expect([left("top-left"), left("bottom-left") === "229px"]).toEqual(["229px", false]);
+    } finally {
+      mounted.unmount();
+      root.remove();
+    }
+  });
+});
+// #endregion 🍔️MenuBarStaysFree

@@ -8,7 +8,7 @@ export function applyImageEdit<T extends ImageDocument>(snapshot:T,mutation:Upda
   const crop=mutation.crop===undefined?undefined:parseDrawingImageCrop(mutation.crop);
   let found=false;
   const visit=(layer:ImageLayer):ImageLayer=>{
-    if(layer.id===mutation.layerId){if(layer.kind!=="image")throw new Error("Image target has another kind");found=true;const{crop:_,...rest}=layer as ImageLayer&{readonly crop?:DrawingImageCrop};return {...rest,imageKey:mutation.imageKey,width:mutation.width,height:mutation.height,...(crop?{crop}:{})};}
+    if(layer.id===mutation.layerId){if(layer.kind!=="image")throw new Error("Image target has another kind");found=true;const{crop:_,...rest}=layer as ImageLayer&{readonly crop?:DrawingImageCrop};return {...rest,imageKey:mutation.imageKey,width:mutation.width,height:mutation.height,...(crop?{crop}:{})} as ImageLayer;}
     return layer.kind==="group"&&layer.children?{...layer,children:layer.children.map(visit)}:layer;
   };
   const layers=snapshot.layers.map(visit);

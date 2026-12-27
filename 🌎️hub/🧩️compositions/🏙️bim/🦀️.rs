@@ -23,6 +23,7 @@ pub fn plugin() -> Result<Plugin<BimApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native("BIM", "BIM"))
         .version("0.1.0")
         .package_id("semio:bim")
+        .tags(["3d-artifacts"])
         .declare_artifact(crate::artifacts::model::artifact())
         .editor_mutation_roster::<semio_s_artifact_bim_model_bim::editor::bim::BimModelApp>()
         .viewer_mutation_roster::<semio_s_artifact_bim_model_viewer::viewer::bim::BimModelViewer>()

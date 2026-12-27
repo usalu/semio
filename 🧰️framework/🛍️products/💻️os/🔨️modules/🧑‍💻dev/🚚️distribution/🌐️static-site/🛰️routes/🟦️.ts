@@ -20,6 +20,11 @@ export function staticSitePartCacheV1(path: string): Readonly<{ name: string; ke
   return { name, key: path.replace(/^\/r\/[a-f0-9]{12}(?=\/semio-parts\/)/u, "") };
 }
 
+/** 🗃️ Opens the optional part cache, allowing network fallback when access is refused. */
+export async function openStaticSitePartCacheV1(scope: Pick<typeof globalThis, "caches">, name: string): Promise<Cache | undefined> {
+  try { return await scope.caches?.open(name); } catch { return undefined; }
+}
+
 /** 🧾️ Reads a bounded part and verifies its bytes before they enter the content-addressed cache. */
 export async function readStaticSitePartV1(part: StaticSitePart, response: Response, progress?: (bytes: number) => void, crypto: Crypto = globalThis.crypto): Promise<Blob> {
   if (!response.ok || !response.body) throw new Error(`Static site part ${part.path} answered ${response.status} without a usable body`);
@@ -44,7 +49,7 @@ export async function readStaticSitePartV1(part: StaticSitePart, response: Respo
   return body;
 }
 
-type Scope = typeof globalThis & { __semioRoutes?: true };
+type Scope = typeof globalThis & { __semioRoutes?: (url: URL) => boolean };
 type Row = Readonly<{ revision: number; body: ArrayBuffer }>;
 type Owner = Readonly<{ epoch: number; state: "reserved" | "published" | "retired" | "generic"; capability?: string; archive?: ArrayBuffer }>;
 type Store = Readonly<{ get<T>(store: string, key: string): Promise<T | undefined>; put(store: string, key: string, value: unknown): void; refuse(status: number): never }>;
@@ -53,12 +58,25 @@ class Refusal extends Error {
   constructor(readonly status: number) { super(`refused ${status}`); }
 }
 
+function splitRoutePath(path: string): string | undefined {
+  try { return decodeURIComponent(path); } catch { return undefined; }
+}
+
 /** 🧭️ Replaces `fetch` of one page or worker so the site's own addresses are answered locally; installing twice does nothing.
  * A document is overwritten only by a context that has read or written its latest revision, so a second tab never silently destroys the first one's work (`409`). */
 export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = globalThis): void {
   if (scope.__semioRoutes) return;
-  scope.__semioRoutes = true;
   const network = scope.fetch.bind(scope), seen = new Map<string, number>();
+  const splitFiles = new Map<string, StaticSiteSplitFile>();
+  for (const file of site.files) {
+    const path = splitRoutePath(file.path);
+    if (path !== undefined && !splitFiles.has(path)) splitFiles.set(path, file);
+  }
+  const splitFile = (pathname: string) => {
+    const path = splitRoutePath(pathname);
+    return path === undefined ? undefined : splitFiles.get(path);
+  };
+  scope.__semioRoutes = (url) => url.origin === scope.location.origin && splitFile(url.pathname) !== undefined;
 
   const empty = (status: number): Response => new Response(null, { status, headers: { "cache-control": "no-store" } });
   const bytes = (body: BodyInit, type: string): Response => new Response(body, { status: 200, headers: { "content-type": type, "cache-control": "no-store" } });
@@ -176,7 +194,7 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
   async function part(row: StaticSitePart, signal: AbortSignal): Promise<Response> {
     const { path } = row;
     const { name, key } = staticSitePartCacheV1(path);
-    const cache = await scope.caches?.open(name).catch(() => undefined);
+    const cache = await openStaticSitePartCacheV1(scope, name);
     const held = await cache?.match(key).catch(() => undefined);
     signal.throwIfAborted();
     if (held) return held;
@@ -225,7 +243,7 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
       if (url.pathname === "/semio-backbone" || url.pathname.startsWith("/semio-backbone/")) return request => backbone(request, url).catch(failed);
       if (url.pathname === "/semio-blob" || url.pathname.startsWith("/semio-blob/")) return request => blob(request, url).catch(failed);
     }
-    const file = site.files.find(row => decodeURIComponent(row.path) === decodeURIComponent(url.pathname));
+    const file = splitFile(url.pathname);
     return file ? async request => joined(file, request.signal) : undefined;
   }
 

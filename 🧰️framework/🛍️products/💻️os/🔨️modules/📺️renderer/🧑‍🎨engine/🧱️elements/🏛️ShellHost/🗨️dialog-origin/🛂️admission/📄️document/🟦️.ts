@@ -341,6 +341,16 @@ export class FolderArchivePersistenceV1 {
     return this.#edited;
   }
 
+  /** ⏳️ The folder's content is not yet in the program, so the program's archive must not be written over it. */
+  get awaiting(): boolean {
+    return !this.#writable;
+  }
+
+  /** 🧺️ What was published meanwhile is kept elsewhere, so it is not written here. */
+  forget(): void {
+    this.#owed = false;
+  }
+
   /** 🚫️ The folder's version is not known yet, the program is about to take it, or failed to. */
   suspend(): void {
     this.#writable = false;
@@ -367,7 +377,7 @@ export class FolderArchivePersistenceV1 {
     return this.#save();
   }
 
-  /** 🔀️ A folder read-back was merged into the program; `ahead` counts the events the program holds that the archive lacks. */
+  /** 🔀️ A folder read-back was taken into the program; `ahead` counts the events the program holds that the archive lacks. */
   merged(ahead: number): Promise<void> {
     return ahead > 0 ? this.#save() : Promise.resolve();
   }
@@ -457,6 +467,9 @@ export interface FolderReadBackPortsV1<Archive> {
   readonly load: (archive: Archive) => Promise<boolean>;
   readonly cancelled: (error: unknown) => boolean;
   readonly detach: (failure: Readonly<{ error: unknown }> | null) => Promise<void>;
+  /** 🛟️ For a program that holds the document and cannot merge what was read, first or later: keeps what it shows apart
+   * before the read is loaded over it, and answers how to let input through again, or `null` when nothing could be kept. */
+  readonly recover?: (archive: Archive) => Promise<(() => void) | null>;
   readonly history: () => Promise<void>;
   readonly refresh: () => Promise<void>;
 }
@@ -514,12 +527,15 @@ export class FolderReadBackRouteV1<Archive> {
     if (this.#detached) return "superseded";
     this.#persistence.suspend();
     if (!this.#adopted && this.#persistence.edited) this.#adopted = this.#unread = true;
+    let recovering: (() => void) | null = null;
     if (this.#adopted) {
       let merge: FolderReadBackMergeV1;
       try {
         merge = await ports.merge(archive);
       } catch (error) {
-        return this.#refuse(ports, ports.cancelled(error) ? null : { error });
+        if (!ports.recover || ports.cancelled(error)) return this.#refuse(ports, ports.cancelled(error) ? null : { error });
+        console.error("[os-shell] what was read could not be merged", error);
+        merge = { kind: "unmergeable" };
       }
       if (merge.kind === "merged") {
         this.#unread = false;
@@ -529,27 +545,40 @@ export class FolderReadBackRouteV1<Archive> {
         await this.#persistence.merged(merge.ahead);
         return current() ? "held" : "superseded";
       }
-      if (this.#unread) return this.#refuse(ports, { error: new Error("document-backbone.archive-unmergeable") });
+      if (ports.recover) {
+        recovering = await ports.recover(archive);
+        if (recovering === null) return "superseded";
+        this.#persistence.forget();
+      } else if (this.#unread) return this.#refuse(ports, { error: new Error("document-backbone.archive-unmergeable") });
     }
-    const answered: { taken: boolean; declined: Readonly<{ error: unknown; cancelled: boolean }> | null } = { taken: false, declined: null };
-    const load = async (value: Archive): Promise<boolean> => {
-      try {
-        answered.taken = await ports.load(value);
-      } catch (error) {
-        answered.declined = { error, cancelled: ports.cancelled(error) };
-      }
-      return answered.taken;
-    };
-    let restored = false;
     try {
-      restored = await restoreDocumentArchiveV1(archive, current, { load, history: ports.history, refresh: ports.refresh });
+      const answered: { taken: boolean; declined: Readonly<{ error: unknown; cancelled: boolean }> | null } = { taken: false, declined: null };
+      const load = async (value: Archive): Promise<boolean> => {
+        try {
+          answered.taken = await ports.load(value);
+        } catch (error) {
+          answered.declined = { error, cancelled: ports.cancelled(error) };
+        }
+        return answered.taken;
+      };
+      let restored = false;
+      try {
+        restored = await restoreDocumentArchiveV1(archive, current, { load, history: ports.history, refresh: ports.refresh });
+      } finally {
+        if (answered.taken) await this.#persistence.resume();
+      }
+      if (answered.declined !== null) {
+        if (recovering === null) return this.#refuse(ports, answered.declined.cancelled ? null : { error: answered.declined.error });
+        console.error("[os-shell] the stored document could not be loaded", answered.declined.error);
+        return "superseded";
+      }
+      if (!restored) return "superseded";
+      this.#adopted = true;
+      this.#unread = false;
+      return "held";
     } finally {
-      if (answered.taken) await this.#persistence.resume();
+      recovering?.();
     }
-    if (answered.declined !== null) return this.#refuse(ports, answered.declined.cancelled ? null : { error: answered.declined.error });
-    if (!restored) return "superseded";
-    this.#adopted = true;
-    return "held";
   }
 
   async #refuse(ports: FolderReadBackPortsV1<Archive>, failure: Readonly<{ error: unknown }> | null): Promise<FolderReadBackOutcomeV1> {

@@ -2,5 +2,6 @@
 input GltfBindNodeCameraPayloadV1 {
   node: Int!
   camera: Int!
+  restoring: Boolean
 }
 type GltfBindNodeCameraMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

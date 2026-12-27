@@ -111,8 +111,10 @@
       "prefix": ""
     }
   ],
+  "runtimeHost": "stdio-text",
   "nativeFactories": [
     {
+      "owner": "stdio-text",
       "factoryId": "stdio.native.xml.v1",
       "definitionPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/📜️artifact-definition.json",
       "protocolPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio"

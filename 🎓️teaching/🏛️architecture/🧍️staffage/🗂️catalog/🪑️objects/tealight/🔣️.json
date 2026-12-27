@@ -1508,33 +1508,251 @@
       "500": {
         "status": "authored",
         "denominator": 500,
-        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
-        "pens": {"body": 0.2, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "validRange": {
+          "minDenominator": 350,
+          "maxDenominator": 1000
+        },
+        "pens": {
+          "body": 0.2,
+          "detail": null,
+          "texture": null,
+          "glazing": null,
+          "ground": 0.25
+        },
         "hatches": [],
         "geometry": {
           "elevation": [
-            {"id": "flame", "bone": "flame-body", "role": "body", "z": 3.3, "filled": true, "tone": 0.9, "material": "flame", "region": "flame", "kind": "poly", "points": [[0, 0], [0.0045, 0.0039], [0.0095, 0.0036], [0.022, 0], [0.0095, -0.0036], [0.0045, -0.0039]], "closed": true},
-            {"id": "cup", "bone": "cup", "role": "body", "z": 3.5, "filled": true, "tone": 0.5, "regions": ["cup", "wax", "wick"], "material": "aluminium-cup", "kind": "rect", "x": 0, "y": -0.0185, "w": 0.016, "h": 0.037}
+            {
+              "id": "wax-fill",
+              "bone": "wax",
+              "role": "body",
+              "z": 3.4,
+              "filled": true,
+              "tone": 0.85,
+              "region": "wax",
+              "material": "paraffin",
+              "kind": "rect",
+              "x": 0,
+              "y": -0.013,
+              "w": 0.0135,
+              "h": 0.026
+            },
+            {
+              "id": "wick",
+              "bone": "wick",
+              "role": "body",
+              "z": 3.4,
+              "filled": true,
+              "tone": 0.1,
+              "region": "wick",
+              "material": "wick-cotton",
+              "kind": "rect",
+              "x": 0,
+              "y": -0.001,
+              "w": 0.007,
+              "h": 0.002
+            },
+            {
+              "id": "flame",
+              "bone": "flame-body",
+              "role": "body",
+              "z": 3.3,
+              "filled": true,
+              "tone": 0.9,
+              "material": "flame",
+              "region": "flame",
+              "kind": "poly",
+              "points": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.0045,
+                  0.0039
+                ],
+                [
+                  0.0095,
+                  0.0036
+                ],
+                [
+                  0.022,
+                  0
+                ],
+                [
+                  0.0095,
+                  -0.0036
+                ],
+                [
+                  0.0045,
+                  -0.0039
+                ]
+              ],
+              "closed": true
+            },
+            {
+              "id": "cup",
+              "bone": "cup",
+              "role": "body",
+              "z": 3.5,
+              "filled": true,
+              "tone": 0.5,
+              "regions": [
+                "cup",
+                "wax",
+                "wick"
+              ],
+              "material": "aluminium-cup",
+              "kind": "rect",
+              "x": 0,
+              "y": -0.0185,
+              "w": 0.016,
+              "h": 0.037
+            }
           ],
           "front": [
-            {"id": "flame", "bone": "flame-body", "role": "body", "z": 3.3, "filled": true, "tone": 0.9, "material": "flame", "region": "flame", "kind": "poly", "points": [[0, 0.0185], [0.0039, 0.023], [0.0036, 0.028], [0, 0.0405], [-0.0036, 0.028], [-0.0039, 0.023]], "closed": true},
-            {"id": "cup", "bone": "cup", "role": "body", "z": 3.5, "filled": true, "tone": 0.5, "regions": ["cup", "wax", "wick"], "material": "aluminium-cup", "kind": "rect", "x": -0.0185, "y": 0, "w": 0.037, "h": 0.016}
+            {
+              "id": "flame",
+              "bone": "flame-body",
+              "role": "body",
+              "z": 3.3,
+              "filled": true,
+              "tone": 0.9,
+              "material": "flame",
+              "region": "flame",
+              "kind": "poly",
+              "points": [
+                [
+                  0,
+                  0.0185
+                ],
+                [
+                  0.0039,
+                  0.023
+                ],
+                [
+                  0.0036,
+                  0.028
+                ],
+                [
+                  0,
+                  0.0405
+                ],
+                [
+                  -0.0036,
+                  0.028
+                ],
+                [
+                  -0.0039,
+                  0.023
+                ]
+              ],
+              "closed": true
+            },
+            {
+              "id": "cup",
+              "bone": "cup",
+              "role": "body",
+              "z": 3.5,
+              "filled": true,
+              "tone": 0.5,
+              "regions": [
+                "cup",
+                "wax",
+                "wick"
+              ],
+              "material": "aluminium-cup",
+              "kind": "rect",
+              "x": -0.0185,
+              "y": 0,
+              "w": 0.037,
+              "h": 0.016
+            }
           ],
           "plan": [
-            {"id": "cup", "bone": "cup", "role": "body", "z": 3.5, "filled": true, "tone": 0.5, "region": "cup", "material": "aluminium-cup", "kind": "ellipse", "cx": 0, "cy": 0, "rx": 0.0185, "ry": 0.0185},
-            {"id": "wax-top", "bone": "wick", "role": "body", "z": 3.55, "filled": true, "tone": 0.85, "regions": ["wax", "wick"], "material": "aluminium-cup", "kind": "ellipse", "cx": 0, "cy": 0, "rx": 0.0172, "ry": 0.0172},
-            {"id": "flame", "bone": "flame-body", "role": "body", "z": 3.6, "filled": true, "tone": 0.9, "material": "flame", "region": "flame", "kind": "ellipse", "cx": 0, "cy": 0, "rx": 0.0039, "ry": 0.0039}
+            {
+              "id": "cup",
+              "bone": "cup",
+              "role": "body",
+              "z": 3.5,
+              "filled": true,
+              "tone": 0.5,
+              "region": "cup",
+              "material": "aluminium-cup",
+              "kind": "ellipse",
+              "cx": 0,
+              "cy": 0,
+              "rx": 0.0185,
+              "ry": 0.0185
+            },
+            {
+              "id": "wax-top",
+              "bone": "wick",
+              "role": "body",
+              "z": 3.55,
+              "filled": true,
+              "tone": 0.85,
+              "regions": [
+                "wax",
+                "wick"
+              ],
+              "material": "aluminium-cup",
+              "kind": "ellipse",
+              "cx": 0,
+              "cy": 0,
+              "rx": 0.0172,
+              "ry": 0.0172
+            },
+            {
+              "id": "flame",
+              "bone": "flame-body",
+              "role": "body",
+              "z": 3.6,
+              "filled": true,
+              "tone": 0.9,
+              "material": "flame",
+              "region": "flame",
+              "kind": "ellipse",
+              "cx": 0,
+              "cy": 0,
+              "rx": 0.0039,
+              "ry": 0.0039
+            }
           ]
         },
         "decisions": {
-          "silhouette": {"en": "A dot with a spark: the cup as one bar of 37 mm by 16 mm (the mean of its 36 to 38 mm cone) and the flame as one six-point drop of 8 mm by 22 mm above it, both in true size; on paper the pen is the drawing, 0.07 mm of cup under a 0.2 mm line. Plan view: the cup disc, the wax disc on the wick bone and the flame disc, so the sunk flame of the unlit pose disappears behind the wax.", "de": "Ein Punkt mit einem Funken: das Schälchen als ein Balken von 37 mm mal 16 mm (das Mittel seines Kegels von 36 auf 38 mm) und die Flamme als ein Tropfen mit sechs Punkten von 8 mm mal 22 mm darüber, beide in wahrer Grösse; auf dem Papier ist der Stift die Zeichnung, 0,07 mm Schälchen unter einer Linie von 0,2 mm. Draufsicht: die Schälchenscheibe, die Wachsscheibe am Dochtknochen und die Flammenscheibe, die versenkte Flamme der gelöschten Pose verschwindet so hinter dem Wachs."},
-          "retained": {"en": "Cup and flame as the two masses of every view; the flame keeps its own bones, so lighting, flicker and lean still move it.", "de": "Schälchen und Flamme als die zwei Massen jeder Ansicht; die Flamme behält ihre Knochen, Anzünden, Flackern und Neigen bewegen sie weiter."},
-          "merged": {"en": "The cone of the cup becomes a straight bar; wax and wick join the cup; the flame drop loses four of its ten points.", "de": "Der Kegel des Schälchens wird ein gerader Balken; Wachs und Docht gehen im Schälchen auf; der Flammentropfen verliert vier seiner zehn Punkte."},
-          "omitted": {"en": "The taper of the cup, the rounded foot of the flame, the tongue, the wax line and the wick.", "de": "Die Verjüngung des Schälchens, der gerundete Flammenfuss, die Zunge, die Wachslinie und der Docht."},
-          "thinElements": {"en": "Nothing is thickened: cup 0.074 mm by 0.032 mm and flame 0.016 mm on paper; the body pen of 0.2 mm alone carries both to the 0.2 mm print feature of the office laser.", "de": "Nichts ist verdickt: Schälchen 0,074 mm mal 0,032 mm und Flamme 0,016 mm auf Papier; allein der Körperstift von 0,2 mm trägt beide auf das Druckmerkmal von 0,2 mm des Bürolasers."},
-          "hatching": {"en": "None.", "de": "Keine."},
-          "styles": {"en": "Cup 0.5, wax 0.85, flame 0.9; one body pen of 0.2 mm.", "de": "Schälchen 0,5, Wachs 0,85, Flamme 0,9; ein Körperstift von 0,2 mm."},
-          "overlays": {"en": "Cup bar and flame carry the same regions as at 1:200.", "de": "Schälchenbalken und Flamme tragen dieselben Regionen wie bei 1:200."}
+          "silhouette": {
+            "en": "A dot with a spark: the cup as one bar of 37 mm by 16 mm (the mean of its 36 to 38 mm cone) and the flame as one six-point drop of 8 mm by 22 mm above it, both in true size; on paper the pen is the drawing, 0.07 mm of cup under a 0.2 mm line. Plan view: the cup disc, the wax disc on the wick bone and the flame disc, so the sunk flame of the unlit pose disappears behind the wax.",
+            "de": "Ein Punkt mit einem Funken: das Schälchen als ein Balken von 37 mm mal 16 mm (das Mittel seines Kegels von 36 auf 38 mm) und die Flamme als ein Tropfen mit sechs Punkten von 8 mm mal 22 mm darüber, beide in wahrer Grösse; auf dem Papier ist der Stift die Zeichnung, 0,07 mm Schälchen unter einer Linie von 0,2 mm. Draufsicht: die Schälchenscheibe, die Wachsscheibe am Dochtknochen und die Flammenscheibe, die versenkte Flamme der gelöschten Pose verschwindet so hinter dem Wachs."
+          },
+          "retained": {
+            "en": "Cup and flame as the two masses of every view; the flame keeps its own bones, so lighting, flicker and lean still move it. The true-size wax fill lies behind the cup and the wick rises from it in elevation.",
+            "de": "Schälchen und Flamme als die zwei Massen jeder Ansicht; die Flamme behält ihre Knochen, Anzünden, Flackern und Neigen bewegen sie weiter. Die tatsächliche Wachsfüllung liegt in der Ansicht hinter dem Schälchen; der Docht ragt daraus hervor."
+          },
+          "merged": {
+            "en": "The cup and its visible outline remain a single bar; the wax and wick retain their physical dimensions.",
+            "de": "Das Schälchen und seine sichtbare Kontur bleiben ein Balken; Wachs und Docht behalten ihre tatsächlichen Abmessungen."
+          },
+          "omitted": {
+            "en": "The taper of the cup, the rounded foot of the flame and the tongue.",
+            "de": "Die Verjüngung des Schälchens, der gerundete Flammenfuß und die Zunge."
+          },
+          "thinElements": {
+            "en": "Nothing is thickened: cup 0.074 mm by 0.032 mm and flame 0.016 mm on paper; the body pen of 0.2 mm alone carries both to the 0.2 mm print feature of the office laser.",
+            "de": "Nichts ist verdickt: Schälchen 0,074 mm mal 0,032 mm und Flamme 0,016 mm auf Papier; allein der Körperstift von 0,2 mm trägt beide auf das Druckmerkmal von 0,2 mm des Bürolasers."
+          },
+          "hatching": {
+            "en": "None.",
+            "de": "Keine."
+          },
+          "styles": {
+            "en": "Cup 0.5, wax 0.85, flame 0.9; one body pen of 0.2 mm.",
+            "de": "Schälchen 0,5, Wachs 0,85, Flamme 0,9; ein Körperstift von 0,2 mm."
+          },
+          "overlays": {
+            "en": "Cup bar and flame carry the same regions as at 1:200.",
+            "de": "Schälchenbalken und Flamme tragen dieselben Regionen wie bei 1:200."
+          }
         }
       }
     },
@@ -2047,7 +2265,7 @@
               "kind": "metal",
               "material": "aluminium-cup",
               "thicknessM": 0.0001,
-              "resistanceM2KW": 4e-07,
+              "resistanceM2KW": 4e-7,
               "heatCapacityJM2K": 243,
               "source": "authored-estimate",
               "reference": "incropera-2018"
@@ -2099,7 +2317,7 @@
           "kind": "surface",
           "model": "passive",
           "material": "wick-cotton",
-          "areaM2": 4.7e-05,
+          "areaM2": 0.000047,
           "characteristicLengthM": 0.007,
           "geometry": "cylinder",
           "skyViewFactor": 0.5,
@@ -2235,7 +2453,7 @@
                 0.01706
               ],
               [
-                7.6e-05,
+                0.000076,
                 0.01744
               ],
               [
@@ -2690,11 +2908,11 @@
                 0.001
               ],
               [
-                -5e-05,
+                -0.00005,
                 0.001
               ],
               [
-                -5e-05,
+                -0.00005,
                 0
               ]
             ],
@@ -4063,6 +4281,42 @@
               0,
               0
             ]
+          },
+          {
+            "id": "wax-fill",
+            "kind": "revolve",
+            "bone": "wax",
+            "material": "paraffin",
+            "role": "body",
+            "tone": 0.7,
+            "profile": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0.013
+              ],
+              [
+                0.0135,
+                0.013
+              ],
+              [
+                0.0135,
+                0
+              ]
+            ],
+            "axis": [
+              1,
+              0,
+              0
+            ],
+            "origin": [
+              0,
+              0,
+              0
+            ]
           }
         ],
         "thermal": [
@@ -4424,6 +4678,10 @@
           {
             "en": "Structure 1:500: not the body block but the load path in its plainest form: a cone shell with a 0.3 mm wall, the wax pressure column, plain slender cylinders for the wick strand and the two massless flame axes, and the contact disc as the support. The model is already minimal.",
             "de": "Tragwerk 1:500: nicht der Körperblock, sondern der Lastpfad in seiner schlichtesten Form: eine Kegelschale mit 0,3 mm Wand, die Wachs-Drucksäule, schlichte schlanke Zylinder für den Dochtstrang und die zwei masselosen Flammenachsen und die Kontaktscheibe als Auflager. Das Modell ist bereits minimal."
+          },
+          {
+            "en": "The physical wax fill and wick retain their real dimensions in the elevation and volumes.",
+            "de": "Die Wachsfüllung und der Docht behalten ihre tatsächlichen Abmessungen in Ansicht und Volumen."
           }
         ]
       }

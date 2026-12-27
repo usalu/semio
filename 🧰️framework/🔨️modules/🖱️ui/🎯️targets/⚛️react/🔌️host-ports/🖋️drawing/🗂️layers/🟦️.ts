@@ -23,11 +23,13 @@ export interface SourcePlacement {
 
 /** 🧭️ Targets in order of first appearance and the placement of every source. */
 export class LayerTable {
+  private readonly lineScale: number;
   readonly targets: TargetLayer[] = [];
   private readonly placements = new Map<string, SourcePlacement | undefined>();
   private readonly mappings: ReadonlyMap<string, IconRenderLayerMapping>;
 
-  constructor(sources: Iterable<string>, mappings: readonly IconRenderLayerMapping[] = [], private readonly lineScale = 1) {
+  constructor(sources: Iterable<string>, mappings: readonly IconRenderLayerMapping[] = [], lineScale = 1) {
+    this.lineScale = lineScale;
     this.mappings = new Map(mappings.map((mapping) => [mapping.source, mapping]));
     for (const source of sources) this.place(source);
   }

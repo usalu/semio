@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "text": "",
+      "bytes": 0
+    },
+    {
+      "text": "one",
+      "bytes": 3
+    },
+    {
+      "text": "a\nb\n",
+      "bytes": 4
+    },
+    {
+      "text": "é\r\n界",
+      "bytes": 7
+    },
+    {
+      "text": "\n\n",
+      "bytes": 2
+    }
+  ]
+}

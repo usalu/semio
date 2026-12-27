@@ -1,3 +1,49 @@
+/// 🗞️ Two thousand single appends decode like one whole write, and a head written halfway stays usable behind them.
+#[semio_framework_async_macros::async_test]
+async fn two_thousand_appends_decode_like_one_whole_write() {
+    let options = EncodeOptions { write_backwards_section: true, ..EncodeOptions::default() };
+    let full = DecodeOptions { verification: VerificationLevel::Full, ..Default::default() };
+    let template = sample_log().await;
+    let mut log = template.clone();
+    let mut held = GrowingHistory::open(encode_history(&log, &options).await.unwrap()).await.unwrap().expect("a written log ends with a commit");
+    let mut headed = Vec::new();
+    for serial in 0..2_000 {
+        let mut edit = template.edits.iter().next().unwrap().clone();
+        edit.id = format!("grown-edit-{serial}");
+        held.append(std::iter::once(&edit), &[]).await.unwrap();
+        log.edits.push(edit);
+        if serial == 999 {
+            headed = held.bytes().to_vec();
+            let head = history_head_record(&headed, b"state", log.edits.len() as u64, log.transitions.len() as u64).await.unwrap().expect("a head fits");
+            headed.extend(head);
+        }
+    }
+    let whole = encode_history(&log, &options).await.unwrap();
+    assert_eq!(decode_history(held.bytes(), &full).await.unwrap(), decode_history(&whole, &full).await.unwrap());
+    let tail = history_tail(&headed, &whole).await.unwrap().expect("an append has a tail");
+    headed.extend(tail);
+    assert!(matches!(history_head(&headed).await.unwrap(), HistoryHead::Current { later_edits: 1_000, .. }));
+}
+
+/// ✂️ An append cut at any byte reads as the history before it, or not at all.
+#[semio_framework_async_macros::async_test]
+async fn an_append_cut_at_any_byte_leaves_the_history_before_it() {
+    let options = EncodeOptions { write_backwards_section: true, ..EncodeOptions::default() };
+    let full = DecodeOptions { verification: VerificationLevel::Full, ..Default::default() };
+    let template = sample_log().await;
+    let mut held = GrowingHistory::open(encode_history(&template, &options).await.unwrap()).await.unwrap().expect("a written log ends with a commit");
+    let before = held.bytes().to_vec();
+    let mut edit = template.edits.iter().next().unwrap().clone();
+    edit.id = "cut-edit".to_string();
+    held.append(std::iter::once(&edit), &template.transitions[..1]).await.unwrap();
+    let previous = decode_history(&before, &full).await.unwrap();
+    for cut in before.len()..held.bytes().len() {
+        if let Ok(read) = decode_history(&held.bytes()[..cut], &full).await {
+            assert_eq!(read, previous, "cut at byte {cut}");
+        }
+    }
+}
+
 /// ➕️ A log kept by appending tails decodes like the log written whole, keeps its head, and each tail costs only its events.
 #[semio_framework_async_macros::async_test]
 async fn appended_tails_decode_to_the_whole_history_and_keep_its_head() {

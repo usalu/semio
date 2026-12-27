@@ -26,3 +26,18 @@ test("conversion dependencies retain authored options and feature-gated dependen
  const second=featureFixture.manifest.replace(/(# 🧩️ Capability Dependencies\n)[\s\S]*?(# \/🧩️ Capability Dependencies)/u,`$1${output}\n$2`);
  expect(renderConversionDependenciesV1(conversion,second)).toBe(output);
 });
+
+
+test("conversion dependencies reject unsupported or non-workspace definitions",()=>{
+ const conversion={subset:"mesh",direction:"export" as const,package:"mesh-export",manifest:"Cargo.toml",targets:["codec"]};
+ for(const value of ["{ version = \"1\" }","{ workspace = false }","{ workspace = true, path = \"../codec\" }","{ workspace = true, features = [1] }"]) expect(()=>renderConversionDependenciesV1(conversion,`[dependencies]\ncodec = ${value}\n`)).toThrow();
+ const output=renderConversionDependenciesV1(conversion,"[dependencies]\ncodec = { workspace = true, optional = true }\n");
+ expect((Bun.TOML.parse("[dependencies]\n"+output) as any).dependencies.codec.optional).toBe(true);
+});
+
+
+test("conversion dependencies reject targets already declared outside the generated region",()=>{
+ const conversion={subset:"image",direction:"export" as const,package:"image-export",manifest:"Cargo.toml",targets:["codec-pdf"]};
+ const manifest="[dependencies]\n# 🧩️ Capability Dependencies\n# /🧩️ Capability Dependencies\ncodec-pdf = { workspace = true }\n";
+ expect(()=>renderConversionDependenciesV1(conversion,manifest)).toThrow(/outside.*capability/i);
+});

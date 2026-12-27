@@ -108,7 +108,7 @@ function tagSetActiveUtilityWindow(nodes: readonly UtilityNode[], windowId: stri
  * A never-written register (`undefined`) shows the kind's authored `initialUtilityId` as armed; an explicit clear (`null`) stays cleared.
  */
 export function resolveUtilityNodes(
-  app: Pick<AppDefinition, "utilities" | "controllerId">,
+  app: Pick<AppDefinition, "utilities" | "controllerId" | "utilityGroups">,
   windowKind: Pick<AppWindowKindDefinition, "utilities" | "initialUtilityId">,
   activeUtilityId: string | null | undefined,
   windowId: string,
@@ -122,7 +122,7 @@ export function resolveUtilityNodes(
   return tagSetActiveUtilityWindow(
     deriveUtilityNodes(
       app.controllerId,
-      utilities.map((utility) => utilityDefinitionToSpec(utility, utilities.find((other) => other.group === utility.group && other.groupLabel !== undefined)?.groupLabel, appLabelsOverlay, terminology, locale)),
+      utilities.map((utility) => utilityDefinitionToSpec(utility, utilities.find((other) => other.group === utility.group && other.groupLabel !== undefined)?.groupLabel ?? app.utilityGroups?.[utility.group ?? ""], appLabelsOverlay, terminology, locale)),
       (activeUtilityId === undefined ? windowKind.initialUtilityId : activeUtilityId) ?? undefined,
     ),
     windowId,

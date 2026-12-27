@@ -1,6 +1,6 @@
 import {verifyCapturedCargoArtifactsV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { HOST_GUEST_CONTRACT_RECORD_FILE, encodeHostGuestContractIdentityV1, hostGuestContractIdentityV1 } from "../../../../../../🔌️plugin/🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
+import { HOST_GUEST_CONTRACT_RECORD_FILE, HOST_GUEST_CONTRACT_RECORD_MAX_BYTES, encodeHostGuestContractIdentityV1, hostGuestContractIdentityV1, parseHostGuestContractIdentityV1 } from "../../../../../../🔌️plugin/🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
 import { readNativeCallerAuthorityV1 } from "../../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { repositoryCargoNetworkV1, type CargoDependencyNetworkV1, buildRepositoryCargoArtifacts, withRepositoryPublishedCargoExecutableV1 } from "../../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
 import { scriptCompilerAdmissionControlV1, type CompilerAdmissionControl } from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
@@ -29,9 +29,14 @@ export async function buildNativeRenderer(rustPackageRoot: string, profile: stri
 }
 
 /** 🔒️ Holds the published renderer executable through the reader's native invocation. */
-export function withNativeRendererBinaryV1<T>(rustPackageRoot: string, mode: "prototype" | "release", workspace: string, invocation: ScriptInvocation, control: ResourceLeaseControl, body: (path: string, control: ResourceLeaseControl) => Promise<T>): Promise<T> {
+export function withNativeRendererBinaryV1<T>(rustPackageRoot: string, mode: "prototype" | "release", workspace: string, invocation: ScriptInvocation, control: ResourceLeaseControl, body: (path: string, control: ResourceLeaseControl, abiDigest: string) => Promise<T>): Promise<T> {
   const name = process.platform === "win32" ? "semio-wgpu-native.exe" : "semio-wgpu-native";
-  return withRepositoryPublishedCargoExecutableV1(join(rustPackageRoot,"Cargo.toml"),name,workspace,mode,invocation,control,(artifact,phase)=>body(artifact.path,phase));
+  return withRepositoryPublishedCargoExecutableV1(join(rustPackageRoot,"Cargo.toml"),name,workspace,mode,invocation,control,(artifact,phase)=>{
+    const record=artifact.records[HOST_GUEST_CONTRACT_RECORD_FILE];
+    const contract=record===undefined?undefined:parseHostGuestContractIdentityV1(record);
+    if(!contract)throw Error("Exact published Native renderer contract record required");
+    return body(artifact.path,phase,contract.digest);
+  },{records:[{name:HOST_GUEST_CONTRACT_RECORD_FILE,maximumBytes:HOST_GUEST_CONTRACT_RECORD_MAX_BYTES}]});
 }
 
 class BuildScript extends BundleScript {

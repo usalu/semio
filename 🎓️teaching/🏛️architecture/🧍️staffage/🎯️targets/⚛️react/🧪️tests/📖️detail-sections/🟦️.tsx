@@ -11,7 +11,7 @@ import { translator } from "../../🔨️modules/🌐️i18n/🟦️.ts";
 import { ENGLISH } from "../../🔨️modules/🌐️i18n/🔠️english/🟦️.ts";
 import { GERMAN } from "../../🔨️modules/🌐️i18n/🔡️german/🟦️.ts";
 import { DimensionsSection } from "../../🔨️modules/🔬️detail/📐️dimensions/🟦️.tsx";
-import { AssetPage } from "../../🔨️modules/🔬️detail/🟦️.tsx";
+import { AssetPage } from "../../🔨️modules/🔬️detail/🚪️gate/🟦️.tsx";
 import { ClipTimeline, PosesAndClips } from "../../🔨️modules/🔬️detail/🎞️clips/🟦️.tsx";
 import { SourceTag } from "../../🔨️modules/🔬️detail/🧬️model/🟦️.tsx";
 import { ProvenanceSection, referenceCounts } from "../../🔨️modules/🔬️detail/📚️provenance/🟦️.tsx";
@@ -43,7 +43,11 @@ describe("🔬️ asset page behind the glass", () => {
       expect(container.querySelector("[data-viewer]")).toBeNull();
       expect(container.querySelector("[data-preview]")).not.toBeNull();
       rerender(page(true));
-      const viewer = container.querySelector<HTMLElement>("[data-viewer]")!;
+      const viewer = await waitFor(() => {
+        const element = container.querySelector<HTMLElement>("[data-viewer]");
+        expect(element).not.toBeNull();
+        return element!;
+      });
       const transport = within(viewer);
       expect(transport.getByRole("slider", { name: ENGLISH["transport.scrub"] })).toBeTruthy();
       fireEvent.click(transport.getByRole("button", { name: ENGLISH["transport.stepForward"] }));

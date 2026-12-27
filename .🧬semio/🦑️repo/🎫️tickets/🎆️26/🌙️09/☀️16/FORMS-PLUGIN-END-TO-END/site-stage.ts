@@ -1,8 +1,10 @@
-/** 🪜️ Runs one stage script of the frozen copy under a release root invocation without the graph planner: `site-stage.ts <folder> <script> [arguments…]`, the copy is `$APP`. */
+/** 🪜️ Runs a declared stage under the repo owner invocation. Use `APP` to select an explicit checkout. */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
-const APP = resolve(process.env.APP ?? "/private/tmp/claude-501/formsapp");
+const APP = resolve(process.env.APP ?? process.cwd());
+const configuration = process.env.SEMIO_BUILD_MODE ?? "release";
+if (configuration !== "release" && configuration !== "prototype") throw Error("Expected a release or prototype stage");
 const check = process.argv[2] === "--native-check";
 const [folder, script, ...args] = process.argv.slice(check ? 3 : 2);
 if (!folder || !script) throw Error("site-stage.ts <folder> <script> [arguments…]");
@@ -70,20 +72,20 @@ async function execution(task: ReturnType<typeof plannedTasks>[number]) {
 
 const tasks = plannedTasks();
 if (tasks.length > 1) throw Error("Ambiguous planned task: " + tasks.map(task => task.project + ":" + task.target).join(", "));
-const task = tasks[0], release = task?.declared.configurations?.release;
+const task = tasks[0], configured = task?.declared.configurations?.[configuration];
 process.env.SEMIO_BUILD_TOOL = "nx";
 issueRepositoryScriptProvidersV1(process.env);
 console.log(`STAGE ${task ? `task ${task.project}:${task.target}` : "no planned task: plain workspace caller"} at ${new Date().toTimeString().slice(0, 8)}`);
 
 process.exitCode = await withRootCommandCapacityV1(`root:stage ${task ? task.project + ":" + task.target : script}`, async (capacity: Record<string, string>) => {
-  const capabilities = task ? await createBuildBootstrapCapabilitiesV1(APP, ["repo", "run", `${task.project}:${task.target}`, "--configuration=release"], process.env) : workspaceCallerV1(APP, process.env);
+  const capabilities = task ? await createBuildBootstrapCapabilitiesV1(APP, ["repo", "run", `${task.project}:${task.target}`, `--configuration=${configuration}`], process.env) : workspaceCallerV1(APP, process.env);
   const envelope = routing.createScriptProcessEnvelope(readDefaultBuildCliPolicyV1(process.env), capabilities, Date.now());
   return routing.withScriptProcessEnvelope(envelope, invocation => routing.withScriptInvocationCapacityV1(invocation, capacity, async () => {
     const declaration = task && { workspaceRoot: APP, projectRoot: task.root, target: task.target, outputs: task.declared.outputs };
     const issued = declaration ? receipts.issueStoreReceiptV1(declaration) : {}, startedAtMs = Date.now();
     const environment = {
-      ...canonicalArchitectureEnvironment(APP, process.env), ...task?.declared.options.env, ...release?.env, ...capacity, ...issued,
-      ...task && { SEMIO_TASK_PROJECT: task.project, SEMIO_TASK_TARGET: task.target, ...release && { SEMIO_TASK_CONFIGURATION: "release" } },
+      ...canonicalArchitectureEnvironment(APP, process.env), ...task?.declared.options.env, ...configured?.env, ...capacity, ...issued,
+      ...task && { SEMIO_TASK_PROJECT: task.project, SEMIO_TASK_TARGET: task.target, SEMIO_TASK_CONFIGURATION: configuration },
     };
     const planned = task && await execution(task);
     if (planned) console.log(`STAGE ${"nativeOwnerCommand" in planned ? "native owner command" : "build caller"}`);

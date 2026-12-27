@@ -30,3 +30,24 @@ test("the retained check gate accepts the issued release profile and refuses dri
  for(const args of [rendered.filter(value=>value!=="--locked"),rendered.filter(value=>value!=="--lib"),rendered.filter(value=>value!=="--bins"),rendered.filter(value=>value!=="--message-format=json-render-diagnostics")])expect(()=>requireRetainedCargoCheckInvocationV1(args,selection,selection.manifest,selection.manifest,config)).toThrow();
  expect(()=>requireRetainedCargoCheckInvocationV1(rendered,selection,selection.manifest,selection.manifest,join(root,"other"))).toThrow();expect(()=>requireRetainedCargoCheckInvocationV1(rendered,selection,selection.manifest,join(root,"other"),config)).toThrow();
 });
+
+
+test("retained compiler diagnostics are bounded and single-line",async()=>{
+ const {retainedCargoDiagnosticV1}=await import("../🟦️.ts"),rows=(await import("./diagnostic.json",{with:{type:"json"}})).default;
+ for(const row of rows)expect(retainedCargoDiagnosticV1(row.message),row.id).toBe(row.expected);
+ expect(retainedCargoDiagnosticV1({reason:"compiler-message",message:{level:"error",message:"x".repeat(10000)}})?.length).toBeLessThanOrEqual(180);
+});
+
+test("Rust error rendering matches the Lodash oracle",async()=>{
+ const {retainedCargoDiagnosticV1}=await import("../🟦️.ts"),lodash=(await import("lodash")).default,rows=(await import("./diagnostic.json",{with:{type:"json"}})).default;
+ for(const row of rows){
+  const msg=row.message as any;
+  const expected=msg.reason==="compiler-message"&&msg.message?.level==="error"&&typeof msg.message.message==="string"?lodash.truncate((/^E[0-9]{4}$/u.test(msg.message.code?.code??"")?"error["+msg.message.code.code+"]":"error")+": "+lodash.trim(lodash.replace(msg.message.message,/[\p{Cc}\p{Cf}\s]+/gu," ")),{length:180,omission:""}):null;
+  expect(retainedCargoDiagnosticV1(row.message),row.id).toBe(expected);
+ }
+});
+
+test("retained diagnostic failures carry the original Cargo status",async()=>{
+ const {RetainedCargoCheckFailureV1}=await import("../🟦️.ts"),failure=new RetainedCargoCheckFailureV1(101,"error[E0063]: missing field");
+ expect(failure.status).toBe(101);expect(failure.message).toBe("Held Cargo check failed with exit 101: error[E0063]: missing field");
+});

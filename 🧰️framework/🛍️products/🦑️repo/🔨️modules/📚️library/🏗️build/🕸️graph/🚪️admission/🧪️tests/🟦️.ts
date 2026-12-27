@@ -13,6 +13,24 @@ import {buildTaskInputsV1,planBuildTasksV1} from "../../../🧮️task-model/�
 import schema from "../../../🧬️schema/🚪️admission.json" with {type:"json"};
 import {buildInvocationGraphSelectionV1,buildGraphScopeKeyV1,buildSourceDemandV1,buildSourceContractGroupsV1,closeBuildOwnerAdmissionV1,readBuildOwnerRegistryV1,readBuildGraphSelectionV1} from "../🟦️.ts";
 
+test("the owner closure delivers its bounded trace under the authored schema", async () => {
+ const {selection,foreignSource,expected}=fixture.ownerClosureTrace;
+ const valid=new Ajv({strict:true}).compile({$defs:schema.$defs,$ref:"#/$defs/ownerClosureTrace"});
+ let trace:unknown;
+ await closeBuildOwnerAdmissionV1(readBuildGraphSelectionV1(selection),readBuildOwnerRegistryV1(fixture.registry),async owner=>({
+  project:{name:owner.name,root:owner.root,targets:{build:{}}},
+  files:[owner.manifest,foreignSource],
+  dependencies:[],
+ }),undefined,undefined,value=>{trace=value;});
+ expect(trace).toEqual(expected);
+ expect(valid(trace),JSON.stringify(valid.errors)).toBe(true);
+ const top=schema.$defs.ownerClosureTrace.properties.top;
+ const via=top.items.properties.via;
+ expect(valid({...expected,top:Array.from({length:top.maxItems+1},(_,index)=>({owner:`owner-${index}`,admitted:1,via:[]}))})).toBe(false);
+ expect(valid({...expected,top:[{...expected.top[0],via:Array.from({length:via.maxItems+1},(_,index)=>`source/${index}.ts`)}]})).toBe(false);
+ expect(valid({...expected,top:[{...expected.top[0],via:["x".repeat(via.items.maxLength+1)]}]})).toBe(false);
+});
+
 test("catalog activation requires actual consumer tasks, direct input custody or intentional all-owner admission",async()=>{
  const registry=readBuildOwnerRegistryV1(fixture.registry),oracle=new Ajv({strict:false}).compile(schema),db=new Database(":memory:");
  try{db.exec("CREATE TABLE consumer(root TEXT);CREATE TABLE task(owner TEXT,target TEXT);CREATE TABLE owner(name TEXT,root TEXT);INSERT INTO consumer VALUES ('registry');INSERT INTO owner VALUES ('app','app'),('registry','registry'),('provider','provider');");

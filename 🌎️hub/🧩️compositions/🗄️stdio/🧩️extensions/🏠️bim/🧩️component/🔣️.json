@@ -4,6 +4,7 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-bim",
+    "tags": ["stdio","3d-artifacts"],
     "label": {
       "native": {
         "en": "Stdio BIM",

@@ -229,6 +229,10 @@ pub(super) fn decode_table_soa(reader: &mut ByteReader<'_>, spec_fn: Option<Reco
                 }
             }
         }
+        if element_spec.as_ref().is_some_and(|spec| spec.fields.iter().all(|field| field.id != field_id)) && rows.iter().any(|row| row.fields.get(&field_id).is_some_and(|value| !matches!(value, FieldValue::Absent))) {
+            ctx.unknown_field_ids.try_reserve_exact(1).map_err(|_| PackRefusal::LimitExceeded { kind: ValueRefusalKind::AllocationFailed, limit: "unknown column report allocation" })?;
+            ctx.unknown_field_ids.push(field_id);
+        }
         for i in 0..row_count {
                     ctx.materialization.step()?;
             if !present(i)? {

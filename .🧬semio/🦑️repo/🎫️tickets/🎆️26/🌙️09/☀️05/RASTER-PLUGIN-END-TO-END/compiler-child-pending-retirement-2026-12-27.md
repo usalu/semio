@@ -1,0 +1,5 @@
+# Compiler child pending retirement
+
+The official rebirth decision in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🔄️rebirth/🟦️.ts` requires a committed child smaller than the current quote, only declared rebuildable top-level content, host room, and exclusive image custody. Its documented retirement discharges and removes the backing, including cached lanes and published binaries; it is not a lane-preserving migration. The pure decision and sequence shown there do not themselves inspect restart-hold expiry. Whether the real port's holder/content checks account for those holds was not established in this review.
+
+The reported `prepared` sidecar and `Unsettled funded retirement retained` do not prove that backing removal completed or that lane contents remain recoverable. Do not infer either outcome from a detached mount. The funded-retirement owner and its exact durable evidence must resolve that state under custody before any recovery action. No mount, retirement, restart or other state change was performed.

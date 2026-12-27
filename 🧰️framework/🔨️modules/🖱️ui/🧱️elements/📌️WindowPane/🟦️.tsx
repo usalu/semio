@@ -159,6 +159,8 @@ export interface PaneProps {
   readonly inlineEdgeReservePx?: number;
   /** 🔗️ Explicit bounds for panes mounted beside, rather than inside, their host context. */
   readonly hostRef?: React.RefObject<HTMLElement | null>;
+  /** 🎯️ The higher-priority sibling chip whose hit area this pane must leave clear. */
+  readonly priorityPane?: HTMLElement;
   /** 🕳️ Displacement-axis clearance from shell panels in CSS pixels. The safe-area offset rounds outward to whole pixels, so the default half pixel of overlap centres the residual (at most half a pixel either way) inside the compositor's snap tolerance: the pane and the panel it yields to meet on one line. */
   readonly chromePanelGapPx?: number;
   readonly zIndex?: 10 | 20 | 30 | 40;
@@ -213,7 +215,7 @@ export const Pane: React.FC<PaneProps> = ({
   overlayRef,
   stackSlot = "window-chrome-stack",
   bodySlot = "pane-body",
-  bodyClassName = "ui-scrollbar-hidden overflow-y-auto p-single",
+  bodyClassName = "ui-scrollbar-hidden min-h-0 min-w-0 overflow-auto overscroll-contain",
   bodyStyle,
   stackClassName,
   stackDataAttrs,
@@ -225,6 +227,7 @@ export const Pane: React.FC<PaneProps> = ({
   inlineEdgeReservePx = 0,
   blockEndReserve,
   hostRef,
+  priorityPane,
   chromePanelGapPx = -0.5,
   zIndex,
   className = "",
@@ -235,7 +238,7 @@ export const Pane: React.FC<PaneProps> = ({
   const paneRootRef = reactHostPort.useRef<HTMLDivElement>(null);
   const fallbackHostRef = reactHostPort.useRef<HTMLElement | null>(null);
   const paneHostRef = hostRef ?? host?.containerRef ?? fallbackHostRef;
-  const safeArea = useChromePanelSafeArea({ hostRef: paneHostRef, affordanceRef: paneRootRef, anchor, yieldAxis: "either", gapPx: chromePanelGapPx, enabled: !expanded && !mobile, headPx: PANE_HEAD_PX, openBodyShare: folded ? undefined : windowViewportCoverMinShare });
+  const safeArea = useChromePanelSafeArea({ hostRef: paneHostRef, affordanceRef: paneRootRef, anchor, yieldAxis: "either", gapPx: chromePanelGapPx, enabled: !expanded && !mobile, headPx: PANE_HEAD_PX, openBodyShare: folded ? undefined : windowViewportCoverMinShare, priorityPane });
   const setPaneRootRef = reactHostPort.useCallback(
     (element: HTMLDivElement | null) => {
       paneRootRef.current = element;

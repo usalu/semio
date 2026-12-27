@@ -3,8 +3,8 @@
  * @see ../../🏛️service/🌐️host/🟨️.mjs */
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
-import {olderBusyServiceV1,supersededDrainDueV1} from "../../🏛️service/🌐️host/🟨️.mjs";
+import {createSlicePoolV1,predecessorWorkAdvancedV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
+import {olderBusyServiceV1,readCustodiedDescriptorV1,supersededDrainDueV1} from "../../🏛️service/🌐️host/🟨️.mjs";
 import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import fixture from "./🔣️.json";
 
@@ -26,6 +26,24 @@ const harness=(predecessor?:()=>unknown,bound?:number,wardenHold?:()=>Readonly<{
 };
 const identity={root:"/r",state:""},handover=Object.assign(new Error("handover"),{code:"handover",reason:"superseded"});
 
+test("predecessor work requires a monotonic counter from the same born instance",()=>{
+ const db=new Database(":memory:");
+ try{for(const row of fixture.workWitnesses){const oracle=db.query("select json_extract(?1,'$.pid') = json_extract(?2,'$.pid') and json_extract(?1,'$.startMs') = json_extract(?2,'$.startMs') and json_extract(?1,'$.instance') = json_extract(?2,'$.instance') and json_extract(?2,'$.workSequence') > json_extract(?1,'$.workSequence') as moved").get(JSON.stringify(row.before),JSON.stringify(row.after)) as {moved:number|null};expect(Boolean(oracle.moved)).toBe(row.observed);expect(predecessorWorkAdvancedV1(row.before,row.after)).toBe(row.observed);}}finally{db.close();}
+});
+
+test("only new verified predecessor work renews the waiting plan",async()=>{
+ let older={pid:77,busy:1,startMs:100,instance:"0123456789abcdef",workSequence:4};
+ const {pool}=harness(()=>({...older}),1000),controller=new AbortController(),seen:boolean[]=[];
+ const run=pool.run({root:"/tmp/witness"},{signal:controller.signal,onProgress:(_ms:number,detail:any,observed:boolean)=>{if(detail?.decision?.key==="predecessor")seen.push(observed);}}).catch(()=>undefined);
+ try{
+  await wait(60);expect(seen.length).toBeGreaterThan(1);expect(seen.every(value=>value===false)).toBe(true);
+  older.workSequence=5;await wait(60);expect(seen.filter(Boolean)).toHaveLength(1);
+  older.workSequence=3;await wait(30);older.workSequence=5;await wait(30);expect(seen.filter(Boolean)).toHaveLength(1);
+  older={...older,startMs:101,instance:"fedcba9876543210",workSequence:9};await wait(40);expect(seen.filter(Boolean)).toHaveLength(1);
+  older.workSequence=10;await wait(40);expect(seen.filter(Boolean)).toHaveLength(2);
+ }finally{controller.abort();await run;await pool.close();}
+});
+
 test("the older busy generation is the live earlier descriptor with running reads, whatever its siblings say (oracle: sql)",()=>{
  const db=new Database(":memory:");
  try{
@@ -36,7 +54,7 @@ test("the older busy generation is the live earlier descriptor with running read
   expect(oracle.pid).toBe(fixture.expectedPid);
   expect(found?.pid).toBe(fixture.expectedPid);
   expect(olderBusyServiceV1({directory:"/unused",tag:fixture.tag,since:0,nowMs:0,identity,list:()=>fixture.descriptors.map(row=>row.name),read:name=>({...fixture.descriptors.find(row=>row.name===name)!,identity}),alive:()=>true})).toBeUndefined();
- }finally{}
+ }finally{db.close();}
 });
 
 test("a handover refuses the queued load with the typed error and leaves the running worker alone, and a restart after it is handed over too",async()=>{
@@ -56,6 +74,23 @@ test("an older generation whose pid was reused by another process is not alive: 
  expect(found?.pid).toBe(41);expect(seen).toEqual([[41,5000]]);
  expect(olderBusyServiceV1({directory:"/unused",tag:"bbbbbbbbbbbb",since:10,nowMs:10,identity,list,read,alive:(_pid,startMs)=>startMs!==5000})).toBeUndefined();
  expect(olderBusyServiceV1({directory:"/unused",tag:"bbbbbbbbbbbb",since:10,nowMs:10,identity:{root:"/other",state:""},list,read,alive:()=>true}),"a busy service of another checkout is not waited for").toBeUndefined();
+});
+
+test("predecessor witness is carried only for a valid instance and process birth",()=>{
+ const row={pid:41,startMs:5000,startedAt:1,busy:1,identity,instance:"0123456789abcdef",workSequence:3};
+ const get=(patch:Record<string,unknown>)=>olderBusyServiceV1({directory:"/unused",tag:"bbbbbbbbbbbb",since:10,identity,list:()=>["host-aaaaaaaaaaaa.json"],read:()=>({...row,...patch}),readWitness:()=>({...row,...patch}),alive:(pid,startMs)=>pid===41&&startMs===5000});
+ expect(get({})).toMatchObject({pid:41,startMs:5000,instance:row.instance,workSequence:3});
+ for(const patch of [{instance:"forged"},{workSequence:-1},{workSequence:1.2},{workSequence:undefined}])expect(get(patch)).toEqual({pid:41,busy:1});
+ expect(get({startMs:5001})).toBeUndefined();
+ expect(olderBusyServiceV1({directory:"/unused",tag:"bbbbbbbbbbbb",since:10,identity,list:()=>["host-aaaaaaaaaaaa.json"],read:()=>row,readWitness:()=>{throw Error("unverified custody");},alive:()=>true})).toEqual({pid:41,busy:1});
+});
+
+test("Windows witness credit requires the owner-verified directory and descriptor",()=>{
+ for(const row of fixture.custody){let verified=false,reads=0;const windows=(_directory:string,_create:boolean,body:(guard:{verifyFile:(name:string)=>void})=>unknown)=>{if(!row.admitted)throw Error("untrusted ACL");return body({verifyFile:()=>{verified=true;}});};
+  const options={directory:"C:\\private",name:"host-aaaaaaaaaaaa.json",platform:row.platform,windows,read:()=>{reads++;return{workSequence:1};}};
+  if(row.admitted){expect(readCustodiedDescriptorV1(options)).toEqual({workSequence:1});expect(verified).toBe(true);expect(reads).toBe(1);}
+  else{expect(()=>readCustodiedDescriptorV1(options)).toThrow();expect(verified).toBe(false);expect(reads).toBe(0);}
+ }
 });
 
 test("a younger generation stops waiting for an older busy one after the declared bound and starts its worker (a held old generation never blocks it)",async()=>{
@@ -83,7 +118,6 @@ test("the declared wait for a busy older generation outlasts the longest graph p
 
 
 test("held and predecessor heartbeats are not observed work, but a worker event is",async()=>{
- try{
   for(const {kind,observed:expected} of fixture.waitDecisions){
    const controller=new AbortController(),seen:{key:string;observed:unknown}[]=[];
    const waitingFixture=kind==="predecessor"?harness(()=>({pid:77,busy:1})):harness(undefined,undefined,()=>({level:"danger",trigger:"compressed"}));
@@ -101,7 +135,6 @@ test("held and predecessor heartbeats are not observed work, but a worker event 
    expect(supersededDrainDueV1({supersededSinceMs:0,nowMs:1000,connections:1,inFlight:1,graceMilliseconds:0})).toBe(false);
    worker.emit("message",{type:"done",graph:{ok:true}});await run;
   }finally{await workerFixture.pool.close();}
- }finally{db.close();}
 });
 
 test("a busy predecessor whose progress stamp stopped advancing is reported as stuck within the stale bound and still waited for, never ended",()=>{

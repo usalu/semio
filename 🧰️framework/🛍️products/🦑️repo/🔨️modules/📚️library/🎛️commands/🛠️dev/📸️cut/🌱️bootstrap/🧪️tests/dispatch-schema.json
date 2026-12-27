@@ -8,6 +8,7 @@
       "snapshot",
       "child",
       "request",
+      "invoked",
       "role"
     ],
     "properties": {
@@ -18,6 +19,9 @@
         "type": "boolean"
       },
       "request": {
+        "type": "boolean"
+      },
+      "invoked": {
         "type": "boolean"
       },
       "role": {

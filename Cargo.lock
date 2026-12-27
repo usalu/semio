@@ -7422,6 +7422,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value",
  "semio-framework-value-persistent",
+ "serde_json",
 ]
 
 [[package]]
@@ -22965,6 +22966,7 @@ dependencies = [
  "semio-framework-async-macros",
  "semio-framework-hash",
  "semio-framework-job",
+ "semio-framework-job-receiving",
  "semio-framework-pack-json",
  "semio-framework-schema-registry",
  "semio-framework-trace",
@@ -30919,9 +30921,12 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-2d",
  "semio-framework-artifact-reference",
+ "semio-framework-deflate",
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-hash",
+ "semio-framework-io-base64",
  "semio-framework-io-ports",
  "semio-framework-pack",
  "semio-framework-pack-json",
@@ -31402,6 +31407,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-ui-retained-tree-content"
+version = "0.1.0"
+dependencies = [
+ "semio-ui-contract",
+ "semio-ui-scene",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-ui-retained-tree-reveal-grace"
 version = "0.1.0"
 
@@ -31416,6 +31431,7 @@ dependencies = [
  "semio-ui-declaration",
  "semio-ui-layout",
  "semio-ui-locale",
+ "semio-ui-retained-tree-content",
  "semio-ui-retained-tree-reveal-grace",
  "semio-ui-scene",
  "semio-ui-select-behavior",

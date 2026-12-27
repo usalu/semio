@@ -1,11 +1,18 @@
 /** 📥️ Re-imports the CAD site's own exports (and given files) in an installed headless Chrome, one fresh store per file: time, new objects and bounds, notices, undo, redo and reload.
  * usage: reimport-run.mjs <url> <formats,|-> [file…]   env PROFILE=<out.cpuprofile> records the guest worker's CPU during the import. */
+import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
-import { chromium } from "/Users/ueli/Documents/semio/node_modules/playwright/index.mjs";
+import { chromium } from "playwright";
 
 const [url, formats = "-", ...files] = process.argv.slice(2);
-const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+const strict = process.env.CAD_STRICT_ROUNDTRIP === "1";
+const modifier = process.platform === "darwin" ? "Meta" : "Control";
+const browser = await chromium.launch({
+  channel: process.env.CAD_BROWSER_CHANNEL ?? (process.platform === "darwin" ? "chrome" : undefined),
+  headless: true,
+  args: [...(process.platform === "darwin" ? ["--use-angle=metal"] : []), "--enable-gpu", "--ignore-gpu-blocklist"],
+});
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 
 async function session() {
@@ -53,14 +60,25 @@ async function open(page) {
   await page.waitForSelector("#cad-play-shape .semio-world-3d-host[data-instances-json]", { timeout: 120000 });
   return settled(page);
 }
-async function actions(page) {
-  const search = page.locator("#cad-play-shape").getByPlaceholder("Search entries");
-  if (!(await search.isVisible().catch(() => false))) await page.locator("#cad-play-shape").getByText("Actions", { exact: true }).first().click();
-  await search.fill("port");
+async function actions(page, query) {
+  const panel = page.locator("#cad-play-shape");
+  const search = panel.getByPlaceholder(/Search entries|Einträge suchen/u);
+  if (!(await search.isVisible().catch(() => false))) {
+    const toggle = panel.locator('[data-slot="window-engagement-overlay"] [data-slot="window-pane-chrome-toggle"]');
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await search.waitFor({ state: "visible", timeout: 5000 });
+  }
+  await search.fill(query);
 }
 async function exported(page, label) {
-  await actions(page);
-  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.getByRole("button", { name: new RegExp(`^Export ${label} `) }).click()]);
+  const panel = page.locator("#cad-play-shape");
+  await actions(page, "Export");
+  if (!/^[a-z]+$/iu.test(label)) throw new Error("format must be a CAD format id");
+  const format = label.toLowerCase();
+  const name = new RegExp("^(?:Export\\s+" + format + "\\b.*|" + format + "\\b.*\\bexportieren)$", "iu");
+  const action = panel.getByRole("button", { name });
+  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), action.click()]);
   return { name: download.suggestedFilename(), buffer: readFileSync(await download.path()) };
 }
 async function boxes(page) {
@@ -103,13 +121,14 @@ async function run(label, source) {
     const file = typeof source === "string" ? { name: basename(source), buffer: readFileSync(source) } : await exported(page, source.format);
     if (process.env.KEEP && typeof source !== "string") writeFileSync(`${process.env.KEEP}/${file.name}`, file.buffer);
     const base = await boxes(page), before = await count(page);
-    await actions(page);
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 20000 }), page.getByRole("button", { name: "Import CAD File" }).click()]);
+    await actions(page, "Import");
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 20000 }), page.locator("#cad-play-shape").getByRole("button", { name: /^(?:Import CAD File|CAD-Datei importieren)$/u }).click()]);
     await page.evaluate(() => { window.__toasts.length = 0; });
     const dead = () => logs.some(line => /actor-trapped|import-failed/.test(line));
     const load = async () => { await chooser.setFiles({ name: file.name, mimeType: "application/octet-stream", buffer: file.buffer }); return reach(page, n => n > before, 420000, dead); };
     const landed = process.env.PROFILE ? await profiled(context, page, load) : await load();
     if (landed.ms < 0) {
+      if (strict) process.exitCode = 1;
       await sleep(1500);
       console.log(label, JSON.stringify({ bytes: file.buffer.length, failed: true, toasts: await page.evaluate(() => window.__toasts.slice(-2)), errors: logs.slice(0, 2) }));
       return;
@@ -119,17 +138,23 @@ async function run(label, source) {
     const fresh = without(await boxes(page), base);
     await sleep(500);
     await page.evaluate(() => document.activeElement?.blur());
-    await page.keyboard.press("Meta+z");
+    await page.keyboard.press(`${modifier}+z`);
     const undo = await reach(page, before, 60000, dead);
-    await page.keyboard.press("Meta+Shift+z");
+    await page.keyboard.press(`${modifier}+Shift+z`);
     const redo = await reach(page, after, 60000, dead);
     await sleep(2500);
     const start = Date.now();
     await page.reload();
     await page.waitForSelector("#cad-play-shape .semio-world-3d-host[data-instances-json]", { timeout: 300000 });
     const reloaded = await reach(page, after, 300000);
+    if (strict) {
+      assert(fresh.length > 0, "The import did not produce bounded geometry");
+      assert(undo.ms >= 0 && redo.ms >= 0 && reloaded.ms >= 0, "Round-trip undo, redo or reload did not reach its expected count");
+      assert.deepEqual(logs, [], "Unexpected browser errors during the round-trip");
+    }
     console.log(label, JSON.stringify({ bytes: file.buffer.length, importMs: landed.ms, objects: `${before}->${after}`, fresh: fresh.length, bounds: union(fresh), undo: undo.ms < 0 ? `stays ${undo.n}` : `${undo.n} in ${undo.ms} ms`, redo: redo.ms < 0 ? `stays ${redo.n}` : `${redo.n} in ${redo.ms} ms`, reload: reloaded.ms < 0 ? `shows ${reloaded.n}` : `${reloaded.n} in ${Date.now() - start} ms`, toasts: toasts.slice(-2), errors: logs.slice(0, 2) }));
   } catch (error) {
+    if (strict) process.exitCode = 1;
     console.log(label, "SCRIPT", error.message.slice(0, 300), logs.slice(0, 3));
   } finally {
     await context.close();

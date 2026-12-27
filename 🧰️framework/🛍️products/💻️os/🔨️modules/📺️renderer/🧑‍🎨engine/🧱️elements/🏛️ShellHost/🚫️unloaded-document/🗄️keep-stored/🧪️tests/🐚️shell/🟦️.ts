@@ -1,12 +1,29 @@
 /** 🐚️ The person's way on, through the real shell event handler and read-back route: unreadable, choice, edit, reload. @see ../../🟦️.ts */
+import { Blob as NodeBlob } from "node:buffer";
 import { decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FolderArchivePersistenceV1, FolderReadBackRouteV1 } from "../../../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { handleDocumentEventMessage } from "../../../../🧵️backbone-worker/📬️document-event-messages/🟦️.ts";
 import { unloadedDocumentsV1 } from "../../../🟦️.ts";
 import { documentOpeningV1 } from "../../../../🛟️browser-recovery/🟦️.ts";
 import { folderStoredDocumentsV1 } from "../../🟦️.ts";
 import { archiveOf, contentOf, FakeFolder } from "../🫙️folder/🟦️.ts";
+
+const downloads = vi.hoisted(() => [] as { name: string; blob: Blob }[]);
+vi.mock("../../../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts", async original => ({
+  ...await original<object>(),
+  downloadMediaExportBlob: (name: string, blob: Blob) => downloads.push({ name, blob }),
+  downloadMediaExportBytes: (name: string, type: string, bytes: Uint8Array<ArrayBuffer>) => downloads.push({ name, blob: new Blob([bytes], { type }) }),
+}));
+
+async function expectPortableDownload(content: string): Promise<void> {
+  const downloaded = downloads.at(-1)!;
+  expect(downloaded.name.endsWith(".semio-archive")).toBe(true);
+  const bytes = Buffer.from(await downloaded.blob.arrayBuffer());
+  expect(bytes.subarray(0, 8).toString("ascii")).toBe("SEMIOAP1");
+  expect(bytes.readBigUInt64BE(8)).toBe(BigInt(bytes.length - 16));
+  expect(contentOf(new Uint8Array(bytes.subarray(16)))).toBe(content);
+}
 
 /** 🐚️ One visit of the shell: a program, its documents and the real event handler over the folder. */
 class Visit {
@@ -35,7 +52,7 @@ class Visit {
   readonly core = {
     localDocumentOwnerRegistry: { acquire: () => ({}) },
     localSourceRevisions: { acquire: () => null },
-    documentTransferRef: { current: { notifyDocumentTransfer: () => {} } },
+    documentTransferRef: { current: { notifyDocumentTransfer: () => {}, trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress: () => {}, finish: () => {} }) } },
     shellStateRef: { current: { sync: { syncBackboneUri: null } } },
     closeDocumentRef: { current: (key: string) => void this.sessions.current.delete(key) },
     openDocumentRef: { current: async (reference: { documentId: string }, _bindings?: unknown, target?: { programHoldsDocument?: boolean }) => this.open(reference.documentId, target?.programHoldsDocument === true) },
@@ -89,11 +106,13 @@ const rows = () => unloadedDocumentsV1.rows();
 
 describe("the person's way on", () => {
   const originalFetch = globalThis.fetch;
-  const originalError = console.error;
-  beforeEach(() => void (console.error = () => {}));
+  beforeEach(() => {
+    vi.stubGlobal("Blob", NodeBlob);
+  });
   afterEach(() => {
+    vi.unstubAllGlobals();
+    downloads.length = 0;
     globalThis.fetch = originalFetch;
-    console.error = originalError;
     for (const row of rows()) unloadedDocumentsV1.patch(row, { kept: undefined });
     for (const row of rows()) unloadedDocumentsV1.loaded(row.documentId, row.folders);
   });
@@ -113,6 +132,9 @@ describe("the person's way on", () => {
       expect(rows()[0]!.copy).toBeDefined();
 
       first.content = "new, gathered";
+      rows()[0]!.copy!();
+      await vi.waitFor(() => expect(downloads).toHaveLength(1));
+      await expectPortableDownload("new, gathered");
       rows()[0]!.keep!();
       await settle();
       await settle();
@@ -128,6 +150,9 @@ describe("the person's way on", () => {
       await first.sessions.current.get(identity).persistence.published();
       expect(folder.contents()[identity]).toBe("new, gathered, edited");
       expect(folder.contents()[rows()[0]!.kept!.name]).toBe("old:A");
+      rows()[0]!.kept!.download();
+      await vi.waitFor(() => expect(downloads).toHaveLength(2));
+      await expectPortableDownload("old:A");
 
       for (const row of rows()) unloadedDocumentsV1.dismiss(row);
       for (const row of rows()) unloadedDocumentsV1.patch(row, { kept: undefined });
@@ -161,5 +186,9 @@ describe("the person's way on", () => {
     await settle();
     expect(contentOf(folder.entries.get("house")!.bytes)).toBe("new");
     expect([...folder.entries.get(rows()[0]!.kept!.name)!.bytes]).toEqual([1, 2, 3]);
+    rows()[0]!.kept!.download();
+    await vi.waitFor(() => expect(downloads).toHaveLength(1));
+    expect(downloads[0]!.name.endsWith(".bin")).toBe(true);
+    expect([...new Uint8Array(await downloads[0]!.blob.arrayBuffer())]).toEqual([1, 2, 3]);
   });
 });

@@ -404,3 +404,27 @@ test("a quiescent reclaim port forces a busy detach only without holders and nam
   else{expect(failure?.message).toContain("2 process(es) keep files open on /m");expect(failure?.message).toContain("Prozess(e)");expect(failure?.message).toContain("Resource busy");}
  }
 });
+
+test("a busy cycle whose second detach fails leaves the volume mounted, as it found it",async()=>{
+ const directory=realpathSync(mkdtempSync(join(testScratchRootV1("reclaim"),"cut-off-"))),image=join(directory,"fixed.dmg"),mountPoint=join(directory,"m");
+ writeFileSync(image,"owned image");mkdirSync(mountPoint);
+ let mounted=true;const calls:string[]=[];
+ const roster=()=>`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array><dict><key>image-path</key><string>${image}</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk8</string></dict><dict><key>dev-entry</key><string>/dev/disk9s1</string>${mounted?`<key>mount-point</key><string>${mountPoint}</string>`:""}</dict></array></dict></array></dict></plist>`;
+ const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,mountPoint,quiescent:true,holders:async()=>0,attachPorts:{storageKit:async()=>"healthy",markers:()=>{}},
+  run:async(program,args)=>{
+   if(args[0]==="info")return roster();
+   if(program==="/sbin/mount")return mounted?`/dev/disk9s1 on ${mountPoint} (apfs, local, nodev, nosuid, journaled)\n`:"/dev/disk1s1 on / (apfs, local)\n";
+   calls.push(basename(program)+" "+args[0]);
+   if(program.endsWith("umount")||args[0]==="unmount"){mounted=false;return"";}
+   if(args[0]==="image"){mounted=true;return"";}
+   if(args[0]==="detach")throw Error("hdiutil: couldn't eject - Resource busy");
+   return"";
+  },
+ });
+ try{
+  expect(await port.attachedDevice()).toBe("/dev/disk8");
+  await expect(port.detach("/dev/disk8")).rejects.toThrow("Resource busy");
+  expect(calls.some(call=>call.includes("umount")||call.includes("unmount"))).toBe(true);
+  expect(mounted).toBe(true);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});

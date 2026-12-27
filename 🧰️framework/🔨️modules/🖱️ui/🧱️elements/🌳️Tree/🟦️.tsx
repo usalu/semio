@@ -5,6 +5,7 @@
 // This program is free software: you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public License for more details. You should have received a copy of the GNU Lesser General Public License along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // #endregion 🧲️Header
 
+import { isUiTypingTarget } from "../🔍️WindowSearch/🟦️.tsx";
 import type { TreeWindowRowExtent } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
 import { retainTreeFocus, retainTreeWindowFocus } from "./🎯️focus/🟦️.ts";
 
@@ -34,7 +35,7 @@ export type { FileTreeNode, TreeFilesProps } from "./🧩️props/🟦️.ts";
 import { TreeStateProvider, hasNonEmptyChildren, useTreeOpenState } from "./🌿️state/🟦️.tsx";
 import type { TreeDataItem, TreeDataSection } from "./📋️data/🟦️.ts";
 import { TreeHighlightContext, TreeSelectionContext, collectTreeItemMap, createTreeHighlightStore, createTreeSelectionStore, getTreeNextSelectionState, normalizeTreeSelectedIds } from "./🎚️selection/🟦️.ts";
-import { type TreeDropPosition, TreeReorderDropPreview, isTreeReorderDragEvent, resolveTreeDropPosition, treeForeignDropMime, treeRowAcceptsDrop } from "./🧲️drag-drop/🟦️.tsx";
+import { type TreeDropPosition, TreeReorderDropPreview, isTreeReorderDragEvent, resolveTreeDropPosition, treeForeignDropMime, treeRowAcceptsDrop, treeRowNests } from "./🧲️drag-drop/🟦️.tsx";
 import { getTreeItemOrderedIds } from "./🎨️chrome/🟦️.tsx";
 import { getTreeDropData } from "./📄️row/🟦️.tsx";
 import { useTreeHoverPathRootHandlers, useTreeSelectionPathSync } from "./🧷️path-marking/🟦️.ts";
@@ -199,7 +200,7 @@ export const Tree = (({
       if (mime && foreignKind) {
         event.preventDefault();
         event.stopPropagation();
-        const position = resolveTreeDropPosition(event);
+        const position = resolveTreeDropPosition(event, treeRowNests(item.dragData, mime));
         const accepts = position !== "inside" && Boolean(item.dragData?.[mime]);
         event.dataTransfer.dropEffect = accepts ? "copy" : "none";
         setDropPreview((previous) => !accepts ? null : previous?.targetId === item.id && previous.position === position ? previous : { targetId: item.id, position });
@@ -208,7 +209,7 @@ export const Tree = (({
       if (mime && event.dataTransfer.types.includes(mime)) {
         event.preventDefault();
         event.stopPropagation();
-        const position = resolveTreeDropPosition(event);
+        const position = resolveTreeDropPosition(event, treeRowNests(item.dragData, mime));
         const accepts = treeRowAcceptsDrop(item.dragData, mime, position) && !draggedIds.includes(item.id);
         event.dataTransfer.dropEffect = accepts ? "move" : "none";
         setDropPreview((previous) => !accepts ? null : previous?.targetId === item.id && previous.position === position ? previous : { targetId: item.id, position });
@@ -304,9 +305,9 @@ export const Tree = (({
   const handleDrop = reactHostPort.useCallback(
     (event: React.DragEvent<HTMLDivElement>, target: TreeDataItem | TreeDataSection, targetKind: "item" | "section", section: TreeDataSection) => {
       event.preventDefault();
-      const dropPosition = targetKind === "item" ? resolveTreeDropPosition(event) : undefined;
       const data = getTreeDropData(event);
       const reorderMime = dragAndDropController?.rowReorderMime;
+      const dropPosition = targetKind === "item" ? resolveTreeDropPosition(event, treeRowNests("dragData" in target ? target.dragData : undefined, reorderMime)) : undefined;
       const reorderDrop = reorderMime && data[reorderMime] && "dragData" in target && target.dragData?.[reorderMime];
       if (reorderDrop) event.stopPropagation();
       if (!reorderDrop && "onDropData" in target && target.onDropData) {
@@ -580,10 +581,11 @@ export const Tree = (({
             onPointerOver={handleTreePointerOver}
             onPointerLeave={handleTreePointerLeave}
             onKeyDown={(event) => {
-              if (event.key === "F2" && event.target instanceof HTMLElement && event.target.getAttribute("role") === "treeitem" && itemMap[event.target.id]?.rename && !itemMap[event.target.id]?.disabled) {
+              const row = event.key === "F2" && event.target instanceof HTMLElement && !isUiTypingTarget(event.target) ? event.target.closest('[role="treeitem"]') : null;
+              if (row && itemMap[row.id]?.rename && !itemMap[row.id]?.disabled) {
                 event.preventDefault();
                 event.stopPropagation();
-                setRenamingId(event.target.id);
+                setRenamingId(row.id);
                 return;
               }
               if (treeRootRef.current !== null) handleTreeKeyDownV1(treeRootRef.current, event.nativeEvent, seekWindowRow.current);

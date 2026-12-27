@@ -7,7 +7,7 @@
  * @see ../../🌊️flow/🧵️server/wire.ts — the air flow worker's wire
  */
 import { inflateZlib } from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🎬️fbx/🗜️deflate/🟦️.ts";
-import type { Asset } from "@teaching/staffage";
+import type { Asset, RenditionDocument } from "@teaching/staffage";
 import type { StaffageServedPayload } from "../../../🌐️vite/🟦️.ts";
 
 /** 📦️ The compressed parts of a shipped asset: its header, the drawing geometry per scale and the volume per scale. */
@@ -43,3 +43,21 @@ export function unpackAsset(payload: PackedAsset): Asset {
 
 /** 📮️ The payload an asset was read from, or nothing for an asset that was not shipped compressed. */
 export const packedAsset = (asset: Asset): PackedAsset | undefined => packed.get(asset);
+
+/** 🗜️ An independently compressed catalog document. */
+export type PackedDocument = { readonly codec: "deflate-base64"; readonly data: string };
+
+/** 📖️ Decodes a packed document with the browser's zlib stream when available. */
+export async function unpackDocument<T>(payload: PackedDocument): Promise<T> {
+  if (payload.codec !== "deflate-base64") throw new Error("Unsupported catalog document codec");
+  if (typeof DecompressionStream !== "function") return decodeGeometry(payload.data) as T;
+  const bytes = Uint8Array.from(atob(payload.data), (char) => char.charCodeAt(0));
+  const stream = new Response(bytes).body!.pipeThrough(new DecompressionStream("deflate"));
+  return JSON.parse(await new Response(stream).text());
+}
+
+/** 🎭️ The packed representation used by the rendition index. */
+export type PackedRendition = PackedDocument;
+
+/** 🎨️ Reads one authored style rendition. */
+export const unpackRendition = unpackDocument<RenditionDocument>;

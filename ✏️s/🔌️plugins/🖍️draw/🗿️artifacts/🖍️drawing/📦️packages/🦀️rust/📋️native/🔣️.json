@@ -92,14 +92,38 @@
       "test": true
     },
     {
+      "name": "semio-s-artifact-draw-drawing-editor-tests-3",
+      "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍲️companion-3/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
       "name": "semio-s-artifact-draw-drawing-editor-tests-2",
       "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍰️companion-2/📦️packages/🦀️rust/Cargo.toml",
       "check": true,
       "test": true
     },
     {
-      "name": "semio-s-artifact-draw-drawing-editor-tests",
+      "name": "semio-s-artifact-draw-drawing-editor-archive-tests",
       "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
+      "name": "semio-s-artifact-draw-drawing-editor-gesture-tests",
+      "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍱️companion-4/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
+      "name": "semio-s-artifact-draw-drawing-editor-command-tests",
+      "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍛️companion-5/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
+      "name": "semio-s-artifact-draw-drawing-editor-surface-tests",
+      "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍜️companion-6/📦️packages/🦀️rust/Cargo.toml",
       "check": true,
       "test": true
     },
@@ -130,6 +154,12 @@
     {
       "name": "semio-s-artifact-draw-drawing-io",
       "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
+      "name": "semio-s-artifact-draw-drawing-raster-blob",
+      "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️raster-blob/📦️packages/🦀️rust/Cargo.toml",
       "check": true,
       "test": true
     },

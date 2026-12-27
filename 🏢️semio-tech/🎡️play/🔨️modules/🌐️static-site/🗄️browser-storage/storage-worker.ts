@@ -3,21 +3,75 @@
 import { blake3Hex } from "semio:blake3";
 import texts from "./texts.json";
 type Stored = { readonly bytes: ArrayBuffer; readonly changedAtMs: number; readonly mediaType?: string; readonly version?: number };
-/** 👀️ The version of each document each tab last read or wrote; empty again after the worker restarts. */
-const seen = new Map<string, number>();
-const worker = globalThis as unknown as { addEventListener(type: string, handler: (event: any) => void): void; skipWaiting(): Promise<void>; clients: { claim(): Promise<void> }; location: Location; navigator?: { languages?: readonly string[] } };
-const documents = "documents", pictures = "pictures", noStore = { "cache-control": "no-store" };
+const worker = globalThis as unknown as { addEventListener(type: string, handler: (event: any) => void): void; skipWaiting(): Promise<void>; clients: { claim(): Promise<void>; matchAll(options: {type: "all"; includeUncontrolled: true}): Promise<readonly {id: string}[]> }; location: Location; navigator?: { languages?: readonly string[] } };
+const documents = "documents", pictures = "pictures", observations = "observations", noStore = { "cache-control": "no-store" };
 let opened: Promise<IDBDatabase> | undefined;
 const database = () => opened ??= new Promise<IDBDatabase>((resolve, reject) => {
-  const request = indexedDB.open("semio-site", 1);
-  request.onupgradeneeded = () => { request.result.createObjectStore(documents); request.result.createObjectStore(pictures); };
+  const request = indexedDB.open("semio-site", 2);
+  request.onupgradeneeded = event => {
+    if (event.oldVersion === 0) { request.result.createObjectStore(documents); request.result.createObjectStore(pictures); }
+    request.result.createObjectStore(observations);
+  };
   request.onsuccess = () => { request.result.onversionchange = () => { request.result.close(); opened = undefined; }; request.result.onclose = () => { opened = undefined; }; resolve(request.result); };
   request.onerror = () => { opened = undefined; reject(request.error); };
 });
 const read = async (store: string, key: string) => { const db = await database(); return new Promise<Stored | undefined>((resolve, reject) => { const request = db.transaction(store).objectStore(store).get(key); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); };
 const write = async (store: string, key: string, value: Stored) => { const db = await database(); return new Promise<void>((resolve, reject) => { const change = db.transaction(store, "readwrite", { durability: "strict" }); change.objectStore(store).put(value, key); change.oncomplete = () => resolve(); change.onerror = change.onabort = () => reject(change.error); }); };
+/** 👀️ Records exactly the version returned to this client, including across worker replacement. */
+async function observe(key: string, client: string): Promise<Stored | undefined> {
+  const db = await database();
+  return new Promise((resolve, reject) => {
+    const change = db.transaction([documents, observations], "readwrite");
+    const kept = change.objectStore(documents).get(key);
+    kept.onsuccess = () => {
+      const row = kept.result as Stored | undefined;
+      if (row) change.objectStore(observations).put(row.version ?? 0, [client, key]);
+    };
+    change.oncomplete = () => resolve(kept.result);
+    change.onerror = change.onabort = () => reject(change.error);
+  });
+}
 /** 🔏️ Replaces a document only if it is still the version this tab saw, compared and written in one transaction, so two tabs never overwrite each other. */
-const replace = async (key: string, mine: string, bytes: ArrayBuffer) => { const db = await database(); return new Promise<boolean>((resolve, reject) => { const change = db.transaction(documents, "readwrite", { durability: "strict" }), store = change.objectStore(documents), request = store.get(key); let next: number | null = null; request.onsuccess = () => { const kept = request.result as Stored | undefined; if (kept && (kept.version ?? 0) !== seen.get(mine)) return; next = (kept?.version ?? 0) + 1; store.put({ bytes, changedAtMs: Date.now(), version: next }, key); }; change.oncomplete = () => { if (next !== null) seen.set(mine, next); resolve(next !== null); }; change.onerror = change.onabort = () => reject(change.error); }); };
+async function replace(key: string, client: string, bytes: ArrayBuffer): Promise<boolean> {
+  const db = await database();
+  return new Promise((resolve, reject) => {
+    const change = db.transaction([documents, observations], "readwrite", {durability: "strict"});
+    const store = change.objectStore(documents), versions = change.objectStore(observations);
+    const kept = store.get(key), seen = versions.get([client, key]);
+    let replaced = false;
+    seen.onsuccess = () => {
+      const row = kept.result as Stored | undefined;
+      const version = row?.version ?? 0;
+      if (row && seen.result !== version) return;
+      const next = version + 1;
+      store.put({bytes, changedAtMs: Date.now(), version: next}, key);
+      versions.put(next, [client, key]);
+      replaced = true;
+    };
+    change.oncomplete = () => resolve(replaced);
+    change.onerror = change.onabort = () => reject(change.error);
+  });
+}
+/** 🧹️ Retires observations for clients that have closed before this worker started. */
+async function retireObservations(): Promise<void> {
+  const db = await database();
+  const known = await new Promise<IDBValidKey[]>((resolve, reject) => {
+    const request = db.transaction(observations).objectStore(observations).getAllKeys();
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  if (!known.length) return;
+  const live = new Set((await worker.clients.matchAll({type: "all", includeUncontrolled: true})).map(client => client.id));
+  const expired = known.filter(key => Array.isArray(key) && typeof key[0] === "string" && !live.has(key[0]));
+  if (!expired.length) return;
+  await new Promise<void>((resolve, reject) => {
+    const change = db.transaction(observations, "readwrite"), store = change.objectStore(observations);
+    for (const key of expired) store.delete(key);
+    change.oncomplete = () => resolve();
+    change.onerror = change.onabort = () => reject(change.error);
+  });
+}
+let retirement: Promise<void> | undefined;
 const refuse = (status: number, code: string) => new Response(JSON.stringify({ code }), { status, headers: { "content-type": "application/json" } });
 const failed = (error: unknown) => (error as { name?: string } | null)?.name === "QuotaExceededError" ? refuse(507, "storage.full") : new Response(String(error), { status: 500 });
 
@@ -26,13 +80,11 @@ async function documentRequest(request: Request, url: URL, client: string): Prom
   if (!uri) return new Response("missing uri", { status: 400 });
   if (url.pathname !== "/semio-backbone") return new Response("no hub on this site", { status: 400 });
   const key = JSON.stringify([uri, url.searchParams.get("documentId")]);
-  const mine = `${client}\n${key}`;
-  if (request.method === "PUT") { if (!await replace(key, mine, await request.arrayBuffer())) return refuse(409, "document.changed"); return new Response(new Uint8Array(), { status: 200, headers: { "content-type": "application/octet-stream" } }); }
+  if (request.method === "PUT") { if (!client || !await replace(key, client, await request.arrayBuffer())) return refuse(409, "document.changed"); return new Response(new Uint8Array(), { status: 200, headers: { "content-type": "application/octet-stream" } }); }
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("method not allowed", { status: 405 });
-  const kept = await read(documents, key);
+  const kept = request.method === "GET" && client ? await observe(key, client) : await read(documents, key);
   if (!kept) return new Response(null, { status: 204, headers: noStore });
   if (request.method === "HEAD") return new Response(null, { status: 200, headers: { ...noStore, "x-semio-changed-at-ms": String(kept.changedAtMs) } });
-  seen.set(mine, kept.version ?? 0);
   return new Response(kept.bytes, { status: 200, headers: { ...noStore, "content-type": "application/octet-stream" } });
 }
 
@@ -154,7 +206,10 @@ worker.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (url.origin !== worker.location.origin) return;
   if (url.pathname === savedPath || url.pathname === rawPath) event.respondWith(savedRequest(event.request, url).catch(failed));
-  else if (url.pathname.startsWith("/semio-backbone")) event.respondWith(documentRequest(event.request, url, event.clientId).catch(failed));
+  else if (url.pathname.startsWith("/semio-backbone")) {
+    event.waitUntil(retirement ??= retireObservations().catch(() => {}));
+    event.respondWith(documentRequest(event.request, url, event.clientId).catch(failed));
+  }
   else if (url.pathname.startsWith("/semio-blob")) event.respondWith(pictureRequest(event.request, url).catch(failed));
   else if (releasePage && event.request.method === "GET" && event.request.mode === "navigate" && (url.pathname === "/" || url.pathname === "/index.html")) event.respondWith(entryRequest(event.request, releasePage));
   else if (event.request.method === "GET" || event.request.method === "HEAD") { const key = releaseKey(pathOf(event.request.url)); if (key !== null) event.respondWith(releaseRequest(event, key)); }

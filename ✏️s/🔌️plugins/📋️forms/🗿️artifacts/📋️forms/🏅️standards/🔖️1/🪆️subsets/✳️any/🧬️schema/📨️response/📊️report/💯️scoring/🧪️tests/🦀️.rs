@@ -4,6 +4,7 @@ use super::{is_correct, question_results, score, FormsQuestionResult, FormsScore
 use crate::schema::definition::FormsDefinition;
 use crate::schema::response::FormsAnswer;
 use semio_framework_test_fixtures::fixture_text;
+const _: &[u8] = include_bytes!("🧫️fixtures/🔣️.json");
 
 fn decode<T: semio_framework_value::FromValue>(value: &serde_json::Value) -> T {
     semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()
@@ -12,7 +13,7 @@ fn decode<T: semio_framework_value::FromValue>(value: &serde_json::Value) -> T {
 #[test]
 fn exact_numbers_do_not_score_as_neighbors() {
     use semio_framework_value::{DslValue, Number};
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../📨️response/📊️report/💯️scoring/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let mut definition: FormsDefinition = decode(&fixture["definition"]);
     let question = definition.steps.iter().flat_map(|step| &step.blocks).find(|block| block.id == "sum").unwrap();
     let value = |entry: &serde_json::Value| {
@@ -44,7 +45,7 @@ fn exact_numbers_do_not_score_as_neighbors() {
 
 #[test]
 fn shared_vectors() {
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../📨️response/📊️report/💯️scoring/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let definition: FormsDefinition = decode(&fixture["definition"]);
     for case in fixture["cases"].as_array().unwrap() {
         let answers: Vec<FormsAnswer> = case["answers"].as_object().unwrap().iter().map(|(id, value)| FormsAnswer { question_id: id.clone(), label: id.clone(), kind: "text".into(), value: decode(value) }).collect();
@@ -58,7 +59,7 @@ fn shared_vectors() {
 
 #[test]
 fn unkeyed_questions_do_not_penalize_responses() {
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../📨️response/📊️report/💯️scoring/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let fixture = &fixture["unkeyed"];
     let definition: FormsDefinition = decode(&fixture["definition"]);
     for case in fixture["cases"].as_array().unwrap() {
@@ -72,7 +73,7 @@ fn unkeyed_questions_do_not_penalize_responses() {
 
 #[test]
 fn duplicate_answers_use_the_first_value() {
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../📨️response/📊️report/💯️scoring/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let definition: FormsDefinition = decode(&fixture["unkeyed"]["definition"]);
     for case in fixture["duplicateAnswers"].as_array().unwrap() {
         let answers: Vec<FormsAnswer> = case["answers"].as_array().unwrap().iter().map(|item| FormsAnswer { question_id: item["questionId"].as_str().unwrap().into(), label: String::new(), kind: "text".into(), value: decode(&item["value"]) }).collect();

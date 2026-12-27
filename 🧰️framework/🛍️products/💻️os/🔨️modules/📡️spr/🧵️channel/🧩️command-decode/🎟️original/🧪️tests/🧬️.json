@@ -75,12 +75,13 @@
           "minItems": 2,
           "items": {
             "type": "object",
-            "required": ["packBytes", "sprBytes", "pagedPack"],
+            "required": ["packBytes", "sprBytes", "pagedPack", "command"],
             "additionalProperties": false,
             "properties": {
               "packBytes": { "type": "integer", "minimum": 1 },
               "sprBytes": { "type": "integer", "minimum": 1 },
-              "pagedPack": { "type": "boolean" }
+              "pagedPack": { "type": "boolean" },
+              "command": { "enum": ["restore", "copy"] }
             }
           }
         }

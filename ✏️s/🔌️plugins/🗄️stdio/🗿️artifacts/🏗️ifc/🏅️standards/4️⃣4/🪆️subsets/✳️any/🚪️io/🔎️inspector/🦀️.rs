@@ -70,9 +70,17 @@ fn navigation_button(id:u64,controller:&str,locale:Locale,prefix:&str)->UiAssemb
     ui::button(ui::Label(text(label.as_str())?)).try_id(format!("ifc-{prefix}-{id}")).map_err(|_|ui_error("ifc.inspector.link-id"))?.try_on_with(ui::Trigger::Activate,ActionId::try_v1(controller,semio_plugin::INTERACTION_SELECT_ACTION_ID).ok_or_else(||ui_error("ifc.inspector.link-action"))?,UiValue::Map(args.finish())).map_err(|_|ui_error("ifc.inspector.link-binding"))?.try_build().map_err(|_|ui_error("ifc.inspector.link"))
 }
 pub fn render(doc:&semio_plugin::ArtifactView<'_,IfcSnapshot>,interaction:&InteractionView<'_>,view:&semio_plugin::ViewModel,controller:&str,editable:bool,cx:&mut semio_framework_job::StepContext<'_>)->UiAssemblyResult<BuiltNode>{
+    render_projection(doc,interaction,view,controller,editable,None,cx)
+}
+/// 🔎️ Render read-only semantic attributes using the source dialect subtype hierarchy.
+pub fn render_with_subtype(doc:&semio_plugin::ArtifactView<'_,IfcSnapshot>,interaction:&InteractionView<'_>,view:&semio_plugin::ViewModel,controller:&str,is_subtype:fn(&str,&str)->bool,cx:&mut semio_framework_job::StepContext<'_>)->UiAssemblyResult<BuiltNode>{
+    render_projection(doc,interaction,view,controller,false,Some(is_subtype),cx)
+}
+fn render_projection(doc:&semio_plugin::ArtifactView<'_,IfcSnapshot>,interaction:&InteractionView<'_>,view:&semio_plugin::ViewModel,controller:&str,editable:bool,is_subtype:Option<fn(&str,&str)->bool>,cx:&mut semio_framework_job::StepContext<'_>)->UiAssemblyResult<BuiltNode>{
     let Some(id)=selected(interaction) else{return message(match view.locale{Locale::En=>"Select an IFC product to inspect its attributes",Locale::De=>"IFC-Produkt auswählen, um Attribute zu prüfen"});};
     let _=cx.set_stage("ifc-inspector");
-    let projection=semantics::project_semantics(doc.snapshot,id,&mut ||{if cx.is_cancelled(){return Err("cancelled".into());}if cx.should_yield(){return Err("limited".into());}cx.consume_fuel(1);Ok(())});
+    let mut tick=||{if cx.is_cancelled(){return Err("cancelled".into());}if cx.should_yield(){return Err("limited".into());}cx.consume_fuel(1);Ok(())};
+    let projection=match is_subtype{Some(is_subtype)=>semantics::project_semantics_with_subtype(doc.snapshot,id,is_subtype,&mut tick),None=>semantics::project_semantics(doc.snapshot,id,&mut tick)};
     if cx.is_cancelled(){return message(match view.locale{Locale::En=>"Inspection cancelled",Locale::De=>"Inspektion abgebrochen"});}if cx.should_yield(){return message(match view.locale{Locale::En=>"Inspection reached its request limit",Locale::De=>"Inspektion hat ihr Anforderungslimit erreicht"});}
     let projection=match projection{Ok(projection)=>projection,Err(reason)=>return message(match(view.locale,reason.as_str()){(Locale::En,"semantic-entity-missing")=>"The selected entity no longer exists",(Locale::De,"semantic-entity-missing")=>"Die ausgewählte Entität existiert nicht mehr",(Locale::En,"cancelled")=>"Inspection cancelled",(Locale::De,"cancelled")=>"Inspektion abgebrochen",(Locale::En,"limited")=>"Inspection reached its request limit",(Locale::De,"limited")=>"Inspektion hat ihr Anforderungslimit erreicht",(Locale::En,_)=>"The selected entity cannot be inspected",(Locale::De,_)=>"Die ausgewählte Entität kann nicht geprüft werden"})};
     let windows=TreeWindows::for_body(view,BODY_KEY);let revision=semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;

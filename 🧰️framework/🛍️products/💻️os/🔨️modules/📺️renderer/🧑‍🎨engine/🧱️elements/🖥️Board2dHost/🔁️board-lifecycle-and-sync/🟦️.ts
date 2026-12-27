@@ -1,5 +1,6 @@
 /** 🔁️ Board2dHost lifecycle and sync: the layout effect that creates the board session and the scene sync effects that feed the session and the canvas appearance. */
-import { useEffect, useLayoutEffect } from "../../⚛️react-port/🟦️.ts";
+import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import { useContext, useEffect, useLayoutEffect } from "../../⚛️react-port/🟦️.ts";
 import { useCanvasAppearanceSync } from "@semio-tech/ui-react";
 import { syncSessionCanvasTheme } from "@semio-tech/ui-styling";
 import { type DemandFrameSchedulerV1, createDemandFrameScheduler, frameDemandingSessionV1, type Board2dWasmSession } from "@semio-tech/framework/canvas/react-renderer";
@@ -11,6 +12,7 @@ import type { BoardCore2 } from "../💡️board-suggestions-and-events/🟦️.
 // #region Board2dHost
 /** 🔁️ Creates the board session and keeps it in step with the scene lanes. */
 export function useBoardLifecycleAndSync(core: BoardCore2) {
+  const windowInstanceId = useContext(WindowInstanceIdContext);
   const { board2dHostShellScope, bootSyncedRef, cameraInteractionActiveRef, canvasRef, containerRef, factory, hoverActiveRef, node, onPeerGestureEndedRef, peerRef, peerScope, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, publishBoardVitalsRef, publishHoverPaint, rawSessionRef, readContainerSize, recordSnapshotVerdict, scene, schedulerRef, sessionEpoch, sessionRef, setLocalSelectionJson, setSessionEpoch, setSessionError, vitalsPendingRef } = core;
 
   //#region SessionLifecycle
@@ -200,14 +202,14 @@ export function useBoardLifecycleAndSync(core: BoardCore2) {
   useEffect(() => {
     if (!scene) return;
     const updateOptions = () => {
-      const mode = board2dHostShellScope?.selection.get() ?? "replace";
+      const mode = board2dHostShellScope?.selection(windowInstanceId).get() ?? "replace";
       applyToSession(sessionRef.current, (session) =>
         session.setSelectionOptions?.(scene.selectionMethod, mode, scene.selectableNodes !== false, scene.selectableEdges !== false, scene.selectableHandles !== false),
       );
     };
     updateOptions();
-    return board2dHostShellScope?.selection.subscribe(updateOptions);
-  }, [sessionEpoch, scene?.snapshotJson, scene?.selectionMethod, scene?.selectableNodes, scene?.selectableEdges, scene?.selectableHandles, board2dHostShellScope]);
+    return board2dHostShellScope?.selection(windowInstanceId).subscribe(updateOptions);
+  }, [sessionEpoch, scene?.snapshotJson, scene?.selectionMethod, scene?.selectableNodes, scene?.selectableEdges, scene?.selectableHandles, board2dHostShellScope, windowInstanceId]);
 
   useEffect(() => {
     if (!scene) return;

@@ -7,6 +7,9 @@ pub use semio_ui_contract_operations::*;
 pub use semio_ui_contract_builder::*;
 pub use semio_ui_contract_text_edit::*;
 pub use semio_ui_contract_identity::*;
+#[path="🧹️row-action-sweep/🦀️.rs"]
+mod row_action_sweep;
+pub use row_action_sweep::merge_swept_args;
 #[path="📃️document/🦀️.rs"]
 mod document;
 pub use document::*;

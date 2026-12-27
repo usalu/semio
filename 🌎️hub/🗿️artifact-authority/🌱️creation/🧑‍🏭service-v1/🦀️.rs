@@ -155,6 +155,14 @@ impl ArtifactCreationServiceV1 {
         }
     }
 
+    /// 🔐️ Keeps the selected catalog and current user authority through a terminal fact.
+    async fn terminal_fenced<A: ArtifactCreationCommitAuthorityV1>(&self, intent: &ArtifactCreationIntentV1, authority: &A, cancelled: bool, reason: &str, context: &OperationContext<'_>) -> DirectoryResult<SpaceArtifactCreationStatusV1> {
+        let lease = authority.acquire(&intent.actor, &intent.scope.space_id).await?;
+        let result = self.terminal(intent, cancelled, reason, context).await;
+        drop(lease);
+        result
+    }
+
     /// 📋️ A bounded durable scan supplies recovery work without a process-local status registry.
     pub async fn recovery_candidates(&self, now_ms: u64, limit: usize) -> DirectoryResult<Vec<ArtifactCreationIntentV1>> {
         self.directory.backend().artifact_creation_recovery_candidates(now_ms, limit).await
@@ -209,14 +217,14 @@ impl ArtifactCreationServiceV1 {
             return Ok(operation.status());
         }
         if !self.catalog_matches(&intent) {
-            return self.terminal(&intent, false, "the selected catalog no longer matches the accepted intent", context).await;
+            return self.terminal_fenced(&intent, authority, false, "the selected catalog no longer matches the accepted intent", context).await;
         }
         let mut limits = context.limits();
         limits.max_pair_bytes = limits.max_pair_bytes.min(ARTIFACT_CREATION_PAIR_MAX_BYTES as u64);
         let bounded = OperationContext::stall_bounded(ARTIFACT_CREATION_STALL_BOUND_MS, limits, context.control).map_err(authority_error)?;
         let candidate = match materialize_genesis(self.catalog.as_ref(), ArtifactGenesisRequest { scope: intent.scope.clone(), kind_id: intent.request.kind_id.clone() }, &bounded).await {
             Ok(candidate) => candidate,
-            Err(error) => return self.terminal(&intent, matches!(error, AuthorityError::Cancelled), &format!("genesis materialization failed: {error}"), context).await,
+            Err(error) => return self.terminal_fenced(&intent, authority, matches!(error, AuthorityError::Cancelled), &format!("genesis materialization failed: {error}"), context).await,
         };
         let prepared = ArtifactCreationPreparedV1 { descriptor: candidate.descriptor, checkpoint: candidate.candidate.checkpoint, pack: candidate.candidate.pair.pack, spr: candidate.candidate.pair.spr };
         semio_hub_artifact_creation::io::validate_artifact_creation_prepared_v1(&prepared, &intent)?;
@@ -229,8 +237,10 @@ impl ArtifactCreationServiceV1 {
             recorded_at_ms: context.now_ms(),
             body: ArtifactCreationFactBodyV1::Prepared { candidate: prepared },
         };
-        let operation = self.directory.backend().append_artifact_creation_fact(&append).await?;
-        self.publish_prepared(operation, authority, &bounded).await
+        let lease = authority.acquire(&intent.actor, &intent.scope.space_id).await?;
+        let operation = self.directory.backend().append_artifact_creation_fact(&append).await;
+        drop(lease);
+        self.publish_prepared(operation?, authority, &bounded).await
     }
 
     /// ♻️ Recovery consumes only exact durable Prepared bytes, never a lost factory execution grant.
@@ -255,7 +265,7 @@ impl ArtifactCreationServiceV1 {
         }
         let intent = &operation.intent;
         if !self.catalog_matches(intent) {
-            return self.terminal(intent, false, "the selected catalog no longer matches the prepared intent", context).await;
+            return self.terminal_fenced(intent, authority, false, "the selected catalog no longer matches the prepared intent", context).await;
         }
         let prepared = operation.prepared.as_ref().ok_or_else(|| DirectoryError::Conflict("creation has no prepared bytes".into()))?;
         semio_hub_artifact_creation::io::validate_artifact_creation_prepared_v1(&prepared, intent)?;
@@ -265,7 +275,7 @@ impl ArtifactCreationServiceV1 {
             Ok(_) => Ok(self.read(&intent.actor.user_id, &intent.scope.space_id, &intent.request.request_id).await?.status()),
             Err(AuthorityError::Publication(detail)) => {
                 if intent.is_space_studio() && self.directory.backend().list_document_descriptors(&intent.scope.space_id).await?.iter().any(|document| document.document_id != intent.scope.document_id && document.artifact_schema == intent.artifact_schema && document.artifact_kind == intent.request.kind_id) {
-                    return self.terminal(intent, false, "a Studio workflow already exists in this Space", context).await;
+                    return self.terminal_fenced(intent, authority, false, "a Studio workflow already exists in this Space", context).await;
                 }
                 context.control.fault(&format!("creation {} {}: genesis publication is indeterminate: {detail}", intent.scope.space_id, intent.request.request_id));
                 let current = self.read(&intent.actor.user_id, &intent.scope.space_id, &intent.request.request_id).await?;
@@ -282,7 +292,7 @@ impl ArtifactCreationServiceV1 {
                     progress: None,
                 })
             }
-            Err(error) => self.terminal(intent, matches!(error, AuthorityError::Cancelled), &format!("genesis publication failed: {error}"), context).await,
+            Err(error) => self.terminal_fenced(intent, authority, matches!(error, AuthorityError::Cancelled), &format!("genesis publication failed: {error}"), context).await,
         }
     }
 }

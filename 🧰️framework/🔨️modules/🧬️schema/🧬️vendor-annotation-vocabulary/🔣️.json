@@ -66,6 +66,7 @@
         "type": "object"
       }
     },
+    "x-semio-create": {"type": "object", "required": ["mutation", "argument"], "additionalProperties": false, "properties": {"mutation": {"type": "string", "minLength": 1}, "argument": {"type": "string", "minLength": 1}}},
     "x-semio-derived": {
       "type": "boolean"
     },

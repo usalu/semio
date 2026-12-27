@@ -1,0 +1,153 @@
+{
+  "cases": [
+    {
+      "id": "prepare",
+      "value": {
+        "kind": "prepareClose",
+        "documentId": "d",
+        "clientInstanceId": "c",
+        "requestId": "r"
+      },
+      "accepted": true
+    },
+    {
+      "id": "prepare-space",
+      "value": {
+        "kind": "prepareClose",
+        "documentId": "d",
+        "clientInstanceId": "c",
+        "requestId": "r",
+        "spaceId": "s"
+      },
+      "accepted": true
+    },
+    {
+      "id": "null-space",
+      "value": {
+        "kind": "prepareClose",
+        "documentId": "d",
+        "clientInstanceId": "c",
+        "requestId": "r",
+        "spaceId": null
+      },
+      "accepted": true
+    },
+    {
+      "id": "ready",
+      "value": {
+        "kind": "closeReceipt",
+        "documentId": "d",
+        "clientInstanceId": "c",
+        "requestId": "r",
+        "status": "ready"
+      },
+      "accepted": true
+    },
+    {
+      "id": "unsaved",
+      "value": {
+        "kind": "closeReceipt",
+        "documentId": "d",
+        "clientInstanceId": "c",
+        "requestId": "r",
+        "spaceId": "s",
+        "status": "unsaved"
+      },
+      "accepted": true
+    },
+    {
+      "id": "stale",
+      "value": {
+        "kind": "closeReceipt",
+        "documentId": "d",
+        "clientInstanceId": "c",
+        "requestId": "r",
+        "status": "stale"
+      },
+      "accepted": true
+    },
+    {
+      "id": "empty-document",
+      "value": {
+        "kind": "prepareClose",
+        "documentId": "",
+        "clientInstanceId": "c",
+        "requestId": "r"
+      },
+      "accepted": false
+    },
+    {
+      "id": "empty-client",
+      "value": {
+        "kind": "prepareClose",
+        "documentId": "d",
+        "clientInstanceId": "",
+        "requestId": "r"
+      },
+      "accepted": false
+    },
+    {
+      "id": "empty-request",
+      "value": {
+        "kind": "prepareClose",
+        "documentId": "d",
+        "clientInstanceId": "c",
+        "requestId": ""
+      },
+      "accepted": false
+    },
+    {
+      "id": "empty-space",
+      "value": {
+        "kind": "prepareClose",
+        "documentId": "d",
+        "clientInstanceId": "c",
+        "requestId": "r",
+        "spaceId": ""
+      },
+      "accepted": false
+    },
+    {
+      "id": "unknown-status",
+      "value": {
+        "kind": "closeReceipt",
+        "documentId": "d",
+        "clientInstanceId": "c",
+        "requestId": "r",
+        "status": "success"
+      },
+      "accepted": false
+    },
+    {
+      "id": "unknown-field",
+      "value": {
+        "kind": "prepareClose",
+        "documentId": "d",
+        "clientInstanceId": "c",
+        "requestId": "r",
+        "extra": true
+      },
+      "accepted": false
+    },
+    {
+      "id": "wrong-casing",
+      "value": {
+        "kind": "prepareClose",
+        "document_id": "d",
+        "clientInstanceId": "c",
+        "requestId": "r"
+      },
+      "accepted": false
+    },
+    {
+      "id": "receipt-without-status",
+      "value": {
+        "kind": "closeReceipt",
+        "documentId": "d",
+        "clientInstanceId": "c",
+        "requestId": "r"
+      },
+      "accepted": false
+    }
+  ]
+}

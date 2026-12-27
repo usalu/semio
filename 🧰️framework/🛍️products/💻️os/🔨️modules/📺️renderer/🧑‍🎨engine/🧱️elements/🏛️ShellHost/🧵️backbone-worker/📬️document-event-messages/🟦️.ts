@@ -1,10 +1,13 @@
 /** 📬️ The local catalog, identity and document event messages of the backbone worker.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useBackboneWorker}: each function is one message arm of the backbone worker `onmessage` ladder, moved verbatim. */
+import { coveredLoadV1, quietAfterLoadV1 } from "../../🔀️document-switch/🟦️.ts";
 import { noteDocumentActivityV1 } from "../../🫀️document-activity/🟦️.ts";
 import { guestEditReplaysV1 } from "../../🚑️guest-recovery/🟦️.ts";
 import { decodePackValue } from "@semio-tech/framework/packs";
 import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+import { takesLoadedArchiveV1 } from "../../../📚️DocumentLibrary/🧭️session/🟦️.ts";
+import { recoverBrowserDocumentV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import { DocumentArchiveFaultError } from "@semio-tech/framework/app-channel";
 import { type BackboneWorkerResponse } from "@semio-tech/framework/backbone";
 import { scopedPresencePeersV1, type ScopedPresencePeerV1 } from "../../👥️presence-scope/🟦️.ts";
@@ -14,8 +17,8 @@ import { folderPathsV1, unloadedDocumentsV1 } from "../../🚫️unloaded-docume
 import { browserStoredDocumentsV1, folderStoredDocumentsV1, keepUnloadedDocumentV1, keptDocumentFileNameV1, type StoredDocumentsPortV1 } from "../../🚫️unloaded-document/🗄️keep-stored/🟦️.ts";
 import { isBrowserFolderPathV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 import { sharedBrowserFolderV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🗄️indexed-db/🟦️.ts";
-import { downloadMediaExportBytes } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
-import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { downloadMediaExportBlob, downloadMediaExportBytes } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import { DOCUMENT_ARCHIVE_FILE_EXTENSION, documentArchiveFileNameV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { foldIdentityEvent } from "@semio-tech/framework/backbone/config-lane";
 import { decodeLocalCatalogArchiveV1, foldLocalCatalogEnvelopesV1 } from "../../🗂️local-catalog/🟦️.ts";
 import { decodeIdentityValue } from "@semio-tech/framework/config/mutations";
@@ -32,8 +35,11 @@ import type { OpenDocumentSession } from "../../🔒️identity-document-ports/�
 import type { ShellCoreAfterIdentityAndDocumentPorts } from "../../🔒️identity-document-ports/🟦️.ts";
 import type { Dispatch, RefObject, SetStateAction } from "../../../⚛️react-port/🟦️.ts";
 import { notePendingEdits } from "../../../../../../🏪️store/👷️worker/📮️hub-outbox/📄️page/🟦️.ts";
+import { heldCommandsV1 } from "../../⏸️held-command/🟦️.ts";
 import { keptWindowConfigsV1 } from "../../../💾️kept-view/🪟️window-configs/🟦️.ts";
 import { documentLoadedWholeV1, documentOpeningV1, documentStepsV1 } from "../../🛟️browser-recovery/🟦️.ts";
+import { inspectArchiveByteReferencesV1 } from "../../📤️document-transfer-tabs/📦️archive-byte-references/🟦️.ts";
+import { stageShellPortableArchiveV1 } from "../../📤️document-transfer-tabs/📦️portable-export/🟦️.ts";
 
 /** 🗃️ Applies a local catalog document event. */
 export function handleLocalCatalogEventMessage({ localCatalogClientInstanceIdRef, localCatalogRef, localDocumentOwnersRef, setLocalCatalog, message }: Pick<ShellCoreAfterIdentityAndDocumentPorts, "localCatalogClientInstanceIdRef" | "localCatalogRef" | "localDocumentOwnersRef" | "setLocalCatalog"> & {
@@ -106,6 +112,31 @@ function tellUnloadedDocumentV1(core: ShellCoreAfterIdentityAndDocumentPorts, se
   const { readAppDocumentArchive: read, readAppDocumentIdentity: identify } = entry.plugin;
   const folders = folderPathsV1(entry.persistenceBindings);
   const key = { documentId: entry.documentId, folders };
+  const save = async (name: string, take: (signal: AbortSignal, progress: (completed: number, total: number | null) => void) => Promise<Uint8Array>, rawName?: string): Promise<void> => {
+    const transfer = core.documentTransferRef.current;
+    const task = transfer.trackDocumentTransfer(name, entry.session.pluginId);
+    try {
+      const bytes = await take(task.signal, task.progress);
+      task.signal.throwIfAborted();
+      let archive: DocumentArchivePack;
+      try {
+        archive = decodeDocumentArchiveBytes(bytes);
+      } catch (error) {
+        if (rawName === undefined) throw error;
+        downloadMediaExportBytes(rawName, "application/octet-stream", bytes);
+        return;
+      }
+      const references = await inspectArchiveByteReferencesV1(entry.plugin, entry.session.app, archive, task);
+      const portable = await stageShellPortableArchiveV1(bytes, references, task);
+      task.signal.throwIfAborted();
+      downloadMediaExportBlob(name, portable);
+    } catch (error) {
+      if (!task.signal.aborted) console.error("[os-shell] a recovery document could not be downloaded", name, error);
+      transfer.notifyDocumentTransfer(task.signal.aborted ? "export-cancelled" : "export-failed", name, task.signal.aborted ? "info" : "error");
+    } finally {
+      task.finish();
+    }
+  };
   const keep = (folder: string): void =>
     void keepUnloadedDocumentV1(unloadedDocumentsV1, key, {
       stored: storedDocumentsOfV1(folder),
@@ -123,13 +154,13 @@ function tellUnloadedDocumentV1(core: ShellCoreAfterIdentityAndDocumentPorts, se
         core.keptDocumentFolderRef.current({ documentId, pluginId: entry.session.pluginId, appId: entry.session.app.id, folder: { kind: "path", path: folder } }, entry.documentId);
         return true;
       },
-      download: (keptId, bytes) => downloadMediaExportBytes(keptDocumentFileNameV1(keptId, DOCUMENT_ARCHIVE_FILE_EXTENSION), DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes),
+      download: (keptId, bytes) => save(keptDocumentFileNameV1(keptId, DOCUMENT_ARCHIVE_FILE_EXTENSION), async () => bytes, keptDocumentFileNameV1(keptId, ".bin")),
       now: () => new Date(),
     });
   unloadedDocumentsV1.mark({
     ...key, name: folders.length === 0 ? file : `${file} (${folders.join(", ")})`, cancelled,
     ...(read && entry.scope === undefined && folders[0] !== undefined ? { keep: () => keep(folders[0]!) } : {}),
-    ...(read ? { copy: () => void read(entry.session.instanceId).then(value => downloadMediaExportBytes(documentArchiveFileNameV1(entry.session.app.id, new Date()), DOCUMENT_ARCHIVE_MEDIA_TYPE, encodeDocumentArchiveBytes(value))).catch(error => console.error("[os-shell] a copy of an unsaved document could not be saved", error)) } : {}),
+    ...(read ? { copy: () => void save(documentArchiveFileNameV1(entry.session.app.id, new Date()), async (signal, progress) => encodeDocumentArchiveBytes(await read(entry.session.instanceId, signal, progress))) } : {}),
     reload: () => void core.openDocumentRef.current(entry.openingReference, entry.persistenceBindings, { plugin: entry.plugin, session: entry.session }),
   });
 }
@@ -208,9 +239,22 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
       try {
         const archive = decodeDocumentArchiveBytes(archiveBytes);
         const held = () => openDocumentSessionsRef.current.get(runtimeKey) === entry;
+        const unchanged = takesLoadedArchiveV1(`${entry.plugin.pluginId}:${entry.session.instanceId}`, archiveBytes);
         const merge = async (value: DocumentArchivePack) => {
+          if (unchanged) return { kind: "merged" as const, merged: 0, ahead: 0 };
           if (!entry.plugin.mergeAppDocumentArchive) throw new Error("document-backbone.archive-merger-unavailable");
-          return entry.plugin.mergeAppDocumentArchive(entry.session.instanceId, value);
+          const merger = entry.plugin.mergeAppDocumentArchive;
+          heldCommandsV1.commit();
+          const release = core.documentLoadGateRef.current.begin(entry.plugin.pluginId, entry.session.instanceId);
+          try {
+            return await coveredLoadV1(async (signal) => {
+              const merged = await merger(entry.session.instanceId, value, signal);
+              await quietAfterLoadV1(entry.plugin, entry.session.instanceId);
+              return merged;
+            });
+          } finally {
+            release();
+          }
         };
         const detach = async (failure: Readonly<{ error: unknown }> | null): Promise<void> => {
           if (!held()) return;
@@ -246,7 +290,16 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
           if (held()) tellUnsaved(failure === null);
           await detach(failure);
         };
-        const outcome = await entry.readBack.archive(archive, held, { ...ports, load, refresh: shownWhole, merge, cancelled: documentLoadCancelledV1, detach: refuse });
+        const { plugin, session } = entry;
+        const recover = !entry.persistenceBindings.some((binding) => binding.kind === "browser" && binding.epoch !== undefined) ? undefined : (stored: DocumentArchivePack) => recoverBrowserDocumentV1({
+          schema: entry.openingReference.schema, locale: uiLocaleRef.current, stored: encodeDocumentArchiveBytes(stored),
+          program: async () => {
+            if (!plugin.readAppDocumentArchive) throw new Error("document-backbone.archive-reader-unavailable");
+            return encodeDocumentArchiveBytes(await plugin.readAppDocumentArchive(session.instanceId));
+          },
+          tell: (sentence) => showTransientNoticeRef.current(sentence, "error", "document.recovered"),
+        });
+        const outcome = await entry.readBack.archive(archive, held, { ...ports, load, refresh: shownWhole, merge, cancelled: documentLoadCancelledV1, detach: refuse, recover });
         sourceWork?.admit(undefined);
         documentOpeningV1.opened(entry.documentId);
         if (outcome === "superseded" && held() && !entry.persistence.writable && !entry.readBack.pending) return tellUnsaved(true);

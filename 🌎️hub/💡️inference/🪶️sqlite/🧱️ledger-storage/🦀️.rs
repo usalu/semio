@@ -101,6 +101,9 @@ CREATE TABLE IF NOT EXISTS inference_approval_undo_v1 (
  CHECK(phase<>'prepared' OR length(undo_command)>0),
  CHECK(phase<>'committed' OR (length(original_command)=0 AND length(undo_command)=0 AND length(undo_frontier_chain_sha256)=64))
 );
+CREATE INDEX IF NOT EXISTS inference_active_job_v1 ON inference_job_v1(state) WHERE state IN ('accepted','running');
+CREATE INDEX IF NOT EXISTS inference_prepared_approval_v1 ON inference_approval_outbox_v1(phase) WHERE phase='prepared';
+CREATE INDEX IF NOT EXISTS inference_prepared_undo_v1 ON inference_approval_undo_v1(phase) WHERE phase='prepared';
 "
     )
 }

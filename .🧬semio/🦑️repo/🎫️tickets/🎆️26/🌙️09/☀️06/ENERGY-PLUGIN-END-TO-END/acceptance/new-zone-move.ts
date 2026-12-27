@@ -64,11 +64,22 @@ try {
   await page.mouse.move(...press); await page.mouse.down(); await page.waitForTimeout(400); await page.mouse.move(...target, {steps: 8}); await page.waitForTimeout(600);
   const marks = await preview(context);
   console.log("PREVIEW", JSON.stringify({segments: marks.filter(mark => mark.kind === "segment").length, colours: [...new Set(marks.map(mark => mark.tone))]}));
+  const stopNotices = await page.evaluateHandle(() => {
+    const seen = new Map<string, {text: string; code: string | null}>();
+    const scan = () => document.querySelectorAll("[data-semio-transient-notice]").forEach(node => {
+      const text = node.textContent?.trim();
+      if (text) seen.set(text, {text, code: node.getAttribute("data-notice-code")});
+    });
+    const observer = new MutationObserver(scan);
+    observer.observe(document.body, {subtree: true, childList: true, characterData: true});
+    return () => { observer.disconnect(); return [...seen.values()]; };
+  });
   await page.mouse.up();
   await page.waitForTimeout(2500);
-  const notices = await page.locator('[role="alert"], [role="status"], [data-slot*="toast"]').evaluateAll((nodes: Element[]) =>
-    nodes.map(node => ({text: node.textContent?.trim(), code: node.closest("[data-notice-code]")?.getAttribute("data-notice-code")})).filter(notice => notice.text));
+  const notices = await stopNotices.evaluate(take => take());
+  await stopNotices.dispose();
   if (notices.length) console.log("COMMIT NOTICES", JSON.stringify(notices).slice(0, 600));
+  context.check("commit notices contain human-readable text", notices.every(notice => !notice.text.includes("[object Object]")));
   const after = await outline(wall.key), delta = after[0]!.map((value, i) => value - before[0]![i]!);
   console.log("RINGS", JSON.stringify({before, after, delta, errors: context.errors}));
   const displacement: V = [1, -2, 0];

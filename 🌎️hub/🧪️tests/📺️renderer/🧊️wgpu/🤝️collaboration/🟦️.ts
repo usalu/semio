@@ -98,7 +98,7 @@ function flagValue(segments: readonly string[], flag: string): string | undefine
  * started by the run itself on a free loopback port and stopped at its end)
  * [--native-binary <path>] [--native-modules <dir>] [--tag <t>] [--out <dir>]` — runs one journey, publishes its acceptance
  * record (`<check>-<locale>`), exits non-zero unless every step passes. */
-export async function runHubCollaborationCli(repoRoot: string, defaultOutDir: string, segments: readonly string[], defaults: Readonly<{ nativeModules?: () => string }> = {}): Promise<void> {
+export async function runHubCollaborationCli(repoRoot: string, defaultOutDir: string, segments: readonly string[], defaults: Readonly<{ withNativeModules?: (run: (root:string)=>ReturnType<typeof runHubCollaboration>, signal:AbortSignal)=>ReturnType<typeof runHubCollaboration> }> = {}): Promise<void> {
   const journey = flagValue(segments, "--journey") as HubCollaborationJourneyV1 | undefined;
   if (!journey || !(journey in HUB_COLLABORATION_CHECKS)) throw new Error(`usage: collaboration-acceptance --journey <${Object.keys(HUB_COLLABORATION_CHECKS).join("|")}> --hub <url> [--serve <url>] [--react-serve <url>] [--locale en|de]`);
   const locale = flagValue(segments, "--locale") === "de" ? "de" : "en";
@@ -117,7 +117,8 @@ export async function runHubCollaborationCli(repoRoot: string, defaultOutDir: st
       if (!hub) throw new HubCollaborationBlocked("--hub is required");
       const outDir = resolve(flagValue(segments, "--out") ?? defaultOutDir);
       const native = HUB_COLLABORATION_KINDS[journey].native;
-      const report = await runHubCollaboration({
+      const explicitModules=flagValue(segments,"--native-modules");
+      const run=(nativeModules:string|null)=>runHubCollaboration({
         repoRoot,
         journey,
         hub: hub.replace(/\/$/u, ""),
@@ -128,11 +129,12 @@ export async function runHubCollaborationCli(repoRoot: string, defaultOutDir: st
         spaceId: flagValue(segments, "--space") ?? null,
         documentId: flagValue(segments, "--document") ?? null,
         nativeBinary: flagValue(segments, "--native-binary") ?? null,
-        nativeModules: flagValue(segments, "--native-modules") ?? (native ? (defaults.nativeModules?.() ?? null) : null),
+        nativeModules,
         outDir,
         tag,
         signal: controller.signal,
       });
+      const report=await (native&&!explicitModules&&defaults.withNativeModules ? defaults.withNativeModules(run,controller.signal) : run(explicitModules??null));
       const passed = report.steps.filter((step) => step.pass).length;
       const failing = report.steps.filter((step) => !step.pass).map((step) => step.name);
       const status = !report.fatal && report.steps.length > 0 && failing.length === 0 ? "pass" : "fail";

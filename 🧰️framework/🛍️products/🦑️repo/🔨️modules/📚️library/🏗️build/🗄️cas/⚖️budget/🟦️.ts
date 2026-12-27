@@ -1,7 +1,7 @@
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🪙️ How a store admits a write that does not fit, when the usage figure is measured again, how close to its cap a store may sit before it is reported and when the unit cache retirement runs on its own (single source: the sibling schema document, definition `Admission`). */
-export type CasAdmissionV1=Readonly<{version:1;hardFloorShare:number;controlBytes:number;censusMaximumMilliseconds:number;usageMaximumMilliseconds:number;evictWaitMilliseconds:number;marginBasisPoints:number;retirement:Readonly<{intervalMilliseconds:number;cooldownMilliseconds:number;tickMilliseconds:number;highWatermarkBasisPoints:number}>}>;
+export type CasAdmissionV1=Readonly<{version:1;hardFloorShare:number;controlBytes:number;censusMaximumMilliseconds:number;usageMaximumMilliseconds:number;evictWaitMilliseconds:number;pinnedRefreshMilliseconds:number;marginBasisPoints:number;retirement:Readonly<{intervalMilliseconds:number;cooldownMilliseconds:number;tickMilliseconds:number;highWatermarkBasisPoints:number}>}>;
 /** 🪙️ The declared admission policy of the schema. */
 export const CAS_ADMISSION_V1:CasAdmissionV1=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Admission.const)) as CasAdmissionV1);
 

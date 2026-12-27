@@ -245,6 +245,7 @@ impl EventRouter {
         let mut commands = Vec::new();
         match event {
             UiEvent::PointerCancel => {
+                self.cancel_row_action_sweep(tree);
                 self.stepper_repeat = None;
                 self.text_drag = None;
                 self.text_pending = None;
@@ -277,7 +278,11 @@ impl EventRouter {
                 if self.stepper_repeat.is_some_and(|repeat| absolute_rect(tree, repeat.node).is_none_or(|bounds| number_stepper_sign_at(bounds, *x, *y, self.flow.inline, self.control_border) != Some(repeat.sign))) {
                     self.stepper_repeat = None;
                 }
-                self.maybe_promote_to_drag(*x, *y);
+                if self.row_action_sweep.is_some() {
+                    self.extend_row_action_sweep(tree, root, *y);
+                } else {
+                    self.maybe_promote_to_drag(*x, *y);
+                }
                 match self.capture.target {
                     Some((_, _, CaptureKind::Drag)) => self.update_drag(tree, root, *x, *y),
                     Some((_, scrollable, CaptureKind::ScrollThumb(axis))) => self.update_scroll_thumb(tree, scrollable, axis, *x, *y),
@@ -318,6 +323,9 @@ impl EventRouter {
                 let target = scroll_target.or_else(|| self.overlays.topmost().and_then(|overlay| self.hit_test_subtree(tree, overlay.root, *x, *y))).or_else(|| self.hit_test(tree, root, *x, *y));
                 self.update_stepper_hover_segment(tree, target, *x, *y);
                 commands.extend(self.update_hover(tree, target, Some((*x, *y))));
+                if let (Some(row), PointerButton::Primary) = (target, *button) {
+                    self.begin_row_action_sweep(tree, row, *x, *y);
+                }
                 if let Some(hint) = target.and_then(|row| self.pointer_row_action(tree, row, *x, *y).and_then(|index| Self::row_reason_hint(tree, row, index, true))) {
                     let _ = self.set_row_reason(tree, Some(hint));
                 }
@@ -380,6 +388,7 @@ impl EventRouter {
                 }
             }
             UiEvent::PointerUp { x, y, button, modifiers } => {
+                let swept = self.finish_row_action_sweep(tree, &mut commands);
                 self.stepper_repeat = None;
                 self.text_drag = None;
                 let captured_scene = self.capture.target.and_then(|(_, id, _)| self.scene_command(tree, id, event).map(|command| (id, command)));
@@ -402,7 +411,7 @@ impl EventRouter {
                             tree.mark_dirty(active_id, NodeFlags::DIRTY_PAINT);
                             let select_scroll_release =
                                 tree.node(active_id).filter(|node| matches!(node.spec.0, UiNode::Select(_))).and_then(|node| node.state.select_popup).and_then(|popup| select::select_scroll_direction_at(popup, *x, *y)).is_some();
-                            if !suppress_tree_handle_click && (select_scroll_release || self.resolve_target(tree, root, *x, *y) == Some(active_id)) && tree.node(active_id).is_some_and(|node| node.spec.0.presence().state != UiState::Disabled) {
+                            if !swept && !suppress_tree_handle_click && (select_scroll_release || self.resolve_target(tree, root, *x, *y) == Some(active_id)) && tree.node(active_id).is_some_and(|node| node.spec.0.presence().state != UiState::Disabled) {
                                 let slider_readout = *button == PointerButton::Primary && self.note_slider_readout_click(tree, active_id, *x, *y);
                                 let is_select = tree.node(active_id).is_some_and(|node| matches!(node.spec.0, UiNode::Select(_)));
                                 let row_action = self.pointer_row_action(tree, active_id, *x, *y);
@@ -472,7 +481,8 @@ impl EventRouter {
             UiEvent::KeyDown { key, modifiers } => {
                 self.focus_visible = true;
                 let select_consumed = key != "Escape" && (self.route_picker_key(tree, key, *modifiers, &mut commands) || self.route_select_key(tree, key, *modifiers, &mut commands));
-                if key == "Escape" && self.set_row_reason(tree, None) {
+                if key == "Escape" && self.cancel_row_action_sweep(tree) {
+                } else if key == "Escape" && self.set_row_reason(tree, None) {
                 } else if key == "Escape" {
                     let over_overlay = self.overlays.topmost().is_some_and(|overlay| !overlay.veto.escape);
                     if over_overlay {

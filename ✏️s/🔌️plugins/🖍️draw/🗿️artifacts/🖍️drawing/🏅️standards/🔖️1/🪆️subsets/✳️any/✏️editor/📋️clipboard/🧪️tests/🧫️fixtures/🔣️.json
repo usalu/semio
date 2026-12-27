@@ -180,14 +180,12 @@
   "asset": {
     "width": 1,
     "height": 1,
-    "samples": [
-      [
-        13,
-        27,
-        89,
-        255
-      ]
-    ]
+    "mediaType": "image/png",
+    "source": {
+      "kind": "inline",
+      "hash": "35ebabc99b0a75f72964e652bc81da4b3a457dbd9b13b64ada5063ccb5edbfe1",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mPglY78DwACOwGBf/fzOgAAAABJRU5ErkJggg=="
+    }
   },
   "booleanPlacements": [
     {

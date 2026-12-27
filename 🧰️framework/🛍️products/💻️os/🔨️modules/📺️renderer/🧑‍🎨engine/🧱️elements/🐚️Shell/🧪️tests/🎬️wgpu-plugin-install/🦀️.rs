@@ -65,11 +65,11 @@ fn cancelling_clears_only_a_settled_install_record() {
     let mut shell = ShellState::new(Vec::new(), "s".into(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
     shell.plugins.cancel_plugin_install();
     assert!(shell.plugins.plugin_install.is_none());
-    shell.plugins.plugin_install = Some(ShellPluginInstall { plugin_id: "foreign".into(), phase: ShellPluginInstallPhase::Failed("boom".into()), cancel: CancelToken::root_now() });
+    shell.plugins.plugin_install = Some(ShellPluginInstall::new("foreign".into(), ShellPluginInstallPhase::Failed("boom".into()), None, CancelToken::root_now()));
     shell.plugins.cancel_plugin_install();
     assert!(shell.plugins.plugin_install.is_none());
     let cancel = CancelToken::root_now();
-    shell.plugins.plugin_install = Some(ShellPluginInstall { plugin_id: "foreign".into(), phase: ShellPluginInstallPhase::Loading, cancel: cancel.clone() });
+    shell.plugins.plugin_install = Some(ShellPluginInstall::new("foreign".into(), ShellPluginInstallPhase::Loading, None, cancel.clone()));
     shell.plugins.cancel_plugin_install();
     assert!(shell.plugins.plugin_install.is_some(), "an in-flight install stays retained until its own next step boundary settles it");
     assert!(cancel.is_cancelled_now());
@@ -152,4 +152,43 @@ fn a_surface_ref_must_agree_with_every_other_role_spelling() {
     let target = open_artifact_relay_target("os.open-artifact", Some(&agreeing)).expect("surface relay");
     assert_eq!(target.role, semio_framework::AppRole::Viewer);
     assert_eq!(target.artifact_ref, "test.beta@1/*", "the surface suffix is normalized off the stored coordinate");
+}
+
+/// 🪪️ A native entry clone retains its generation; a recreated entry never aliases it.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn native_reload_detects_recreated_identical_entry() {
+    let manifest = semio_framework::PluginManifest {
+        plugin_id: "identity".into(), label: semio_ui_locale::LocalizedLabel::data("Identity"), version: "1".into(),
+        apps: vec![], examples: vec![], capabilities: vec![], topic_contributions: vec![], commands: vec![], artifact_kinds: vec![], hosted_artifact_kinds: vec![], action_sets: vec![], dependencies: vec![], contributions: vec![], tags: vec![], child_slots: vec![],
+    };
+    let make = || semio_renderer_wgpu_program_bridge::ProgramBridgeEntry::from_wasm("identity".into(), None, None, std::path::PathBuf::from("identity.wasm"), manifest.clone()).unwrap();
+    let first = make();
+    assert!(first.same_native_identity(&first.clone()));
+    assert!(!first.same_native_identity(&make()));
+}
+
+/// 🎯️ An input event from a previously presented band cannot cancel a different operation.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn retained_cancellation_targets_only_the_painted_plugin_operation() {
+    let mut shell = ShellState::new(Vec::new(), "s".into(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let first = ShellPluginInstall::new("one".into(), ShellPluginInstallPhase::Loading, None, CancelToken::root_now());
+    let old_id = first.operation_id();
+    shell.plugins.plugin_install = Some(first);
+    let cancel = CancelToken::root_now();
+    let next = ShellPluginInstall::new("two".into(), ShellPluginInstallPhase::Resolving, None, cancel.clone());
+    let next_id = next.operation_id();
+    shell.plugins.plugin_install = Some(next);
+    let dispatch = |shell: &mut ShellState, operation: u64| {
+        semio_framework_async::block_on(ActionsCtx::of(shell).dispatch_action(ActionDescriptor {
+            controller_id: "framework".into(),
+            action: semio_renderer_wgpu_shell_plugins::CANCEL_PLUGIN_INSTALL_ACTION.into(),
+            args: Some(semio_framework::DslValue::Object(vec![("operation".into(), semio_framework::DslValue::String(operation.to_string()))])),
+        })).unwrap();
+    };
+    dispatch(&mut shell, old_id);
+    assert!(!cancel.is_cancelled_now());
+    dispatch(&mut shell, next_id);
+    assert!(cancel.is_cancelled_now());
 }

@@ -45,13 +45,15 @@ describe("the raster image drop", () => {
         expect(action).toEqual({ controllerId: "raster", action: law.action, args: { windowId: "composite", [DROPPED_FILE_ARG]: expect.any(Number) } });
         log.push(`import ${offered.get(action.args[DROPPED_FILE_ARG])![0]!.name}`);
       },
+      refuse: () => {},
+      report: () => {},
     });
     expect(log).toEqual(["import a.png", "open work.semio", "import b.webp"]);
   });
 
   it("turns the dropped argument into the picker's file-open effect with the port's types and limit", () => {
     const file = new File(["x"], "a.png", { type: "image/png" });
-    droppedFileImportEffectV1(port, file);
+    droppedFileImportEffectV1(port, [file]);
     expect(effects).toEqual([[{ action: law.action, mimeTypes: law.accept, maximumBytes: law.maximumBytes }, [file]]]);
   });
 });

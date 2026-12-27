@@ -1,3 +1,4 @@
+import { omittedEnginesV1 } from "../../⚙️engine/🧭️omission/🟦️.ts";
 import { parseBrowserSessionFactoriesV1, type BrowserSessionFactoryContributionV1 } from "../../⚙️engine/🧭️selection/🟦️.ts";
 import { parseDevLocalHubProviderV1, type DevLocalHubProviderV1 } from "../../🚀️local-hub/🧬️schema/🟦️.ts";
 
@@ -7,7 +8,7 @@ export type DevVariantPluginV1 = { readonly pluginId: string; readonly component
 export type DevVariantComponentsV1 = { readonly version: 1; readonly variants: readonly string[]; readonly apps: readonly string[]; readonly plugins: readonly DevVariantPluginV1[] };
 
 /** 🧩️ An application's explicit development entry points and service provider. */
-export type DevContribution = { readonly ownerRoot: string; readonly viteConfig: string; readonly browserEntry: string; readonly site?: string; readonly components?: DevVariantComponentsV1; readonly browserSessionFactories?: readonly BrowserSessionFactoryContributionV1[]; readonly localHub?: DevLocalHubProviderV1 };
+export type DevContribution = { readonly ownerRoot: string; readonly viteConfig: string; readonly releaseViteConfig?: string; readonly browserEntry: string; readonly site?: string; readonly engines?: readonly string[]; readonly components?: DevVariantComponentsV1; readonly browserSessionFactories?: readonly BrowserSessionFactoryContributionV1[]; readonly localHub?: DevLocalHubProviderV1 };
 
 /** 📍️ Accepts canonical workspace paths without platform-specific escape syntax. */
 export function ownedDevPath(value: unknown): string {
@@ -77,10 +78,14 @@ export function selectVariantPluginsV1(value: unknown, request: Readonly<{scope:
 export function parseDevContribution(value: unknown): DevContribution {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid development contribution");
   const row = value as Record<string, unknown>;
-  if (Object.keys(row).some((key) => !["ownerRoot", "viteConfig", "browserEntry", "site", "components", "localHub", "browserSessionFactories"].includes(key))) throw new Error("Unknown development contribution field");
+  if (Object.keys(row).some((key) => !["ownerRoot", "viteConfig", "releaseViteConfig", "browserEntry", "site", "components", "localHub", "browserSessionFactories", "engines"].includes(key))) throw new Error("Unknown development contribution field");
   const ownerRoot = ownedDevPath(row.ownerRoot), viteConfig = ownedDevPath(row.viteConfig), browserEntry = ownedDevPath(row.browserEntry);
+  const releaseViteConfig = row.releaseViteConfig === undefined ? undefined : ownedDevPath(row.releaseViteConfig);
   const site = row.site === undefined ? undefined : ownedDevPath(row.site);
-  if (![viteConfig, browserEntry, ...(site === undefined ? [] : [site])].every((path) => path.startsWith(ownerRoot + "/"))) throw new Error("Development entry escapes its owner");
-  return { ownerRoot, viteConfig, browserEntry, ...(site === undefined ? {} : { site }), ...(row.components === undefined ? {} : { components: parseDevVariantComponentsV1(row.components) }), ...(row.browserSessionFactories === undefined ? {} : { browserSessionFactories: parseBrowserSessionFactoriesV1(row.browserSessionFactories) }), ...(row.localHub === undefined ? {} : { localHub: parseDevLocalHubProviderV1(row.localHub) }) };
+  const engines = row.engines;
+  if (engines !== undefined && (!Array.isArray(engines) || engines.some(engine => typeof engine !== "string") || new Set(engines).size !== engines.length)) throw new Error("Invalid development engines");
+  if (engines !== undefined) omittedEnginesV1(engines as string[]);
+  if (![viteConfig, browserEntry, ...(releaseViteConfig === undefined ? [] : [releaseViteConfig]), ...(site === undefined ? [] : [site])].every((path) => path.startsWith(ownerRoot + "/"))) throw new Error("Development entry escapes its owner");
+  return { ownerRoot, viteConfig, browserEntry, ...(releaseViteConfig === undefined ? {} : { releaseViteConfig }), ...(site === undefined ? {} : { site }), ...(engines === undefined ? {} : { engines: Object.freeze([...(engines as string[])]) }), ...(row.components === undefined ? {} : { components: parseDevVariantComponentsV1(row.components) }), ...(row.browserSessionFactories === undefined ? {} : { browserSessionFactories: parseBrowserSessionFactoriesV1(row.browserSessionFactories) }), ...(row.localHub === undefined ? {} : { localHub: parseDevLocalHubProviderV1(row.localHub) }) };
 }
 

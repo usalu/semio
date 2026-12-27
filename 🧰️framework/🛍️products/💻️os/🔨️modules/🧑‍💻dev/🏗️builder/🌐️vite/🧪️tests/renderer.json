@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"renderer": "react", "entry": "⚛️react.ts"},
+    {"renderer": "wgpu", "entry": "🧊️wgpu.ts"},
+    {"renderer": "other", "entry": "⚛️react.ts"}
+  ]
+}

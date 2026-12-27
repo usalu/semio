@@ -12,7 +12,7 @@ use crate::LowpolyCoreError;
 #[path = "🖼️live-png/🦀️.rs"]
 mod live_png;
 pub use live_png::*;
-use semio_framework_3d::mesh::HalfedgeMesh;
+use semio_framework_3d::mesh::{EdgeId, HalfedgeMesh};
 use semio_plugin::MeshData;
 use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::{composite_paint_rect, cover_stroke, lay_stroke, object_uv_chart, BrushStroke, PaintBlend, PaintRect, PaintSheet, UvChart};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyObject, LowpolyPaintLayer, LowpolySnapshot};
@@ -173,7 +173,8 @@ pub fn cached_chart(object: &LowpolyObject) -> Option<Rc<UvChart>> {
 
 fn mesh_data(mesh: &HalfedgeMesh) -> Result<MeshData, LowpolyCoreError> {
     let transfer = mesh.tessellate()?;
-    Ok(MeshData { positions: transfer.positions, normals: transfer.normals, indices: transfer.indices, uvs: transfer.uvs, face_ids: transfer.face_ids, vertex_ids: transfer.vertex_ids, edge_positions: transfer.edge_positions, edge_ids: transfer.edge_ids, edge_uvs: transfer.edge_uvs, edge_is_seam: transfer.edge_is_seam, ..MeshData::default() })
+    let edge_vertex_ids = transfer.edge_ids.iter().map(|id| mesh.edge_endpoints(EdgeId(*id))).collect::<Result<Vec<_>, _>>()?.into_iter().flat_map(|(a, b)| [a.0, b.0]).collect();
+    Ok(MeshData { positions: transfer.positions, normals: transfer.normals, indices: transfer.indices, uvs: transfer.uvs, face_ids: transfer.face_ids, vertex_ids: transfer.vertex_ids, edge_positions: transfer.edge_positions, edge_ids: transfer.edge_ids, edge_vertex_ids, edge_uvs: transfer.edge_uvs, edge_is_seam: transfer.edge_is_seam, ..MeshData::default() })
 }
 
 /// 🕸️ The kernel mesh of `object`'s current revision, rebuilt only when the revision changed.

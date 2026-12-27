@@ -53,9 +53,10 @@ impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M
         &mut self, operation: u64, archive: &mut protocol::DocumentArchivePack,
         mut pages: Option<&mut protocol::channel::archive_ingress::DocumentArchiveParentPages>,
         admission: &mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,
-        merge: bool, picker_authority: Option<(semio_framework_job::OperationId,u64,[u8;32],semio_framework_job::OriginalSourceBinding,(u64,u64))>, cx: &mut semio_framework_job::StepContext<'_>,
+        intent: semio_plugin_document_media::ArchiveLoadIntent, picker_authority: Option<(semio_framework_job::OperationId,u64,[u8;32],semio_framework_job::OriginalSourceBinding,(u64,u64))>, cx: &mut semio_framework_job::StepContext<'_>,
     ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        if let Some((mount,id,_,source,_))=picker_authority { if merge||pages.is_some()||mount.0!=operation||id!=operation||!source.matches(cx){return Err(plugin_sdk_fault("archive picker authority changed at admission").into())} }
+        let merge = intent == semio_plugin_document_media::ArchiveLoadIntent::Merge;
+        if let Some((mount,id,_,source,_))=picker_authority { if intent != semio_plugin_document_media::ArchiveLoadIntent::Restore||pages.is_some()||mount.0!=operation||id!=operation||!source.matches(cx){return Err(plugin_sdk_fault("archive picker authority changed at admission").into())} }
         let completed = admission.completed();
         if !completed && !self.document_archive_loads.can_insert(operation) {
             return Err(document_load_fault(DOCUMENT_LOAD_BUSY_CODE, "document archive operation identity is already live or its fixed slot is occupied").into());
@@ -70,7 +71,7 @@ impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M
             None => admission.validate_step(operation, archive, cx)?,
         };
         if completed {
-            return if self.document_archive_loads.get(operation).is_some_and(|entry| entry.merge == merge && entry.picker_authority == picker_authority.map(|(mount,id,revision,source,_)|(mount,id,revision,source)) && entry.mounted_archive == picker_authority) {
+            return if self.document_archive_loads.get(operation).is_some_and(|entry| entry.intent == intent && entry.picker_authority == picker_authority.map(|(mount,id,revision,source,_)|(mount,id,revision,source)) && entry.mounted_archive == picker_authority) {
                 Ok(true)
             } else {
                 Err(plugin_sdk_fault("completed archive admission lost its actual registry recipient").into())
@@ -85,7 +86,8 @@ impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M
                     .map_err(|error| document_load_fault(DOCUMENT_LOAD_HISTORY_INVALID_CODE,error.to_string()).into()),
                 cx, |cx| {
                     cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:capacity,..Default::default()})?;cx.consume_fuel(1);Ok(())
-                }, |active: ActiveDocumentArchiveLoad<A::Snapshot,A::Mutation>| {
+                }, |mut active: ActiveDocumentArchiveLoad<A::Snapshot,A::Mutation>| {
+                    active.intent = intent;
                     self.document_archive_loads.insert_admitted(operation,active);
                 });
         }
@@ -93,7 +95,7 @@ impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M
             let history = document_archive_history_decoder(archive.parent_spr.len())
                 .map_err(|error| document_load_fault(DOCUMENT_LOAD_HISTORY_INVALID_CODE,error.to_string()))?;
             let mut active = ActiveDocumentArchiveLoad::new(operation,std::mem::take(archive),history);
-            active.merge = merge;
+            active.intent = intent;
             active.picker_authority = picker_authority.map(|(mount,id,revision,source,_)|(mount,id,revision,source));
             active.mounted_archive = picker_authority;
             self.document_archive_loads.insert_admitted(operation,active);

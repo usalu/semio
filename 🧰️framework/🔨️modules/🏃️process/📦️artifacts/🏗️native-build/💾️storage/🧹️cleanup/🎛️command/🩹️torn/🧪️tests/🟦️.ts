@@ -44,3 +44,40 @@ test("physical receivers observe into the verdict and an unowned torn one is ret
   expect(readdirSync(parent).filter(name=>name.startsWith("torn-"))).toEqual([kept.retained.split("/").pop()]);
  }finally{rmSync(parent,{recursive:true,force:true});}
 });
+
+test("only the unmounted attachment of a backing that was never published is released, under the exclusive lease",async()=>{
+ const{releasesNativeTornAttachmentV1}=await import("../🟦️.ts"),cases=(await import("./🫳️release.json")).default as (Parameters<typeof decideNativeTornReceiverV1>[0]&{release:boolean})[];
+ for(const{release,...facts}of cases){
+  expect(releasesNativeTornAttachmentV1(facts)).toBe(release);
+  if(release)expect(decideNativeTornReceiverV1({...facts,attached:false,mounted:false})).toBe("retire");
+ }
+});
+
+test.skipIf(process.platform!=="darwin")("a creation cut off after any of its steps is born anew on the next start",async()=>{
+ const{healNativeTornReceiverV1}=await import("../🟦️.ts"),{detachStrandedNativeImageV1}=await import("../../../../🍎️image/🔗️attach/🟦️.ts");
+ const{spawnSync}=await import("node:child_process"),{existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync}=await import("node:fs"),{join}=await import("node:path"),{tmpdir}=await import("node:os");
+ const run=async(program:string,args:readonly string[])=>{const done=spawnSync(program,[...args],{encoding:"utf8"});if(done.status!==0)throw Error(`${program} ${args.join(" ")}: ${done.stdout}${done.stderr}`);return done.stdout;};
+ const listed=(image:string)=>spawnSync("/usr/bin/hdiutil",["info","-plist"],{encoding:"utf8"}).stdout.includes(image);
+ const make=(image:string)=>run("/usr/bin/hdiutil",["create","-size","600m","-type","UDIF","-layout","GPTSPUD","-fs","Case-sensitive APFS","-volname","semio",image]);
+ const steps:Record<string,(image:string,mount:string)=>Promise<unknown>>={
+  "a partial backing":async image=>writeFileSync(image,"cut off"),
+  "a complete backing":image=>make(image),
+  "attached without a mount":async image=>{await make(image);await run("/usr/sbin/diskutil",["image","attach","--noMount","--nobrowse",image]);},
+  "mounted without a receipt":async(image,mount)=>{await make(image);await run("/usr/sbin/diskutil",["image","attach","--nobrowse","--mountPoint",mount,image]);},
+ };
+ const root=realpathSync(mkdtempSync(join(tmpdir(),"semio-torn-")));
+ try{
+  for(const[index,[step,interrupted]]of Object.entries(steps).entries()){
+   const directory=join(root,String(index)),image=join(directory,"fixed.dmg"),mount=join(directory,"m");
+   mkdirSync(mount,{recursive:true});await interrupted(image,mount);
+   const observe=()=>observeNativeTornReceiverV1({directory,image,receipt:join(directory,"image.json"),root:mount,exclusive:true,validate:()=>true,attached:()=>listed(image)});
+   const verdict=await healNativeTornReceiverV1(observe,async()=>{await detachStrandedNativeImageV1(run,image);});
+   expect([step,verdict,listed(image)]).toEqual([step,"retire",false]);
+   retireNativeTornReceiverV1(directory,mount);
+   expect([step,existsSync(directory)]).toEqual([step,false]);
+  }
+ }finally{
+  for(let index=0;index<4;index++){const image=join(root,String(index),"fixed.dmg");if(listed(image))await detachStrandedNativeImageV1(run,image);}
+  rmSync(root,{recursive:true,force:true});
+ }
+},240000);

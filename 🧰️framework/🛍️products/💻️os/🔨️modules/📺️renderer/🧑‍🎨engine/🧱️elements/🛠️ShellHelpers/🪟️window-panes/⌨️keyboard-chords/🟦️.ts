@@ -52,6 +52,19 @@ function controlYieldsEscape(event: KeyboardEventLike, target: Element): boolean
   return event.key === "Escape" && target.closest(ESCAPE_OWNER_SELECTOR) === null;
 }
 
+/** 🗄️ The side panels and the narrow sheet, and in them the widgets that read letters of their own. */
+const PANEL_SELECTOR = '[data-slot="panel"],[data-slot="mobile-panel-content"]';
+const LETTER_WIDGET_SELECTOR = '[role="combobox"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="slider"],[role="spinbutton"],[role="dialog"],[role="alertdialog"]';
+const ELEMENT_KEYS: ReadonlySet<string> = new Set(["Enter", " ", "F2", "Tab", "Escape"]);
+const MOVEMENT_KEYS: ReadonlySet<string> = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"]);
+const MOVEMENT_WIDGET_SELECTOR = '[role="tree"],[role="tablist"],[role="radiogroup"],[role="radio"],[role="grid"],audio,video';
+
+/** 🗄️ True when a row, button or tab of a panel has the focus and does not use this key itself, so tool keys and shortcuts work as on the canvas. */
+function panelElementYieldsKey(event: KeyboardEventLike, target: Element): boolean {
+  if (target.closest(PANEL_SELECTOR) === null || target.closest(LETTER_WIDGET_SELECTOR) !== null || ELEMENT_KEYS.has(event.key)) return false;
+  return !MOVEMENT_KEYS.has(event.key) || target.closest(MOVEMENT_WIDGET_SELECTOR) === null;
+}
+
 /** 🎹️ Focused widgets own ordinary keys; text editors also retain modified editing chords. */
 export function controlOwnsKeyboardEvent(event: KeyboardEventLike & { readonly target: EventTarget | null; readonly isComposing?: boolean }): boolean {
   if (event.isComposing) return true;
@@ -60,6 +73,7 @@ export function controlOwnsKeyboardEvent(event: KeyboardEventLike & { readonly t
   if (event.ctrlKey || event.metaKey || event.altKey || !(event.target instanceof Element)) return false;
   if (treeRowYieldsRemovalKey(event, event.target)) return false;
   if (controlYieldsEscape(event, event.target)) return false;
+  if (panelElementYieldsKey(event, event.target)) return false;
   return event.target.closest('button,a[href],summary,audio[controls],video[controls],[role="button"],[role="link"],[role="checkbox"],[role="radio"],[role="switch"],[role="combobox"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="slider"],[role="spinbutton"],[role="tab"],[role="tree"],[role="treeitem"],[role="gridcell"]') !== null;
 }
 

@@ -1,6 +1,7 @@
 /** 🧪️ The guide events against the cases shared with Rust; ajv independently checks every payload. */
 import Ajv from "ajv";
 import { expect, test } from "bun:test";
+import { drawingWordsOf } from "../../../🔢️words/🟦️.ts";
 import fixture from "../../../../🧪️tests/🧫️fixtures/🧬️guide-events/🔣️.json";
 import type { DrawingGuides } from "../../../📏️guide/🟦️.ts";
 import { diff as createDiff } from "../../../../../🏷️metadata/🧬️schema/🧬️mutations/➕️create-guide/🔺️diff/🟦️.ts";
@@ -23,13 +24,13 @@ const events = {
   setGuideLocked: { diff: setDiff, inverse: setInverse, valid: ajv.compile(setSchema) },
   deleteGuide: { diff: deleteDiff, inverse: deleteInverse, valid: ajv.compile(deleteSchema) },
 };
-const guides = fixture.guides as DrawingGuides;
+const guides = drawingWordsOf(fixture.guides) as DrawingGuides;
 
 for (const row of fixture.cases) test(row.name, () => {
   const event = events[row.mutation.mutation as keyof typeof events];
   expect(event.valid(row.mutation)).toBe(row.code !== "mutation.invariant");
   const outcome = event.diff(row.mutation as never, guides);
   expect(outcome.code).toBe(row.code);
-  expect(outcome.entries).toEqual(row.entries as never);
+  expect(outcome.entries).toEqual(drawingWordsOf(row.entries) as never);
   expect(event.inverse(row.mutation as never, guides)).toEqual(row.inverse);
 });

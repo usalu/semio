@@ -56,7 +56,7 @@ export class DocumentArchiveLoadHost {
   private cancelSent = false;
   private terminal: DocumentArchiveLoadStatus | null = null;
   private outcome: DocumentArchiveLoadOutcome | null = null;
-  private merge = false;
+  private mode: "load" | "merge" | "copy" = "load";
   private aheadOfArchive = 0;
 
   constructor(archive: DocumentArchivePack) {
@@ -68,7 +68,14 @@ export class DocumentArchiveLoadHost {
    * replaced; {@link ahead} answers what the program then holds that the archive lacks. */
   static merging(archive: DocumentArchivePack): DocumentArchiveLoadHost {
     const host = new DocumentArchiveLoadHost(archive);
-    host.merge = true;
+    host.mode = "merge";
+    return host;
+  }
+
+  /** 📋️ Copies an archive into a new document with its own identity. */
+  static copying(archive: DocumentArchivePack): DocumentArchiveLoadHost {
+    const host = new DocumentArchiveLoadHost(archive);
+    host.mode = "copy";
     return host;
   }
 
@@ -108,7 +115,7 @@ export class DocumentArchiveLoadHost {
     const operation = this.admitted;
     const archive = this.archive ?? { parent_pack: [], parent_spr: [], members: [] };
     const [kind, command]: readonly [DocumentArchiveLoadSent, AppCommandValue] =
-      operation === null ? ["admit", this.merge ? { MergeDocumentArchive: { seq, archive } } : { LoadDocumentArchive: { seq, archive } }]
+      operation === null ? ["admit", this.mode === "merge" ? { MergeDocumentArchive: { seq, archive } } : this.mode === "copy" ? { CopyDocumentArchive: { seq, archive } } : { LoadDocumentArchive: { seq, archive } }]
       : this.terminal ? ["acknowledge", { AcknowledgeDocumentArchiveLoad: { seq, operation } }]
       : this.cancelRequested && !this.cancelSent ? ["cancel", { CancelDocumentArchiveLoad: { seq, operation } }]
       : ["poll", { PollDocumentArchiveLoad: { seq, operation } }];
@@ -165,8 +172,54 @@ export function documentArchiveLoadReplyV1(frames: readonly AppFrameValue[], seq
 
 //#endregion 🗃️DocumentArchiveLoadHost
 
+/** 🧊️ A load that reported no progress for its whole patience: it is given up, so nobody waits on an endless bar. */
+export class DocumentArchiveStalledError extends Error {
+  constructor(readonly completed: number, readonly total: number) {
+    super(`document archive load made no progress at ${completed} of ${total}`);
+    this.name = "DocumentArchiveStalledError";
+  }
+}
+
+/** 🐕️ How long a load may stand still. */
+export const ARCHIVE_STALL_PATIENCE_MS_V1 = 15_000;
+
+/** 🧮️ How long one request may stay out: a program that has not answered yet is computing. */
+export const ARCHIVE_COMPUTING_PATIENCE_MS_V1 = 120_000;
+
+/** 🧮️ An answer that took this long came out of computing, so the time spent is not standing still. */
+export const ARCHIVE_COMPUTING_REPLY_MS_V1 = 1_000;
+
+/** 🐕️ Watches one load: `observe` takes each reported count, `bound` answers a request. A load is given up when a request stays
+ * out for `computingMs`, or when the program keeps answering without progress for `patienceMs`. */
+export function archiveStallWatchV1(patienceMs: number, now: () => number = Date.now, computingMs: number = ARCHIVE_COMPUTING_PATIENCE_MS_V1) {
+  let completed = -1, total = 0, since = now();
+  const stalled = () => new DocumentArchiveStalledError(Math.max(completed, 0), total);
+  return {
+    observe(status: Readonly<{ completed: number; total: number }> | null | undefined): void {
+      if (status && status.completed !== completed) {
+        completed = status.completed;
+        total = status.total;
+        since = now();
+      }
+      if (now() - since >= patienceMs) throw stalled();
+    },
+    bound<Reply>(reply: Promise<Reply>): Promise<Reply> {
+      return new Promise((resolve, reject) => {
+        const asked = now(), timer = setTimeout(() => reject(stalled()), computingMs);
+        reply.then((value) => {
+          if (now() - asked >= ARCHIVE_COMPUTING_REPLY_MS_V1) since = now();
+          resolve(value);
+        }, reject).finally(() => clearTimeout(timer));
+      });
+    },
+  };
+}
+
+/** ⏱️ How long the next progress request waits: not at all while the load advances, a short while when it does not. */
+export const archivePollPauseMsV1 = (advanced: boolean): number => (advanced ? 0 : 32);
+
 /** ⏳️ Lets archive maintenance run between progress requests and gives the page time to handle input and cancellation. */
-export function nextArchivePollTurnV1(): Promise<void> {
-  return unthrottledPause(32);
+export function nextArchivePollTurnV1(advanced: boolean): Promise<void> {
+  return unthrottledPause(archivePollPauseMsV1(advanced));
 }
 //#endregion 🔖️AppChannelClient

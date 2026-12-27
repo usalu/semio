@@ -1006,14 +1006,12 @@
         "shared": {
           "width": 1,
           "height": 1,
-          "samples": [
-            [
-              255,
-              0,
-              0,
-              255
-            ]
-          ]
+          "mediaType": "image/png",
+          "source": {
+            "kind": "inline",
+            "hash": "0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg=="
+          }
         }
       }
     },
@@ -1461,14 +1459,12 @@
         "shared": {
           "width": 1,
           "height": 1,
-          "samples": [
-            [
-              255,
-              0,
-              0,
-              255
-            ]
-          ]
+          "mediaType": "image/png",
+          "source": {
+            "kind": "inline",
+            "hash": "0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg=="
+          }
         }
       }
     },
@@ -2411,14 +2407,12 @@
         "unused": {
           "width": 1,
           "height": 1,
-          "samples": [
-            [
-              255,
-              0,
-              0,
-              255
-            ]
-          ]
+          "mediaType": "image/png",
+          "source": {
+            "kind": "inline",
+            "hash": "0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg=="
+          }
         }
       }
     },

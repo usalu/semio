@@ -493,6 +493,27 @@
       "properties": {
         "field": {
           "enum": [
+            "textWeight"
+          ]
+        },
+        "value": {
+          "enum": [
+            400,
+            700
+          ]
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
             "textItalic"
           ]
         },

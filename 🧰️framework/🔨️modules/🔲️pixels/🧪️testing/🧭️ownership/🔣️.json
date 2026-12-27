@@ -2,6 +2,7 @@
   "schema": "pixels.task-ownership.v1",
   "strictRoots": [
     "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts",
+    "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧼️metadata/🟦️.ts",
     "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🟦️.ts",
     "🧰️framework/🔨️modules/🔲️pixels/🎨️sampling/↗️affine/🟦️.ts",
     "🧰️framework/🔨️modules/🔲️pixels/🖊️coverage/🟦️.ts",
@@ -18,6 +19,7 @@
     "🧰️framework/🔨️modules/🚪️io/🔢️binary/📥️source/🧪️tests/🟦️.ts",
     "🧰️framework/🔨️modules/🚪️io/🔤️base64/🧪️tests/🔬️unit/🟦️.ts",
     "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧪️tests/🟦️.ts",
+    "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧼️metadata/🧪️tests/🟦️.ts",
     "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🟦️.ts",
     "🧰️framework/🔨️modules/🔲️pixels/🎨️sampling/↗️affine/🧪️tests/🟦️.ts",
     "🧰️framework/🔨️modules/🔲️pixels/🖊️coverage/🧪️tests/🟦️.ts",

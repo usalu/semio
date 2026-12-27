@@ -12,6 +12,7 @@ import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
 import {runCacheWithinV1} from "../🏃️runner/⏱️within/🟦️.ts";
 import {runGlobalOrphanSweepsV1} from "./🧹️orphan-scope/🟦️.ts";
 import {retirePublishedOutputsV1} from "../📤️published-outputs/🟦️.ts";
+import {collectSourceCutProductsForGcV1,reclaimSourceCutProductsV1} from "../🪦️source-cut-products/🟦️.ts";
 import {cacheSizeChargeV1,CACHE_RUNTIME_V1,cacheAreaDirectoryV1,cacheAreaImageDirectoryV1,cacheFundedImageDirectoriesV1,cacheLedgerV1,cacheRootDirectoryV1,cacheTextV1,formatCacheBytesV1,formatCacheReportV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeRecordV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import type {MemberScanControlV1,MemberVerifyReportV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
 import {formatMachinePlanV1,machineHostReserveV1,machinePolicyV1,parseMachineBytesV1,planMachineBudgetV1,resolveMachineTotalV1,type MachinePolicyV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
@@ -188,6 +189,10 @@ export async function runCacheLedgerCommandV1(args:readonly string[],context:Cac
   const pruned=parsed.resource==="inodes"&&!parsed.dryRun&&parsed.reclaimFiles!==undefined&&(parsed.only===undefined||parsed.only.has("source-snapshots"))?await pruneSnapshotLanesForInodesV1(context,ledger,parsed.reclaimFiles,ports.signal):[];
   if(pruned.length>0&&!parsed.json)context.write(cacheTextV1(language,"gc.lanesRetired",{lanes:pruned.join(", ")}));
   const dedupeCode=parsed.only===undefined&&context.leaseDirectory!==undefined&&cacheDedupePressedV1(result.machine,context.machinePolicy??machinePolicyV1())?await runCacheDedupePhaseV1(parsed,()=>runDedupeV1(parsed.json?{...context,write:()=>{}}:context,parsed,language,ports)):0;
+  if(parsed.only===undefined&&parsed.within===undefined){
+   const{sweepLeakedLaneImagesV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts"),leaked=await sweepLeakedLaneImagesV1(context.workspace,{dryRun:parsed.dryRun,signal:ports.signal}),lanes=[...leaked.retired,...leaked.removed];
+   if(lanes.length>0&&!parsed.json)context.write(cacheTextV1(language,parsed.dryRun?"gc.leakedLanes.plan":"gc.leakedLanes.apply",{lanes:lanes.join(", ")}));
+  }
   const host=parsed.only===undefined&&parsed.within===undefined?await collectHostStoreV1(context,ledger,language,parsed,ports,result.sizeUpdates):undefined,bounds=parsed.only===undefined&&parsed.within===undefined?await collectMachineBoundsOfCommandV1(context,language,parsed,ports):undefined;
   if(parsed.json)context.write(JSON.stringify({version:1,dryRun:result.dryRun,freedBytes:result.freedBytes,kept:result.kept,removed:result.removed,failed:result.failed,delegated:result.delegated,machine:result.machine,...result.fleetStatePartial?{fleetStatePartial:true}:{},plans:result.plans,hostStore:host,machineBounds:bounds?.freed},null,2));
   else{for(const failure of result.failed)context.write(failure.target+"/"+failure.name+": "+failure.message);if(host)context.write(host.line);for(const line of bounds?.lines??[])context.write(line);}
@@ -437,6 +442,7 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
  if(code!==0)process.exitCode=code;
  if(invocation.control.signal.aborted||code===130)return;
  if(wholeGc||dependencyArea){await collectDependencies(args.includes("--dry-run"),false);}
+ await collectSourceCutProductsForGcV1(cacheArgumentsV1(args),(language,dryRun)=>reclaimSourceCutProductsV1(root,dryRun,language,phaseControl,invocation),writeResultLineV1);
  if(args[0]==="gc")await sweepOrphanState(args.includes("--dry-run"));
   if(collecting&&!invocation.control.signal.aborted&&single!.cacheGcVerifiesToolsV1(cacheArgumentsV1(args).only))await verifyToolsAfterCollection(missingBefore);
  });

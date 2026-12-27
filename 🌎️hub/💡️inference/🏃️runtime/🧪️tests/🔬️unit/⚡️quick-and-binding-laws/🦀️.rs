@@ -473,7 +473,7 @@ use semio_hub_inference_runtime_contract::last_close_store_step;
         let actor = handle.checkpoint_publication_snapshot().await.expect("committed actor frontier");
         assert_eq!((actor.frontier.head_seq, actor.frontier.commit_seq, actor.head_edit_id.as_ref().map(|id| id.0.as_str())), (1, 1, Some(mutation_id.as_str())));
         watchdog.at("driving the committer close to its terminal Store handoff");
-        committer.close().await.unwrap_or_else(|error| panic!("committer close: {error:?}, last close-store step {:?}", last_close_store_step()));
+        committer.close(test_inference_catalog()).await.unwrap_or_else(|error| panic!("committer close: {error:?}, last close-store step {:?}", last_close_store_step()));
         drop(committer);
         drop(handle);
         watchdog.at("shutting the database down");
@@ -536,4 +536,77 @@ fn the_inference_runtime_honours_a_non_default_proposal_binding() {
     assert_eq!(InferenceRouteErrorV1::from(MapBindingRefusalV1::Bounds), InferenceRouteErrorV1::Bounds);
     assert_eq!(InferenceRouteErrorV1::from(MapBindingRefusalV1::Arity), InferenceRouteErrorV1::Conflict);
     assert_eq!(InferenceRouteErrorV1::from(MapBindingRefusalV1::Undecodable), InferenceRouteErrorV1::Invalid);
+}
+
+
+#[tokio::test]
+async fn process_committer_family_does_not_retain_old_publisher_and_shares_custody() {
+    use semio_hub_inference_runtime_contract::GisMapApprovalCommitterFamilyV1;
+    let ledger = ledger();
+    let pool = Arc::new(db::semio_framework_async::WorkerPool::new(db::semio_framework_async::WorkerPoolConfig::new(db::semio_framework_async::ProcessKind::HeadlessBatch, 2)));
+    let memory = db::storage::MemoryStorage::new(pool.clone()).await.expect("memory storage");
+    let backend = Arc::new(db::storage::DbBackend::Memory(memory));
+    let database = Arc::new(db::Database::open(pool, db::DbConfig::for_profile(db::Profile::Test), backend.clone()).await.expect("database"));
+    let publisher = || -> Arc<dyn GisMapApprovalCheckpointPublisherV1> { Arc::new(OrderedApprovalCheckpointPublisherV1 { ledger: ledger.clone(), identity: identity(), job_id: "fixture".into(), attempts: std::sync::atomic::AtomicUsize::new(0), order: Arc::new(std::sync::Mutex::new(Vec::new())), pause: None }) };
+    let initial = publisher();
+    let old = Arc::downgrade(&initial);
+    let family = GisRetainedCommitterV1::new(database, backend, ledger.clone(), initial).into_process_family();
+    assert!(old.upgrade().is_none(), "process family does not retain a generation publisher");
+    assert!(Arc::ptr_eq(&family.ledger(), &ledger));
+    assert!(family.try_quiescent().unwrap());
+    { let _held = family.documents.lock().await; assert!(!family.try_quiescent().unwrap()); }
+    family.maintenance.lock().unwrap().insert("fixture".into());
+    assert!(!family.try_quiescent().unwrap());
+    family.maintenance.lock().unwrap().clear();
+    assert!(family.try_quiescent().unwrap());
+    let count = Arc::strong_count(&family.documents);
+    let first_publisher = publisher();
+    let first_weak = Arc::downgrade(&first_publisher);
+    let first = family.bind(first_publisher);
+    let second = family.bind(publisher());
+    assert_eq!(Arc::strong_count(&family.documents), count + 2);
+    first.drain_idle(test_inference_catalog()).await.expect("idle drain");
+    assert!(!family.closing.load(std::sync::atomic::Ordering::Acquire));
+    family.maintenance.lock().unwrap().insert("blocked-drain".into());
+    assert!(tokio::time::timeout(std::time::Duration::from_millis(10), first.drain_idle(test_inference_catalog())).await.is_err());
+    assert!(!family.closing.load(std::sync::atomic::Ordering::Acquire));
+    family.maintenance.lock().unwrap().clear();
+    first.drain_idle(test_inference_catalog()).await.expect("drain resumes after timeout");
+    family.closing.store(true, std::sync::atomic::Ordering::Release);
+    assert!(first.drain_idle(test_inference_catalog()).await.is_err());
+    assert!(family.closing.load(std::sync::atomic::Ordering::Acquire));
+    family.closing.store(false, std::sync::atomic::Ordering::Release);
+    drop(first);
+    assert!(first_weak.upgrade().is_none());
+    drop(second);
+    assert_eq!(Arc::strong_count(&family.documents), count);
+}
+
+
+#[tokio::test]
+async fn document_write_acquires_and_retains_catalog_after_the_document_gate() {
+    use semio_hub_inference_runtime_contract::{InferenceCatalogAuthorityV1, InferenceCatalogLeaseV1, GisMapDocumentWriteAuthorityV1};
+    struct Lease(Arc<std::sync::atomic::AtomicUsize>);
+    impl Drop for Lease { fn drop(&mut self) { self.0.fetch_sub(1, Ordering::AcqRel); } }
+    struct Authority { gate: Arc<tokio::sync::Mutex<()>>, held: Arc<std::sync::atomic::AtomicUsize> }
+    impl InferenceCatalogAuthorityV1 for Authority {
+        fn matches_binding(&self, _: &(dyn std::any::Any + Send + Sync)) -> bool { true }
+        fn retain<'a>(&'a self) -> std::pin::Pin<Box<dyn Future<Output = Result<Box<dyn InferenceCatalogLeaseV1>, InferenceRouteErrorV1>> + Send + 'a>> {
+            Box::pin(async move {
+                assert!(self.gate.clone().try_lock_owned().is_err(), "document gate precedes catalog lease");
+                self.held.fetch_add(1, Ordering::AcqRel);
+                Ok(Box::new(Lease(self.held.clone())) as Box<dyn InferenceCatalogLeaseV1>)
+            })
+        }
+        fn try_retain(&self) -> Result<Box<dyn InferenceCatalogLeaseV1>, InferenceRouteErrorV1> { Err(InferenceRouteErrorV1::Unavailable) }
+    }
+    let gate = Arc::new(tokio::sync::Mutex::new(()));
+    let held = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let authority = Arc::new(Authority { gate: gate.clone(), held: held.clone() });
+    let write = GisMapDocumentWriteAuthorityV1::acquire(gate.clone(), Arc::new(GisMapApprovalRequestTokenV1), authority).await.expect("catalog-bound write");
+    assert_eq!(held.load(Ordering::Acquire), 1);
+    assert!(gate.clone().try_lock_owned().is_err());
+    drop(write);
+    assert_eq!(held.load(Ordering::Acquire), 0);
+    assert!(gate.try_lock_owned().is_ok());
 }

@@ -5,6 +5,8 @@
     { "axes": "y", "target": "average", "moves": [[0, 5], [0, 1], [0, -6]] },
     { "axes": "both", "target": "average", "moves": [[10, 5], [0, 1], [-10, -6]] },
     { "axes": "x", "target": "lowest", "moves": [[0, 0], [-10, 0], [-20, 0]] },
-    { "axes": "y", "target": "highest", "moves": [[0, 11], [0, 7], [0, 0]] }
+    { "axes": "y", "target": "highest", "moves": [[0, 11], [0, 7], [0, 0]] },
+    { "axes": "x", "target": "spread", "moves": [[0, 0], [0, 0], [0, 0]] },
+    { "axes": "y", "target": "spread", "moves": [[0, 0], [0, 1.5], [0, 0]] }
   ]
 }

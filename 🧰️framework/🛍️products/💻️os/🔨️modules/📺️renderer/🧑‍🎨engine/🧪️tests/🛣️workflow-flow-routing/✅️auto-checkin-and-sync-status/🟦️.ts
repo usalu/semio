@@ -109,8 +109,14 @@ export function registerAutoCheckinAndSyncStatusTests(): void {
       expect(syncPillText(computeSyncPillState({ persisted: false, pendingMutations: 0, remote: { kind: "connecting" } }), "de")).toBe("Remote: verbindet");
       expect(syncPillText(computeSyncPillState({ persisted: false, pendingMutations: 0, remote: { kind: "backoff", retryInMs: 500 } }), "en")).toBe("Remote: backoff");
       expect(syncPillText(computeSyncPillState({ persisted: false, pendingMutations: 9, remote: { kind: "backoff", retryInMs: 500 } }), "en")).toBe("Remote: backoff");
-      expect(syncPillText(computeSyncPillState({ persisted: false, pendingMutations: 0, remote: { kind: "detached" } }), "en")).toBe("Remote: detached");
-      expect(syncPillText(computeSyncPillState({ persisted: false, pendingMutations: 0, remote: { kind: "detached" } }), "de")).toBe("Remote: getrennt");
+      expect(syncPillText(computeSyncPillState({ persisted: false, pendingMutations: 0, remote: { kind: "detached" } }), "en")).toBe("Not connected");
+      expect(syncPillText(computeSyncPillState({ persisted: false, pendingMutations: 0, remote: { kind: "detached" } }), "de")).toBe("Nicht verbunden");
+    });
+
+    it("a page without a hub names no remote for a detached document", () => {
+      const detached = computeSyncPillState(null);
+      expect(syncPillText(detached, "en", false)).toBe("File or folder");
+      expect(syncPillText(detached, "de", false)).toBe("Datei oder Ordner");
     });
 
     it("no status observed yet reads as remote(detached)", () => {

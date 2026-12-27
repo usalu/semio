@@ -104,7 +104,7 @@ pub fn validate(packet:&DrawingClipboard)->Result<(),ClipboardError> {
             else{let (id,_)=stack.pop().unwrap();active.remove(&id);done.insert(id);}
         }
     }
-    for (id,asset) in &packet.assets {if id.is_empty() || id.len()>MAX_ID_BYTES || asset.width==0 || asset.height==0 || (asset.width as usize).checked_mul(asset.height as usize)!=Some(asset.samples.len()){return Err(invalid("drawing.clipboard.image-invalid"));}}
+    for (id,asset) in &packet.assets {if id.is_empty() || id.len()>MAX_ID_BYTES || asset.width==0 || asset.height==0 || asset.bytes().is_empty(){return Err(invalid("drawing.clipboard.image-invalid"));}}
     Ok(())
 }
 pub fn cut(document:&DrawingSnapshot,ids:&[String])->Result<Vec<DrawingMutation>,ClipboardError> {

@@ -22,3 +22,31 @@ export function anchorDrawing(page) {
   mouse.raw = raw;
   return page;
 }
+
+/** 🧭️ Uses a hit-tested Shape viewport point even when dock chrome has moved. */
+export async function shapeViewportHits(page, reference, fallback) {
+  const host = page.locator("#cad-play-shape .semio-world-3d-host");
+  return host.evaluate((element, [first, alternatives]) => {
+    const area = element.getBoundingClientRect();
+    const points = [...alternatives.map(([x, y]) => [area.left + x * area.width, area.top + y * area.height]), first];
+    return points.map(position => {
+      const [hit, ...stack] = document.elementsFromPoint(...position);
+      return { position, inside: !!hit && element.contains(hit) && !hit.closest("button,input,[role=button]"),
+        hits: [hit, ...stack].filter(Boolean).slice(0, 4).map(node => ({
+          tag: node.tagName, slot: node.getAttribute("data-slot"), pointerEvents: getComputedStyle(node).pointerEvents,
+          viewport: node.closest("[data-engagement-viewport]")?.id || null,
+        })) };
+    });
+  }, [reference, fallback]);
+}
+
+/** 🖱️ Drives a physical pointer after verifying that the Shape viewport owns the hit. */
+export async function clickShapeViewport(page, reference, fallback) {
+  const hits = await shapeViewportHits(page, reference, fallback);
+  const point = hits.find(hit => hit.inside)?.position;
+  if (!point) throw Error("No trusted pointer position reaches the Shape drawing surface: " + JSON.stringify(hits));
+  await page.mouse.raw.move(...point);
+  await page.waitForTimeout(350);
+  await page.mouse.raw.click(...point);
+  return point;
+}

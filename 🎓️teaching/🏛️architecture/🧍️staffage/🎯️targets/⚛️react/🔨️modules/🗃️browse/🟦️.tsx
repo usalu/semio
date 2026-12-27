@@ -7,19 +7,22 @@ import { length, mass as measureMass } from "../📏️measure/🟦️.ts";
  * @see ../🔎️search/🟦️.ts — the pure search, filter and sort
  * @see ../🥞️levels/🟦️.tsx — the nested grid of a category
  */
-import { useId, useLayoutEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { CATEGORIES, COMPLETION, STYLE_IDS } from "@teaching/staffage";
 import type { CategoryId, Completion } from "@teaching/staffage";
+import { ContextActions, targetAnchor } from "../🪟️chrome/📋️context/🟦️.tsx";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
 import { ArchiveCard, Bar, CardGrid, CardGridCell, Button, CheckField, Column, Group, Icon, Notice, NumberField, PageFrame, ProgressNotice, SelectField, SharedBorderRow, SharedBorderRowCell, StarIcon, Tag, TextField, cn } from "../🪟️chrome/🟦️.tsx";
 import { Level, rowMajorCells, tracks, useBreakpoint, type LevelPage, type PaneView } from "../🥞️levels/🟦️.tsx";
-import { CatalogProblem, RowPreview } from "../🖼️previews/🟦️.tsx";
+import { CatalogProblem, RowPreview, surfaceView, useDarkSurface } from "../🖼️previews/🟦️.tsx";
 import { previewProgress, usePreviewProgress } from "../🖼️previews/📊️progress/🟦️.ts";
 import { PreviewViewpointSelector, usePreviewViewpoint } from "../🔭️viewpoints/🪝️preference/🟦️.tsx";
 import { formatAddress, navigate, recallParams, rememberParams, useAddress, type Route } from "../🗺️routing/🟦️.ts";
 import { ANALYTICS, NO_FILTERS, SORT_KEYS, activeFilterCount, filterAndSort, filtersFromParams, filtersToParams, needsAssets, rowCompletion, formatPowerW, rowHeightM, rowMassKg, rowPowerW, type Analytic, type Filters, type Row, type SortKey } from "../🔎️search/🟦️.ts";
 import { useAssetLoading } from "../📚️catalog/🟦️.ts";
-import { AssetPage } from "../🔬️detail/🟦️.tsx";
+import { AssetPage } from "../🔬️detail/🚪️gate/🟦️.tsx";
+import { presentationOf } from "../🏛️presentation/🟦️.ts";
+import { AssetStill } from "../🖼️previews/🏞️stills/🟦️.tsx";
 
 const NO_PARAMS = new URLSearchParams();
 
@@ -51,6 +54,45 @@ export function RowFacts(props: { readonly row: Row }): ReactElement {
   );
 }
 
+function AssetLoadingPreview({ row, children }: { readonly row: Row; readonly children: ReactNode }): ReactNode {
+  const { catalog } = useArchive();
+  useEffect(() => {
+    if (row.status !== "pending") return;
+    const run = new AbortController();
+    void catalog.loadAsset(row.entry, run.signal);
+    return () => run.abort();
+  }, [catalog, row.entry.id]);
+  return children;
+}
+
+/** 🏞️ The picture of a row whose category presents stills: the still, else the live preview of the asset, loaded for it. */
+function RowStill({ row, tracked }: { readonly row: Row; readonly tracked?: boolean }): ReactElement {
+  const dark = useDarkSurface();
+  const presentation = presentationOf(row.entry.category);
+  const pose = row.asset?.presentation.defaultPose;
+  const query = useMemo(() => pose === undefined ? undefined : { kind: "pose", pose } as const, [pose]);
+  return <AssetStill category={row.entry.category} asset={row.entry.id} view={surfaceView(dark, true)} tracked={tracked ?? false} fallback={<AssetLoadingPreview row={row}><RowPreview row={row} viewpoint={presentation.card!} {...(query === undefined ? {} : { query })} solid compact /></AssetLoadingPreview>} />;
+}
+
+/** 📋️ The same archive actions are available from a secondary click, keyboard or touch. */
+function AssetContext({ row, open, children, listItem = false }: { readonly row: Row; readonly open: () => void; readonly children: ReactNode; readonly listItem?: boolean }): ReactElement {
+  const { language, store, t } = useArchive();
+  const { favorites } = useLocal();
+  const [shown, setShown] = useState(false);
+  const [anchor, setAnchor] = useState({ x: 0, y: 0 });
+  const origin = useRef<HTMLElement | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const title = row.entry.title[language];
+  const favorite = favorites.includes(row.entry.id);
+  const content = <>
+    {children}
+    <button ref={trigger} type="button" aria-label={language === "de" ? `Aktionen für ${title}` : `Actions for ${title}`} aria-haspopup="menu" aria-expanded={shown} className="absolute right-1 top-1 z-10 min-h-6 min-w-6 border border-current bg-background text-foreground hover:bg-hover-panel focus-visible:outline-2" onClick={(event) => { origin.current = event.currentTarget; setAnchor(targetAnchor(event.currentTarget)); setShown((value) => !value); }}>⋯</button>
+    {shown ? <ContextActions anchor={anchor} label={language === "de" ? `Aktionen für ${title}` : `Actions for ${title}`} actions={[{ label: language === "de" ? "Öffnen" : "Open", run: open }, { label: t(favorite ? "favorite.remove" : "favorite.add", { title }), run: () => store.dispatch(favorite ? { type: "favorite-removed", asset: row.entry.id } : { type: "favorite-added", asset: row.entry.id }) }]} close={(restore) => { if (restore) origin.current?.focus(); setShown(false); }} /> : null}
+  </>;
+  const handlers = { onContextMenu: (event: React.MouseEvent) => { event.preventDefault(); origin.current = event.target as HTMLElement; setAnchor(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : targetAnchor(event.currentTarget)); setShown(true); }, onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) { event.preventDefault(); origin.current = event.target as HTMLElement; setAnchor(targetAnchor(event.target as Element)); setShown(true); } } };
+  return listItem ? <li className="relative list-none" {...handlers}>{content}</li> : <div className="relative h-full" {...handlers}>{content}</div>;
+}
+
 /** 🃏️ The card of one asset: live preview, title, facts and the favorite toggle; it opens the asset page. */
 export function AssetCard(props: { readonly row: Row; readonly card?: { readonly revealed: boolean; readonly open: () => void }; readonly className?: string; readonly previewClassName?: string; readonly footer?: ReactNode }): ReactElement {
   const { row, card, className, previewClassName, footer } = props;
@@ -58,12 +100,14 @@ export function AssetCard(props: { readonly row: Row; readonly card?: { readonly
   const id = useId();
   const title = row.entry.title[language];
   const open = card?.open ?? (() => navigate(assetRoute(row)));
-  const [viewpoint] = usePreviewViewpoint();
+  const [preferred] = usePreviewViewpoint();
+  const presentation = presentationOf(row.entry.category);
   return (
-    <ArchiveCard
+    <AssetContext row={row} open={open}><ArchiveCard
       id={id}
       card={`asset:${row.entry.id}`}
       href={`#/${row.entry.category}/${row.entry.id}`}
+      preloadKey={`asset:${row.entry.id}`}
       onOpen={open}
       revealed={card?.revealed}
       icon={<span aria-hidden="true" className="inline-block size-2 shrink-0 bg-foreground" />}
@@ -78,9 +122,9 @@ export function AssetCard(props: { readonly row: Row; readonly card?: { readonly
       className={cn("h-full", className)}
     >
       <div className={cn("min-h-0 flex-1", previewClassName)}>
-        <RowPreview row={row} viewpoint={viewpoint} solid compact />
+        {presentation.card === null ? <RowPreview row={row} viewpoint={preferred} solid compact /> : <RowStill row={row} tracked />}
       </div>
-    </ArchiveCard>
+    </ArchiveCard></AssetContext>
   );
 }
 
@@ -110,7 +154,7 @@ export function FilterToolbar(props: { readonly filters: Filters; readonly onCha
       <Bar below="never" wrap>
         <TextField type="search" className="min-w-[min(100%,12rem)] flex-1" label={t("filters.search")} placeholder={t("filters.searchPlaceholder")} value={filters.q} onChange={(q) => patch({ q })} />
         {phone ? null : sort}
-        {phone ? null : <PreviewViewpointSelector inline />}
+        {phone || (fixedCategory !== undefined && presentationOf(fixedCategory).card !== null) ? null : <PreviewViewpointSelector inline />}
         {phone ? null : direction}
         <Button grouped aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)} icon="sliders-horizontal">
           {t("filters.toggle")}
@@ -256,19 +300,21 @@ export function BrowsePage(props: { readonly view: PaneView }): ReactElement {
 
 function PhoneAssetList({ rows }: { readonly rows: readonly Row[] }): ReactElement {
   const { language } = useArchive();
+  const listId = useId();
   return (
     <Column as="ul" data-staffage-asset-list="" className="m-0 list-none p-0">
       {rows.map((row) => (
-        <SharedBorderRow key={row.entry.id} as="li" className="staffage-asset-list-row">
-          <a href={formatAddress(assetRoute(row))} aria-label={row.entry.title[language]} data-shared-border-cell="" className="staffage-asset-list-link flex min-w-0 flex-1 items-center justify-between gap-double px-double py-single text-sm text-foreground no-underline hover:bg-hover-panel">
+        <AssetContext key={row.entry.id} row={row} open={() => navigate(assetRoute(row))} listItem><SharedBorderRow className="staffage-asset-list-row">
+          {presentationOf(row.entry.category).card === null ? null : <span data-shared-border-cell="" className="block h-20 w-24 shrink-0"><RowStill row={row} /></span>}
+          <a href={formatAddress(assetRoute(row))} aria-labelledby={`${listId}-${row.entry.id}-title`} aria-describedby={`${listId}-${row.entry.id}-facts`} data-staffage-preload={`asset:${row.entry.id}`} data-shared-border-cell="" className="staffage-asset-list-link flex min-w-0 flex-1 items-center justify-between gap-double px-double py-single text-sm text-foreground no-underline hover:bg-hover-panel">
             <span className="min-w-0 break-words">
-              <span className="block font-medium">{row.entry.title[language]}</span>
-              <span className="flex flex-wrap gap-single"><RowFacts row={row} /></span>
+              <span id={`${listId}-${row.entry.id}-title`} className="block font-medium">{row.entry.title[language]}</span>
+              <span id={`${listId}-${row.entry.id}-facts`} className="flex flex-wrap gap-single"><RowFacts row={row} /></span>
             </span>
             <Icon icon="chevron-right" size="small" className="shrink-0" />
           </a>
           <FavoriteButton grouped asset={row.entry.id} title={row.entry.title[language]} />
-        </SharedBorderRow>
+        </SharedBorderRow></AssetContext>
       ))}
     </Column>
   );
@@ -323,12 +369,13 @@ export function CategoryPage(props: { readonly category: CategoryId; readonly vi
   const inside = view.opened && (route.page === "category" || route.page === "asset") && route.category === category;
   const { filters, set } = useAddressFilters(here, inside, category);
   const opened = inside && route.page === "asset" ? route.asset : null;
-  const loading = useAssetLoading(catalog, (inside && opened === null) || view.revealed, [category], category);
+  const loading = useAssetLoading(catalog, ((inside && opened === null) || view.revealed) && (presentationOf(category).card === null || needsAssets(filters)), [category], category);
   const own = useMemo(() => rows.filter((row) => row.entry.category === category), [rows, category]);
   const filtered = useMemo(() => filterAndSort(own, filters, language), [own, filters, language]);
   const withOpened = useMemo(() => (opened === null || filtered.some((row) => row.entry.id === opened) ? filtered : [...filtered, ...own.filter((row) => row.entry.id === opened)]), [filtered, own, opened]);
   const entry = manifest?.categories.find((candidate) => candidate.id === category);
-  const columns = breakpoint === "tablet" ? 3 : 4;
+  const grid = presentationOf(category).grid;
+  const columns = grid?.columns ?? (breakpoint === "tablet" ? 3 : 4);
   const rowCount = Math.max(1, Math.ceil(withOpened.length / columns));
   const pages: readonly LevelPage[] = useMemo(() => withOpened.map((row): LevelPage => ({ id: row.entry.id, label: row.entry.title[language], render: (pane) => <AssetPage row={row} view={pane} /> })), [withOpened, language]);
   const cells = useMemo(() => rowMajorCells(pages.map((page) => page.id), columns), [pages, columns]);
@@ -377,7 +424,7 @@ export function CategoryPage(props: { readonly category: CategoryId; readonly vi
               );
             }}
             columns={tracks(Array.from({ length: columns }, () => 1))}
-            rows={tracks(Array.from({ length: rowCount }, () => 1), CATEGORY_ROW_MIN_PX)}
+            rows={tracks(Array.from({ length: rowCount }, () => 1), grid?.rowMinPx ?? CATEGORY_ROW_MIN_PX)}
             budget={4}
           />
         )}

@@ -10,7 +10,7 @@ fn photo(fixture: &serde_json::Value) -> (DrawingSnapshot, String) {
     let id = layer_id(&layer).to_string();
     let mut document = DrawingSnapshot { layers: vec![layer].into(), ..Default::default() };
     let [width, height]: [u32; 2] = serde_json::from_value(fixture["asset"].clone()).unwrap();
-    document.assets.insert(PagedUtf8::from("photo"), semio_s_artifact_draw_drawing_model::DrawingImageAsset { width, height, samples: vec![[0, 0, 0, 255]; (width * height) as usize].into() });
+    document.assets.insert(PagedUtf8::from("photo"), semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(width,height,vec![[0, 0, 0, 255]; (width * height) as usize]).unwrap());
     (document, id)
 }
 

@@ -19,15 +19,6 @@ pub fn validate(payload: &GltfChangeNodeMorphWeightsPayload, base: &GltfSnapshot
     if !payload.weights.iter().all(|value| value.is_finite()) {
         return Err(reject("gltf.mutation.invalid-morph-weights", "document/nodes/weights", "weights must be finite"));
     }
-    let mesh = base.document.nodes[payload.node].mesh;
-    if !payload.weights.is_empty() && mesh.is_none() {
-        return Err(reject("gltf.mutation.missing-mesh", "document/nodes/mesh", "morph weights require a mesh"));
-    }
-    if let Some(mesh) = mesh.filter(|_| !payload.weights.is_empty()) {
-        if base.document.meshes[mesh].primitives.iter().any(|primitive| primitive.targets.len() != payload.weights.len()) {
-            return Err(reject("gltf.mutation.morph-weight-arity", "document/nodes/weights", "weights must match primitive target count"));
-        }
-    }
     Ok(())
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

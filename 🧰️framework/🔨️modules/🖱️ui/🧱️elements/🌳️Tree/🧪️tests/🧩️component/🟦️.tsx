@@ -49,6 +49,15 @@ describe("Tree row keys", () => {
     expect(rows).toEqual(rowKeyCases.rows);
   });
 
+  it("renames with F2 while the label button a click leaves focused holds the focus", () => {
+    const view = render(<Tree sections={[{ id: "s", label: "S", defaultOpen: true, items: [{ id: "r", label: "Layer 1", onClick: vi.fn(), rename: { value: "Layer 1", commit: vi.fn() } }] }]} />);
+    const label = view.getByRole("button", { name: "Layer 1" });
+    label.focus();
+    fireEvent.keyDown(label, { key: "F2" });
+    const field = view.container.querySelector<HTMLInputElement>('[data-slot="tree-rename"]')!;
+    expect([field?.value, document.activeElement === field]).toEqual(["Layer 1", true]);
+  });
+
   it("names an activatable leaf's label button inside the keyed row", () => {
     const view = render(<Tree sections={[{ id: "s", label: "S", defaultOpen: true, items: [{ id: "r", windowKey: "n:size", label: "Size", onClick: vi.fn() }] }]} />);
     expect(view.getByRole("button", { name: "Size" }).closest('[role="treeitem"]')!.getAttribute("data-ui-node-key")).toBe("n:size");
@@ -1159,10 +1168,12 @@ describe("Tree value column", () => {
   const longValue = "layout.layout.with.a.very.long.value.path";
   const mount = () => render(<Tree sections={[{ id: "inspection", label: "Inspection", defaultOpen: true, items: [{ id: "row", label: "Layout", control: longValue }, { id: "toggle", label: "Snap to Baseline", control: <button type="button" data-detail-panel-control="fit">Toggle</button> }] }]} />);
 
-  it("sizes the value column to its content between the token floor and a share of the row, and keeps a readable share for the label", () => {
+  it("gives the value column a share of the row and never less than its content, and lets it wrap below the label", () => {
     const view = mount();
-    const grid = view.container.querySelector<HTMLElement>('[id="row"] [data-slot="tree-label"]')!.closest<HTMLElement>(".grid")!;
-    expect(grid.style.gridTemplateColumns).toMatch(/^minmax\(min\(.+, 40%\), 1fr\) minmax\(min\(.+, 60%\), max-content\)$/);
+    const value = view.container.querySelector<HTMLElement>('[id="row"] [data-slot="tree-item-control"]')!;
+    expect(value.style.flex).toMatch(/^1 1 min\(.+, 60%\)$/);
+    expect(value.style.minWidth).toBe("min-content");
+    expect(value.parentElement!.className).toMatch(/(?:^|\s)flex-wrap(?:\s|$)/);
   });
 
   it("truncates a long value inside its cell and keeps the full text as a tooltip", () => {
@@ -1226,6 +1237,14 @@ describe("Tree value column", () => {
     for (const id of ["row", "toggle"]) {
       expect(view.container.querySelector<HTMLElement>(`[id="${id}"] [data-slot="tree-row-content"]`)!.style.paddingInlineEnd, id).not.toBe("");
     }
+  });
+});
+
+describe("value rows", () => {
+  it("draw no stand-in icon, and keep the icon a row names", () => {
+    const view = render(<Tree sections={[{ id: "s", label: "S", defaultOpen: true, items: [{ id: "plain", label: "Opacity", control: <input aria-label="Opacity" /> }, { id: "named", label: "Width", icon: <b data-testid="named" />, control: <input aria-label="Width" /> }] }]} />);
+    expect(view.container.querySelector('[id="plain"] [data-slot="tree-icon"]')).toBeNull();
+    expect(view.container.querySelector('[id="named"] [data-slot="tree-icon"] [data-testid="named"]')).not.toBeNull();
   });
 });
 

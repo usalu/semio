@@ -9,6 +9,23 @@ use super::*;
 mod native_contribution_tests;
 
 #[cfg(not(target_arch = "wasm32"))]
+/// 🪪️ Compares the exact resident and accepted descriptor identity.
+pub fn native_open_identity_matches<T: PartialEq>(left: (&str, Option<&str>, Option<&str>, &T, &[String], &[String]), right: (&str, Option<&str>, Option<&str>, &T, &[String], &[String])) -> bool {
+    left.2.is_some() && left == right
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug, PartialEq, Eq)]
+enum NativeActorSource { Resident, Accepted, Refuse }
+
+#[cfg(not(target_arch = "wasm32"))]
+fn native_actor_source(broker: bool, healthy: bool, leased: bool, active: bool, matching: bool) -> NativeActorSource {
+    if !broker { NativeActorSource::Resident }
+    else if healthy && leased && active && matching { NativeActorSource::Accepted }
+    else { NativeActorSource::Refuse }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn scoped_contribution_command<'a>(
     receiver: &str,
     app_id: &str,
@@ -103,7 +120,7 @@ impl PluginState {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn native_extension_root(&self) -> Result<std::path::PathBuf, String> {
-        plugin_modules_root_of(&self.plugins).map(|modules| semio_renderer_wgpu_program_bridge::native_extension_install_root(&modules)).ok_or_else(|| "plugin modules root is unavailable".to_string())
+        self.plugin_modules_root.as_ref().map(|modules| semio_renderer_wgpu_program_bridge::native_extension_install_root(modules)).ok_or_else(|| "plugin modules root is unavailable".to_string())
     }
 
     /// 🔌️ Admits one store record as a program on this host (`install_js_extension` in the browser, `install_native_extension` natively) and registers it as the host of its extension nodes.
@@ -172,7 +189,7 @@ impl PluginState {
     /// is nothing in flight to report, and chrome must not show a cancellable install that never began.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn plugin_install_precondition(&self) -> Result<(), String> {
-        plugin_modules_root_of(&self.plugins).map(|_| ()).ok_or_else(|| "plugin modules root is unavailable".to_string())
+        self.plugin_modules_root.as_ref().map(|_| ()).ok_or_else(|| "plugin modules root is unavailable".to_string())
     }
 
     /// 🎯️ Browser twin of the native precondition — see that method's own doc.
@@ -182,13 +199,14 @@ impl PluginState {
     }
 
     /// 📦️ The one step that differs per target: hand back a `ProgramBridgeEntry` for `plugin_id`.
-    /// Native re-reads the runtime manifest `load_wasm_plugins` publishes (instantiating nothing —
-    /// `from_wasm` compiles at `create_app`); the browser asks the frame Worker's own module loader for
+    /// An unbrokered native launch re-reads the runtime manifest without instantiating anything;
+    /// brokered misses require the detached accepted-catalogue admission. The browser asks the frame Worker's module loader for
     /// the SAME `pluginHandleForBridge` handle the boot plan's eager mount produces, because the wasm
     /// renderer cannot fetch a module itself.
     #[cfg(not(target_arch = "wasm32"))]
-    pub async fn acquire_plugin_program(&mut self, plugin_id: &str) -> Result<ProgramBridgeEntry, String> {
-        let modules_root = plugin_modules_root_of(&self.plugins).ok_or_else(|| "plugin modules root is unavailable".to_string())?;
+    pub async fn acquire_plugin_program(&mut self, plugin_id: &str, _explicit: bool) -> Result<ProgramBridgeEntry, String> {
+        if semio_renderer_wgpu_host_base::native_generation_channel::enabled() { return Err("native plugin requires detached catalogue admission".into()); }
+        let modules_root = self.plugin_modules_root.clone().ok_or_else(|| "plugin modules root is unavailable".to_string())?;
         let plugin_filter = self.plugin_filter.clone();
         let entries = semio_renderer_wgpu_program_bridge::load_wasm_plugins(&plugin_filter, &modules_root).await?;
         entries.into_iter().find(|entry| entry.plugin_id == plugin_id).ok_or_else(|| format!("native runtime manifest declares no module for {plugin_id}"))
@@ -196,8 +214,60 @@ impl PluginState {
 
     /// 📦️ Browser twin of the native acquisition — see that method's own doc.
     #[cfg(target_arch = "wasm32")]
-    pub async fn acquire_plugin_program(&mut self, plugin_id: &str) -> Result<ProgramBridgeEntry, String> {
-        semio_renderer_wgpu_program_bridge::install_js_plugin(plugin_id).await
+    pub async fn acquire_plugin_program(&mut self, plugin_id: &str, explicit: bool) -> Result<ProgramBridgeEntry, String> {
+        semio_renderer_wgpu_program_bridge::install_js_plugin(plugin_id, explicit).await
+    }
+
+    /// 🧩️ Plans one exact dependency closure from the currently retained native catalogue.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn plan_native_catalog_install(&self, plugin_id: &str) -> Result<Vec<ProgramBridgeEntry>, String> {
+        use std::collections::{BTreeMap, BTreeSet};
+        if !semio_renderer_wgpu_host_base::native_generation_channel::healthy() { return Err("native generation authority is unavailable".into()); }
+        let catalog = self.native_catalog.as_ref().ok_or("native generation catalogue is not ready")?;
+        let mut planned: BTreeMap<_, _> = catalog.iter().map(|entry| (entry.plugin_id.as_str(), entry)).collect();
+        for entry in &self.plugins { planned.insert(entry.plugin_id.as_str(), entry); }
+        let mut visiting = BTreeSet::new();
+        let mut visited = BTreeSet::new();
+        let mut stack = vec![(plugin_id, false)];
+        let mut ordered = Vec::new();
+        while let Some((id, complete)) = stack.pop() {
+            if complete { visiting.remove(id); visited.insert(id); ordered.push(id); continue; }
+            if visited.contains(id) { continue; }
+            if !visiting.insert(id) { return Err(format!("plugin dependency cycle at {id}")); }
+            let entry = planned.get(id).ok_or_else(|| format!("plugin dependency {id} is unavailable"))?;
+            stack.push((id, true));
+            stack.extend(entry.manifest.dependencies.iter().rev().map(|dependency| (dependency.plugin_id.as_str(), false)));
+        }
+        for id in &ordered {
+            if let Some(resident) = self.plugins.iter().find(|entry| entry.plugin_id == *id) {
+                let current = catalog.iter().find(|entry| entry.plugin_id == *id).is_some_and(|entry| entry.native_generation_is_active() && entry.package_id == resident.package_id && entry.component_sha256.is_some() && entry.component_sha256 == resident.component_sha256 && entry.manifest == resident.manifest && entry.native_consumes() == resident.native_consumes() && entry.native_artifact_kinds() == resident.native_artifact_kinds());
+                if !current { return Err(format!("native prerequisite generation changed: {id}")); }
+            }
+        }
+        let manifests: Vec<_> = ordered.iter().map(|id| planned[id].manifest.clone()).collect();
+        semio_framework::manifest::resolve_load_order(&manifests).map_err(|error| format!("plugin dependency graph: {error:?}"))?;
+        Ok(ordered.into_iter().filter(|id| !self.plugins.iter().any(|entry| entry.plugin_id == *id)).map(|id| (*planned[id]).clone()).collect())
+    }
+
+    /// 🪢️ Borrows the accepted leased equivalent before creating another native actor.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn native_program_for_new_actor(&self, plugin_id: &str) -> Result<ProgramBridgeEntry, String> {
+        let resident = self.plugins.iter().find(|entry| entry.plugin_id == plugin_id).ok_or("native resident program is unavailable")?;
+        let broker = semio_renderer_wgpu_host_base::native_generation_channel::enabled();
+        if !broker { return Ok(resident.clone()); }
+        let healthy = semio_renderer_wgpu_host_base::native_generation_channel::healthy();
+        let candidate = self.native_catalog.as_ref().and_then(|entries| entries.iter().find(|entry| entry.plugin_id == plugin_id));
+        let leased = candidate.is_some_and(|entry| entry.has_native_generation_lease());
+        let active = candidate.is_some_and(|entry| entry.native_generation_is_active());
+        let matching = candidate.is_some_and(|entry| native_open_identity_matches(
+            (&resident.plugin_id, resident.package_id.as_deref(), resident.component_sha256.as_deref(), &resident.manifest, resident.native_consumes(), resident.native_artifact_kinds()),
+            (&entry.plugin_id, entry.package_id.as_deref(), entry.component_sha256.as_deref(), &entry.manifest, entry.native_consumes(), entry.native_artifact_kinds()),
+        ));
+        match native_actor_source(broker, healthy, leased, active, matching) {
+            NativeActorSource::Resident => Ok(resident.clone()),
+            NativeActorSource::Accepted => Ok(candidate.expect("accepted source has a candidate").clone()),
+            NativeActorSource::Refuse => Err("native accepted program generation is unavailable or changed".into()),
+        }
     }
 
     /// 🎬️ Makes `plugin_id` resident, the wgpu twin of React's `installPlugin`
@@ -215,6 +285,16 @@ impl PluginState {
     /// One install at a time — a second request for the SAME plugin while one runs is refused rather
     /// than racing a second acquisition against the first one's commit.
     pub async fn install_plugin(&mut self, plugin_id: &str) -> Result<(), String> {
+        self.install_plugin_with_intent(plugin_id, true).await
+    }
+
+    /// 🌱️ An automatic activation never overrides a manual unload.
+    #[cfg(target_arch = "wasm32")]
+    pub async fn install_plugin_background(&mut self, plugin_id: &str) -> Result<(), String> {
+        self.install_plugin_with_intent(plugin_id, false).await
+    }
+
+    async fn install_plugin_with_intent(&mut self, plugin_id: &str, explicit: bool) -> Result<(), String> {
         if self.plugins.iter().any(|entry| entry.plugin_id == plugin_id) {
             return Ok(());
         }
@@ -223,19 +303,33 @@ impl PluginState {
         }
         self.plugin_install_precondition()?;
         let cancel = CancelToken::root_now();
-        self.plugin_install = Some(ShellPluginInstall { plugin_id: plugin_id.to_string(), phase: ShellPluginInstallPhase::Resolving, cancel: cancel.clone() });
+        self.plugin_install = Some(ShellPluginInstall::new(plugin_id.to_string(), ShellPluginInstallPhase::Resolving, None, cancel.clone()));
         if let Some(install) = self.plugin_install.as_mut() {
             install.phase = ShellPluginInstallPhase::Loading;
         }
-        let loaded = self.acquire_plugin_program(plugin_id).await;
+        let loaded = self.acquire_plugin_program(plugin_id, explicit).await;
         let settled = match loaded {
-            _ if cancel.is_cancelled_now() => Err(ShellPluginInstallPhase::Cancelled),
+            Ok(entry) if cancel.is_cancelled_now() => {
+                #[cfg(target_arch = "wasm32")]
+                let _ = semio_renderer_wgpu_program_bridge::settle_js_plugin_install(plugin_id, &entry, false);
+                Err(ShellPluginInstallPhase::Cancelled)
+            }
+            Err(_) if cancel.is_cancelled_now() => Err(ShellPluginInstallPhase::Cancelled),
             Err(error) => Err(ShellPluginInstallPhase::Failed(error)),
-            Ok(entry) => Ok(entry),
+            Ok(entry) => {
+                #[cfg(target_arch = "wasm32")]
+                { semio_renderer_wgpu_program_bridge::settle_js_plugin_install(plugin_id, &entry, true).map(|()| entry).map_err(ShellPluginInstallPhase::Failed) }
+                #[cfg(not(target_arch = "wasm32"))]
+                { Ok(entry) }
+            }
         };
         match settled {
             Ok(entry) => {
                 if !self.plugins.iter().any(|resident| resident.plugin_id == plugin_id) {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if self.plugin_modules_root.as_deref().is_some_and(|root| entry.wasm_artifact_path().and_then(|path| path.parent()).and_then(|directory| directory.parent()) == Some(root)) {
+                        self.retained_plugin_groups.insert(plugin_id.to_string(), PluginGroupMetadata::from_manifest(&entry.manifest));
+                    }
                     self.plugins.push(entry);
                 }
                 self.plugin_install = None;
@@ -270,7 +364,13 @@ impl PluginState {
         if let Some(install) = self.plugin_install.as_ref() {
             install.cancel.cancel_now();
             #[cfg(target_arch = "wasm32")]
-            semio_renderer_wgpu_program_bridge::cancel_js_plugin_install(&install.plugin_id);
+            if let Some(reload) = self.browser_reload.as_ref() {
+                semio_renderer_wgpu_program_bridge::cancel_js_plugin_reload(&reload.operation);
+            } else if self.browser_hub_refresh.is_some() {
+                semio_renderer_wgpu_program_bridge::cancel_js_plugin_reload("hub discovery");
+            } else {
+                semio_renderer_wgpu_program_bridge::cancel_js_plugin_install(&install.plugin_id);
+            }
         }
     }
 

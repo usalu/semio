@@ -10,7 +10,7 @@ export interface Block3dWorldViewModel {
   bodyKey: "block3d.play.world";
   surfaceId: "block3d.play.world";
   windowId: string;
-  representationIds: string[];
+  hiddenRepresentationIds: string[];
   arrangement: "overlap" | "x" | "y" | "z";
   spacing: number;
   activeUtility: "select" | "surfaceBrush";

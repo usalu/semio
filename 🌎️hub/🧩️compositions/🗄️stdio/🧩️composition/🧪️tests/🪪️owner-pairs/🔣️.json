@@ -40,17 +40,17 @@
     },
     {
       "artifact": "idml",
-      "owner": "stdio-office",
-      "family": "💼️office",
-      "runtimeEnum": "StdioOfficeApps",
-      "library": "semio-hub-stdio-office",
+      "owner": "stdio-documents",
+      "family": "📄️documents",
+      "runtimeEnum": "StdioDocumentsApps",
+      "library": "semio-hub-stdio-documents",
       "standard": "8.0",
       "subset": "*",
       "kind": "s.stdio.idml",
       "documentSchema": "stdio.idml",
       "contribution": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/🧩️composition/🔣️.json",
       "playground": {
-        "owner": "stdio-office",
+        "owner": "stdio-documents",
         "variant": "stdio-idml",
         "app": "s.stdio.idml@8.0/*#editor",
         "aliases": [

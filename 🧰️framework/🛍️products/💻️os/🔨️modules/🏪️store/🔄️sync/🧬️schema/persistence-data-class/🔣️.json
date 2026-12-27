@@ -41,6 +41,30 @@
           "additionalProperties": false,
           "required": [
             "kind",
+            "dataClass"
+          ],
+          "properties": {
+            "kind": {
+              "const": "browser"
+            },
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dataClass": {
+              "const": "persistedLocalOnly"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
             "dataClass",
             "baseUrl",
             "spaceId"

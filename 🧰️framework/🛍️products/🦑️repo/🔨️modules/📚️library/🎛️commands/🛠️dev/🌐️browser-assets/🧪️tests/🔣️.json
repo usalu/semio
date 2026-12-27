@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "segments": [
+        "prototype"
+      ],
+      "actual": "prototype",
+      "accepted": true
+    },
+    {
+      "segments": [
+        "release"
+      ],
+      "actual": "release",
+      "accepted": true
+    },
+    {
+      "segments": [
+        "release"
+      ],
+      "actual": "prototype",
+      "accepted": false
+    },
+    {
+      "segments": [],
+      "actual": "release",
+      "accepted": false
+    },
+    {
+      "segments": [
+        "release",
+        "extra"
+      ],
+      "actual": "release",
+      "accepted": false
+    },
+    {
+      "segments": [
+        "other"
+      ],
+      "actual": "release",
+      "accepted": false
+    }
+  ],
+  "order": [
+    "assets",
+    "canvas:release"
+  ]
+}

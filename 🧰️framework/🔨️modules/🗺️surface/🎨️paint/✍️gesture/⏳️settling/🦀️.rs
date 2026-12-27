@@ -3,7 +3,7 @@
 //! mode, mask and group, and is laid again on every newer picture until [`HeldPreviews`] ends it. The layer's buffer then
 //! holds the patched view while the picture itself is kept aside. A preview never outlives its stroke: a failed edit is
 //! sent once more (`📮️resend`), and what is lost for good drops its preview and is counted for the shell to tell.
-use super::super::{LayerNode,RasterHost};
+use super::super::{layer_pixel_buffer_key,LayerNode,RasterHost};
 use super::held_previews::{patch::{Gradient,Patch,PatchPixels},Held,HeldPreviews,LayerPicture};
 use super::live_stroke::LiveStroke;
 use super::resend::{Resends,Style};
@@ -90,7 +90,7 @@ fn find<'a>(layers:&'a [LayerNode],id:&str)->Option<&'a LayerNode>{
 /// 🔢️ How many layers and masks paint from `key`.
 fn users(layers:&[LayerNode],key:&str)->usize{
     layers.iter().map(|layer|match layer{
-        LayerNode::Pixel{id,image_key,mask,..}=>usize::from(image_key.clone().unwrap_or_else(||RasterHost::layer_pixel_buffer_key(id))==key)+usize::from(mask.as_ref().and_then(|mask|mask.descriptor.image_key.as_deref())==Some(key)),
+        LayerNode::Pixel{id,image_key,mask,..}=>usize::from(image_key.clone().unwrap_or_else(||layer_pixel_buffer_key(id))==key)+usize::from(mask.as_ref().and_then(|mask|mask.descriptor.image_key.as_deref())==Some(key)),
         LayerNode::Group{children,mask,..}=>users(children,key)+usize::from(mask.as_ref().and_then(|mask|mask.descriptor.image_key.as_deref())==Some(key)),
         LayerNode::Adjustment=>0,
     }).sum()

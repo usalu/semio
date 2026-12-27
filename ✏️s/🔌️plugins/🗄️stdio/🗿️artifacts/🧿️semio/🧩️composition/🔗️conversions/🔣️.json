@@ -41,6 +41,8 @@
         "semio-s-artifact-stdio-dwg-model",
         "semio-s-artifact-stdio-dwg-read",
         "semio-s-artifact-stdio-dwg-snapshot",
+        "semio-s-artifact-stdio-dwg-snapshot-objects",
+        "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
         "semio-s-artifact-stdio-dwg-write"
       ]
     },
@@ -59,6 +61,13 @@
       "owner": "../🧊️gltf",
       "symbolPackages": [
         "semio-s-artifact-stdio-gltf-model"
+      ]
+    },
+    {
+      "package": "semio-s-artifact-stdio-html",
+      "owner": "../🌐️html",
+      "symbolPackages": [
+        "semio-s-artifact-stdio-html-snapshot"
       ]
     },
     {
@@ -151,6 +160,13 @@
       "symbolPackages": []
     },
     {
+      "package": "semio-s-artifact-stdio-tsv",
+      "owner": "../📑️tsv",
+      "symbolPackages": [
+        "semio-s-artifact-stdio-tsv-snapshot"
+      ]
+    },
+    {
       "package": "semio-s-artifact-stdio-txt",
       "owner": "../🔤️txt",
       "symbolPackages": []
@@ -159,6 +175,13 @@
       "package": "semio-s-artifact-stdio-wav",
       "owner": "../🔊️wav",
       "symbolPackages": []
+    },
+    {
+      "package": "semio-s-artifact-stdio-xlsx",
+      "owner": "../📕️xlsx",
+      "symbolPackages": [
+        "semio-s-artifact-stdio-xlsx-base-model"
+      ]
     },
     {
       "package": "semio-s-artifact-stdio-xml",
@@ -222,6 +245,7 @@
       "targets": [
         "semio-s-artifact-stdio-dwg-geometry",
         "semio-s-artifact-stdio-dwg-read",
+        "semio-s-artifact-stdio-dwg-snapshot",
         "semio-s-artifact-stdio-step",
         "semio-s-artifact-stdio-step-snapshot"
       ]
@@ -233,6 +257,7 @@
       "manifest": "🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
       "targets": [
         "semio-s-artifact-stdio-dwg-geometry",
+        "semio-s-artifact-stdio-dwg-snapshot",
         "semio-s-artifact-stdio-dwg-write",
         "semio-s-artifact-stdio-step"
       ]
@@ -244,6 +269,7 @@
       "manifest": "🏅️standards/🔖️v1/🪆️subsets/📐️cad/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
       "targets": [
         "semio-s-artifact-stdio-dwg-geometry",
+        "semio-s-artifact-stdio-dwg-read",
         "semio-s-artifact-stdio-dwg-snapshot",
         "semio-s-artifact-stdio-dxf",
         "semio-s-artifact-stdio-step",
@@ -258,6 +284,7 @@
       "targets": [
         "semio-s-artifact-stdio-dwg-geometry",
         "semio-s-artifact-stdio-dwg-snapshot",
+        "semio-s-artifact-stdio-dwg-write",
         "semio-s-artifact-stdio-dxf",
         "semio-s-artifact-stdio-step",
         "semio-s-artifact-stdio-step-snapshot"
@@ -270,6 +297,7 @@
       "manifest": "🏅️standards/🔖️v1/🪆️subsets/📑️document/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
       "targets": [
         "semio-s-artifact-stdio-docx-base-model",
+        "semio-s-artifact-stdio-html-snapshot",
         "semio-s-artifact-stdio-md",
         "semio-s-artifact-stdio-pdf",
         "semio-s-artifact-stdio-txt"
@@ -282,6 +310,7 @@
       "manifest": "🏅️standards/🔖️v1/🪆️subsets/📑️document/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
       "targets": [
         "semio-s-artifact-stdio-docx-base-model",
+        "semio-s-artifact-stdio-html-snapshot",
         "semio-s-artifact-stdio-md",
         "semio-s-artifact-stdio-pdf",
         "semio-s-artifact-stdio-txt"
@@ -318,11 +347,10 @@
       "targets": [
         "semio-s-artifact-stdio-dwg-geometry",
         "semio-s-artifact-stdio-dwg-snapshot",
+        "semio-s-artifact-stdio-dwg-snapshot-objects",
+        "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
         "semio-s-artifact-stdio-dwg-write",
-        "semio-s-artifact-stdio-dxf",
-        "semio-s-artifact-stdio-png",
-        "semio-s-artifact-stdio-svg",
-        "semio-s-artifact-stdio-xml"
+        "semio-s-artifact-stdio-dxf"
       ]
     },
     {
@@ -375,7 +403,9 @@
         "semio-s-artifact-stdio-bmp",
         "semio-s-artifact-stdio-gif",
         "semio-s-artifact-stdio-jpg",
+        "semio-s-artifact-stdio-pdf",
         "semio-s-artifact-stdio-png",
+        "semio-s-artifact-stdio-svg",
         "semio-s-artifact-stdio-tiff"
       ]
     },
@@ -388,6 +418,7 @@
         "semio-s-artifact-stdio-dwg-geometry",
         "semio-s-artifact-stdio-dwg-read",
         "semio-s-artifact-stdio-dwg-snapshot",
+        "semio-s-artifact-stdio-dxf",
         "semio-s-artifact-stdio-gltf-model",
         "semio-s-artifact-stdio-las",
         "semio-s-artifact-stdio-obj",
@@ -404,6 +435,7 @@
         "semio-s-artifact-stdio-dwg-geometry",
         "semio-s-artifact-stdio-dwg-snapshot",
         "semio-s-artifact-stdio-dwg-write",
+        "semio-s-artifact-stdio-dxf",
         "semio-s-artifact-stdio-gltf-model",
         "semio-s-artifact-stdio-las",
         "semio-s-artifact-stdio-obj",
@@ -459,7 +491,10 @@
       "manifest": "🏅️standards/🔖️v1/🪆️subsets/🔢️value/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
       "targets": [
         "semio-s-artifact-stdio-csv",
+        "semio-s-artifact-stdio-html-snapshot",
         "semio-s-artifact-stdio-json",
+        "semio-s-artifact-stdio-tsv-snapshot",
+        "semio-s-artifact-stdio-xlsx-base-model",
         "semio-s-artifact-stdio-xml"
       ]
     },
@@ -470,7 +505,10 @@
       "manifest": "🏅️standards/🔖️v1/🪆️subsets/🔢️value/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
       "targets": [
         "semio-s-artifact-stdio-csv",
+        "semio-s-artifact-stdio-html-snapshot",
         "semio-s-artifact-stdio-json",
+        "semio-s-artifact-stdio-tsv-snapshot",
+        "semio-s-artifact-stdio-xlsx-base-model",
         "semio-s-artifact-stdio-xml"
       ]
     },

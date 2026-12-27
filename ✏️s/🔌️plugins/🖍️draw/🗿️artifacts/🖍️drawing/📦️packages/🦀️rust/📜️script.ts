@@ -1,4 +1,5 @@
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
+import { orchestratorBudgetOpts, runCmd } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏃️process/🟦️.ts";
 import { runOwnedCommand } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { drawingNativeOptions } from "./📋️native/🟦️.ts";
 
@@ -33,5 +34,12 @@ class NativeCoverageScript extends BundleScript {
   }
 }
 
-const router = new ScriptRouter(import.meta.dir).register("native-coverage", NativeCoverageScript).register("test-inspector-selection-actions", InspectorSelectionActionsScript).register("graph-generate", GraphGenerateScript).register("preview-generated", GraphPreviewScript).register("graph-wire-check", OwnerGraphWireCheckScript).register("verify", OwnedVerifyScript);
+/** 🌵️ Runs every Draw test platform case: Rust subject, oracle and their parity. */
+class CasesScript extends BundleScript {
+  run(segments: string[]): void {
+    for (const subset of ["✳️any", "🎨️style", "🏷️metadata", "🔀️transform", "🧱️structure"]) runCmd("repo", ["./🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/📜️script.ts", "cases", relative(this.repoRoot, resolve(this.root, "../../🏅️standards/🔖️1/🪆️subsets", subset)), "exhaustive", "--facet", "parity", ...segments], { cwd: this.repoRoot, ...orchestratorBudgetOpts() });
+  }
+}
+
+const router = new ScriptRouter(import.meta.dir).register("native-coverage", NativeCoverageScript).register("test-cases", CasesScript).register("test-inspector-selection-actions", InspectorSelectionActionsScript).register("graph-generate", GraphGenerateScript).register("preview-generated", GraphPreviewScript).register("graph-wire-check", OwnerGraphWireCheckScript).register("verify", OwnedVerifyScript);
 await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-draw-drawing", { ...drawingNativeOptions, commands: router, snapshotSqliteTests:["../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"] });

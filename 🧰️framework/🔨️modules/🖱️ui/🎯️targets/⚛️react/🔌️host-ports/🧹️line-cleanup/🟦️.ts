@@ -247,6 +247,7 @@ function canonicalLoop(points: readonly number[]): number[] {
  * every welded vertex within two cells of its carrier line, so overlaps become identical edges.
  */
 export class Cleanup {
+  private readonly options: CleanupOptions;
   private phase: Phase = "collect";
   private cursor = 0;
   /** ✏️ Four coordinates, the class rank and the source of every segment. */
@@ -285,7 +286,7 @@ export class Cleanup {
   /** 🏷️ Rank, source and first point of every chain. */
   private readonly chainKeys = new Ints(256);
 
-  constructor(private readonly options: CleanupOptions) {}
+  constructor(options: CleanupOptions) { this.options = options; }
 
   /** 📥️ Adds one segment; rejects degenerate, non-finite or out-of-range input and input after the first step. */
   insert([p, q]: readonly [readonly [number, number], readonly [number, number]], lineClass: LineClass, source: number): boolean {

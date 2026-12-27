@@ -1,6 +1,7 @@
 /** 💾️ Actual scope integration with controlled persistence ports. */
 import { afterEach, expect, it, vi } from "vitest";
 import Ajv from "ajv";
+import { PAGED_BLOB_BYTES } from "../../../../🏪️store/📦️blob/📄️pages/🟦️.ts";
 import { decodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { EXPORT_MEDIA_FILE_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID } from "@semio-tech/framework";
 import { encodePackValue } from "@semio-tech/framework/packs";
@@ -12,6 +13,8 @@ import { programHistoryKeyV1 } from "../../🧱️elements/🏛️ShellHost/🪟
 import fixture from "./🔣️.json";
 import opened from "../../🧱️elements/🏛️ShellHost/📂️opened-program/🔣️.json";
 
+if (!Blob.prototype.arrayBuffer) Blob.prototype.arrayBuffer = function () { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result as ArrayBuffer); reader.onerror = () => reject(reader.error); reader.readAsArrayBuffer(this); }); };
+
 const selection = vi.hoisted(() => ({ files: [] as File[], downloads: [] as string[], segmented: [] as number[][], aborted: false }));
 vi.mock("../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts", async importOriginal => ({ ...await importOriginal<object>(), downloadMediaExportBytes: (file: string) => { selection.downloads.push(file); }, shellSegmentedDownloadSinkFactory: async (file: string) => ({ write: async (bytes: Uint8Array) => { selection.segmented.push([...bytes]); }, close: async () => { selection.downloads.push(file); }, abort: async () => { selection.aborted = true; } }), requestFileSelectionV1: async () => selection.files }));
 vi.mock("../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts", async importOriginal => ({ ...await importOriginal<object>(), routePickedFileV1: async () => ({ kind: "routed", artifactRef: "s.stdio.txt@utf-8/*", resolution: { format: { extensions: [".txt"] } } }) }));
@@ -20,6 +23,7 @@ vi.mock("../../🧱️elements/🛠️ShellHelpers/📌️panel/🟦️.ts", asy
 afterEach(() => vi.restoreAllMocks());
 const deferred = <T,>() => { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done; }); return { promise, resolve }; };
 const archive = { parent_pack: new Uint8Array([1, 2]), parent_spr: new Uint8Array([3]), members: [] };
+const portableArchiveFile = (value: typeof archive = archive): File => { const bytes = encodeDocumentArchiveBytes(value), header = new Uint8Array(16); header.set(new TextEncoder().encode("SEMIOAP1")); new DataView(header.buffer).setBigUint64(8, BigInt(bytes.length)); return new File([header, bytes], "fixture.semio-archive"); };
 const document = { documentId: "01900000-0000-7000-8000-000000000001", schema: "stdio.txt", name: "Chosen.txt", storage: "folder" as const, target: "/data/kept", admittedAtMs: 42, surface: { pluginId: "stdio-text", appId: "s.stdio.txt@utf-8/*#editor" } };
 function setup(segmented = false, hostMode = true) {
   const calls: string[] = [];
@@ -36,6 +40,7 @@ function setup(segmented = false, hostMode = true) {
     readAppDocumentIdentity: vi.fn(async (instanceId: number) => ({ app_instance_id: instanceId, parent_document_id: document.documentId })),
     readAppDocumentArchive: vi.fn(async () => archive),
     loadAppDocumentArchive: vi.fn(async (..._args: unknown[]) => { calls.push("load"); }),
+    copyAppDocumentArchive: vi.fn(async (..._args: unknown[]) => {}),
     destroyApp: vi.fn(async () => { calls.push("destroy"); }),
     exportAppMedia: vi.fn(async (..._args: unknown[]) => { calls.push("export"); return { descriptor: encodePackValue({ portId: "artifact:native", kindId: "txt", wire: { kind: "binary", format_kind: "txt" } }), data: new Uint8Array([65]) }; }),
   };
@@ -49,11 +54,14 @@ function setup(segmented = false, hostMode = true) {
     programRetirementsInFlightRef: { current: new Set<Promise<unknown>>() },
     openSecretPrompts: { request: vi.fn(async () => null) },
     persistProgramDocumentRef: { current: async (..._args: unknown[]) => {} },
+    openKeptDocumentRef: { current: async (..._args: unknown[]) => false },
     historyStore: { get: () => ({}) as Record<string, unknown> }, identityRef: { current: null },
     sealedInstancesRef: { current: { sealed: vi.fn(() => false) } },
     contributorInstancesRef: { current: new Map() }, activeWindowIdRef: { current: null }, spawnedIdsRef: { current: [] },
     onAction, onActionRef: { current: onAction },
     hostMode, hostAppId: "host", landingAppId: "landing", resolveSyncTargetSession: () => target,
+    captureProgramEffectOwner: (program: typeof target) => ({ session: program, plugin: handle, source: { pluginId: program.pluginId, appId: program.app.id, instanceId: program.instanceId }, presentation: null, creationCatalog: null, inputSeq: null }),
+    isCurrentEffectOwner: (owner: { session: typeof target; plugin: typeof handle }) => owner.plugin === handle && owner.session.instanceId === target.instanceId,
     adoptPreparedPrimarySession: vi.fn(async (appId: string, prepared: { instanceId: number; current: () => boolean; onPublished: () => void }) => {
       calls.push("adopt");
       if (!prepared.current()) return;
@@ -124,11 +132,32 @@ for (const failure of ["load", "identity", "stale", "cancel"] as const) it("reti
   expect(view.calls).not.toContain("focus");
   expect(view.core.documentTransferFlightRef.current).toBe(false);
 });
+it("imports a picked archive as an independent copy", async () => {
+  const view = setup();
+  selection.files = [portableArchiveFile()];
+  await view.state.importDocumentArchive();
+  expect(view.handle.copyAppDocumentArchive).toHaveBeenCalledOnce();
+  expect(view.handle.copyAppDocumentArchive.mock.calls[0]?.[1]).toEqual(archive);
+  expect(view.handle.loadAppDocumentArchive).not.toHaveBeenCalled();
+  expect(view.calls).toContain("shell.documentTransfer.imported");
+});
+
+it("refuses an archive import when copy is unavailable", async () => {
+  const view = setup();
+  selection.files = [portableArchiveFile()];
+  Object.assign(view.handle, { copyAppDocumentArchive: undefined });
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  await view.state.importDocumentArchive();
+  expect(view.handle.loadAppDocumentArchive).not.toHaveBeenCalled();
+  expect(view.handle.createApp).not.toHaveBeenCalled();
+  expect(view.calls).toContain("shell.documentTransfer.import-failed");
+});
+
 it("reports the archive failure while the imported instance is still retiring", async () => {
   const view = setup();
   const cleanup = deferred<void>();
-  selection.files = [new File([encodeDocumentArchiveBytes(archive).slice().buffer], "fixture.semio-archive")];
-  view.handle.loadAppDocumentArchive.mockRejectedValueOnce(new Error("archive initialization failed"));
+  selection.files = [portableArchiveFile()];
+  view.handle.copyAppDocumentArchive.mockRejectedValueOnce(new Error("archive initialization failed"));
   view.handle.destroyApp.mockImplementation(async () => {
     view.calls.push("destroy");
     await cleanup.promise;
@@ -138,7 +167,7 @@ it("reports the archive failure while the imported instance is still retiring", 
   try {
     await vi.waitFor(() => expect(view.handle.destroyApp).toHaveBeenCalledWith(7));
     expect(view.calls).toEqual(fixture.archiveFailureBeforeRetirement);
-    expect(view.handle.loadAppDocumentArchive.mock.calls[0]?.[1]).toEqual(archive);
+    expect(view.handle.copyAppDocumentArchive.mock.calls[0]?.[1]).toEqual(archive);
     expect(view.core.documentTransferFlightRef.current).toBe(true);
   } finally {
     cleanup.resolve();
@@ -150,7 +179,7 @@ it("reports the archive failure while the imported instance is still retiring", 
 it("correlates a cancelled guest archive operation to its actual task", async () => {
   expect(new Ajv().validate(fixture.archiveTaskWitnessSchema, fixture.archiveTaskWitness)).toBe(true);
   const view = setup();
-  selection.files = [new File([encodeDocumentArchiveBytes(archive).slice().buffer], "fixture.semio-archive")];
+  selection.files = [portableArchiveFile()];
   const seen: { id: string; archiveLoad: unknown }[] = [];
   const transfers = view.core.documentTransfersRef.current as Map<string, { abort: AbortController }>;
   (view.core.taskManagerListenersRef.current as Set<() => void>).add(() => {
@@ -160,7 +189,7 @@ it("correlates a cancelled guest archive operation to its actual task", async ()
       if (task.archiveLoad.state === "running") transfers.get(task.id.slice("documentTransfer:".length))?.abort.abort();
     }
   });
-  view.handle.loadAppDocumentArchive.mockImplementation(async (...args: unknown[]) => {
+  view.handle.copyAppDocumentArchive.mockImplementation(async (...args: unknown[]) => {
     const signal = args[2] as AbortSignal;
     const report = args[3] as (value: { operation: number; state: string; completed: number; total: number; ahead: number; fault: number[] }) => void;
     report({ operation: 23, state: "running", completed: 3, total: 9, ahead: 0, fault: [] });
@@ -181,7 +210,7 @@ it("correlates a cancelled guest archive operation to its actual task", async ()
 it("retires an unpublished ready archive when the task was cancelled", async () => {
   expect(new Ajv().validate(fixture.archiveTaskWitnessSchema, fixture.archiveReadyAfterCancelWitness)).toBe(true);
   const view = setup(), original = view.core.sessionRef.current;
-  selection.files = [new File([encodeDocumentArchiveBytes(archive).slice().buffer], "fixture.semio-archive")];
+  selection.files = [portableArchiveFile()];
   const seen: { instanceId: number; operation: number; state: string }[] = [];
   const transfers = view.core.documentTransfersRef.current as Map<string, { abort: AbortController }>;
   (view.core.taskManagerListenersRef.current as Set<() => void>).add(() => {
@@ -191,7 +220,7 @@ it("retires an unpublished ready archive when the task was cancelled", async () 
       if (task.archiveLoad.state === "running") transfers.get(task.id.slice("documentTransfer:".length))?.abort.abort();
     }
   });
-  view.handle.loadAppDocumentArchive.mockImplementation(async (...args: unknown[]) => {
+  view.handle.copyAppDocumentArchive.mockImplementation(async (...args: unknown[]) => {
     const signal = args[2] as AbortSignal;
     const report = args[3] as (value: { operation: number; state: string; completed: number; total: number; ahead: number; fault: number[] }) => void;
     report({ operation: 23, state: "running", completed: 3, total: 9, ahead: 0, fault: [] });
@@ -209,7 +238,7 @@ it("retires an unpublished ready archive when the task was cancelled", async () 
 
 it("cancels an archive between file slices before creating a program", async () => {
   const view = setup(), chunkBytes = NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1;
-  const file = new File([new Uint8Array(chunkBytes + 1)], "cancelled.semio-archive");
+  const file = portableArchiveFile({ ...archive, parent_pack: new Uint8Array(chunkBytes + 1) });
   const slice = vi.spyOn(file, "slice");
   selection.files = [file];
   const progress: number[] = [];
@@ -225,8 +254,8 @@ it("cancels an archive between file slices before creating a program", async () 
   });
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
   await view.state.importDocumentArchive();
-  expect(progress).toEqual([0, chunkBytes]);
-  expect(slice).toHaveBeenCalledExactlyOnceWith(0, chunkBytes);
+  expect(progress).toEqual(Array.from({ length: chunkBytes / PAGED_BLOB_BYTES }, (_, i) => (i + 1) * PAGED_BLOB_BYTES));
+  expect(slice.mock.calls).toEqual([[0, 16], ...progress.map(end => [16 + end - PAGED_BLOB_BYTES, 16 + end])]);
   expect(view.handle.createApp).not.toHaveBeenCalled();
   expect(view.calls).toContain("shell.documentTransfer.import-cancelled");
   expect(transfers.size).toBe(0);
@@ -234,13 +263,14 @@ it("cancels an archive between file slices before creating a program", async () 
 
 it("refuses archives above the wire limit before slicing or creating a program", async () => {
   const view = setup();
-  const file = new File([], "oversized.semio-archive");
-  vi.spyOn(file, "size", "get").mockReturnValue(DOCUMENT_ARCHIVE_MAXIMUM_BYTES + 1);
+  const header = new Uint8Array(16); header.set(new TextEncoder().encode("SEMIOAP1")); new DataView(header.buffer).setBigUint64(8, BigInt(DOCUMENT_ARCHIVE_MAXIMUM_BYTES + 1));
+  const file = new File([header], "oversized.semio-archive");
+  vi.spyOn(file, "size", "get").mockReturnValue(DOCUMENT_ARCHIVE_MAXIMUM_BYTES + 17);
   const slice = vi.spyOn(file, "slice");
   selection.files = [file];
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
   await view.state.importDocumentArchive();
-  expect(slice).not.toHaveBeenCalled();
+  expect(slice).toHaveBeenCalledExactlyOnceWith(0, 16);
   expect(view.handle.createApp).not.toHaveBeenCalled();
   expect(view.calls).toContain("shell.documentTransfer.import-unreadable");
   expect(view.core.documentTransfersRef.current.size).toBe(0);
@@ -402,20 +432,26 @@ it("Save refuses an owner retired during native export", async () => {
   expect(view.calls).not.toContain("shell.documentTransfer.file-saved");
 });
 
-it("Save refuses natural bytes exported after the proved document was edited", async () => {
+it("Save retries natural bytes exported after the proved document was edited", async () => {
   const view = setupSave(), exported = deferred<Awaited<ReturnType<typeof view.handle.exportAppMedia>>>();
   const artifact = await view.handle.exportAppMedia();
   view.handle.exportAppMedia.mockClear(); view.calls.length = 0;
   view.handle.exportAppMedia.mockImplementation(async () => exported.promise);
   const saving = view.state.saveNaturalFile();
   await vi.waitFor(() => expect(view.observer()).toBeDefined());
-  view.observer().archive(encodeDocumentArchiveBytes(archive));
+  const first = view.observer();
+  first.archive(encodeDocumentArchiveBytes(archive));
   await vi.waitFor(() => expect(view.handle.exportAppMedia).toHaveBeenCalledTimes(1));
-  view.handle.readAppDocumentArchive.mockResolvedValue({ ...archive, parent_pack: new Uint8Array([9]) });
+  const changed = { ...archive, parent_pack: new Uint8Array([9]) };
+  view.handle.readAppDocumentArchive.mockResolvedValue(changed);
   exported.resolve({ ...artifact, data: new Uint8Array([66]) });
-  await saving;
+  await vi.waitFor(() => { expect(view.observer()).toBeDefined(); expect(view.observer()).not.toBe(first); });
   expect(selection.downloads).toEqual([]);
-  expect(view.calls).not.toContain("shell.documentTransfer.file-saved");
+  view.observer().archive(encodeDocumentArchiveBytes(changed));
+  await saving;
+  expect(view.handle.exportAppMedia).toHaveBeenCalledTimes(2);
+  expect(selection.downloads).toHaveLength(1);
+  expect(view.calls).toContain("shell.documentTransfer.file-saved");
 });
 
 for (const retired of ["plugin", "worker"] as const) it("Save refuses " + retired + " replacement during final archive read", async () => {
@@ -495,8 +531,8 @@ for (const outcome of fixture.segmentedSave) it("Save delivers staged native out
   const portId = "artifact:native", mediaType = "application/pdf", formatKind = "s.stdio.pdf@1.7";
   const identity = { app_instance_id: view.target.instanceId, parent_document_id: document.documentId, base_revision: 3n };
   const handle = { ...identity, operation_id: 8n, generation: 2n };
-  const submitted = vi.fn(async () => handle);
-  const segments = outcome.chunks.map(bytes => Uint8Array.from(bytes));
+  let segments: Uint8Array[] = [];
+  const submitted = vi.fn(async () => { segments = outcome.chunks.map(bytes => Uint8Array.from(bytes)); return handle; });
   Object.assign(view.handle, {
     readAppDocumentIdentity: async () => identity,
     submitMediaExport: submitted,
@@ -504,7 +540,7 @@ for (const outcome of fixture.segmentedSave) it("Save delivers staged native out
     takeMediaExportChunk: async () => {
       const data = segments.shift();
       if (data !== undefined) return { handle, data, terminal: false };
-      if (outcome.id === "edited") view.handle.readAppDocumentArchive.mockResolvedValue({ ...archive, parent_pack: new Uint8Array([9]) });
+      if (outcome.id === "edited" && submitted.mock.calls.length === 1) view.handle.readAppDocumentArchive.mockResolvedValue({ ...archive, parent_pack: new Uint8Array([9]) });
       return { handle, data: new Uint8Array(), terminal: true };
     },
     cancelMediaExport: vi.fn(),
@@ -512,15 +548,23 @@ for (const outcome of fixture.segmentedSave) it("Save delivers staged native out
   const saving = view.state.saveNaturalFile();
   await vi.waitFor(() => expect(view.observer()).toBeDefined());
   expect(submitted).not.toHaveBeenCalled();
-  view.observer().archive(encodeDocumentArchiveBytes(archive));
+  const first = view.observer();
+  first.archive(encodeDocumentArchiveBytes(archive));
+  if (outcome.id === "edited") {
+    await vi.waitFor(() => { expect(view.observer()).toBeDefined(); expect(view.observer()).not.toBe(first); });
+    expect(selection.aborted).toBe(true);
+    expect(selection.downloads).toEqual([]);
+    view.observer().archive(encodeDocumentArchiveBytes({ ...archive, parent_pack: new Uint8Array([9]) }));
+  }
   await saving;
-  expect(view.core.treeWindowSchedulerRef.current.deferResourceContinuations).toHaveBeenCalledOnce();
+  expect(view.core.treeWindowSchedulerRef.current.deferResourceContinuations).toHaveBeenCalledTimes(outcome.id === "edited" ? 2 : 1);
   expect(view.core.treeWindowSchedulerRef.current.deferResourceContinuations.mock.results[0]!.value).toHaveBeenCalledOnce();
-  expect(submitted).toHaveBeenCalledExactlyOnceWith(view.target.instanceId, portId, document.documentId, 3n);
+  expect(submitted).toHaveBeenCalledTimes(outcome.id === "edited" ? 2 : 1);
+  expect(submitted).toHaveBeenCalledWith(view.target.instanceId, portId, document.documentId, 3n);
   expect(view.handle.exportAppMedia).not.toHaveBeenCalled();
-  expect(selection.segmented).toEqual(outcome.chunks);
+  expect(selection.segmented).toEqual(outcome.id === "edited" ? [...outcome.chunks, ...outcome.chunks] : outcome.chunks);
   expect(selection.downloads).toHaveLength(outcome.delivered ? 1 : 0);
-  expect(selection.aborted).toBe(!outcome.delivered);
+  expect(selection.aborted).toBe(outcome.id === "edited" || !outcome.delivered);
   expect(view.calls.includes("shell.documentTransfer.file-saved")).toBe(outcome.delivered);
 });
 it("opens a dropped OS file through the same path as Open without asking the picker", async () => {

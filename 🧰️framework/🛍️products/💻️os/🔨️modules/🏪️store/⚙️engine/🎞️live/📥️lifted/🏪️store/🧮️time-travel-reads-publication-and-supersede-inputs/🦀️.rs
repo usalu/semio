@@ -266,6 +266,7 @@ where
         };
         let mut removed = store_log.envelope.vcs.edits.extract_if(|edit| edit.id == open.edit_id).map_err(|fault| VcsError::ValidationFailed(format!("the open transaction edit cannot leave its ledger: {fault:?}")))?;
         let edit = removed.pop().ok_or_else(|| VcsError::UnknownEdit(open.edit_id.clone()))?;
+        store_log.dag.set_lifted_identities(semio_os_spr::MutationDag::history_identities([edit.forwards.len()], 0));
         retire_scratch_edits::<P, Mutation>(removed);
         store_owners.replace_edit_messages(store_log, &open.edit_id, Vec::new())?;
         self.reproject(store_log, store_owners, store_cursor).await?;

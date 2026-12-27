@@ -50,3 +50,16 @@ async fn window_edits_restore_the_exact_row_list_including_middle_rows() {
     let toggled = Block3dConfigMutation::ToggleWindowRepresentation { window_id: "w1".into(), representation_id: "r0".into(), visible: true };
     assert_eq!(restored(&toggled, &base), base);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn representation_visibility_matches_shared_scenarios() {
+    let scenarios: serde_json::Value = serde_json::from_str(include_str!("🔣️visibility.json")).unwrap();
+    let mut state = Block3dConfig::default();
+    for step in scenarios.as_array().unwrap() {
+        let mutation = Block3dConfigMutation::ToggleWindowRepresentation { window_id: "world".into(), representation_id: step["id"].as_str().unwrap().into(), visible: step["visible"].as_bool().unwrap() };
+        let previous = state.clone();
+        state = applied(&mutation, &state);
+        assert_eq!(serde_json::to_value(&block3d_window_view(&state, "world").hidden_representation_ids).unwrap(), step["hidden"]);
+        assert_eq!(restored(&mutation, &previous), previous);
+    }
+}

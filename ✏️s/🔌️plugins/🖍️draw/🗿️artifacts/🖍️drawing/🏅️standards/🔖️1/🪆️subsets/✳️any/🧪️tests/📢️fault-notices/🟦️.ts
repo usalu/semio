@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { validateFaultNotices, type FaultNoticeDefinition } from "../../../../../../../../../../../🧰️framework/🔨️modules/🛂️manifest/🔁️host-effects-choices-and-fault-notices/🟦️.ts";
-import { faultNoticeReport, rustStringValue } from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/📋️orchestration/📢️fault-notices/🟦️.ts";
+import { faultNoticeReport, rustMountedSources, rustStringValue } from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/📋️orchestration/📢️fault-notices/🟦️.ts";
 import { rustLex } from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/📋️orchestration/🦀️rust-tokens/🟦️.ts";
 
 const root = resolve(import.meta.dir, "../../../../../../../../../../..");
@@ -15,11 +15,12 @@ const notices = [...new Map(rows.map((row) => [row.code, row])).values()];
 const declared = new Set(notices.map((notice) => notice.code));
 const areas = new Set(notices.map((notice) => notice.code.split(".")[1]!));
 
-/** 🔎️ Every string literal of the guest sources, the notice table and the tests aside. */
+/** 🔎️ Every string literal of the compiled guest sources, the notice table and the tests aside. */
 function literals(): readonly { readonly path: string; readonly value: string }[] {
   const found: { path: string; value: string }[] = [];
+  const mounted = rustMountedSources(root, plugin)!;
   for (const path of new Bun.Glob("**/*.rs").scanSync({ cwd: resolve(root, plugin), dot: true })) {
-    if (/(^|\/)(target|🧪️tests|📢️fault-notices)\//u.test(path)) continue;
+    if (/(^|\/)(target|🧪️tests|📢️fault-notices)\//u.test(path) || !mounted.has(`${plugin}/${path}`)) continue;
     for (const token of rustLex(readFileSync(resolve(root, plugin, path), "utf8"))) if (token.kind === "literal" && token.text.startsWith('"')) found.push({ path, value: rustStringValue(token.text) });
   }
   return found;

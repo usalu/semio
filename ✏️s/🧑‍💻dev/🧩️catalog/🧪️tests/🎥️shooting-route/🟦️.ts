@@ -27,6 +27,8 @@ export function testShootingRouteV1(workspace:string):void{
  const imports=entry.statements.filter(ts.isImportDeclaration).map(node=>(node.moduleSpecifier as ts.StringLiteral).text);
  assert.ok(imports.includes("@semio-tech/s-dev-catalog-ts"));assert.ok(imports.includes("@semio-tech/framework-os-dev"));
  const calls:ts.CallExpression[]=[];const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node))calls.push(node);ts.forEachChild(node,visit);};visit(entry);
+ assert.ok(imports.includes("../../../🚀️entry/📴️lifetime/🟦️.ts"));
+ assert.ok(calls.some(call=>call.expression.getText(entry)==="onDocumentExit"&&call.arguments[0]?.getText(entry)==="window"),"Shooting boot preserves cached pages during history navigation");
  const boot=calls.find(call=>ts.isIdentifier(call.expression)&&call.expression.text==="bootFrameworkOsDev");
  assert.ok(boot&&ts.isObjectLiteralExpression(boot.arguments[0]),"Specific entry passes explicit boot configuration");
  const properties=boot.arguments[0].properties;

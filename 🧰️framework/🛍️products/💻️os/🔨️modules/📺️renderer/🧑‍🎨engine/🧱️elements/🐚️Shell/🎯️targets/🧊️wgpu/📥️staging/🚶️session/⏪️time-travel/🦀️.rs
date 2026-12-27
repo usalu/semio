@@ -48,6 +48,36 @@ pub fn time_travel_transition(previous: Option<&HistoryTimeTravel>, next: Option
 
 //#endregion 🎯️TimeTravelFocus
 impl<'ctx> SessionCtx<'ctx> {
+    /// 🔒️ Says once that the document a patch describes is read-only.
+    pub fn observe_history_read_only(&mut self, read_only: bool) {
+        let first = read_only && !self.history.history_read_only;
+        self.history.history_read_only = read_only;
+        if let Some((en, de)) = semio_framework::kernel::history_notice("history.read-only").filter(|_| first) {
+            let text = if self.prefs.active_locale() == Locale::De { de } else { en };
+            self.chrome.show_transient_notice(text.to_string(), semio_framework::Severity::Warning, Some("history.read-only"));
+        }
+    }
+
+    /// 👥️ Warns once when a patch says a peer's change did not fit.
+    pub fn observe_history_peers(&mut self, refused: bool) {
+        let first = refused && !self.history.history_peers_refused;
+        self.history.history_peers_refused = refused;
+        if let Some((en, de)) = semio_framework::kernel::history_notice("history.peer-full").filter(|_| first) {
+            let text = if self.prefs.active_locale() == Locale::De { de } else { en };
+            self.chrome.show_transient_notice(text.to_string(), semio_framework::Severity::Warning, Some("history.peer-full"));
+        }
+    }
+
+    /// ⚠️ Warns once when the history a patch describes reaches 80 % of its room.
+    pub fn observe_history_room(&mut self, percent: u32) {
+        let reached = self.history.history_full_percent < 80 && percent >= 80;
+        self.history.history_full_percent = percent;
+        if let Some((en, de)) = semio_framework::kernel::history_notice("history.nearly-full").filter(|_| reached) {
+            let text = if self.prefs.active_locale() == Locale::De { de } else { en };
+            self.chrome.show_transient_notice(text.replace("{n}", &percent.to_string()), semio_framework::Severity::Warning, Some("history.nearly-full"));
+        }
+    }
+
     /// ⏪️ Takes the session status one history patch carries (absent = no session) and answers its transition
     /// ([`time_travel_transition`]): the edge into a new session reveals the History panel tab — or, below the mobile
     /// breakpoint, opens the one mobile panel on it — whose Rust-built body holds the editor, and every edge that names a
@@ -107,6 +137,9 @@ impl<'ctx> SessionCtx<'ctx> {
                 fold_history_patch(&mut self.history.history_entries, &mut self.history.history_cursor, &patch, true);
                 self.observe_history_time_travel(patch.time_travel.as_ref());
                 self.history.observe_history_reprojection(patch.reprojection.as_ref());
+                self.observe_history_room(patch.history_full_percent);
+                self.observe_history_peers(patch.history_peers_refused);
+                self.observe_history_read_only(patch.history_read_only);
                 changed
             }
             Ok(_) => false,

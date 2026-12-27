@@ -1,4 +1,4 @@
-import { rootDevHubFreshCapabilitiesV1, rootDevMcpFreshCapabilitiesV1, rootDevPlaygroundFreshCapabilitiesV1, rootDevProcessMatrixFreshCapabilitiesV1, rootDevTimeTravelFreshCapabilitiesV1 } from "../🛠️dev/🌱️birth/🟦️.ts";
+import { rootDevBrowserFreshCapabilitiesV1, rootDevHubFreshCapabilitiesV1, rootDevMcpFreshCapabilitiesV1, rootDevPlaygroundFreshCapabilitiesV1, rootDevProcessMatrixFreshCapabilitiesV1, rootDevTimeTravelFreshCapabilitiesV1 } from "../🛠️dev/🌱️birth/🟦️.ts";
 import { playgroundDefersRootCapacityV1, rootDevPlaygroundRequestV1 } from "../🛠️dev/🌱️birth/📨️playground-request/🟦️.ts";
 import { rootTestBuildArgumentsV1, rootTestFreshCapabilitiesV1 } from "../🧪️test/🌱️birth/🟦️.ts";
 import type { NativeBuildCallerCapabilitiesV1 } from "../../🏗️build/📥️caller/📋️contract/🟦️.ts";
@@ -28,7 +28,8 @@ export async function rootCommandFreshCapabilitiesV1(root: string, argv: readonl
     const launches = new Map([...original.launches, ...(child.launches as readonly (readonly string[])[])].map(launch => [JSON.stringify(launch), launch]));
     return {...original, launches: [...launches.values()]};
   }
-  return await rootDevMcpFreshCapabilitiesV1(root, argv, environment)
+  return await rootDevBrowserFreshCapabilitiesV1(root, argv, environment)
+    ?? await rootDevMcpFreshCapabilitiesV1(root, argv, environment)
     ?? await rootDevPlaygroundFreshCapabilitiesV1(root, argv, environment)
     ?? await rootDevHubFreshCapabilitiesV1(root, argv, environment)
     ?? await rootDevProcessMatrixFreshCapabilitiesV1(root, argv, environment)

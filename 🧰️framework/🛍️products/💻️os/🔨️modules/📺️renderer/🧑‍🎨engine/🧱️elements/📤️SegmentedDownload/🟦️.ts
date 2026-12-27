@@ -3,6 +3,7 @@
 // #endregion 🧲️Header
 
 import { admitSegmentedDownloadChunk, admitSegmentedDownloadOperationId, SEGMENTED_DOWNLOAD_CONTRACT, SEGMENTED_DOWNLOAD_REFUSAL } from "@semio-tech/framework/actor/shard-client";
+import { BLOB_ACCUMULATOR_PAGE_BYTES, createBlobPageAccumulator } from "../../../../🏪️store/📦️blob/📄️pages/🟦️.ts";
 export { SEGMENTED_DOWNLOAD_CONTRACT, SEGMENTED_DOWNLOAD_REFUSAL } from "@semio-tech/framework/actor/shard-client";
 
 export const SEGMENTED_DOWNLOAD_MARKER_PREFIX = "semio-segmented-handle-v1:";
@@ -68,36 +69,26 @@ export async function createSegmentedDownloadSink(filename: string, mimeType: st
 }
 
 /** 🧱️ Bytes gathered into one immutable Blob page, so a large download holds a few hundred Blobs rather than one per chunk. */
-export const SEGMENTED_DOWNLOAD_PAGE_BYTES = 4 * 1024 * 1024;
+export const SEGMENTED_DOWNLOAD_PAGE_BYTES = BLOB_ACCUMULATOR_PAGE_BYTES;
 
 /** 🧺 Keeps immutable Blob pages until the anchor receives their ordered representation; at most one page of loose chunks. */
 export function createBufferedDownloadSink(filename: string, mimeType: string, deliver: (filename: string, blob: Blob) => void): SegmentedDownloadSink {
-  let blocks: Blob[] | undefined = [];
-  let page: Uint8Array<ArrayBuffer>[] = [];
-  let pageBytes = 0;
-  const seal = (): void => {
-    if (pageBytes > 0) blocks!.push(new Blob(page));
-    page = [];
-    pageBytes = 0;
-  };
+  const pages = createBlobPageAccumulator();
+  let active = true;
   return {
     write: async chunk => {
-      if (blocks === undefined) throw new Error("segmented-download-sink-retired");
-      page.push(chunk.slice());
-      pageBytes += chunk.byteLength;
-      if (pageBytes >= SEGMENTED_DOWNLOAD_PAGE_BYTES) seal();
+      if (!active) throw new Error("segmented-download-sink-retired");
+      pages.write(chunk);
     },
     close: async () => {
-      if (blocks === undefined) throw new Error("segmented-download-sink-retired");
-      seal();
-      const contents = new Blob(blocks, { type: mimeType });
-      blocks = undefined;
+      if (!active) throw new Error("segmented-download-sink-retired");
+      const contents = pages.finish(mimeType);
+      active = false;
       deliver(filename, contents);
     },
     abort: async () => {
-      blocks = undefined;
-      page = [];
-      pageBytes = 0;
+      active = false;
+      pages.discard();
     },
   };
 }

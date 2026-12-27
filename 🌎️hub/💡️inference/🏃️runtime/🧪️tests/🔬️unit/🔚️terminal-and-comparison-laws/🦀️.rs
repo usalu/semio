@@ -49,7 +49,7 @@ async fn gis_map_terminal_close_waits_for_unpolled_cleanup_and_fences_new_admiss
         ingress: tracked_approval_ingress(&identity, Some(ingress_released.clone())),
     });
     assert!(committer.cleanup_jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).contains_key(&accepted.job_id));
-    let mut close = Box::pin(committer.close());
+    let mut close = Box::pin(committer.close(test_inference_catalog()));
     let close_wake = Arc::new(ApprovalPollWakeV1 { ready: std::sync::atomic::AtomicBool::new(true) });
     let close_waker = std::task::Waker::from(close_wake);
     let mut close_context = std::task::Context::from_waker(&close_waker);

@@ -30,11 +30,10 @@ semio-s-artifact-stdio-semio-drawing-svg-export = { path = "../../🧵️seriali
 # 🧩️ Capability Dependencies
 semio-s-artifact-stdio-dwg-geometry = { workspace = true }
 semio-s-artifact-stdio-dwg-snapshot = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot-objects = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot-objects-entities = { workspace = true }
 semio-s-artifact-stdio-dwg-write = { workspace = true }
 semio-s-artifact-stdio-dxf = { workspace = true }
-semio-s-artifact-stdio-png = { workspace = true }
-semio-s-artifact-stdio-svg = { workspace = true }
-semio-s-artifact-stdio-xml = { workspace = true }
 # /🧩️ Capability Dependencies
 semio-framework-diagnostic = { workspace = true }
 semio-s-artifact-stdio-semio-document = { workspace = true }

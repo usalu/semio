@@ -46,3 +46,13 @@ fn native_scope_delivers_only_admitted_workpiece_contributions() {
         assert!(scoped_contribution_command(&fixture.receiver, &fixture.app, &case.consumes, Some(&[]), borrowed()).is_none());
     }
 }
+
+#[test]
+fn native_actor_source_matches_portable_cases() {
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("🎯️native-actor-source.json")).unwrap();
+    for case in cases {
+        let source = super::native_actor_source(case["broker"].as_bool().unwrap(), case["healthy"].as_bool().unwrap(), case["leased"].as_bool().unwrap(), case["active"].as_bool().unwrap(), case["matching"].as_bool().unwrap());
+        let expected = match case["source"].as_str().unwrap() { "resident" => super::NativeActorSource::Resident, "accepted" => super::NativeActorSource::Accepted, "refuse" => super::NativeActorSource::Refuse, _ => panic!("unknown source") };
+        assert_eq!(source, expected, "{}", case["name"]);
+    }
+}

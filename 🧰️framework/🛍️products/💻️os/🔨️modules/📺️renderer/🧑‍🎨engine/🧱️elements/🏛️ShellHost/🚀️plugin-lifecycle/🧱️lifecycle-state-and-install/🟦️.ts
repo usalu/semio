@@ -1,6 +1,8 @@
 /** 🧱️ The plugin lifecycle state, refs and effects and the plugin and hub document program install callbacks. */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
-import { onDemandPluginEntries, createBundledPluginSource, createDevPluginSource, createExtensionSource, extensionRegistryFromCatalog, multiplexPluginSources, type PluginModuleAcquired, type PluginSource, resolvePlaygroundDefaultAppId, resolvePluginRegistryId } from "@semio-tech/framework";
+import { readViteSEnv } from "../../🔐️identity-binding/🟦️.ts";
+import { shellBrowserDocumentsV1, shellBrowserStartupV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
+import { requiredDependencies, onDemandPluginEntries, createBundledPluginSource, createDevPluginSource, createExtensionSource, extensionRegistryFromCatalog, multiplexPluginSources, type PluginModuleAcquired, type PluginSource, resolvePlaygroundDefaultAppId, resolvePluginRegistryId } from "@semio-tech/framework";
 import { DEV_STREAM_ROUTES } from "@semio-tech/framework/backbone";
 import { resolveBootPrimaryAppV1 } from "../../🔀️surface-switch/🟦️.ts";
 import { type UiStatus } from "@semio-tech/ui-react";
@@ -8,7 +10,7 @@ import { type LoadedProgramState, resolvePluginCanvasStatus } from "../../../�
 import { upsertLoadedProgramV1 } from "../../../🐚️Shell/♻️slice-reducers/🟦️.ts";
 import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { EMPTY_APP_LABELS_OVERLAY, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
-import { applyFrameworkLayoutSeed, loadPluginModuleResilient, pluginInstallProgressTotalV1, pluginModuleStoreNoticeTextV1, pluginShouldEstablishSession, type PluginInstallOutcome } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { applyFrameworkLayoutSeed, loadPluginModuleResilient, preparePluginModuleResilient, pluginInstallProgressTotalV1, pluginModuleStoreNoticeTextV1, pluginShouldEstablishSession, type PluginInstallOutcome } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { buildSpacePanelState, panelJsonFromState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { pluginActorTraps, PluginBootShardLostError, type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { isShardLostError } from "@semio-tech/framework/actor/shard-client/heartbeat";
@@ -21,6 +23,7 @@ import { commandStallWatch, registerProgramExtensionV1 } from "../../../🔌️P
 import { seededActiveWindowId } from "../../🎚️shell-model/🟦️.tsx";
 import { announcedPageStreams } from "../../🔐️identity-binding/🟦️.ts";
 import { requiredHostPanelLeafId, withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/🟦️.ts";
+import { admitsPluginCandidate, localPluginDependencyNodes, reservePluginPrerequisites, withPluginDependency } from "../candidate-dependencies.ts";
 import type { ShellCoreAfterDirectoryAndRoute } from "../../🛂️directory-route/🟦️.ts";
 
 /**
@@ -134,13 +137,15 @@ export function usePluginLifecycleState({ core }: { readonly core: ShellCoreAfte
         throw new Error(`primary plugin ${handle.pluginId} does not declare pinned app ${appId}`);
       }
       if (!primaryApp) return;
-      const instanceId = await handle.createApp(primaryApp.id);
-      const seeded = applyFrameworkLayoutSeed(primaryApp.defaultLayout, withLocalizedWindowKindLabels(primaryApp.windowKinds), EMPTY_APP_LABELS_OVERLAY, uiTerminologyRef.current, uiLocaleRef.current);
+      const opened = await shellBrowserStartupV1(shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")), handle, primaryApp, manifest.apps, uiLocaleRef.current);
+      const bootApp = opened?.app ?? primaryApp;
+      const instanceId = opened?.instanceId ?? await handle.createApp(primaryApp.id);
+      const seeded = applyFrameworkLayoutSeed(bootApp.defaultLayout, withLocalizedWindowKindLabels(bootApp.windowKinds), EMPTY_APP_LABELS_OVERLAY, uiTerminologyRef.current, uiLocaleRef.current);
       extraWindowInstancesRef.current = seeded.extraInstances;
       extraWindowCounterRef.current = seeded.extraInstances.length;
       dispatch({
         type: "SET_SESSION",
-        value: { pluginId: handle.pluginId, instanceId, app: primaryApp, viewState: { activeModeId: primaryApp.defaultModeId ?? primaryApp.modes[0]?.id } },
+        value: { pluginId: handle.pluginId, instanceId, app: bootApp, viewState: { activeModeId: bootApp.defaultModeId ?? bootApp.modes[0]?.id }, ...(opened === null ? {} : { documentInitialized: true }) },
       });
       dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value: seeded.extraInstances });
       dispatch({ type: "SET_SHELL_LAYOUT", value: seeded.modeLayout });
@@ -180,7 +185,7 @@ export function usePluginLifecycleState({ core }: { readonly core: ShellCoreAfte
 }
 
 /** 📥 Builds the install plugin callback and the hub document program install callbacks. */
-export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRef, hubPluginSource, registry, pluginSource, dispatch, pluginInstallAbortsRef, notePluginInstallProgress, pluginModuleUrlByIdRef, recordPluginArtifactRebuiltAt, primaryPluginId, sessionRef, establishPrimaryWithShardRetry, appId, pluginStatusById, pluginInstallProgressById, extensionRegistry }: Pick<ReturnType<typeof usePluginLifecycleState>, "pluginOpInFlightRef" | "loadedPluginsRef" | "hubPluginSource" | "registry" | "pluginSource" | "dispatch" | "pluginInstallAbortsRef" | "notePluginInstallProgress" | "pluginModuleUrlByIdRef" | "recordPluginArtifactRebuiltAt" | "primaryPluginId" | "sessionRef" | "establishPrimaryWithShardRetry" | "appId" | "pluginStatusById" | "pluginInstallProgressById" | "extensionRegistry">) {
+export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRef, hubPluginSource, registry, pluginSource, dispatch, pluginInstallAbortsRef, notePluginInstallProgress, pluginModuleUrlByIdRef, recordPluginArtifactRebuiltAt, primaryPluginId, sessionRef, establishPrimaryWithShardRetry, appId, pluginStatusById, pluginInstallProgressById, extensionRegistry, suppressedPluginIdsRef }: Pick<ReturnType<typeof usePluginLifecycleState>, "pluginOpInFlightRef" | "loadedPluginsRef" | "hubPluginSource" | "registry" | "pluginSource" | "dispatch" | "pluginInstallAbortsRef" | "notePluginInstallProgress" | "pluginModuleUrlByIdRef" | "recordPluginArtifactRebuiltAt" | "primaryPluginId" | "sessionRef" | "establishPrimaryWithShardRetry" | "appId" | "pluginStatusById" | "pluginInstallProgressById" | "extensionRegistry"> & { readonly suppressedPluginIdsRef: { current: Set<string> } }) {
   /** 🔌️ Installs a registry entry that isn't loaded yet: acquires its module (worker-backed, refcounted
    * — see `acquirePluginModule`), upserts it into `loadedPlugins`, and — if this is the primary plugin
    * and no session exists yet — establishes the session. Shared by the boot effect (primary plugin
@@ -188,7 +193,8 @@ export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRe
    * `loadedPluginsRef` advances with the upsert, not a render later, so a caller that awaited this install
    * (an opening that first installs its kind's owner) routes over the set that already holds it. */
   const installPlugin = useCallback(
-    async (pluginId: string, rebuiltAt?: number, signal?: AbortSignal): Promise<PluginInstallOutcome> => {
+    async (pluginId: string, rebuiltAt?: number, signal?: AbortSignal, options: { readonly recordArtifact?: boolean; readonly allowUnlisted?: boolean; readonly allowSuppressed?: boolean } = {}): Promise<PluginInstallOutcome> => {
+      const { recordArtifact = true, allowUnlisted = false, allowSuppressed = false } = options;
       if (pluginOpInFlightRef.current.has(pluginId)) return "in-flight";
       if (loadedPluginsRef.current.some((entry) => entry.handle.pluginId === pluginId)) return "already-loaded";
       pluginOpInFlightRef.current.add(pluginId);
@@ -196,12 +202,15 @@ export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRe
       const cancel = (): void => abort.abort(signal?.reason);
       if (signal?.aborted) cancel(); else signal?.addEventListener("abort", cancel, { once: true });
       pluginInstallAbortsRef.current.set(pluginId, abort);
+      let candidate: PluginWasmHandle | null = null;
+      let published = false;
       try {
         abort.signal.throwIfAborted();
-        await hubPluginSource?.ready().catch((error: unknown) => console.warn("plugin module store unavailable", error));
+        if (!allowUnlisted) await hubPluginSource?.ready().catch((error: unknown) => console.warn("plugin module store unavailable", error));
         abort.signal.throwIfAborted();
-        const entry = registry.find((candidate) => candidate.pluginId === pluginId) ?? (await pluginSource.list().catch(() => [])).find((candidate) => candidate.pluginId === pluginId);
-        if (!entry) return "missing-registry";
+        const entry = allowUnlisted ? undefined : registry.find((candidate) => candidate.pluginId === pluginId) ?? (await pluginSource.list(abort.signal).catch(() => [])).find((candidate) => candidate.pluginId === pluginId);
+        abort.signal.throwIfAborted();
+        if (!allowUnlisted && !entry) return "missing-registry";
         dispatch({ type: "SET_PLUGIN_STATUS", pluginId, value: "installing" });
         let acquired: PluginModuleAcquired;
         try {
@@ -213,15 +222,46 @@ export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRe
           dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "crashed" });
           return "failed";
         }
-        const handle = await loadPluginModuleResilient(pluginId, acquired.moduleUrl, abort.signal);
-        if (!handle) {
+        const prepared = await preparePluginModuleResilient(pluginId, acquired.moduleUrl, abort.signal);
+        candidate = prepared?.handle ?? null;
+        if (!candidate) {
           dispatch({ type: "SET_PLUGIN_STATUS", pluginId, value: "failed" });
           dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "crashed" });
           return "failed";
         }
+        for (const dependency of requiredDependencies(candidate.manifest)) {
+          abort.signal.throwIfAborted();
+          if (!allowSuppressed && suppressedPluginIdsRef.current.has(dependency.pluginId)) throw new Error(`program ${pluginId} dependency ${dependency.pluginId} is suppressed`);
+          if (loadedPluginsRef.current.some(entry => entry.handle.pluginId === dependency.pluginId)) continue;
+          const admitted = await withPluginDependency(pluginOpInFlightRef.current, pluginId, dependency.pluginId, async () => {
+            const outcome = await installPlugin(dependency.pluginId, undefined, abort.signal, { allowUnlisted, allowSuppressed });
+            if (outcome === "in-flight") {
+              await pluginOpInFlightRef.current.waitForRelease(dependency.pluginId, abort.signal);
+              abort.signal.throwIfAborted();
+              return loadedPluginsRef.current.some(entry => entry.handle.pluginId === dependency.pluginId);
+            }
+            return outcome === "loaded" || outcome === "already-loaded";
+          });
+          if (!admitted) throw new Error(`program ${pluginId} dependency ${dependency.pluginId} is unavailable`);
+        }
+        abort.signal.throwIfAborted();
+        const handle = candidate;
+        const candidateNode = { pluginId, version: handle.manifest.version, dependencies: handle.manifest.dependencies };
+        const activeNodes = localPluginDependencyNodes(loadedPluginsRef.current);
+        if (!admitsPluginCandidate(candidateNode, activeNodes)) throw new Error(`program ${pluginId} has unsatisfied dependencies`);
+        const releasePrerequisites = reservePluginPrerequisites(pluginOpInFlightRef.current, candidateNode, activeNodes, allowSuppressed ? undefined : suppressedPluginIdsRef.current);
+        if (!releasePrerequisites) throw new Error(`program ${pluginId} has busy dependencies`);
+        try {
+          abort.signal.throwIfAborted();
+          prepared!.publish();
+          published = true;
+          loadedPluginsRef.current = upsertLoadedProgramV1(loadedPluginsRef.current, { handle, manifest: handle.manifest });
+          suppressedPluginIdsRef.current.delete(pluginId);
+        } finally {
+          releasePrerequisites();
+        }
         pluginModuleUrlByIdRef.current.set(pluginId, acquired.moduleUrl);
-        recordPluginArtifactRebuiltAt(pluginId, acquired.rebuiltAt);
-        loadedPluginsRef.current = upsertLoadedProgramV1(loadedPluginsRef.current, { handle, manifest: handle.manifest });
+        if (recordArtifact) recordPluginArtifactRebuiltAt(pluginId, acquired.rebuiltAt);
         dispatch({ type: "UPSERT_LOADED_PLUGIN", value: { handle, manifest: handle.manifest } });
         dispatch({ type: "SET_PLUGIN_STATUS", pluginId, value: "loaded" });
         dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "loaded" });
@@ -237,7 +277,15 @@ export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRe
           }
         }
         return "loaded";
+      } catch (error) {
+        if (!abort.signal.aborted) console.error("program install failed", pluginId, error);
+        if (!published) {
+          dispatch({ type: "SET_PLUGIN_STATUS", pluginId, value: "failed" });
+          dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "crashed" });
+        }
+        return "failed";
       } finally {
+        if (candidate && !published) await candidate.dispose().catch(error => console.warn(`plugin ${pluginId} candidate cleanup failed`, error));
         signal?.removeEventListener("abort", cancel);
         pluginOpInFlightRef.current.delete(pluginId);
         notePluginInstallProgress(pluginId, null);
@@ -343,7 +391,10 @@ export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRe
       const currentEntries = new Map(currentClosure.map((entry) => [entry.pluginId, entry] as const));
       if (closure.some((entry) => {
         const candidate = currentEntries.get(entry.pluginId);
-        return candidate === undefined || candidate.bundleSha256 !== entry.bundleSha256 || candidate.extendsPluginId !== entry.extendsPluginId || candidate.dependencies.length !== entry.dependencies.length || entry.dependencies.some((dependency, index) => candidate.dependencies[index] !== dependency);
+        return candidate === undefined || candidate.bundleSha256 !== entry.bundleSha256 || candidate.extendsPluginId !== entry.extendsPluginId || candidate.dependencies.length !== entry.dependencies.length || entry.dependencies.some((dependency, index) => {
+          const candidateDependency = candidate.dependencies[index];
+          return candidateDependency?.pluginId !== dependency.pluginId || candidateDependency?.version !== dependency.version;
+        });
       })) return null;
       for (const entry of closure) {
         const state = loadedPluginsRef.current.find((candidate) => candidate.handle.pluginId === peers[entry.pluginId]);

@@ -1,0 +1,224 @@
+{
+  "saved": {
+    "members": [
+      {
+        "ordinal": 0,
+        "reference": {
+          "artifact_id": "brep-foundation",
+          "artifact_kind": "brep",
+          "standard": "1",
+          "subset": "*"
+        },
+        "owner": {
+          "parent": {
+            "artifact_id": "cad-document",
+            "artifact_kind": "cad",
+            "standard": "1",
+            "subset": "*"
+          },
+          "slot": "breps",
+          "child_id": "foundation"
+        },
+        "envelope_pack": [
+          1,
+          255
+        ]
+      },
+      {
+        "ordinal": 1,
+        "reference": {
+          "artifact_id": "edge-wire",
+          "artifact_kind": "edge",
+          "standard": "1",
+          "subset": "*"
+        },
+        "owner": {
+          "parent": {
+            "artifact_id": "brep-foundation",
+            "artifact_kind": "brep",
+            "standard": "1",
+            "subset": "*"
+          },
+          "slot": "edges",
+          "child_id": "wire"
+        },
+        "envelope_pack": [
+          2,
+          255
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "same roster",
+      "expected": true,
+      "patch": []
+    },
+    {
+      "name": "read-back may reorder and re-encode members",
+      "expected": true,
+      "patch": [
+        {
+          "op": "move",
+          "from": "/members/0",
+          "path": "/members/1"
+        },
+        {
+          "op": "replace",
+          "path": "/members/0/ordinal",
+          "value": 0
+        },
+        {
+          "op": "replace",
+          "path": "/members/1/ordinal",
+          "value": 1
+        },
+        {
+          "op": "replace",
+          "path": "/members/1/envelope_pack",
+          "value": [
+            3,
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "derived extra member is allowed",
+      "expected": true,
+      "patch": [
+        {
+          "op": "add",
+          "path": "/members/-",
+          "value": {
+            "ordinal": 2,
+            "reference": {
+              "artifact_id": "brep-derived",
+              "artifact_kind": "brep",
+              "standard": "1",
+              "subset": "*"
+            },
+            "owner": {
+              "parent": {
+                "artifact_id": "cad-document",
+                "artifact_kind": "cad",
+                "standard": "1",
+                "subset": "*"
+              },
+              "slot": "breps",
+              "child_id": "derived"
+            },
+            "envelope_pack": [
+              3,
+              255
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "one saved child is missing",
+      "expected": false,
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/members/1"
+        }
+      ]
+    },
+    {
+      "name": "one unrelated held child satisfies neither saved child",
+      "expected": false,
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/members/1"
+        },
+        {
+          "op": "replace",
+          "path": "/members/0/reference/artifact_id",
+          "value": "brep-other"
+        }
+      ]
+    },
+    {
+      "name": "same child id with changed artifact identity",
+      "expected": false,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/members/1/reference/artifact_id",
+          "value": "edge-other"
+        }
+      ]
+    },
+    {
+      "name": "same reference with wrong dialect",
+      "expected": false,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/members/1/reference/subset",
+          "value": "other"
+        }
+      ]
+    },
+    {
+      "name": "same child under another parent",
+      "expected": false,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/members/1/owner/parent/artifact_id",
+          "value": "foreign-brep"
+        }
+      ]
+    },
+    {
+      "name": "same parent id with wrong dialect",
+      "expected": false,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/members/1/owner/parent/standard",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "name": "same reference in a different owner slot",
+      "expected": false,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/members/1/owner/slot",
+          "value": "unrelated"
+        }
+      ]
+    },
+    {
+      "name": "same reference under a different child id",
+      "expected": false,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/members/1/owner/child_id",
+          "value": "foreign-wire"
+        }
+      ]
+    },
+    {
+      "name": "no live archive",
+      "expected": false,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "",
+          "value": null
+        }
+      ]
+    }
+  ]
+}

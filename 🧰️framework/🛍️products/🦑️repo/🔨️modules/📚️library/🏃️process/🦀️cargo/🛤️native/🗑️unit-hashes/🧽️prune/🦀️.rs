@@ -26,6 +26,49 @@ pub fn references(entry: &Value) -> Option<Vec<String>> {
 /// 🕳️ Whether an entry lost an object: one of its referenced digests is no object of the store, neither raw nor packed.
 pub fn lost(store: &Store, digests: &[String]) -> bool { digests.iter().any(|digest| !is_digest(digest) || store.forms(digest).is_empty()) }
 
+/// 🕳️ One dropped entry: why it goes (`unreadable`, `malformed` or `missing`), the role and digest of the missed object, and whether a second look finds it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cause { pub cause: &'static str, pub role: Option<&'static str>, pub digest: Option<String> }
+
+const EXAMPLES: usize = 16;
+const TAIL: u64 = 4096;
+
+/// ⚖️ Pure rule, shared with the script pruner through its vectors: why a parsed entry goes, `None` when every object it names is there.
+pub fn why(store: &Store, entry: &Value) -> Option<Cause> {
+    let none = Some(Cause { cause: "malformed", role: None, digest: None });
+    let Some(digests) = references(entry) else { return none };
+    if digests.iter().any(|digest| !is_digest(digest)) { return none; }
+    let outputs = digests.len() - ["stdout", "stderr"].iter().filter(|name| entry.get(**name).and_then(Value::as_str).is_some()).count();
+    let streams = ["stdout", "stderr"].into_iter().filter(|name| entry.get(*name).and_then(Value::as_str).is_some());
+    let roles = std::iter::repeat("output").take(outputs).chain(streams);
+    roles.zip(digests).find(|(_, digest)| store.forms(digest).is_empty()).map(|(role, digest)| Cause { cause: "missing", role: Some(role), digest: Some(digest) })
+}
+
+fn last_collection(store: &Store) -> (Value, Value) {
+    use std::io::{Read, Seek, SeekFrom};
+    let row = std::fs::File::open(store.root.join("v1").join("guard-collections.jsonl")).ok().and_then(|mut file| {
+        let size = file.metadata().ok()?.len();
+        file.seek(SeekFrom::Start(size.saturating_sub(TAIL))).ok()?;
+        let mut text = Vec::new();
+        file.read_to_end(&mut text).ok()?;
+        serde_json::from_str::<Value>(String::from_utf8_lossy(&text).trim_end().lines().last()?).ok()
+    });
+    let number = |name: &str| row.as_ref().and_then(|row| row[name].as_u64()).map_or(Value::Null, Value::from);
+    (number("capBytes"), number("reserveBytes"))
+}
+
+fn record_losses(root: &Path, store: &Store, now_ms: u64, removed: u64, losses: &[Value]) {
+    use std::io::Write;
+    if removed == 0 { return; }
+    let (cap, reserve) = last_collection(store);
+    let free = super::lanes::volume_bytes(&store.root).map(|(_, free)| free);
+    let line = format!("{}\n", serde_json::json!({"version": 1, "atMs": now_ms, "pid": std::process::id(), "pruner": "native", "store": store.root.to_string_lossy(), "freeBytes": free, "capBytes": cap, "reserveBytes": reserve, "removed": removed, "losses": losses}));
+    let file = root.join(text("lookupsDirectory")).join(text("lossesFile"));
+    let _ = std::fs::create_dir_all(root.join(text("lookupsDirectory")));
+    if std::fs::metadata(&file).is_ok_and(|meta| meta.len() + line.len() as u64 > number("historyMaximumFileBytes")) { let _ = std::fs::rename(&file, file.with_extension("1.jsonl")); }
+    let _ = std::fs::OpenOptions::new().create(true).append(true).open(&file).and_then(|mut handle| handle.write_all(line.as_bytes()));
+}
+
 fn dead(path: &Path, now_ms: u64, maximum_ms: u64) -> bool {
     let Ok(modified) = std::fs::metadata(path).and_then(|meta| meta.modified()) else { return false };
     let at = modified.duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64);
@@ -37,6 +80,7 @@ fn names(path: &Path) -> Vec<String> { std::fs::read_dir(path).map(|rows| rows.f
 /// 🧽️ Drops entries that lost an object, unreadable entries, empty entry directories, placements of dead writers and old temporary files; the removed entries are recorded in the eviction log.
 pub fn entries(root: &Path, store: &Store, now_ms: u64) -> Pruned {
     let mut pruned = Pruned::default();
+    let mut losses = Vec::new();
     for kind in ["entriesDirectory", "runsDirectory"] {
         let base = root.join(text(kind));
         for shard in names(&base) {
@@ -45,8 +89,13 @@ pub fn entries(root: &Path, store: &Store, now_ms: u64) -> Pruned {
                 for file in names(&directory) {
                     let path = directory.join(&file);
                     if file.ends_with(text("placementSuffix")) { if dead(&path, now_ms, number("deadPlacementMilliseconds")) { pruned.temporary += 1; } continue; }
-                    let gone = std::fs::read_to_string(&path).ok().and_then(|body| serde_json::from_str::<Value>(&body).ok()).and_then(|entry| references(&entry)).is_none_or(|digests| lost(store, &digests));
-                    if gone && std::fs::remove_file(&path).is_ok() { pruned.entries += 1; }
+                    let entry = std::fs::read_to_string(&path).ok().and_then(|body| serde_json::from_str::<Value>(&body).ok());
+                    let Some(cause) = entry.map_or(Some(Cause { cause: "unreadable", role: None, digest: None }), |entry| why(store, &entry)) else { continue };
+                    let again = cause.digest.as_ref().is_some_and(|digest| !store.forms(digest).is_empty());
+                    if std::fs::remove_file(&path).is_ok() {
+                        pruned.entries += 1;
+                        if losses.len() < EXAMPLES { losses.push(serde_json::json!({"entry": format!("{}/{shard}/{key}/{file}", text(kind)), "cause": cause.cause, "role": cause.role, "digest": cause.digest, "again": again})); }
+                    }
                 }
                 if names(&directory).is_empty() { let _ = std::fs::remove_dir_all(&directory); }
             }
@@ -54,5 +103,6 @@ pub fn entries(root: &Path, store: &Store, now_ms: u64) -> Pruned {
     }
     for name in names(&root.join(text("temporaryDirectory"))) { if dead(&root.join(text("temporaryDirectory")).join(name), now_ms, number("deadPlacementMilliseconds")) { pruned.temporary += 1; } }
     super::apply::record_eviction(root, &[("entries", pruned.entries)]);
+    record_losses(root, store, now_ms, pruned.entries, &losses);
     pruned
 }

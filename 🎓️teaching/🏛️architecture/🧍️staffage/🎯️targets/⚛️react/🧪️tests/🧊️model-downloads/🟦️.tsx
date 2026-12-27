@@ -2,11 +2,13 @@
  * @see ./🥒️.feature — the scenarios */
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { unzipSync } from "fflate";
+import type { AnimationClip } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Asset } from "@teaching/staffage";
 import { exportCapabilities, exportFigure, exportFilename } from "@teaching/staffage-react";
 import type { ExportResult } from "@teaching/staffage-react";
-import { validateModel } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { tessellateSolid, validateModel } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { exportQuality } from "../../../../🔨️modules/📤️export/🗿️model/🎚️quality/🟦️.ts";
 import { loadFbx, loadGlb, validateGlb } from "../../../../🧪️tests/🧰️support/🧊️.ts";
 import { ArchiveProvider } from "../../🔨️modules/🧭️context/🟦️.tsx";
 import { translator } from "../../🔨️modules/🌐️i18n/🟦️.ts";
@@ -57,6 +59,49 @@ describe("🧊️ GLB per pose", () => {
 });
 
 describe("🎬️ FBX per clip", () => {
+  it("keeps explicitly authored solid segments at fine quality", () => {
+    const solid = { id: "fixed", node: "bone", material: "skin", kind: "loft", sections: [{ at: [0, 0, 0], rx: 0.2, ry: 0.2 }, { at: [0, 0, 1], rx: 0.2, ry: 0.2 }], capStart: true, capEnd: true, segments: 8 } as const;
+    const quality = { chordM: 0.01, minSegments: 12, maxSegments: 32 };
+    expect(tessellateSolid(solid, exportQuality(quality, "fine"))).toEqual(tessellateSolid(solid, quality));
+  });
+  it("exports finer curved geometry to both formats when selected", async () => {
+    const triangleCount = (object: { traverse: (visitor: (node: any) => void) => void }) => {
+      let total = 0;
+      object.traverse((node) => { if (node.isMesh) total += (node.geometry.index?.count ?? node.geometry.attributes.position.count) / 3; });
+      return total;
+    };
+    for (const format of ["glb", "fbx"] as const) {
+      const authored = done(await exportFigure(sampleFigure, stand, request, format));
+      const fine = done(await exportFigure(sampleFigure, stand, { ...request, geometryQuality: "fine" }, format));
+      const first = format === "glb" ? (await loadGlb(authored.bytes)).scene : loadFbx(authored.bytes);
+      const second = format === "glb" ? (await loadGlb(fine.bytes)).scene : loadFbx(fine.bytes);
+      expect(triangleCount(second)).toBeGreaterThan(triangleCount(first));
+      expect(fine.filename).toContain("-fine");
+      if (format === "glb") expect((await validateGlb(fine.bytes)).errors).toBe(0);
+    }
+  }, 90000);
+  it("exports the requested clip interval and sample rate as animated GLB and FBX", async () => {
+    const clip = sampleFigure.clips.find((candidate) => candidate.id === "walk")!;
+    const interval = { startS: clip.durationS * 0.2, endS: clip.durationS * 0.8, fps: 12 };
+    const options = { ...request, clip: clip.id, animation: interval };
+    const glb = done(await exportFigure(sampleFigure, stand, options, "glb"));
+    const fbx = done(await exportFigure(sampleFigure, stand, options, "fbx"));
+    expect(glb.filename).toContain(".clip");
+    const gltf = await loadGlb(glb.bytes), fbxScene = loadFbx(fbx.bytes);
+    expect((gltf.animations[0] as AnimationClip).duration).toBeCloseTo(interval.endS - interval.startS, 4);
+    expect(fbxScene.animations[0]!.duration).toBeCloseTo(interval.endS - interval.startS, 4);
+    expect((gltf.animations[0] as AnimationClip).tracks.length).toBeGreaterThan(0);
+    expect(fbxScene.animations[0]!.tracks.length).toBeGreaterThan(0);
+    const glbTracks = (gltf.animations[0] as AnimationClip).tracks;
+    const fbxTrack = fbxScene.animations[0]!.tracks.find((track: { name: string }) => track.name.endsWith(".position") && glbTracks.some((candidate) => candidate.name === track.name));
+    expect(fbxTrack).toBeDefined();
+    const glbTrack = glbTracks.find((candidate) => candidate.name === fbxTrack.name)!;
+    for (let axis = 0; axis < 3; axis++) {
+      expect(glbTrack.values[axis]).toBeCloseTo(fbxTrack.values[axis], 4);
+      expect(glbTrack.values[glbTrack.values.length - 3 + axis]).toBeCloseTo(fbxTrack.values[fbxTrack.values.length - 3 + axis], 4);
+    }
+    expect((await validateGlb(glb.bytes)).messages.filter((message) => message.severity === 0)).toEqual([]);
+  }, 90000);
   it("loads in three's FBXLoader with the clip's animation, in the representation of the request, named with it", async () => {
     const result = done(await exportFigure(sampleFigure, walk, { ...request, view: "thermal" }, "fbx"));
     expect(result.filename).toBe("sample-figure.walk.s100.thermal.fbx");
@@ -118,6 +163,18 @@ describe("📶️ progress and cancellation", () => {
     const outcome = await exportFigure(sampleFigure, walk, request, "fbx", { signal: during.signal, progress: (d, t) => d / t > 0.1 && during.abort() });
     expect(outcome.status).toBe("cancelled");
   });
+  it("terminates spatial encoding in a worker on cancellation", async () => {
+    const terminate = vi.fn(), postMessage = vi.fn();
+    vi.stubGlobal("Worker", class { terminate = terminate; postMessage = postMessage; onmessage = null; onerror = null; });
+    try {
+      const controller = new AbortController();
+      const pending = exportFigure(sampleFigure, walk, { ...request, clip: "walk", animation: { startS: 0, endS: 1, fps: 12 } }, "glb", { signal: controller.signal });
+      await waitFor(() => expect(postMessage).toHaveBeenCalledOnce());
+      controller.abort();
+      expect((await pending).status).toBe("cancelled");
+      expect(terminate).toHaveBeenCalledOnce();
+    } finally { vi.unstubAllGlobals(); }
+  });
 
   it("says in both languages why an asset without volume has no 3D download", async () => {
     const outcome = await exportFigure({ ...sampleFigure, volumes: Object.fromEntries([50, 100, 200, 500].map((s) => [`${s}`, { status: "unavailable", denominator: s }])) } as unknown as Asset, stand, request, "glb");
@@ -142,6 +199,63 @@ describe("📤️ export panel", () => {
   const wrap = (node: React.ReactElement, language: "en" | "de" = "en") => <ArchiveProvider language={language} t={translator(language)} catalog={catalog} store={new ArchiveStore(memoryStorage(), ["dark-line"])}>{node}</ArchiveProvider>;
   const capabilities = { svg: { available: true }, pdf: { available: true }, dxf: { available: true }, dwg: { available: false, reason: { en: "no", de: "nein" } }, "png-sequence": { available: true }, mp4: { available: true }, webm: { available: true }, glb: { available: true }, fbx: { available: true }, model: { available: true }, "model-zip": { available: true } } as const;
   const formats = () => [...document.querySelectorAll("[data-format]")].map((card) => card.getAttribute("data-format"));
+
+  it("quick exports the current drawing while the CAD capability probe is pending", async () => {
+    const exporter = vi.fn(async (_asset, _query, _options, format): Promise<ExportResult> => ({ status: "cancelled", format }));
+    const dwg = vi.fn(() => new Promise<Uint8Array>(() => undefined));
+    render(wrap(<ExportPanel asset={sampleFigure} query={stand} request={request} language="en" host={{ dwg, rasterise: async () => new Uint8Array() }} exporter={exporter as never} />));
+    expect(dwg).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: ENGLISH["detail.export.quickSvg"] }));
+    await waitFor(() => expect(exporter).toHaveBeenCalledTimes(1));
+    expect(exporter.mock.calls[0]![2]).toEqual(request);
+    expect(exporter.mock.calls[0]![3]).toBe("svg");
+  });
+
+  it("offers authored clip defaults and passes custom animation settings for GLB and FBX", async () => {
+    const exporter = vi.fn(async (_asset, _query, _options, format): Promise<ExportResult> => ({ status: "cancelled", format }));
+    render(wrap(<ExportPanel asset={sampleFigure} query={walk} request={request} language="en" capabilities={capabilities} exporter={exporter as never} />));
+    const glb = within(document.querySelector("[data-format='glb']") as HTMLElement);
+    expect((glb.getByLabelText(ENGLISH["detail.export.geometryQuality"]) as HTMLSelectElement).value).toBe("authored");
+    fireEvent.change(glb.getByLabelText(ENGLISH["detail.export.geometryQuality"]), { target: { value: "fine" } });
+    fireEvent.change(glb.getByLabelText(ENGLISH["detail.export.glbSource"]), { target: { value: "clip" } });
+    const chosen = sampleFigure.clips.find((candidate) => candidate.id === "walk")!;
+    expect(Number((glb.getByLabelText(ENGLISH["detail.export.clipFps"]) as HTMLInputElement).value)).toBe(chosen.fps);
+    expect(Number((glb.getByLabelText(ENGLISH["detail.export.clipEnd"]) as HTMLInputElement).value)).toBe(chosen.durationS);
+    fireEvent.change(glb.getByLabelText(ENGLISH["detail.export.clipStart"]), { target: { value: "0.1" } });
+    fireEvent.change(glb.getByLabelText(ENGLISH["detail.export.clipFps"]), { target: { value: "12" } });
+    fireEvent.click(glb.getByRole("button", { name: /Export GLB/u }));
+    await waitFor(() => expect(exporter).toHaveBeenCalledTimes(1));
+    expect(exporter.mock.calls[0]![2]).toMatchObject({ clip: "walk", geometryQuality: "fine", animation: { startS: 0.1, endS: chosen.durationS, fps: 12 } });
+    const fbx = within(document.querySelector("[data-format='fbx']") as HTMLElement);
+    fireEvent.change(fbx.getByLabelText(ENGLISH["detail.export.clipEnd"]), { target: { value: "0" } });
+    expect((fbx.getByRole("button", { name: /Export FBX/u }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(fbx.getByLabelText(ENGLISH["detail.export.clipEnd"]), { target: { value: String(chosen.durationS) } });
+    await waitFor(() => expect((fbx.getByRole("button", { name: /Export FBX/u }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(fbx.getByRole("button", { name: /Export FBX/u }));
+    await waitFor(() => expect(exporter).toHaveBeenCalledTimes(2));
+    expect(exporter.mock.calls[1]![2]).toMatchObject({ clip: "walk", geometryQuality: "authored", animation: { startS: 0, endS: chosen.durationS, fps: chosen.fps } });
+  });
+
+  it("passes CAD scale and view overrides to the drawing exporter", async () => {
+    const exporter = vi.fn(async (_asset, _query, _options, format): Promise<ExportResult> => ({ status: "cancelled", format }));
+    render(wrap(<ExportPanel asset={sampleFigure} query={stand} request={request} language="en" capabilities={capabilities} exporter={exporter as never} />));
+    const card = within(document.querySelector("[data-format='dxf']") as HTMLElement);
+    fireEvent.change(card.getByLabelText(ENGLISH["detail.export.cadView"]), { target: { value: "dark-line" } });
+    fireEvent.click(card.getByRole("radio", { name: "1:50" }));
+    fireEvent.click(card.getByRole("button", { name: /Export DXF/u }));
+    await waitFor(() => expect(exporter).toHaveBeenCalledTimes(1));
+    expect(exporter.mock.calls[0]![2]).toMatchObject({ view: "dark-line", scale: { denominator: 50 } });
+  });
+
+  it("passes the chosen frame resolution to the raster exporter", async () => {
+    const exporter = vi.fn(async (_asset, _query, _options, format): Promise<ExportResult> => ({ status: "cancelled", format }));
+    render(wrap(<ExportPanel asset={sampleFigure} query={walk} request={request} language="en" capabilities={capabilities} exporter={exporter as never} />));
+    const card = within(document.querySelector("[data-format='png-sequence']") as HTMLElement);
+    fireEvent.change(card.getByLabelText(ENGLISH["detail.export.resolution"]), { target: { value: "254" } });
+    fireEvent.click(card.getByRole("button", { name: /Export PNG/u }));
+    await waitFor(() => expect(exporter).toHaveBeenCalledTimes(1));
+    expect(exporter.mock.calls[0]![2]).toMatchObject({ pixelsPerMm: 10 });
+  });
 
   it("offers exactly the 3D formats the asset's exports list names and nothing else", () => {
     const only = (exports: Asset["exports"]) => ({ ...sampleFigure, exports }) as Asset;

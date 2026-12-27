@@ -228,8 +228,20 @@ const JOINS = { miter: 0, round: 1, bevel: 2 } as const;
 
 const bilingual = (text: { readonly en: string; readonly de: string }): string => `${text.en} / ${text.de}`;
 
+/** 🧩️ A scene placed on a PDF page by an affine transformation in PDF points. */
+export type PdfPlacement = { readonly scene: DrawingScene; readonly matrix: readonly [number, number, number, number, number, number] };
+
+/** 📕️ Writes one vector composition, preserving the placement transforms and each drawing layer. */
+export function writePdfComposition(page: DrawingScene, placements: readonly PdfPlacement[], control?: JobControl): Uint8Array {
+  return writePdfPages([page], control, placements);
+}
+
 /** 📕️ Writes `pages` as a PDF 1.7 document, one page per scene; reports `(page, total)` and honours `control.signal` between pages. */
 export function writePdf(pages: readonly DrawingScene[], control?: JobControl): Uint8Array {
+  return writePdfPages(pages, control);
+}
+
+function writePdfPages(pages: readonly DrawingScene[], control?: JobControl, placements: readonly PdfPlacement[] = []): Uint8Array {
   if (pages.length === 0) throw new Error("writePdf needs at least one scene");
   const document: Document = { objects: [], patterns: new Map(), graphicsStates: new Map() };
   const catalog = allocate(document);
@@ -256,13 +268,20 @@ export function writePdf(pages: readonly DrawingScene[], control?: JobControl): 
     const properties: string[] = [];
     const body: string[] = [];
     if (scene.background) body.push(`q ${rgb(scene.background)} rg 0 0 ${num(width)} ${num(height)} re f Q`);
-    scene.layers.forEach((layer, layerIndex) => {
-      const items = layer.items.map((item) => drawItem(document, item, k, height, used)).filter((code) => code.length > 0);
+    const layers = (drawing: DrawingScene, prefix: string): void => drawing.layers.forEach((layer, layerIndex) => {
+      const items = layer.items.map((item) => drawItem(document, item, k, drawing.heightMm * k, used)).filter((code) => code.length > 0);
       if (items.length === 0) return;
-      const name = `L${layerIndex}`;
+      const name = `${prefix}L${layerIndex}`;
       properties.push(`/${name} ${reference(group(layer.title, layer.id))}`);
       body.push(`/OC /${name} BDC`, ...items, "EMC");
     });
+    for (const [partIndex, placement] of placements.entries()) {
+      control?.signal?.throwIfAborted();
+      body.push("q", `${placement.matrix.map(num).join(" ")} cm`);
+      layers(placement.scene, `P${partIndex}`);
+      body.push("Q");
+    }
+    layers(scene, "");
     const content = allocate(document, stream("", body.join("\n")));
     const patternResources = [...used.patterns].map((pattern) => `/${pattern} ${reference(document.patterns.get(pattern)!)}`).join(" ");
     const stateResources = [...used.states].map((name) => `${name} ${reference(document.graphicsStates.get(name)!)}`).join(" ");

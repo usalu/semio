@@ -1,0 +1,20 @@
+{
+  "maxNumberBytes": 65536,
+  "cases": [
+    {
+      "prefix": "",
+      "suffix": "",
+      "digits": 200000
+    },
+    {
+      "prefix": "1.",
+      "suffix": "",
+      "digits": 200000
+    },
+    {
+      "prefix": "1.E+",
+      "suffix": "",
+      "digits": 200000
+    }
+  ]
+}

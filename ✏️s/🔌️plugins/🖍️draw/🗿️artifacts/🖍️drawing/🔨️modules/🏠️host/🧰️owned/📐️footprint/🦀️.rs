@@ -238,7 +238,7 @@ impl DrawingRecordFootprintCursor {
                     self.add(value.layers.capacity().checked_add(1).ok_or("drawing-store.record-footprint-item-overflow")?, value.layers.allocated_bytes())?;
                     self.add(value.assets.retained_entries().capacity().checked_add(1).ok_or("drawing-store.record-footprint-item-overflow")?, value.assets.retained_entries().allocated_bytes())?;
                 }
-                if let DrawingRecordFootprintSource::Asset(_,value)=source{self.add(value.samples.capacity().checked_add(1).ok_or("drawing-store.record-footprint-item-overflow")?,value.samples.allocated_bytes())?;}
+                if let DrawingRecordFootprintSource::Asset(_,value)=source{self.add(2,value.bytes().len())?;}
                 self.phase = 1;
             }
             1 => {

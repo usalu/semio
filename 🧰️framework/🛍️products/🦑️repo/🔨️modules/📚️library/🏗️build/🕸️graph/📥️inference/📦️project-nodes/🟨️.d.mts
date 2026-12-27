@@ -1,5 +1,7 @@
 /** 🔌️ Binds this component's dependencies from the revision registry once its needs are wired. */
 export function wire(registry: any): void;
+/** 🧭️ Maps declared project and native roots to the same build owner. */
+export function projectOwnershipRootsV1(projects: readonly { readonly name: string; readonly root: string; readonly metadata?: { readonly nativeRoot?: string } }[]): Map<string, string>;
 /** 🪼️ What the reader of the owners does with an owner whose inference met a store that changed under it (a layer or inventory record added, replaced or removed by a pool child, a peer read or a landing, after the bounded looks of the lower levels): `requeue` the first time (its look starts again against the state that is there then), `aside` the second time (set aside with its reason, the read goes on and ends naming it), `undefined` for every other failure. `seen` holds the owners that were requeued.
  * @see ./🧪️tests/🔁️store-changed/🟦️.ts */
 export function ownerStoreChangeV1(error: any, name: any, seen: any): "requeue" | "aside";

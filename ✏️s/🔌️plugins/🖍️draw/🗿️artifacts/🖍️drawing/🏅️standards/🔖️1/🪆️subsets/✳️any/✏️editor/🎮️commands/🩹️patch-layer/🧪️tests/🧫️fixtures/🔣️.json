@@ -361,14 +361,12 @@
       "pixel": {
         "width": 1,
         "height": 1,
-        "samples": [
-          [
-            255,
-            0,
-            0,
-            255
-          ]
-        ]
+        "mediaType": "image/png",
+        "source": {
+          "kind": "inline",
+          "hash": "49e1dad481e94dfab7c9573a9a81d56aa2ca629fe15a3f7a910aa4f47601c00d",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg=="
+        }
       }
     }
   },

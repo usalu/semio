@@ -1,5 +1,6 @@
 //! 🏁️ Turns a preview's recorded effects into the working graph's own mutations, and a selection of the working graph into a rule.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
@@ -46,11 +47,30 @@ struct Known {
 
 /// 🧮️ The content child's leaves that replay `steps` on `base`, in order.
 pub fn graph_leaves(base: &SemioGraphSnapshot, steps: &[Arc<Step>]) -> Vec<SemioGraphMutation> {
-    let nodes: HashMap<&str, usize> = base.nodes.iter().enumerate().map(|(index, node)| (node.id.value.as_str(), index)).collect();
-    let edges: HashMap<&str, usize> = base.edges.iter().enumerate().map(|(index, edge)| (edge.id.value.as_str(), index)).collect();
+    graph_leaves_fitting(base, steps, usize::MAX).1
+}
+
+/// 🧯️ Converts the longest complete prefix within a mutation limit in one pass.
+pub fn graph_leaves_fitting(base: &SemioGraphSnapshot, steps: &[Arc<Step>], maximum: usize) -> (usize, Vec<SemioGraphMutation>) {
+    if steps.is_empty() {
+        return (0, Vec::new());
+    }
+    let nodes = OnceCell::new();
+    let edges = OnceCell::new();
+    let node_at = |id: &str| {
+        nodes.get_or_init(|| base.nodes.iter().map(|node| (node.id.value.as_str(), node)).collect::<HashMap<_, _>>()).get(id).copied()
+    };
+    let edge_at = |id: &str| {
+        edges.get_or_init(|| base.edges.iter().map(|edge| (edge.id.value.as_str(), edge)).collect::<HashMap<_, _>>()).get(id).copied()
+    };
     let mut known = Known::default();
     let mut leaves = Vec::new();
-    for effect in steps.iter().flat_map(|step| &step.effects) {
+    let (mut current, mut before) = (0, 0);
+    for (index, effect) in steps.iter().enumerate().flat_map(|(index, step)| step.effects.iter().map(move |effect| (index, effect))) {
+        if index != current {
+            current = index;
+            before = leaves.len();
+        }
         match effect {
             Effect::CreateNode(node) => {
                 known.keys.insert((true, node.id.clone()), node.properties.keys().cloned().collect());
@@ -69,7 +89,7 @@ pub fn graph_leaves(base: &SemioGraphSnapshot, steps: &[Arc<Step>]) -> Vec<Semio
                     Target::Edge(id) => (false, id),
                 };
                 let keys = known.keys.entry((is_node, id.clone())).or_insert_with(|| {
-                    let held = if is_node { nodes.get(id.as_str()).map(|index| &base.nodes[*index].properties) } else { edges.get(id.as_str()).map(|index| &base.edges[*index].properties) };
+                    let held = if is_node { node_at(id).map(|node| &node.properties) } else { edge_at(id).map(|edge| &edge.properties) };
                     held.into_iter().flatten().map(|entry| entry.key.clone()).collect()
                 });
                 let held = keys.iter().any(|key| key == property);
@@ -105,14 +125,22 @@ pub fn graph_leaves(base: &SemioGraphSnapshot, steps: &[Arc<Step>]) -> Vec<Semio
             Effect::Resize { node, width, height } => leaves.push(SemioGraphMutation::ResizeNode(ResizeNode { id: GraphNodeId::new(node.clone()), width: *width, height: *height })),
             Effect::SetKind { node, kind } => leaves.push(SemioGraphMutation::ChangeNodeKind(ChangeNodeKind { id: GraphNodeId::new(node.clone()), new_kind: kind.clone() })),
             Effect::SetPorts { node, ports } => {
-                let count = known.ports.get(node).copied().unwrap_or_else(|| nodes.get(node.as_str()).map_or(0, |index| base.nodes[*index].ports.len()));
+                let count = known.ports.get(node).copied().unwrap_or_else(|| node_at(node).map_or(0, |node| node.ports.len()));
+                if count.saturating_add(ports.len()) > maximum - leaves.len() {
+                    leaves.truncate(before);
+                    return (index, leaves);
+                }
                 leaves.extend((0..count).rev().map(|index| SemioGraphMutation::RemoveNodePort(RemoveNodePort { node_id: GraphNodeId::new(node.clone()), index })));
                 leaves.extend(ports.iter().enumerate().map(|(index, port)| SemioGraphMutation::AddNodePort(AddNodePort { node_id: GraphNodeId::new(node.clone()), index, port: semio_port(port) })));
                 known.ports.insert(node.clone(), ports.len());
             }
         }
+        if leaves.len() > maximum {
+            leaves.truncate(before);
+            return (index, leaves);
+        }
     }
-    leaves
+    (steps.len(), leaves)
 }
 
 /// 🪄️ The mutations that replace `rule` with one that matches the selected part of the working graph: every selected node and the

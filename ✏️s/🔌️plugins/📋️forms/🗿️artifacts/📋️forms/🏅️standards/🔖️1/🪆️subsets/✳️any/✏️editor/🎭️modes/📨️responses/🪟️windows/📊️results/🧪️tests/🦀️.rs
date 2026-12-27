@@ -5,6 +5,8 @@ use crate::schema::response::{FormsAnswer, FormsResponse};
 use crate::schema::response::report::ReportQuery;
 use crate::FormsSnapshot;
 use semio_framework_test_fixtures::fixture_text;
+const _: &[u8] = include_bytes!("🧫️fixtures/🔣️.json");
+const _: &[u8] = include_bytes!("🧫️fixtures/🔣️answers.json");
 use semio_plugin::{ViewModel, ViewWindowInstance};
 use semio_ui_locale::{Locale, Terminology};
 
@@ -39,7 +41,7 @@ fn shown(view: &str) -> FormsResultsWindowTransient {
 
 #[test]
 fn shared_change_cases_move_the_window_state() {
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../✏️editor/🎭️modes/📨️responses/🪟️windows/📊️results/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let snapshot = responses(fixture["responses"].as_u64().unwrap() as usize, 1);
     for case in fixture["changes"].as_array().unwrap() {
         let next = change(&snapshot, &REVISION, FormsResultsWindowTransient::default(), case["field"].as_str(), case["value"].as_str(), case["id"].as_str(), Locale::En);
@@ -50,7 +52,7 @@ fn shared_change_cases_move_the_window_state() {
 
 #[test]
 fn responses_declare_a_chrome_aware_surface() {
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../✏️editor/🎭️modes/📨️responses/🪟️windows/📊️results/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let surface = definition().surface_kind;
     assert_eq!(surface.as_str(), fixture["surfaceKind"].as_str().unwrap());
     assert_eq!(serde_json::to_value(surface).unwrap(), fixture["surfaceKind"]);
@@ -59,7 +61,7 @@ fn responses_declare_a_chrome_aware_surface() {
 #[test]
 fn imported_timestamps_order_table_single_and_open() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../✏️editor/🎭️modes/📨️responses/🪟️windows/📊️results/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let case = &fixture["timestampOrder"];
     let mut snapshot = responses(4, 1);
     let revision = [7; 32];
@@ -155,7 +157,7 @@ fn large_sets_wait_for_statistics_and_keep_them_while_unchanged() {
 #[test]
 fn a_large_report_is_invalidated_by_an_interior_response_edit() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../✏️editor/🎭️modes/📨️responses/🪟️windows/📊️results/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let case = &fixture["reportInvalidation"];
     let mut snapshot = responses(case["count"].as_u64().unwrap() as usize, case["answersPerResponse"].as_u64().unwrap() as usize);
     let state = FormsResultsWindowTransient { search: case["query"].as_str().unwrap().into(), ..shown("summary") };
@@ -227,7 +229,7 @@ fn positions_kept_for_a_large_set_do_not_leak_into_a_smaller_one() {
 #[test]
 fn every_answer_kind_reads_as_text_and_the_summary_charts_it() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️answers.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../✏️editor/🎭️modes/📨️responses/🪟️windows/📊️results/🧪️tests/🧫️fixtures/🔣️answers.json")).unwrap();
     let mut snapshot = FormsSnapshot::default();
     snapshot.definition = semio_framework_pack_json::from_json_str(&fixture["definition"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     snapshot.responses = vec![semio_framework_pack_json::from_json_str(&fixture["response"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()];

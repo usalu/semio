@@ -40,6 +40,7 @@ export type WgpuHostIoRequest =
   | { readonly op: "import-held-file"; readonly token: number; readonly readAs?: string; readonly maxFileBytes: number }
   | { readonly op: "format-claims" }
   | { readonly op: "local-catalog-admit"; readonly document: import("@semio-tech/framework/config/mutations").LocalDocument }
+  | { readonly op: "local-catalog-read" }
   | { readonly op: "local-catalog-retire"; readonly documentId: string }
   | { readonly op: "sha256-hex"; readonly text: string }
   | { readonly op: "request-picked-file"; readonly accept: string }
@@ -139,7 +140,7 @@ export type WgpuInstalledExtensionRecord = {
 /** 🚪️ The binding the wgpu shell calls. `bytes` carries a download's already-decoded payload (the
  * `(data, encoding) → bytes` rule is the kernel's, answered in the shell before this is reached), and the
  * resolved string is the request's answer — `[]`-shaped JSON for a pick, `""` for a download. */
-export type WgpuHostIo = (requestJson: string, bytes: Uint8Array | null) => Promise<string>;
+export type WgpuHostIo = (requestJson: string, bytes: Uint8Array | null, signal?: AbortSignal) => Promise<string>;
 
 /** 🚪️ The global name the shell looks up. Declared here, beside both installs, so the three sites cannot
  * drift into two spellings. */
@@ -598,6 +599,10 @@ export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPi
       } catch (error) {
         return sizeRefusalJson(error);
       }
+    }
+    if (request.op === "local-catalog-read") {
+      if (localCatalog === undefined) throw new Error("wgpu-host-io.local-catalog: no catalog facet");
+      return JSON.stringify(localCatalog.catalog());
     }
     if (request.op === "local-catalog-admit" || request.op === "local-catalog-retire") {
       if (localCatalog === undefined) throw new Error("wgpu-host-io.local-catalog: no catalog facet");

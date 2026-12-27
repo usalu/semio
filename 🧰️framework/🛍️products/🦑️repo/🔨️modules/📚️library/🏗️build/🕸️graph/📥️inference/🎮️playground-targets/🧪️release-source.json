@@ -1,0 +1,39 @@
+{
+  "source": {
+    "viteConfig": "✏️s/dev/variant/vite.ts",
+    "browserEntry": "✏️s/dev/variant/browser.ts"
+  },
+  "cases": [
+    {
+      "name": "factory-free release",
+      "factories": [],
+      "entries": [
+        "{workspaceRoot}/✏️s/dev/variant/vite.ts",
+        "{workspaceRoot}/✏️s/dev/variant/browser.ts",
+        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🖥️renderer/⚛️react.ts"
+      ]
+    },
+    {
+      "name": "release with session factory",
+      "factories": [
+        {
+          "module": "@semio-tech/example",
+          "engine": "./example"
+        }
+      ],
+      "entries": []
+    },
+    {
+      "name": "generic release",
+      "entries": []
+    }
+  ],
+  "rendererRoot": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev",
+  "authoredFlow": {
+    "entries": [
+      "{workspaceRoot}/✏️s/🧑‍💻dev/🎭️variants/🌊️flow/🏗️builder/🌐️vite/📦️release.ts",
+      "{workspaceRoot}/✏️s/🧑‍💻dev/🎭️variants/🌊️flow/🚀️entry/🟦️.ts",
+      "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🖥️renderer/⚛️react.ts"
+    ]
+  }
+}

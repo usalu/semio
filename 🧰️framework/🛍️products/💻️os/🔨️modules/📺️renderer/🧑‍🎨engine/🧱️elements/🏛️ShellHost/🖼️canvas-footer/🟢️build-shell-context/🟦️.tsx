@@ -1,7 +1,7 @@
 /** 🟢️ The build shell context phase of useCanvasAndFooter. */
 import { useCallback, useEffect } from "../../../⚛️react-port/🟦️.ts";
 import { type ContextMenuItemSpec, type LocalizedLabel, organizeContextMenu, resolveWindowActions } from "@semio-tech/framework";
-import { type ContextMenuItem, isContextMenuPointerTarget } from "@semio-tech/ui-react";
+import { type ContextMenuItem, formatKeybindingShortcut, isContextMenuPointerTarget } from "@semio-tech/ui-react";
 import { mapContextMenuSpecs } from "../../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { actionCategoryId } from "../../../🛠️ShellHelpers/🪟️window-panes/🟦️.tsx";
 import { actionRequiresStagedForm } from "../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
@@ -32,7 +32,7 @@ export function useBuildShellContext({ session, activeWindowId, appLabelsOverlay
           id: `shell-menu.action.${action.id}`,
           label: resolveAppLabel(appLabelsOverlay, "action", action.id, resolveManifestLabel(action.label as LocalizedLabel | string, uiTerminology, uiLocale)) + (argCarrying ? "…" : ""),
           icon: action.iconId,
-          shortcut: action.keys ?? keysByActionId.get(action.id),
+          shortcut: formatKeybindingShortcut(action.keys ?? keysByActionId.get(action.id) ?? "") || undefined,
           destructive: action.kind === "mutation" && action.id.toLowerCase().includes("delete"),
           action: argCarrying ? "shell.openActionPane" : action.id,
           args: argCarrying ? { actionId: action.id } : undefined,

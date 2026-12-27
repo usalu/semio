@@ -2,6 +2,20 @@ use super::*;
 
 const MAXIMUM: usize = 2 * 1_024 * 1_024;
 
+#[test]
+fn snapshot_byte_references_match_neutral_cases() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("references.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let mut snapshot = crate::ShootingSnapshot::default();
+        for (index, url) in row["urls"].as_array().unwrap().iter().enumerate() {
+            snapshot.assets.push(crate::ShootingAsset { id: index.to_string(), name: String::new(), url: url.as_str().unwrap().into(), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None });
+        }
+        let actual = snapshot_byte_references(&snapshot).map(|refs| refs.into_iter().map(|reference| replication::StoredReference::line(&[reference.into()]).unwrap()).collect::<Vec<_>>());
+        if row["expected"].is_null() { assert!(actual.is_err()); }
+        else { assert_eq!(actual.unwrap(), row["expected"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_string()).collect::<Vec<_>>()); }
+    }
+}
+
 fn fixtures() -> serde_json::Value {
     serde_json::from_str(include_str!("../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🧪️tests/🧫️fixtures/🔣️.json")).expect("shared model files")
 }

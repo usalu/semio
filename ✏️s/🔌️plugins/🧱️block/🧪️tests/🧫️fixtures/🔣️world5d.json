@@ -1,0 +1,65 @@
+{
+  "partId": "part-a",
+  "representations": [
+    {
+      "id": "one",
+      "url": "/first/model.glb"
+    },
+    {
+      "id": "two",
+      "url": "/second/model.glb"
+    },
+    {
+      "id": "three",
+      "url": "/first/model.glb"
+    },
+    {
+      "id": "empty",
+      "url": ""
+    }
+  ],
+  "grip": {
+    "id": "north",
+    "kind": "socket",
+    "position": [
+      1,
+      2,
+      3
+    ],
+    "direction": [
+      0,
+      1,
+      0
+    ],
+    "radius": 0.25,
+    "color": "#0088ff"
+  },
+  "expected": {
+    "meshCount": 2,
+    "instanceIds": [
+      "one",
+      "two",
+      "three"
+    ],
+    "gripOwner": "part-a",
+    "gripFullId": "part-a:north",
+    "meshIds": {
+      "/first/model.glb": "mesh:7ea654c3dd0f959b",
+      "/second/model.glb": "mesh:0af02fb3bd99d92d"
+    },
+    "viewerInteractive": false
+  },
+  "pose": {
+    "orientation": [
+      0,
+      0,
+      0.7071067811865476,
+      0.7071067811865476
+    ],
+    "scale": [
+      2,
+      3,
+      4
+    ]
+  }
+}

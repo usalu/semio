@@ -146,12 +146,12 @@ function admitLocalMutations(
   setStatus(state, { pendingMutations: state.pendingMutations.length });
   if (exactEnvelopes === null || !hubBinding(state.config)) state.channel.postMessage(channelMessage);
   relayMutationsToHub(state, envelopes);
-  if (folderBinding(state.config)) setStatus(state, {});
+  if (archiveBinding(state.config)) setStatus(state, {});
   return true;
 }
 
 import { localAtomicDocumentFrames } from "../🧩️atomic-document-relay/🟦️.ts";
-import { folderBinding, setStatus } from "../🚦️document-status/🟦️.ts";
+import { archiveBinding, setStatus } from "../🚦️document-status/🟦️.ts";
 import { setPayloadTransferPaused } from "../🫥️payload-transfer/🚚️document/🟦️.ts";
 
 /** 🧷️ The folder lane's half of {@link relayAtomicHubPart}: the last part seals the group, stores it durably and relays it. */
@@ -210,7 +210,7 @@ export async function handleLocalMsg(state: ArtifactState, message: ArtifactActo
         rejectLocally(state, localCommandRejectionV1("local.backbone-malformed", "a config facet changes by mutation, never by archive put", { bytes: message.archive.length }));
         break;
       }
-const folder = folderBinding(state.config);
+const folder = archiveBinding(state.config);
       if (folder) {
         noteArchiveImages(state, message.references ?? []);
         await persistFolderArchive(state, folder, message.archive, takeFolderCoverage(state));
@@ -236,7 +236,7 @@ const folder = folderBinding(state.config);
       setPayloadTransferPaused(state, message.paused);
       break;
     case "externalChanged": {
-      if (folderBinding(state.config)) void state.revalidateFolder();
+      if (archiveBinding(state.config)) void state.revalidateFolder();
       break;
     }
     case "detach":

@@ -1,3 +1,5 @@
+import publicationSchema from "../../../../📇️catalog/📣️publication/🧬️schema/🔣️.json" with {type:"json"};
+import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {access,readFile} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {DESCRIPTOR_EMITTER_MANIFEST_V1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
@@ -134,6 +136,51 @@ export async function reactPlaygroundGeneratedArgumentsV1(
   const project = contribution ? await reactPlaygroundAncestorTargetsV1(workspace, contribution.browserEntry, control.signal) : [];
   const merged = new Map([...native,...project].map(args => [args[1]!, args]));
   return [...merged.values()].sort((left,right)=>left[1]! < right[1]! ? -1 : left[1]! > right[1]! ? 1 : 0);
+}
+
+/** 📣️ Collects owner-bound publication inputs before catalog projection. */
+export function publicationPrerequisitePathsV1(workspace:string,owner:string,manifest:string,value:unknown):readonly string[] {
+  const document=value as {schema?:unknown;publications?:readonly {source?:unknown;payloadSchema?:unknown;integrity?:readonly {path?:unknown}[]}[]};
+  if (validateJsonSchemaSubset(publicationSchema,value).length || !document || !Array.isArray(document.publications)) throw new Error("Invalid owner publication manifest");
+  const within=(base:string,path:string)=>{const tail=relative(base,path);return tail!==".."&&!tail.startsWith("..")&&!tail.startsWith("..\\")&&!isAbsolute(tail);};
+  const resolveInput=(name:unknown,authority:string)=>{
+    if(typeof name!=="string"||!name||isAbsolute(name)||name.includes("\\")||name.includes("\0")) throw new Error("Invalid publication input");
+    const path=resolve(dirname(manifest),name);if(!within(authority,path)||!within(workspace,path))throw new Error("Publication input escapes authority");return path;
+  };
+  return [...new Set(document.publications.flatMap(row=>{
+    if(!row||!Array.isArray(row.integrity))throw new Error("Invalid publication integrity");
+    return [resolveInput(row.source,owner),resolveInput(row.payloadSchema,owner),...row.integrity.map(item=>resolveInput(item.path,workspace))];
+  }))].sort();
+}
+
+/** 🔎️ Checks an input ancestry without following links and reports a missing leaf or parent. */
+export function publicationInputMissingV1(path:string,kind:(path:string)=>"file"|"directory"|"symlink"|null):boolean {
+  let prefix="";const parts=path.split("/");
+  for(const [index,part] of parts.entries()) {
+    prefix=prefix?`${prefix}/${part}`:part;const found=kind(prefix);
+    if(found===null)return true;
+    if(found!==(index===parts.length-1?"file":"directory"))throw new Error(`Publication input must be a no-follow regular file: ${prefix}`);
+  }
+  return false;
+}
+
+/** 🏗️ Plans missing publication inputs using their declared owning project targets. */
+export async function playgroundPublicationPrerequisitesV1(workspace:string,configured:string|undefined,control:import("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts").GeneratedScanControlV1):Promise<readonly (readonly string[])[]> {
+  const {publication}=await selectPlaygroundCatalogProviderV1(workspace,configured);
+  const {publicationIncludesPackageV1}=await import("../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🟦️.ts");
+  const {TAXONOMY}=await import("../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🟦️.ts");
+  const {discoverCatalogPackages,registryCatalogInputView}=await import("../../../../📦️packages/🟦️typescript/📇️inventory/🟦️.ts");
+  const {readOwnerPublicationManifestV1}=await import("../../../../📇️catalog/📣️publication/🟦️.ts");
+  const {generatedFileOwnersV1}=await import("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts");
+  const root=resolve(workspace),view=registryCatalogInputView(root,TAXONOMY),missing=new Set<string>();
+  let inspected=0;
+  for(const pkg of discoverCatalogPackages(root,TAXONOMY,view).filter(row=>row.lang==="🦀️rust"&&publicationIncludesPackageV1(publication,row.manifestPath))) {
+    control.signal?.throwIfAborted();if(++inspected%100===0)await control.report?.("running");
+    const manifest=readOwnerPublicationManifestV1(root,pkg,view);if(!manifest)continue;
+    const document={schema:"semio.os.catalog-publication/v1",publications:manifest.publications};
+    for(const input of publicationPrerequisitePathsV1(root,manifest.owner,manifest.path,document))if(publicationInputMissingV1(relative(root,input).replaceAll("\\","/"),path=>view.kind(path)))missing.add(input);
+  }
+  return missing.size ? generatedFileOwnersV1(root,[...missing],control) : [];
 }
 
 /** ⚛️ Runs the React generated-input scan in its stage without loading the playground server. */

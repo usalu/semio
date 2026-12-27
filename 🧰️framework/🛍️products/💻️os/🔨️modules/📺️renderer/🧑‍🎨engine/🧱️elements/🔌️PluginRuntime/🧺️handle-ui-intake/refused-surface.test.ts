@@ -33,12 +33,13 @@ test("a refused panel patch is shown in that panel while the other surfaces of t
   } finally {
     console.error = logged;
   }
-  for (const locale of ["en", "de"] as const) {
+  for (const locale of ["en", "de", undefined] as const) {
     const request = { windows: [{ key: documentWindow, hash: "installed" }], panels: [{ key: panel }], viewState: { locale } } as never;
     const response = await ownedUiRefreshResponse(instanceId, "actor", request, []);
     expect(response.windows).toEqual([{ key: documentWindow, hash: "installed" }]);
     const texts = (response.panels![0]!.value as { children: { component: { value?: string } }[] }).children.map((child) => child.component.value);
     expect(texts[1]).toContain(refused.rule!);
-    expect(texts[1]).toContain(locale === "en" ? "cannot be shown" : "kann nicht angezeigt werden");
+    if (locale !== "de") expect(texts[1]).toContain("cannot be shown");
+    if (locale !== "en") expect(texts[1]).toContain("kann nicht angezeigt werden");
   }
 });

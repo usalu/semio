@@ -76,10 +76,7 @@ impl SemanticRecord {
             Field::Document => value == expected.artifact_id,
             Field::Schema => value == schema,
             Field::Parent => request.owner().is_some_and(|owner| {
-                value.bytes().eq(owner
-                    .parent
-                    .artifact_id
-                    .bytes()
+                value.bytes().eq(request.archived_parent_id().unwrap_or(&owner.parent.artifact_id).bytes()
                     .chain(b"!".iter().copied())
                     .chain(owner.parent.dialect.artifact_kind.bytes())
                     .chain(b"@".iter().copied())

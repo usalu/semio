@@ -44,7 +44,7 @@ async fn loader_retains_exact_bytes_and_independent_identities_before_atomic_cod
     assert!(editor.grant.write);
     assert!(catalog.resolve_document_open(&descriptor, Some("s.fixture.document@1/*#viewer"), false).is_none());
     assert!(catalog.resolve_document_open(&descriptor, None, true).is_some());
-    assert!(document_codec(&fixture.schema).await.expect("codec registry").is_some());
+    assert!(document_codec(&fixture.schema).await.expect("codec registry").is_none());
     let progress = control.progress.lock().expect("progress lock");
     assert_eq!(progress.first().map(|entry| entry.stage), Some(AuthorityProgressStage::Preflight));
     assert_eq!(progress.last().map(|entry| entry.stage), Some(AuthorityProgressStage::CatalogResolved));
@@ -213,7 +213,7 @@ async fn trusted_browser_actor_loader_verifies_retains_and_cancels_before_public
         let result = TrustedCatalogLoader::load_fixture(&fixture.bundle_path, "fixture", &provider, &context).await;
         let accepted = law["accepted"].as_bool().unwrap();
         assert_eq!(result.is_ok(), accepted, "{}", law["id"]);
-        assert_eq!(document_codec(&fixture.schema).await.unwrap().is_some(), accepted, "{} codec publication", law["id"]);
+        assert!(document_codec(&fixture.schema).await.unwrap().is_none(), "{} must not mutate OS codec registry", law["id"]);
         let calls = provider.calls.lock().unwrap();
         assert_eq!(calls.iter().any(|package| package == "semio:fixture-editor"), accepted, "{} provider preview", law["id"]);
         if let Ok(catalog) = result {

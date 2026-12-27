@@ -56,13 +56,28 @@ pub const PLUGIN_INSTALL_TOP_GAP: f32 = 8.0;
 /// [`shell_chrome_string`] table the rest of this chrome reads. `Failed` carries its own reason —
 /// that string is the install's, already a sentence, so it is appended rather than replaced.
 pub fn plugin_install_banner_text(install: &ShellPluginInstall, is_de: bool) -> String {
-    let key = match install.phase {
-        ShellPluginInstallPhase::Resolving => "plugin.install.resolving",
-        ShellPluginInstallPhase::Loading => "plugin.install.loading",
-        ShellPluginInstallPhase::Cancelled => "plugin.install.cancelled",
-        ShellPluginInstallPhase::Failed(_) => "plugin.install.failed",
+    let generation = install.plugin_id == semio_renderer_wgpu_shell_plugins::NATIVE_GENERATION_INSTALL_TARGET;
+    let hub = install.plugin_id == semio_renderer_wgpu_shell_plugins::HUB_DISCOVERY_INSTALL_TARGET;
+    let key = match (&install.phase, generation, hub) {
+        (ShellPluginInstallPhase::Resolving, true, _) => "plugin.generation.resolving",
+        (ShellPluginInstallPhase::Loading, true, _) => "plugin.generation.loading",
+        (ShellPluginInstallPhase::Cancelled, true, _) => "plugin.generation.cancelled",
+        (ShellPluginInstallPhase::Failed(_), true, _) => "plugin.generation.failed",
+        (ShellPluginInstallPhase::Resolving, false, true) => "plugin.hub.resolving",
+        (ShellPluginInstallPhase::Loading, false, true) => "plugin.hub.loading",
+        (ShellPluginInstallPhase::Cancelled, false, true) => "plugin.hub.cancelled",
+        (ShellPluginInstallPhase::Failed(_), false, true) => "plugin.hub.failed",
+        (ShellPluginInstallPhase::Resolving, false, false) => "plugin.install.resolving",
+        (ShellPluginInstallPhase::Loading, false, false) => "plugin.install.loading",
+        (ShellPluginInstallPhase::Cancelled, false, false) => "plugin.install.cancelled",
+        (ShellPluginInstallPhase::Failed(_), false, false) => "plugin.install.failed",
     };
-    let head = format!("{} {}", shell_chrome_string(key, is_de), install.plugin_id);
+    let mut head = shell_chrome_string(key, is_de).to_string();
+    if !generation && !hub {
+        head.push(' ');
+        head.push_str(&install.plugin_id);
+    }
+    if let Some((completed, total)) = install.progress { head.push_str(&format!(" · {completed}/{total}")); }
     match &install.phase {
         ShellPluginInstallPhase::Failed(reason) => format!("{head}: {reason}"),
         _ => head,

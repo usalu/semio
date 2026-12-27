@@ -22,6 +22,42 @@ const committed = JSON.parse(readFileSync(join(root, "✏️s/🧑‍💻dev/�
 const entries: PluginRegistryEntry[] = committed.map((row) => ({ pluginId: row.pluginId, moduleUrl: `https://example.test/${row.pluginId}.js`, contributes: row.contributes, consumes: row.consumes, activationEvents: row.activationEvents }));
 const deferred = entries.filter((entry) => (entry.activationEvents ?? []).length > 0);
 
+test("an admitted deferred replacement stays active without mounting the catalog URL", async () => {
+  const rows: PluginRegistryEntry[] = [{ pluginId: "fixture", moduleUrl: "https://example.test/old.js", activationEvents: ["on-artifact-kind:fixture"] }];
+  let loads = 0;
+  const activator = createOnDemandActivator({ candidates: () => rows, active: () => new Set(), activate: async () => { loads++; } });
+  expect(activator.markAdmitted("fixture")).toBe(true);
+  expect(activator.owners({ kind: "event", event: "on-artifact-kind:fixture" })).toEqual([]);
+  expect((await activator.request({ kind: "event", event: "on-artifact-kind:fixture" })).active).toEqual(["fixture"]);
+  expect(loads).toBe(0);
+  expect(activator.markAdmitted("default-plugin")).toBe(false);
+  expect(activator.invalidate("fixture")).toBe(true);
+  expect(activator.owners({ kind: "event", event: "on-artifact-kind:fixture" })).toEqual(["fixture"]);
+});
+
+test("an in-flight activation cannot be marked admitted by a replacement", async () => {
+  const rows: PluginRegistryEntry[] = [{ pluginId: "fixture", moduleUrl: "https://example.test/old.js" }];
+  let finish!: () => void;
+  const pending = new Promise<void>(resolve => { finish = resolve; });
+  const activator = createOnDemandActivator({ candidates: () => rows, active: () => new Set(), activate: () => pending });
+  const request = activator.request({ kind: "plugin", pluginId: "fixture" });
+  expect(() => activator.markAdmitted("fixture")).toThrow("on-demand.activation-in-flight");
+  finish();
+  await request;
+});
+
+test("retiring an activation allows its owner to activate again", async () => {
+  const rows: PluginRegistryEntry[] = [{ pluginId: "fixture", moduleUrl: "https://example.test/fixture.js" }];
+  const active = new Set<string>();
+  let loads = 0;
+  const activator = createOnDemandActivator({ candidates: () => rows, active: () => active, activate: async () => { loads++; active.add("fixture"); }, onRetire: id => { active.delete(id); } });
+  await activator.request({ kind: "plugin", pluginId: "fixture" });
+  expect(activator.invalidate("fixture")).toBe(true);
+  expect(activator.owners({ kind: "plugin", pluginId: "fixture" })).toEqual(["fixture"]);
+  await activator.request({ kind: "plugin", pluginId: "fixture" });
+  expect(loads).toBe(2);
+});
+
 /** 🔎️ The independent oracle: whitespace tokens that start with `neuron-kind=`, no regular expression shared with the implementation. */
 const oracleKinds = (text: string): string[] => [...new Set(text.split(/\s+/u).filter((token) => token.startsWith("neuron-kind=")).map((token) => token.slice("neuron-kind=".length).replaceAll('"', "")))].sort();
 

@@ -72,3 +72,20 @@ for(const row of fixture.cancelledPublications)test(row.name,async()=>{
  await expect(result).rejects.toBe(reason);
  expect(graph.usable()).toBe(true);
 });
+
+
+test("breaker opening reports the typed first cause without sensitive text",async()=>{
+ const {mkdtempSync,rmSync,mkdirSync}=await import("node:fs"),{join}=await import("node:path"),{Database}=await import("bun:sqlite"),{default:cases}=await import("./breaker-causes.json");
+ const base=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-SHOOTING-WORKING-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});
+ const db=new Database(":memory:");
+ try{for(const row of cases){
+  const directory=mkdtempSync(join(base,"breaker-")),reported:unknown[]=[];
+  try{
+   const graph=createGraphFleetClientV1({endpoint:"http://secret.invalid",instance:"test",token:"private-token",upload:false,stateDirectory:directory},{fetch:(async()=>{if(row.kind==="network")throw Error("secret detail");if(row.kind==="timeout")throw new DOMException("secret timeout","TimeoutError");return new Response("secret body",{status:row.value});}) as typeof fetch,onBreakerOpen:value=>reported.push(value)});
+   expect(await graph.getResult("a".repeat(64))).toBe(row.code==="denied"?"denied":"down");
+   const expected=db.query("SELECT CASE WHEN ?1 = 1 THEN ?2 WHEN ?3 = 403 THEN ?4 WHEN ?6 = 1 THEN ?7 ELSE ?5 END AS code").get(Number(row.kind==="network"),"unreachable",row.value??0,"denied","server-error",Number(row.kind==="timeout"),"no-answer") as {code:string};
+   expect(reported).toEqual([{code:expected.code,status:row.status}]);
+   expect(JSON.stringify(reported)).not.toContain("secret");
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ }}finally{db.close();}
+});

@@ -1,4 +1,5 @@
 import {afterAll,expect,test} from "bun:test";
+import {declarePackedReaderV1} from "../../../../../../🏗️build/🗄️cas/🗜️packed/🎓️reader/🧪️tests/🧰️declared.ts";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
@@ -6,6 +7,8 @@ import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {casPackedPathV1,packCasBytesSyncV1} from "../../../../../../🏗️build/🗄️cas/🗜️packed/🟦️.ts";
 
+
+declarePackedReaderV1(join(tmpdir(),"semio-declared-reader-"+process.pid));
 /** 🛟️ Contract: whatever is wrong with the store, the compiler wrapper ends with status 0 and the outputs the compiler itself writes: it serves a unit with sound packed objects without compiling, and compiles when an object is damaged, when one is gone and when the store cannot be written.
  * @see ../../../📜️script.ts */
 const base=realpathSync(mkdtempSync(join(tmpdir(),"packed-fallback-")));

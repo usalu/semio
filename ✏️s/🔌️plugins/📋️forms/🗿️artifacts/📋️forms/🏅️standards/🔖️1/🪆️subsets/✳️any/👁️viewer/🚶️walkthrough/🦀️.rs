@@ -1,7 +1,7 @@
 //! 🚶️ The read-only walk through a form: its screens, the chunks of long questions, the position and the conditions in words. The
 //! TypeScript twin `🟦️.ts` runs the same fixtures.
 
-use crate::answering::render::{SHOWN_CHOICES, SHOWN_ROWS};
+use crate::answering::render::{choice_page_size_for, SHOWN_CHOICES, SHOWN_ROWS};
 use crate::schema::definition::FormsDefinition;
 use crate::{FormExpr, FormQuestion};
 use semio_framework_value::DslValue;
@@ -28,15 +28,27 @@ pub fn screen_at(definition: &FormsDefinition, index: usize) -> Screen {
 }
 
 /// 🪟️ The first shown choice or row of every chunk one question is split into.
-pub fn question_offsets(question: &FormQuestion) -> Vec<usize> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum QuestionChunk { Control(usize), Columns(usize) }
+
+pub fn question_chunks(question: &FormQuestion) -> Vec<QuestionChunk> {
+    question_chunks_for(question, false)
+}
+
+/// 🖼️ Splits a question using the same resource mode as its rendered controls.
+pub fn question_chunks_for(question: &FormQuestion, resources: bool) -> Vec<QuestionChunk> {
     let options = question.options.as_ref().map_or(0, Vec::len);
     let (total, size) = match question.kind.as_str() {
-        "single" | "multi" => (options, SHOWN_CHOICES),
+        "single" | "multi" => (options, choice_page_size_for(question, resources, false)),
         "ranking" => (options, SHOWN_ROWS),
         "matrix" => (question.rows.as_ref().map_or(0, Vec::len), SHOWN_ROWS),
         _ => (0, 1),
     };
-    (0..total.div_ceil(size).max(1)).map(|index| index * size).collect()
+    let mut chunks: Vec<_> = (0..total.div_ceil(size).max(1)).map(|index| QuestionChunk::Control(index * size)).collect();
+    if question.kind == "matrix" && options > SHOWN_CHOICES {
+        chunks.extend((0..options).step_by(SHOWN_CHOICES).map(QuestionChunk::Columns));
+    }
+    chunks
 }
 
 /// 🧭️ The screen and part a navigation request leads to; a jump value wins and unreadable input keeps the place.

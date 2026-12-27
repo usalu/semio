@@ -50,18 +50,6 @@ aliases = ["stdio i-json"]
 ports = { react = 6215, wgpu = 6315 }
 
 [[package.metadata.semio.playground]]
-variant = "stdio-csv"
-app = "s.stdio.csv@rfc4180/*#editor"
-aliases = ["stdio csv"]
-ports = { react = 6212, wgpu = 6312 }
-
-[[package.metadata.semio.playground]]
-variant = "stdio-tsv"
-app = "s.stdio.tsv@iana/*#editor"
-aliases = ["stdio tsv"]
-ports = { react = 6213, wgpu = 6313 }
-
-[[package.metadata.semio.playground]]
 variant = "stdio-html"
 app = "s.stdio.html@5/*#editor"
 aliases = ["stdio html"]

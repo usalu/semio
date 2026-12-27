@@ -17,7 +17,16 @@
     { "name": "Breaks an overlong word between clusters", "content": "abcdefgh", "columns": 3, "align": "start", "letterSpacing": 0, "lineHeight": 1.2, "lines": ["abc", "def", "gh"] },
     { "name": "Keeps blank lines", "content": "a\n\nb", "columns": null, "align": "start", "letterSpacing": 0, "lineHeight": 2, "lines": ["a", "", "b"] }
   ],
-  "offsets": [
+  "circle": {
+  "content": "Hgx",
+  "center": [200, 200],
+  "radius": 150,
+  "offsets": [0, 60.5, 200],
+  "scale": 2,
+  "mismatch": 0.035,
+  "shift": 3
+ },
+ "offsets": [
     { "name": "Latin letters wider than one byte", "family": "shareTechMono", "content": "äöü ßé\nàç", "lines": ["äöü ßé", "àç"], "utf8": [[0, 11], [12, 16]], "utf16": [[0, 6], [7, 9]] },
     { "name": "Astral scalars", "family": "notoEmoji", "content": "😀\n😀😀", "lines": ["😀", "😀😀"], "utf8": [[0, 4], [5, 13]], "utf16": [[0, 2], [3, 7]] }
   ],

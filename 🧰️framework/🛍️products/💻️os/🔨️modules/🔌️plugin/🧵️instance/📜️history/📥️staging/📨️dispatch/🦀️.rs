@@ -14,7 +14,7 @@ use semio_plugin_decl_emission::{Emit, TransactionPhase};
 use semio_framework::{Fault, FaultFrom};
 use std::future::Future;
 use semio_plugin_instance_stores::stores_components::InstanceStores;
-use store::{MemberFactory, Mutation, SpaceMember};
+use store::{MemberFactory, Mutation, SpaceMember, os_store::store_schema::HistoryLane};
 use protocol::OpText;
 use semio_plugin_reactor_app::PluginApp;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
@@ -90,11 +90,13 @@ impl<A: ArtifactApp> CommandHistory<A> {
         Some(HistoryViewPatch { fresh_from, rebuild, positions })
     }
 
-    /// ↩️ The history body's undo and redo availability: a document edit, a composed member's applied tail, a live shell
-    /// row (`inverse_rows` of them, the undone ones aside), a history edit or a document load to undo; a redo of any of them.
+    /// ↩️ The history body's undo and redo availability for this actor: a document edit it authored, a composed member's
+    /// applied tail, a live shell row (`inverse_rows` of them, the undone ones aside), a history edit or a document load to
+    /// undo; a redo of any of them. Another actor's edits count for neither: undo withdraws only the actor's own.
     pub fn history_view_stacks(&self, stores: &InstanceStores<A>, child_applied_tails: &HashSet<String>, child_has_redo_tail: bool, inverse_rows: usize) -> (bool, bool) {
-        let can_undo = !stores.store.applied_edit_ids().is_empty() || !child_applied_tails.is_empty() || inverse_rows > self.shell_undone.len() || self.supersede_can_undo(stores) || stores.kept_document_due(false);
-        let can_redo = !stores.store.redo_edit_ids().is_empty() || child_has_redo_tail || !self.shell_redo.is_empty() || self.supersede_redo_target(stores).is_some() || stores.kept_document_due(true);
+        let own = |edit_id: &String| stores.store.edit_is_local(edit_id) && stores.store.edit_lane(edit_id) == HistoryLane::Document;
+        let can_undo = stores.store.applied_edit_ids().iter().rev().any(own) || !child_applied_tails.is_empty() || inverse_rows > self.shell_undone.len() || self.supersede_can_undo(stores) || stores.kept_document_due(false);
+        let can_redo = stores.store.redo_edit_ids().iter().rev().any(own) || child_has_redo_tail || !self.shell_redo.is_empty() || self.supersede_redo_target(stores).is_some() || stores.kept_document_due(true);
         (can_undo, can_redo)
     }
 

@@ -22,6 +22,8 @@ impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowDirectSto
             return None;
         }
         match command {
+            FlowCommand::SetPreviewOutlinePage(payload) if payload.anchor.len() <= FLOW_STORE_MAX_TEXT_BYTES => Some(1),
+            FlowCommand::SetPreviewOutlinePage(_) => None,
             FlowCommand::SetPreviewOff(payload) if payload.ids.len() <= FLOW_STORE_MAX_MUTATION_ITEMS && payload.ids.iter().map(String::len).fold(0, usize::saturating_add) <= FLOW_STORE_MAX_TEXT_BYTES => {
                 FLOW_DIRECT_STORE_CAPACITY.rows_for_items(1)
             }
@@ -62,6 +64,20 @@ impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowDirectSto
         let config = main::config::from_snapshot(context.window_config.as_ref());
         if self.completed || self.closing {
             return Err(Fault::from("flow-retained-direct-work-terminal"));
+        }
+        if let FlowCommand::SetPreviewOutlinePage(payload) = command {
+            if payload.anchor.len() > FLOW_STORE_MAX_TEXT_BYTES { return Err(Fault::from("flow-preview-outline-anchor-capacity")); }
+            let window = context.window_transient.as_ref().ok_or_else(|| Fault::from("flow-preview-window-transient-required"))?;
+            if view.window_id.as_deref() != Some(window.window_id()) { return Err(Fault::from("flow-preview-window-transient-stale")); }
+            if !view.window_instances.iter().any(|entry| entry.id == window.window_id() && entry.window_kind_id == crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_PREVIEW) { return Err(Fault::from("flow-preview-window-kind-required")); }
+            let mut transient = main::transient::from_snapshot(Some(window));
+            transient.preview_outline_anchor = payload.anchor.clone();
+            transient.preview_outline_offset = payload.offset;
+            self.completed = true;
+            return Ok(ArtifactCommandWorkStep::CompleteWithEphemeral {
+                emit: Emit { ui_scope: semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![shape_preview::FLOW_PLAY_BODY_PREVIEW.to_string()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false }, ..Default::default() },
+                ephemeral: semio_plugin::EphemeralEmit { presence: Vec::new(), transient: Vec::new(), window_transient: vec![main::transient::addressed(view, transient)?] },
+            });
         }
         if let FlowCommand::DuplicateWidget(payload) = command {
             if payload.widget_id.is_empty() || payload.widget_id.len() > 256 {

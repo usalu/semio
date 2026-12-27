@@ -27,6 +27,10 @@ test("the CAD Pages site declares bilingual metadata and keeps its browser asset
   for (const root of fixture.invalidStableRoots) {
     expect(siteValidator({ ...cad, versioned: { stableRoots: [root] } }), root).toBe(false);
   }
+  for (const root of fixture.invalidReleaseRoots) {
+    expect(siteValidator({ ...cad, versioned: { stableRoots: ["cad-assets"], releaseRoots: [root] } }), root).toBe(false);
+  }
+  expect(siteValidator({ ...cad, versioned: { stableRoots: ["cad-assets"], releaseRoots: ["cad-assets/🏗️modelDefinitions"] } })).toBe(true);
   expect(cad.panes).toEqual(fixture.panes);
   expect(Object.keys(cad.title)).toEqual(fixture.languages);
   expect(Object.keys(cad.description)).toEqual(fixture.languages);

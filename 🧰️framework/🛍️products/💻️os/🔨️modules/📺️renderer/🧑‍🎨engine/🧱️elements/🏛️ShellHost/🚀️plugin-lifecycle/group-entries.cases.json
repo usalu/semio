@@ -1,0 +1,199 @@
+[
+  {
+    "name": "resident manifest replaces catalog tags and dependencies",
+    "catalog": [
+      {
+        "pluginId": "model",
+        "moduleUrl": "/old.wasm",
+        "tags": [
+          "old"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "old-base"
+          }
+        ]
+      }
+    ],
+    "retained": [],
+    "loaded": [
+      {
+        "pluginId": "model",
+        "tags": [
+          "3d-artifacts"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "new-base"
+          }
+        ],
+        "moduleUrl": "/new.wasm"
+      }
+    ],
+    "expected": [
+      {
+        "pluginId": "model",
+        "moduleUrl": "/new.wasm",
+        "tags": [
+          "3d-artifacts"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "new-base"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a retained dynamic owner remains available after group unload",
+    "catalog": [],
+    "retained": [
+      {
+        "pluginId": "video",
+        "moduleUrl": "/video.wasm",
+        "tags": [
+          "video"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "base"
+          }
+        ]
+      }
+    ],
+    "loaded": [],
+    "expected": [
+      {
+        "pluginId": "video",
+        "moduleUrl": "/video.wasm",
+        "tags": [
+          "video"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "base"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "an admitted dynamic owner overrides retained metadata",
+    "catalog": [],
+    "retained": [
+      {
+        "pluginId": "video",
+        "moduleUrl": "/old.wasm",
+        "tags": [
+          "old"
+        ],
+        "dependencies": []
+      }
+    ],
+    "loaded": [
+      {
+        "pluginId": "video",
+        "tags": [
+          "video"
+        ],
+        "dependencies": [],
+        "moduleUrl": "/new.wasm"
+      }
+    ],
+    "expected": [
+      {
+        "pluginId": "video",
+        "moduleUrl": "/new.wasm",
+        "tags": [
+          "video"
+        ],
+        "dependencies": []
+      }
+    ]
+  },
+  {
+    "name": "document-specific instances do not alter local plugin groups",
+    "catalog": [
+      {
+        "pluginId": "video",
+        "moduleUrl": "/local.wasm",
+        "tags": [
+          "video"
+        ],
+        "dependencies": []
+      }
+    ],
+    "retained": [],
+    "loaded": [
+      {
+        "pluginId": "video",
+        "tags": [
+          "other"
+        ],
+        "dependencies": [],
+        "moduleUrl": "/remote.wasm",
+        "catalogModule": true
+      }
+    ],
+    "expected": [
+      {
+        "pluginId": "video",
+        "moduleUrl": "/local.wasm",
+        "tags": [
+          "video"
+        ],
+        "dependencies": []
+      }
+    ]
+  },
+  {
+    "name": "resident manifests without tags clear the prior catalog tags",
+    "catalog": [
+      {
+        "pluginId": "model",
+        "moduleUrl": "/old.wasm",
+        "tags": [
+          "old"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "old-base"
+          }
+        ]
+      }
+    ],
+    "retained": [],
+    "loaded": [
+      {
+        "pluginId": "model",
+        "moduleUrl": "/new.wasm"
+      }
+    ],
+    "expected": [
+      {
+        "pluginId": "model",
+        "moduleUrl": "/new.wasm"
+      }
+    ]
+  },
+  {
+    "name": "discovery refresh updates URLs, retains absent metadata, and honors explicit empty tags",
+    "catalog": [],
+    "retained": [
+      { "pluginId": "model", "moduleUrl": "/old-model.wasm", "tags": ["model"], "dependencies": [{ "pluginId": "base" }] },
+      { "pluginId": "video", "moduleUrl": "/old-video.wasm", "tags": ["video"] }
+    ],
+    "discovered": [
+      { "pluginId": "model", "moduleUrl": "/model.wasm" },
+      { "pluginId": "video", "moduleUrl": "/video.wasm", "tags": [] },
+      { "pluginId": "base", "moduleUrl": "/base.wasm", "tags": ["base"] }
+    ],
+    "loaded": [],
+    "expected": [
+      { "pluginId": "model", "moduleUrl": "/model.wasm", "tags": ["model"], "dependencies": [{ "pluginId": "base" }] },
+      { "pluginId": "video", "moduleUrl": "/video.wasm", "tags": [] },
+      { "pluginId": "base", "moduleUrl": "/base.wasm", "tags": ["base"] }
+    ]
+  }
+]

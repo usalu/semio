@@ -278,34 +278,42 @@
       "required": [
         "width",
         "height",
-        "samples"
+        "mediaType",
+        "source"
       ],
       "properties": {
         "width": {
           "type": "integer",
-          "minimum": 0,
-          "maximum": 4294967295
+          "minimum": 1,
+          "maximum": 16384
         },
         "height": {
           "type": "integer",
-          "minimum": 0,
-          "maximum": 4294967295
+          "minimum": 1,
+          "maximum": 16384
         },
-        "samples": {
-          "type": "array",
-          "items": {
-            "type": "array",
-            "minItems": 4,
-            "maxItems": 4,
-            "items": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 255
+        "source": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "hash", "data"],
+              "properties": {
+                "kind": { "const": "inline" },
+                "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                "data": { "type": "string", "contentEncoding": "base64", "maxLength": 34952536 }
+              }
             }
-          }
+          ]
+        },
+        "mediaType": {
+          "enum": [
+            "image/png",
+            "image/jpeg"
+          ]
         }
       },
-      "description": "Ordered logical RGBA samples; admitted sample count equals width multiplied by height."
+      "description": "An imported picture: its original file, with the upright extent in pixels."
     },
     "DrawingArtboard": {
       "title": "DrawingArtboard",
@@ -1098,6 +1106,11 @@
         },
         "italic": {
           "type": "boolean"
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
         }
       }
     },

@@ -29,7 +29,7 @@ import {dryImportRefusalV1,supervisorEntryOfV1,swapRefusedMessageV1} from "./�
 import {lostCopyV1,lostEventPathV1} from "./🗃️lost-layout/🟦️.ts";
 import {blindOutcomesV1,contentFirstSeenAtV1,pathJournalsV1,type BlindOutcomeV1} from "./🕳️blind-journal/🟦️.ts";
 import {recordConflictStoredV1} from "./📣️conflicts/🟦️.ts";
-import {BLIND_PUT_POLICY_V1,fileBeforeApplyV1,gitBlobIdOfFileV1,KEPT_CLASH_POLICY_V1,keptBurstV1,keptReapplyV1,appliedRunContinuousV1,putBaseVerdictV1,keptClashVerdictV1,keptEditVerdictV1,publishBaseVerdictV1,replayVerdictV1} from "../🎣️tiers/🟦️.ts";
+import {BLIND_PUT_POLICY_V1,deletedPathPutVerdictV1,fileBeforeApplyV1,gitBlobIdOfFileV1,KEPT_CLASH_POLICY_V1,keptBurstV1,keptReapplyV1,appliedRunContinuousV1,putBaseVerdictV1,keptClashVerdictV1,keptEditVerdictV1,publishBaseVerdictV1,replayVerdictV1} from "../🎣️tiers/🟦️.ts";
 import {committedBlobsV1,committedPathsV1} from "../🌿️git/🟦️.ts";
 import {mergeBytesLimitV1,mergeTextV1} from "./🔀️merge/🟦️.ts";
 import {unprovenRevertIsStaleV1,unpublishedEditVerdictV1,UNPUBLISHED_EDIT_POLICY_V1,breachAuthorityVerdictV1,REBASELINE_POLICY_V1,REGISTER_LAG_POLICY_V1,registerLagVerdictV1,publishGroundVerdictV1,PUBLISH_GROUND_POLICY_V1,type PublishGroundReasonV1,rebaselineVerdictV1,liftResyncVerdictV1,type PathAncestryV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,type ProbationObservationV1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,JUMP_POLICY_V1,ringPushV1,ringVerdictV1,staleWriterVerdictV1,STALE_WRITER_POLICY_V1,deletedPutVerdictV1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,jumpPublishVerdictV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,publishGateVerdictV1,type PublishGateVerdictV1,type PublishObservationV1,type EchoRecordV1,type EventDaemonGenerationV1,type EventSourcePolicyV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,EVENT_SOURCE_POLICY_V1,eventSourceStartV1,eventSourceStepV1,HotSetV1,LatencyV1,nextDelayV1,readHintsV1,recencyOrderV1,recentDirectoriesV1,scanResumeV1,ensureHintsV1,type EventSourceV1,type HintReadCursorV1,type HintReceiptV1,type LatencyReportV1} from "../🎣️tiers/🟦️.ts";
@@ -74,7 +74,8 @@ import resilienceSchema from "../🛡️resilience/🧬️schema/🔣️.json" w
 import {clippedTextV1,renderBoundedMessageV1} from "../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {parseProcessIdentityV1,processHolderAliveV1,ownProcessIdentityV1} from "../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {fleetReadsKindV1,fleetReadsSetsV1} from "./📶️protocol/🟦️.ts";
-import {markSetsV1} from "./🧳️change-sets/🟦️.ts";
+import {keepOpenSetV1,markSetsV1} from "./🧳️change-sets/🟦️.ts";
+import {keepPendingRestoresV1,pendingRestoresV1} from "./🩹️pending-restores/🟦️.ts";
 import {conflictedV1} from "./📣️conflicts/🔒️holds/🟦️.ts";
 import {tendResolutionsV1} from "./📣️conflicts/🔒️holds/🛠️resolve/🟦️.ts";
 import {readParkV1} from "./🅿️park/🟦️.ts";
@@ -254,6 +255,7 @@ async function staleBaseActOn(replica:ReplicaV1,path:string,sha256:string,base:s
  const restores=echoRestores.get(replica)??new Set<string>();
  echoRestores.set(replica,restores);
  restores.add(path);
+ keepPendingRestoresV1(replica.settings.worktree,restores);
  enqueueId(replica,id);
 }
 
@@ -271,6 +273,7 @@ async function echoActOn(replica:ReplicaV1,path:string,verdict:"hold"|"restore",
  const restores=echoRestores.get(replica)??new Set<string>();
  echoRestores.set(replica,restores);
  restores.add(path);
+ keepPendingRestoresV1(replica.settings.worktree,restores);
  enqueueId(replica,id);
 }
 
@@ -1382,6 +1385,7 @@ export async function openReplicaV1(options:ReplicaOptionsV1,sink:ReplicaSinkV1=
   attachEditHealthV1(replica,options.editHealth);
   attachModuleHoldV1(replica,options.moduleHold);
   await loadKeptCorruptLinesV1(join(settings.worktree,".cache","f","quarantine"));
+ for(const path of pendingRestoresV1(settings.worktree)){const id=replica.book.find(path);if(id===undefined)continue;const restores=echoRestores.get(replica)??new Set<string>();echoRestores.set(replica,restores);restores.add(path);enqueueId(replica,id);}
   if(corrupt!==undefined){
    replica.say({event:"state-rebuilt",reason:corrupt.includes("missing")?"missing":"corrupt",message:corrupt});
    await rebuildFromStore(replica,sink);
@@ -2349,6 +2353,7 @@ export async function holdKeptEditV1(replica:ReplicaV1,path:string,sha256:string
  if(!same(await lstat(target).catch(()=>undefined)))return "changed";
  const restores=echoRestores.get(replica)??new Set<string>();
  echoRestores.set(replica,restores);restores.add(path);
+ keepPendingRestoresV1(replica.settings.worktree,restores);
  const id=replica.book.find(path);
  if(id!==undefined)enqueueId(replica,id);
  const mine=shortSha(sha256)!.slice(0,12),theirs=shortSha(head.sha256)!.slice(0,12),where=lostEventPathV1(head.hlc,path);
@@ -2357,7 +2362,7 @@ export async function holdKeptEditV1(replica:ReplicaV1,path:string,sha256:string
  return "replaced";
 }
 
-type ReplayV1=Readonly<{verdict:"replay"|"retry";head:FleetManifestEntryV1|null;later?:true}>;
+type ReplayV1=Readonly<{verdict:"replay"|"retry"|"new";head:FleetManifestEntryV1|null;later?:true}>;
 
 /** 🪞️ Whether the newest journal event of a path, a put or a delete, is this origin's own. */
 function newestIsOwnV1(replica:ReplicaV1,rows:readonly (readonly [string,string|null,string|null])[]):boolean{
@@ -2373,7 +2378,7 @@ function foreignHeadV1<Head extends Readonly<{hlc:string;sha256:string}>>(replic
 
 /** 🧬️ Asks committed git history (`committedPathsV1` for the paths no manifest head names: a path no commit ever touched cannot replay a committed version and publishes, and where that history cannot be read a path without a journal head of another origin publishes too, since there is nothing to overwrite; then `committedBlobsV1`, one batch per round, a time limit, cancellable, optional locks off) about the puts of one slice that have no base and replace a different head of another origin (`replayVerdictV1`): a path whose manifest knows no head is asked first by git and only when git holds the bytes by the journal (`blindOutcomesV1`), which holds the path when it cannot be read. A git error or timeout answers `retry`; a round checks at most `replayMaximumPaths` such puts and holds the rest for later rounds (reported once with the count), never publishing them unchecked; a replica without `.git` and bytes git does not know publish as today. */
 async function replayLookupV1(replica:ReplicaV1,slice:readonly Job[],prepared:readonly (Prepared|undefined)[],signal?:AbortSignal):Promise<ReadonlyMap<string,ReplayV1>>{
- const answers=new Map<string,ReplayV1>(),candidates:{path:string;sha256:string;file:string;head:FleetManifestEntryV1|undefined}[]=[];
+ const answers=new Map<string,ReplayV1>(),candidates:{path:string;sha256:string;file:string;head:FleetManifestEntryV1|undefined}[]=[],buried:{path:string;sha256:string;file:string}[]=[];
  for(const [index,item] of prepared.entries()){
   const {entry,current}=slice[index]!;
   if(item===undefined||item.touch||item.sha256===undefined||entry.kind==="link"||entry.path.startsWith(".git/")||sealed(entry.path))continue;
@@ -2384,6 +2389,23 @@ async function replayLookupV1(replica:ReplicaV1,slice:readonly Job[],prepared:re
    if(shortSha(head.sha256)===shortSha(item.sha256)||parseHlcV1(head.hlc).originId===replica.settings.originId)continue;
    candidates.push({path:entry.path,sha256:item.sha256,file:absolute(replica.settings.worktree,entry.path),head});
   }else if(head?.operation!=="delete")candidates.push({path:entry.path,sha256:item.sha256,file:absolute(replica.settings.worktree,entry.path),head:undefined});
+  else if(parseHlcV1(head.hlc).originId!==replica.settings.originId)buried.push({path:entry.path,sha256:item.sha256,file:absolute(replica.settings.worktree,entry.path)});
+ }
+ const named=await pathJournalsV1(replica.settings.storeRoot,candidates.filter(candidate=>candidate.head===undefined).map(candidate=>candidate.path),signal);
+ for(let index=candidates.length-1;index>=0;index--){
+  const candidate=candidates[index]!,newest=candidate.head===undefined?named.get(candidate.path)?.reduce<readonly [string,string|null,string|null]|undefined>((last,row)=>last===undefined||row[0]>last[0]?row:last,undefined):undefined;
+  if(newest===undefined||newest[1]!==null||parseHlcV1(newest[0]).originId===replica.settings.originId)continue;
+  candidates.splice(index,1);buried.push(candidate);
+ }
+ for(const grave of buried){
+  const rows=(await pathJournalsV1(replica.settings.storeRoot,[grave.path],signal)).get(grave.path),limit={signal,timeoutMilliseconds:BLIND_PUT_POLICY_V1.replayTimeoutMilliseconds};
+  let git:"known"|"unknown"|"error"|"no-git"=rows===undefined?"error":rows.some(row=>row[1]!==null&&shortSha(row[1])===shortSha(grave.sha256))?"known":"unknown";
+  if(git==="unknown"){
+   const touched=await committedPathsV1(replica.settings.worktree,[grave.path],limit),found=(await committedBlobsV1(replica.settings.worktree,[grave.path],limit)).get(grave.path),id=await gitBlobIdOfFileV1(grave.file,signal);
+   git=found==="no-git"||touched==="no-git"?"no-git":found===undefined||found==="error"||id===null?"error":found.has(id)?"known":touched!=="error"&&touched.complete?"unknown":"error";
+  }
+  const verdict=deletedPathPutVerdictV1(git);
+  if(verdict!=="stale")answers.set(grave.path,{verdict:verdict==="hold"?"retry":"new",head:null});
  }
  if(candidates.length===0)return answers;
  const headless=candidates.filter(candidate=>candidate.head===undefined);
@@ -2690,6 +2712,12 @@ export async function watchUnpublishedV1(replica:ReplicaV1,paths:readonly string
  }
  if(logged.size>policy.maximumWatched)logged.clear();
 }
+
+/** 🧳️ Whether a planned path of an open set still holds content the register does not know. */
+const stillDiffersV1=(replica:ReplicaV1)=>(path:string):boolean=>{
+ const stat=statSync(absolute(replica.settings.worktree,path),{throwIfNoEntry:false}),row=replica.files.get(path);
+ return stat!==undefined&&(row===undefined||row.mtimeMs!==stat.mtimeMs);
+};
 
 async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:readonly string[],walked?:WalkV1,flat?:readonly string[],cold?:boolean,large?:LargePublishV1,durableHint=false,onlyNewPaths=false):Promise<PublishResultV1>{
  await liftResyncV1(replica);
@@ -3047,7 +3075,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
      else if(verdict==="head"){retry.push(entry.path);return;}
      else if(verdict==="deleted"&&(appliedRemoved!==null||over.deleted!==null))base=appliedRemoved??over.deleted;
      else if(verdict==="deleted"&&appliedRemoved===null&&over.deleted===null){}
-     else if(verdict==="hold"||verdict==="deleted"){
+     else if((verdict==="hold"||verdict==="deleted")&&replays.get(entry.path)?.verdict!=="new"){
       const mine=shortSha(item.sha256)!.slice(0,12),theirs=over.sha256===null?"a delete":shortSha(over.sha256)!.slice(0,12);
       noteOnce(replica,`held-back:${entry.path}:${mine}:blind`,{event:"held-back",path:entry.path,reason:"publish-blind-put",hlc:over.hlc,loser:item.sha256,winner:over.sha256??"",message:`${entry.path}: a put without a base over ${theirs} of another origin is refused, the bytes ${mine} are kept under lost/ and recorded and the head replaces the file (conflict) / ${entry.path}: ein Put ohne Basis über ${theirs} eines anderen Ursprungs wird abgelehnt, die Bytes ${mine} liegen unter lost/ und sind festgehalten und der Stand ersetzt die Datei (Konflikt)`});
       if(over.sha256===null){touched++;deleteHolds.push([entry.path,item.sha256,{hlc:over.hlc,operation:"delete"} as FleetManifestEntryV1,{mtimeMs:entry.mtimeMs,bytes:entry.bytes}]);return;}
@@ -3110,7 +3138,8 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
      events.push(...merged);
     }
     if(await fleetReadsSetsV1(storeRoot,originId))events.splice(0,events.length,...markSetsV1(events));
-    const head=await phased(replica,"publish:append",()=>appendEventsV1(storeRoot,originId,events,journalRepair(replica)));
+    const waiting=order.slice(cursor).map(index=>found.at(index).path);
+    const head=(await keepOpenSetV1(storeRoot,originId,events,waiting,retry,stillDiffersV1(replica),()=>phased(replica,"publish:append",()=>appendEventsV1(storeRoot,originId,events,journalRepair(replica)))))!;
     recordOutboundHead(replica,head);
     for(const event of events)track(replica,event);
     published+=events.length-merged.length;
@@ -3135,6 +3164,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
   activityV1("publish");
   replica.say({event:"progress",stage:"publish",done:cursor,total:order.length});
  }
+ await keepOpenSetV1(storeRoot,originId,[],[],retry,stillDiffersV1(replica),async()=>undefined);
  await settleDeletions();
  for(let start=0;start<deletions.length;start+=chunkSize*2){
   signal?.throwIfAborted();
@@ -3817,6 +3847,8 @@ function noteJump(replica:ReplicaV1):void{
 }
 
 export const shortSha=(value:string|null|undefined):string|null=>value==null?null:value.slice(0,32);
+/** 🔑️ The full content ids behind the short ones of the recent histories, to read an older version of a path again. */
+export const fullContents=new Map<string,string>();
 const contentOf=(event:FleetEventV1):string|null=>event.operation==="put"?shortSha(event.sha256):event.operation==="link"?`link ${event.target}`:null;
 
 /** 🕰️ Remembers one content event of a path for the stale rule: its hlc, the content it leaves and its `base`, the newest `historyDepth` events of each of the newest `historyPaths` paths. A path without history is seeded with the manifest entry it holds, so the events that follow have a predecessor. The memory is a cache of journal events and is kept with the local state (`stale.history`); a replica that lost it decides from the events it still reads. */
@@ -3829,6 +3861,7 @@ function track(replica:ReplicaV1,event:FleetEventV1):void{
   const prior=replica.manifest.operationAt(id)!,hlc=replica.manifest.hlcAt(id);
   if(prior!=="delete"&&hlc!==event.hlc)list.push({hlc,sha256:prior==="put"?shortSha(replica.manifest.shaAt(id)):`link ${replica.manifest.targets.get(id)}`,base:null});
  }
+ if(event.operation==="put")fullContents.set(shortSha(event.sha256)!,event.sha256);
  if(list.some(item=>item.hlc===event.hlc))return;
  list.push({hlc:event.hlc,sha256:contentOf(event),base:shortSha(event.base),...event.reassert===true?{reassert:true as const}:{}});
  list.sort((left,right)=>left.hlc<right.hlc?-1:left.hlc>right.hlc?1:0);

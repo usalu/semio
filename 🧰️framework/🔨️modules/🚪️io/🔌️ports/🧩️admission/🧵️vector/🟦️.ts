@@ -8,8 +8,9 @@ export interface VectorPathSourceV1{segmentCount():number;segment(index:number):
 export interface VectorPolygonSourceV1{pointCount():number;point(index:number):readonly number[]|undefined}
 export type VectorShapeRef={kind:'rect';x:number;y:number;width:number;height:number}|{kind:'ellipse';cx:number;cy:number;rx:number;ry:number}|{kind:'circle';cx:number;cy:number;r:number}|{kind:'line';x1:number;y1:number;x2:number;y2:number}|{kind:'polygon';source:VectorPolygonSourceV1};
 export interface VectorShapeSourceV1{primitive():VectorShapeRef|undefined}
-export interface VectorRgbaSourceV1{width():number;height():number;sampleCount():number;sample(index:number):readonly number[]|undefined}
-export interface VectorAssetRef{identity:object;key:string;samples:VectorRgbaSourceV1}
+/** 🖼️ An embedded picture as its imported file: upright authored extent, media type and the shared file; twin of `🦀️.rs`. */
+export interface VectorPictureSourceV1{width():number;height():number;mediaType():"image/png"|"image/jpeg";original():Uint8Array}
+export interface VectorAssetRef{identity:object;key:string;picture:VectorPictureSourceV1}
 export type VectorContentRef={kind:'path';source:VectorPathSourceV1}|{kind:'shape';source:VectorShapeSourceV1}|{kind:'text';content:string;x:number;y:number;size:number;fontFamily:string}|{kind:'image';key:string;width:number;height:number}|{kind:'group';isolation:boolean}|{kind:'boolean';operation:string}|{kind:'trace';key:string;threshold:number;simplifyEpsilon:number};
 export interface VectorNodeRef{identity:object;id:string;name:string;transform:readonly number[];opacity:number;blendMode:string;visible:boolean;locked:boolean;paint:VectorPaintSourceV1;content:VectorContentRef}
 export interface VectorNodeSourceV1{descriptor():VectorNodeRef;childCount():number;child(index:number):VectorNodeSourceV1|undefined;referenceCount():number;reference(index:number):string|undefined}

@@ -1,5 +1,6 @@
 /** 📋️ World-space clipboard placement and identity remapping are renderer-independent. */
-import {layerAssets,parseDrawingLayerNode,type DrawingLayerNode,type DrawingImageAsset} from "../../🧬️schema/🟦️.ts";
+import {PICTURE_PIXEL_LIMIT} from "../../🧬️schema/🖼️picture-pixels/🟦️.ts";
+import {layerAssets,parseDrawingImageAsset,parseDrawingLayerNode,type DrawingLayerNode,type DrawingImageAsset} from "../../🧬️schema/🟦️.ts";
 export type ClipboardMatrix=[number,number,number,number,number,number];
 export interface DrawingClipboard {schema:"drawing.clipboard.v1";roots:DrawingLayerNode[];selected:string[];assets:Record<string,DrawingImageAsset>}
 /** 🔎️ Packet admission validates one physical node, dependency edge or selection per work unit. */
@@ -32,7 +33,7 @@ export class DrawingClipboardValidationJob {
    const frame=this.graph.at(-1)!,node=this.nodes.get(frame.id)!,id=this.edge(node,frame.edge);if(id===undefined){this.colors.set(frame.id,2);this.graph.pop();return;}frame.edge++;if(this.colors.get(id)===1)throw Error("Clipboard dependency cycle");if(this.colors.get(id)===2)return;this.colors.set(id,1);this.graph.push({id,edge:0});return;
   }
   if(this.phase==="selection"){if(this.at===this.packet.selected.length){this.phase="assets";this.at=0;return;}const id=this.packet.selected[this.at++]!;this.identity(id);if(!this.nodes.has(id)||this.selection.has(id))throw Error("Invalid clipboard selection");this.selection.add(id);return;}
-  if(this.phase==="assets"){if(this.at===this.assetKeys.length){this.phase="complete";return;}const id=this.assetKeys[this.at++]!,asset=this.packet.assets[id]!;this.identity(id);if(!Number.isSafeInteger(asset.width)||!Number.isSafeInteger(asset.height)||asset.width<1||asset.height<1||asset.width*asset.height!==asset.samples.length)throw Error("Invalid clipboard image dimensions");}
+  if(this.phase==="assets"){if(this.at===this.assetKeys.length){this.phase="complete";return;}const id=this.assetKeys[this.at++]!,asset=this.packet.assets[id]!;this.identity(id);const {width,height}=parseDrawingImageAsset(asset,"assets."+id);if(width*height>PICTURE_PIXEL_LIMIT)throw Error("Invalid clipboard image dimensions");}
  }
 }
 export function clipboardPasteMatrix(source:ClipboardMatrix,destination:ClipboardMatrix,offset:[number,number],boolean=false):ClipboardMatrix|null {

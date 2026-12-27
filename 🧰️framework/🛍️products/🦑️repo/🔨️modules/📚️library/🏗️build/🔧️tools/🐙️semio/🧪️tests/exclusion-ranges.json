@@ -1,0 +1,104 @@
+{
+  "inventory": [
+    "README.md",
+    "a/b.ts",
+    "a/c/d.ts",
+    "a/c/e.json",
+    "a/x/y.ts",
+    "ab/z.ts",
+    "b/c.ts",
+    "docs/readme.md",
+    "z.ts",
+    "a/*.ts"
+  ],
+  "cases": [
+    {
+      "name": "literal and missing",
+      "include": [
+        "**/*"
+      ],
+      "exclude": [
+        "a/b.ts",
+        "missing.ts"
+      ]
+    },
+    {
+      "name": "nested brace",
+      "include": [
+        "**/*"
+      ],
+      "exclude": [
+        "a/{b,c}/**",
+        "a/b.ts"
+      ]
+    },
+    {
+      "name": "broad extension",
+      "include": [
+        "**/*"
+      ],
+      "exclude": [
+        "**/*.json",
+        "**/*.md"
+      ]
+    },
+    {
+      "name": "nested wildcard",
+      "include": [
+        "a/**",
+        "z.ts"
+      ],
+      "exclude": [
+        "a/**/d.ts"
+      ]
+    },
+    {
+      "name": "empty prefix negation",
+      "include": [
+        "**/*"
+      ],
+      "exclude": [
+        "!a/**"
+      ]
+    },
+    {
+      "name": "empty include",
+      "include": [],
+      "exclude": [
+        "**/*"
+      ]
+    },
+    {
+      "name": "escaped wildcard",
+      "include": [
+        "a/**"
+      ],
+      "exclude": [
+        "a/\\*.ts"
+      ]
+    },
+    {
+      "name": "brace and duplicate",
+      "include": [
+        "z.ts",
+        "a/**",
+        "a/**"
+      ],
+      "exclude": [
+        "a/{b.ts,c/d.ts}",
+        "a/{b.ts,c/d.ts}"
+      ]
+    },
+    {
+      "name": "root literal",
+      "include": [
+        "README.md",
+        "z.ts"
+      ],
+      "exclude": [
+        "README.md",
+        "README.md"
+      ]
+    }
+  ]
+}

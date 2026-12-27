@@ -24,6 +24,8 @@ export interface FlowWasmSession {
   labelOverlayPaintStateJson(): FlowTask<unknown>;
   pickTargetsAtScreenJson(sx: number, sy: number): FlowTask<unknown>;
   pickTargetsAtScreenJson(args: { readonly sx: number; readonly sy: number }): FlowTask<unknown>;
+  entityScreenJson(domain: string, id: string): FlowTask<unknown>;
+  entityScreenJson(args: { readonly domain: string; readonly id: string }): FlowTask<unknown>;
   pointerCancelScreen(): FlowTask<unknown>;
   pointerDownScreen(sx: number, sy: number, button: number, shift: boolean, ctrlOrMeta: boolean, alt: boolean, pan: boolean): FlowTask<unknown>;
   pointerDownScreen(args: { readonly sx: number; readonly sy: number; readonly button: number; readonly shift: boolean; readonly ctrlOrMeta: boolean; readonly alt: boolean; readonly pan: boolean }): FlowTask<unknown>;

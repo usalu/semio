@@ -17,7 +17,7 @@ fn with_utility(meta: &semio_plugin::ActionMeta, utility: &str) -> semio_plugin:
 async fn marquee_select_covers_contained_layer_only() {
     // 🔖 Built through dispatched commands (`add-layer` + `patch-layer` transform fields), never
     let (mut app, meta) = inline_selection_app().await;
-    let utility_meta = with_utility(&meta, "selectMarquee");
+    let utility_meta = with_utility(&meta, "selectDirect");
     let initial_id = layer_id(&app.snapshot().unwrap().layers[0]).to_string();
     settled(&mut app, DrawingCommand::DeleteLayer(delete_layer::DeleteLayer { layer_id: initial_id }), &meta).await;
 
@@ -153,9 +153,9 @@ async fn shape_conversion_restores_the_primitive_with_one_undo() {
 async fn utility_registry_declares_all_canvas_utilities_scoped_to_the_window() {
     let definition = create_drawing_app();
     let utility_ids: Vec<&str> = definition.utilities.iter().map(|utility| utility.id.as_str()).collect();
-    assert_eq!(utility_ids, ["selectMarquee", "selectLasso", "selectDirect", "editNodes", "pen", "pencil", "brush", "eraser", "text", "shapeRect", "shapeRoundedRect", "shapeEllipse", "shapeLine", "shapePolygon", "shapeRegularPolygon", "shapeStar", "shapeArc", "shapeSpiral", "eyedropper", "booleanCombine", "trace", "transformMove"],);
+    assert_eq!(utility_ids, ["selectLasso", "selectDirect", "editNodes", "pen", "pencil", "brush", "eraser", "text", "shapeRect", "shapeRoundedRect", "shapeEllipse", "shapeLine", "shapePolygon", "shapeRegularPolygon", "shapeStar", "shapeArc", "shapeSpiral", "eyedropper", "booleanCombine", "trace", "transformMove"],);
     let selects: Vec<&str> = definition.utilities.iter().filter(|utility| utility.category == Some(UtilityCategory::Selection)).map(|utility| utility.id.as_str()).collect();
-    assert_eq!(selects, ["selectMarquee", "selectLasso", "selectDirect", "editNodes"]);
+    assert_eq!(selects, ["selectLasso", "selectDirect", "editNodes"]);
     let scene = definition.window_kinds.iter().find(|window| window.id == DRAWING_PLAY_WINDOW_CANVAS).expect("canvas window");
     assert_eq!(scene.utilities.len(), definition.utilities.len(), "every utility is scoped to the canvas window kind");
     let set_active_utility = definition.actions.iter().find(|action| action.id == SET_ACTIVE_UTILITY_ACTION_ID).expect("setActiveUtility app action");

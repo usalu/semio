@@ -191,7 +191,17 @@ pub fn scalar_row(question: &FormQuestion, ids: &[String], field: &str, view: &s
         _ => ui::InputKind::Text,
     };
     let value = property_value(question, field);
-    if !fits(&value) { return tree_item_desc(id, label, Some(ui::UI_TEXT_CLIP_MARK.to_string())); }
+    if !fits(&value) {
+        if field == "src" {
+            let clear = arguments(vec![("field", ui_value_text(field)?), ("questionIds", question_ids(ids)?), ("value", ui_value_text("")?)])?;
+            return named_group(&id, Some(label), field, vec![
+                tree_item_desc(format!("{id}.present"), label, Some(labels.image_source_set.as_str().to_string()))?,
+                input_row(&format!("{id}.replace"), label, ui::InputKind::Text, String::new(), "patchQuestions", args)?,
+                button(&format!("{id}.remove"), labels.remove_source.as_str(), "patchQuestions", clear)?,
+            ]);
+        }
+        return tree_item_desc(id, label, Some(ui::UI_TEXT_CLIP_MARK.to_string()));
+    }
     if field == "default" && kind == ui::InputKind::Number {
         return row(&id, label, ui::input(kind).value(ui_text_value(&value)?).commit(ui_text_value(ui::UI_NUMBER_TEXT_COMMIT)?), "patchQuestions", args);
     }
@@ -201,14 +211,23 @@ pub fn scalar_row(question: &FormQuestion, ids: &[String], field: &str, view: &s
 pub fn option_row(question: &FormQuestion, option: &crate::FormQuestionOption, labels: &FormsLabels) -> UiAssemblyResult<BuiltNode> {
     let id = format!("forms-play-inspector.option.{}", option.value);
     let ids = || question_ids(&[question.id.clone()]);
-    named_group(&id, Some(&option.label), &option.value, vec![
+    let mut rows = vec![
         text_row(&format!("{id}.value"), labels.value.as_str(), &option.value, "patchQuestionOptions", arguments(vec![("field", ui_value_text("value")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?)])?)?,
         text_row(&format!("{id}.label"), labels.label.as_str(), &option.label, "patchQuestionOptions", arguments(vec![("field", ui_value_text("label")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?)])?)?,
         text_row(&format!("{id}.src"), labels.option_image.as_str(), option.src.as_deref().filter(|src| fits(src)).unwrap_or(""), "patchQuestionOptions", arguments(vec![("field", ui_value_text("src")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?)])?)?,
+    ];
+    if option.src.as_deref().is_some_and(|src| !fits(src)) {
+        rows.push(tree_item_desc(format!("{id}.src.present"), labels.option_image.as_str(), Some(labels.image_source_set.as_str().to_string()))?);
+    }
+    if option.src.as_deref().is_some_and(|src| !src.is_empty()) {
+        rows.push(button(&format!("{id}.src.remove"), labels.remove_image.as_str(), "patchQuestionOptions", arguments(vec![("field", ui_value_text("src")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?), ("value", ui_value_text("")?)])?)?);
+    }
+    rows.extend(vec![
         button(&format!("{id}.up"), labels.move_up.as_str(), "patchQuestionOptions", arguments(vec![("field", ui_value_text("up")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?), ("value", ui_value_text("")?)])?)?,
         button(&format!("{id}.down"), labels.move_down.as_str(), "patchQuestionOptions", arguments(vec![("field", ui_value_text("down")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?), ("value", ui_value_text("")?)])?)?,
         button(&format!("{id}.remove"), labels.remove_option.as_str(), "removeQuestionOption", arguments(vec![("optionValue", ui_value_text(&option.value)?), ("questionId", ui_value_text(&question.id)?)])?)?,
-    ])
+    ]);
+    named_group(&id, Some(&option.label), &option.value, rows)
 }
 
 pub fn vector_row(question: &FormQuestion, field: &crate::FormVectorField, labels: &FormsLabels) -> UiAssemblyResult<BuiltNode> {

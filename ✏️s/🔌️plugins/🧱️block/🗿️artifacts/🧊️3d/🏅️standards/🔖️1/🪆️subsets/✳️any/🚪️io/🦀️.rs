@@ -68,6 +68,10 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     serializer_entry::<Block3dSnapshot, export_hubs::Block3dIntoTable>(BLOCK3D_DIALECT),
                     serializer_entry::<Block3dSnapshot, export_hubs::Block3dIntoGraph>(BLOCK3D_DIALECT),
                     serializer_entry::<Block3dSnapshot, export_hubs::Block3dIntoKit>(BLOCK3D_DIALECT),
+                    deserializer_entry::<Block3dSnapshot, semio_s_artifact_block_3d_io_read::mesh_files::GltfIntoBlock3d>(BLOCK3D_DIALECT),
+                    deserializer_entry::<Block3dSnapshot, semio_s_artifact_block_3d_io_read::mesh_files::ObjIntoBlock3d>(BLOCK3D_DIALECT),
+                    deserializer_entry::<Block3dSnapshot, semio_s_artifact_block_3d_io_read::mesh_files::StlIntoBlock3d>(BLOCK3D_DIALECT),
+                    deserializer_entry::<Block3dSnapshot, semio_s_artifact_block_3d_io_read::mesh_files::PlyIntoBlock3d>(BLOCK3D_DIALECT),
                     deserializer_entry::<Block3dSnapshot, import_hubs::MeshIntoBlock3d>(BLOCK3D_DIALECT),
                     deserializer_entry::<Block3dSnapshot, import_hubs::KitIntoBlock3d>(BLOCK3D_DIALECT),
                 ]

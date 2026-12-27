@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "pluginId": "stdio-cad",
+  "packageId": "semio:stdio-cad",
+  "version": "0.1.0",
+  "nativeCodecs": [
+    {
+      "artifactKind": "s.stdio.dwg",
+      "artifactSchema": "stdio.dwg",
+      "packSchemaHash": "29035528709921a6dadecf2968004525baa90f33690d5dc5e09ee4fe49852bb5",
+      "factoryId": "stdio.native.dwg.v1",
+      "extension": "dwg",
+      "protocolSourceSha256": "29035528709921a6dadecf2968004525baa90f33690d5dc5e09ee4fe49852bb5"
+    },
+    {
+      "artifactKind": "s.stdio.dxf",
+      "artifactSchema": "stdio.dxf",
+      "packSchemaHash": "08a20dae60b12a9e0efa0a57df68b65791d368d2ca17c26c4cf88e1b0b4c3018",
+      "factoryId": "stdio.native.dxf.v1",
+      "extension": "dxf",
+      "protocolSourceSha256": "98ff52f1ffaf96838cdcda77eedc89259313d940b1cd3a4529d5175eb290020d"
+    },
+    {
+      "artifactKind": "s.stdio.step",
+      "artifactSchema": "stdio.step",
+      "packSchemaHash": "d0e5d4700932cb916d6b1a5bdb6674fa53cd5691e142f8d6314dd79677c3df92",
+      "factoryId": "stdio.native.step.v1",
+      "extension": "step",
+      "protocolSourceSha256": "d0e5d4700932cb916d6b1a5bdb6674fa53cd5691e142f8d6314dd79677c3df92"
+    }
+  ],
+  "openTargets": [],
+  "publication": "committed",
+  "hubBundle": "withheld",
+  "componentAdmission": {
+    "status": "absent",
+    "limitBytes": 1073741824
+  }
+}

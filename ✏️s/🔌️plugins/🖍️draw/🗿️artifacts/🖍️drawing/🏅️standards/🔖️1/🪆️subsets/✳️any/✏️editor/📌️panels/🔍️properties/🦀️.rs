@@ -20,6 +20,7 @@ use semio_plugin::PanelTabDefinition;
 use semio_plugin::PanelTabKind;
 use semio_plugin::PanelTreeBuilder;
 use semio_plugin::PluginAssemblyError;
+use semio_plugin::tree_window_item;
 use semio_plugin::TreeWindows;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::UiText;
@@ -115,6 +116,7 @@ fn fields(document: &DrawingSnapshot, layer: &DrawingLayerNode, labels: &Drawing
         rows.push(Field { key: "textSize", label: labels.text_size, value: text.size.to_string(), kind: InputKind::Number, toggle: false, min: Some(0.1), max: None });
         rows.push(Field{key:"fontFamily",label:labels.font_family,value:text.font_family.as_str().into(),kind:InputKind::Text,toggle:false,min:None,max:None});
         let typography=text.typography.unwrap_or_default();
+        rows.push(Field{key:"textWeight",label:labels.text_weight,value:typography.weight_or_default().to_string(),kind:InputKind::Text,toggle:false,min:None,max:None});
         if text.font_family.has_italic() {rows.push(Field{key:"textItalic",label:labels.text_italic,value:typography.italic_or_default().to_string(),kind:InputKind::Text,toggle:true,min:None,max:None});}
         rows.push(Field{key:"textAlign",label:labels.text_alignment,value:typography.alignment().as_str().into(),kind:InputKind::Text,toggle:false,min:None,max:None});
         for(key,label,value,min,max) in [("textBoxWidth",labels.text_box_width,typography.box_width.unwrap_or(0.0),Some(0.0),None),("textLineHeight",labels.text_line_height,typography.line_height_or_default(),Some(0.1),Some(16.0)),("textLetterSpacing",labels.text_letter_spacing,typography.letter_spacing_or_default(),None,None)]{rows.push(Field{key,label,value:value.to_string(),kind:InputKind::Number,toggle:false,min,max});}
@@ -145,13 +147,15 @@ fn field_row(document: &DrawingSnapshot, field: &Field, selected: &[&DrawingLaye
     let control = if field.toggle && !mixed {
         ui::toggle(field.value == "true").try_id(&id).map_err(|_| error())?.try_label(field.label.as_str()).map_err(|_| error())?.disabled(disabled)
             .try_on_with(Trigger::Change, action, args).map_err(|_| error())?.try_build().map_err(|_| error())?
-    } else if field.toggle || matches!(field.key, "blendMode" | "booleanOperation" | "strokeCap" | "strokeJoin" | "strokeAlign" | "strokeStartArrow" | "strokeEndArrow" | "fillRule" | "fontFamily" | "textAlign" | "textPathSide" | "maskMode") {
+    } else if field.toggle || matches!(field.key, "blendMode" | "booleanOperation" | "strokeCap" | "strokeJoin" | "strokeAlign" | "strokeStartArrow" | "strokeEndArrow" | "fillRule" | "fontFamily" | "textWeight" | "textAlign" | "textPathSide" | "maskMode") {
         let choices: &[(&str, LabelText)] = if field.toggle {
             &[("false",labels.toggle_off),("true",labels.toggle_on)]
         } else if field.key == "blendMode" {
             &[("normal", labels.blend_normal), ("multiply", labels.blend_multiply), ("screen", labels.blend_screen), ("overlay", labels.blend_overlay), ("darken", labels.blend_darken), ("lighten", labels.blend_lighten), ("colorDodge", labels.blend_color_dodge), ("colorBurn", labels.blend_color_burn), ("hardLight", labels.blend_hard_light), ("softLight", labels.blend_soft_light), ("difference", labels.blend_difference), ("exclusion", labels.blend_exclusion), ("hue", labels.blend_hue), ("saturation", labels.blend_saturation), ("color", labels.blend_color), ("luminosity", labels.blend_luminosity)]
         } else if field.key=="fontFamily" {
             &[("anta",labels.font_anta),("kellySlab",labels.font_kelly_slab),("shareTechMono",labels.font_share_tech_mono),("notoEmoji",labels.font_noto_emoji),("libertinusSerif",labels.font_libertinus_serif)]
+        } else if field.key == "textWeight" {
+            if selected.iter().all(|layer| matches!(layer, DrawingLayerNode::Text(body) if body.font_family.has_face(700, body.typography.unwrap_or_default().italic_or_default()))) { &[("400",labels.text_weight_regular),("700",labels.text_weight_bold)] } else { &[("400",labels.text_weight_regular)] }
         } else if field.key == "maskMode" {
             &[("none",labels.mask_none),("clip",labels.mask_clip),("alpha",labels.mask_alpha),("luminance",labels.mask_luminance)]
         } else if field.key == "textPathSide" {
@@ -217,73 +221,73 @@ fn swatch_row(field: &Field, selected: &[&DrawingLayerNode], swatches: &[String]
     row.try_build().map_err(|_| error())
 }
 
-pub fn node_row(layer_id: &(impl std::fmt::Display + ?Sized), index: usize, segment: &PathSegment, join_target: Option<usize>, disabled: bool, labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> {
+/// 🧷️ One control row below an anchor.
+enum NodeControl {
+    Coordinates(&'static str, LabelText, [f64;2]),
+    Join(usize, LabelText),
+    Mode(&'static str, LabelText),
+    Edit(&'static str, LabelText),
+    Convert(&'static str, LabelText),
+}
+
+/// ⚓️ One anchor of a path as a windowed item: a panel holds few records, so the controls of an anchor exist only while its row is open.
+pub fn node_row(windows: &TreeWindows<'_>, layer_id: &(impl std::fmt::Display + ?Sized), index: usize, segment: &PathSegment, join_target: Option<usize>, disabled: bool, open: bool, labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> {
     let id = format!("{ROOT}.node.{index}");
-    let mut row = ui::tree_item(ui::Label(text(&format!("{} {}", labels.anchor.as_str(), index + 1))?)).try_id(&id).map_err(|_| error())?;
-    let mut points = Vec::new();
+    let mut controls = Vec::new();
     match segment {
-        PathSegment::Move { to } | PathSegment::Line { to } | PathSegment::Arc { to, .. } => points.push(("anchor", labels.anchor, *to)),
-        PathSegment::Quad { to, ctrl } => points.extend([("anchor", labels.anchor, *to), ("control1", labels.control_one, *ctrl)]),
-        PathSegment::Cubic { to, ctrl1, ctrl2 } => points.extend([("anchor", labels.anchor, *to), ("control1", labels.control_one, *ctrl1), ("control2", labels.control_two, *ctrl2)]),
+        PathSegment::Move { to } | PathSegment::Line { to } | PathSegment::Arc { to, .. } => controls.push(NodeControl::Coordinates("anchor", labels.anchor, *to)),
+        PathSegment::Quad { to, ctrl } => controls.extend([NodeControl::Coordinates("anchor", labels.anchor, *to), NodeControl::Coordinates("control1", labels.control_one, *ctrl)]),
+        PathSegment::Cubic { to, ctrl1, ctrl2 } => controls.extend([NodeControl::Coordinates("anchor", labels.anchor, *to), NodeControl::Coordinates("control1", labels.control_one, *ctrl1), NodeControl::Coordinates("control2", labels.control_two, *ctrl2)]),
         PathSegment::Close => {}
     }
-    for (point, label, coordinates) in points {
-        let mut controls = Vec::with_capacity(2);
-        for (axis, value) in [("x", coordinates[0]), ("y", coordinates[1])] {
-            let edit = ui_value_map([("axis", ui_value_text(axis)?), ("index", ui_value_number(index as f64)), ("kind", ui_value_text("coordinate")?), ("point", ui_value_text(point)?), ("value", ui_value_number(value))])?;
-            let args = ui_value_map([("edit", edit), ("layerId", ui_value_text(layer_id)?)])?;
-            let (action, args) = drawing_play_action("editPath", Some(args))?;
-            let input = ui::input(InputKind::Number).value(text(&value.to_string())?).step(0.1).commit(text("blur")?).disabled(disabled)
-                .try_id(format!("{id}.{point}.{axis}")).map_err(|_| error())?.try_label(format!("{} {}", label.as_str(), axis.to_uppercase())).map_err(|_| error())?
-                .try_on_with(Trigger::Commit, action, args.ok_or_else(error)?).map_err(|_| error())?.try_build().map_err(|_| error())?;
-            controls.push(input);
-        }
-        if point == "anchor" {
-            row = row.try_children(controls).map_err(|_| error())?;
-        } else {
-            let handle = ui::tree_item(ui::Label(text(label.as_str())?)).try_id(format!("{id}.{point}")).map_err(|_| error())?
-                .try_children(controls).map_err(|_| error())?.try_build().map_err(|_| error())?;
-            row = row.try_child(handle).map_err(|_| error())?;
-        }
-    }
     if !disabled {
-        if let Some(other) = join_target {
-            let edit = ui_value_map([("kind",ui_value_text("join")?),("index",ui_value_number(index as f64)),("other",ui_value_number(other as f64))])?;
-            let args = ui_value_map([("edit",edit),("layerId",ui_value_text(layer_id)?)])?;
-            let button = semio_plugin::tree_item_with_action(format!("{id}.join"),ui::Label(text(labels.join_contour.as_str())?),None,drawing_play_action("editPath",Some(args))?)?;
-            row = row.try_child(button).map_err(|_| error())?;
-        }
+        if let Some(other) = join_target { controls.push(NodeControl::Join(other, labels.join_contour)); }
         if !matches!(segment, PathSegment::Close) {
-            for (mode,label) in [("corner",labels.node_corner),("smooth",labels.node_smooth),("symmetric",labels.node_symmetric)] {
-                let edit=ui_value_map([("kind",ui_value_text("node")?),("index",ui_value_number(index as f64)),("mode",ui_value_text(mode)?)])?;
-                let args=ui_value_map([("edit",edit),("layerId",ui_value_text(layer_id)?)])?;
-                row=row.try_child(semio_plugin::tree_item_with_action(format!("{id}.mode.{mode}"),ui::Label(text(label.as_str())?),None,drawing_play_action("editPath",Some(args))?)?).map_err(|_|error())?;
-            }
+            controls.extend([("corner",labels.node_corner),("smooth",labels.node_smooth),("symmetric",labels.node_symmetric)].map(|(mode,label)| NodeControl::Mode(mode,label)));
         }
-        let mut actions = vec![("open", labels.open_contour), ("close", labels.close_contour)];
-        if !matches!(segment, PathSegment::Close) { actions.push(("delete", labels.delete_node)); }
-        if matches!(segment, PathSegment::Line { .. } | PathSegment::Quad { .. } | PathSegment::Cubic { .. } | PathSegment::Arc { .. }) { actions.push(("split", labels.split_segment)); }
-        if index == 0 { actions.push(("reverse", labels.reverse_path)); }
-        if !matches!(segment, PathSegment::Close) { actions.push(("cut", labels.cut_anchor)); }
-        for (kind, label) in actions {
-            let mut fields = vec![("kind", ui_value_text(kind)?)];
-            if kind != "reverse" { fields.push(("index", ui_value_number(index as f64))); }
-            if kind == "split" || kind == "cut" { fields.push(("t", ui_value_number(if kind == "cut" { 1.0 } else { 0.5 }))); }
-            let args = ui_value_map([("edit", ui_value_map(fields)?), ("layerId", ui_value_text(layer_id)?)])?;
-            let button = semio_plugin::tree_item_with_action(format!("{id}.{kind}"), ui::Label(text(label.as_str())?), None, drawing_play_action("editPath", Some(args))?)?;
-            row = row.try_child(button).map_err(|_| error())?;
-        }
+        controls.extend([NodeControl::Edit("open", labels.open_contour), NodeControl::Edit("close", labels.close_contour)]);
+        if !matches!(segment, PathSegment::Close) { controls.push(NodeControl::Edit("delete", labels.delete_node)); }
+        if matches!(segment, PathSegment::Line { .. } | PathSegment::Quad { .. } | PathSegment::Cubic { .. } | PathSegment::Arc { .. }) { controls.push(NodeControl::Edit("split", labels.split_segment)); }
+        if index == 0 { controls.push(NodeControl::Edit("reverse", labels.reverse_path)); }
+        if !matches!(segment, PathSegment::Close) { controls.push(NodeControl::Edit("cut", labels.cut_anchor)); }
         if !matches!(segment, PathSegment::Move { .. } | PathSegment::Close) {
-            for (target,label) in [("line",labels.straighten_segment),("cubic",labels.curve_segment)] {
-                if matches!((segment,target),(PathSegment::Line { .. },"line") | (PathSegment::Cubic { .. },"cubic")) { continue; }
-                let edit = ui_value_map([("kind",ui_value_text("convert")?),("index",ui_value_number(index as f64)),("target",ui_value_text(target)?)])?;
-                let args = ui_value_map([("edit",edit),("layerId",ui_value_text(layer_id)?)])?;
-                let button = semio_plugin::tree_item_with_action(format!("{id}.convert.{target}"),ui::Label(text(label.as_str())?),None,drawing_play_action("editPath",Some(args))?)?;
-                row = row.try_child(button).map_err(|_| error())?;
-            }
+            if !matches!(segment, PathSegment::Line { .. }) { controls.push(NodeControl::Convert("line", labels.straighten_segment)); }
+            if !matches!(segment, PathSegment::Cubic { .. }) { controls.push(NodeControl::Convert("cubic", labels.curve_segment)); }
         }
     }
-    row.try_build().map_err(|_| error())
+    let item = ui::tree_item(ui::Label(text(&format!("{} {}", labels.anchor.as_str(), index + 1))?)).try_id(&id).map_err(|_| error())?;
+    tree_window_item(windows, item, &id, open, &controls, |control| node_control(layer_id, &id, index, control, disabled))
+}
+
+fn node_control(layer_id: &(impl std::fmt::Display + ?Sized), id: &str, index: usize, control: &NodeControl, disabled: bool) -> UiAssemblyResult<BuiltNode> {
+    let edit_row = |suffix: String, label: LabelText, fields: Vec<(&'static str, semio_plugin::UiValue)>| -> UiAssemblyResult<BuiltNode> {
+        let args = ui_value_map([("edit", ui_value_map(fields)?), ("layerId", ui_value_text(layer_id)?)])?;
+        semio_plugin::tree_item_with_action(format!("{id}.{suffix}"), ui::Label(text(label.as_str())?), None, drawing_play_action("editPath", Some(args))?)
+    };
+    match control {
+        NodeControl::Coordinates(point, label, coordinates) => {
+            let mut row = ui::tree_item(ui::Label(text(label.as_str())?)).try_id(format!("{id}.{point}")).map_err(|_| error())?;
+            for (axis, value) in [("x", coordinates[0]), ("y", coordinates[1])] {
+                let edit = ui_value_map([("axis", ui_value_text(axis)?), ("index", ui_value_number(index as f64)), ("kind", ui_value_text("coordinate")?), ("point", ui_value_text(point)?), ("value", ui_value_number(value))])?;
+                let args = ui_value_map([("edit", edit), ("layerId", ui_value_text(layer_id)?)])?;
+                let (action, args) = drawing_play_action("editPath", Some(args))?;
+                let input = ui::input(InputKind::Number).value(text(&value.to_string())?).step(0.1).commit(text("blur")?).disabled(disabled)
+                    .try_id(format!("{id}.{point}.{axis}")).map_err(|_| error())?.try_label(format!("{} {}", label.as_str(), axis.to_uppercase())).map_err(|_| error())?
+                    .try_on_with(Trigger::Commit, action, args.ok_or_else(error)?).map_err(|_| error())?.try_build().map_err(|_| error())?;
+                row = row.try_child(input).map_err(|_| error())?;
+            }
+            row.try_build().map_err(|_| error())
+        }
+        NodeControl::Join(other, label) => edit_row("join".into(), *label, vec![("kind",ui_value_text("join")?),("index",ui_value_number(index as f64)),("other",ui_value_number(*other as f64))]),
+        NodeControl::Mode(mode, label) => edit_row(format!("mode.{mode}"), *label, vec![("kind",ui_value_text("node")?),("index",ui_value_number(index as f64)),("mode",ui_value_text(mode)?)]),
+        NodeControl::Edit(kind, label) => {
+            let mut fields = vec![("kind", ui_value_text(kind)?)];
+            if *kind != "reverse" { fields.push(("index", ui_value_number(index as f64))); }
+            if *kind == "split" || *kind == "cut" { fields.push(("t", ui_value_number(if *kind == "cut" { 1.0 } else { 0.5 }))); }
+            edit_row((*kind).into(), *label, fields)
+        }
+        NodeControl::Convert(target, label) => edit_row(format!("convert.{target}"), *label, vec![("kind",ui_value_text("convert")?),("index",ui_value_number(index as f64)),("target",ui_value_text(target)?)]),
+    }
 }
 
 fn polygon_row(layer_id:&(impl std::fmt::Display+?Sized),index:usize,point:[f64;2],disabled:bool,labels:&DrawingPlayLabels)->UiAssemblyResult<BuiltNode> {
@@ -409,6 +413,11 @@ fn action_row(id: &str, label: LabelText, action: &str, args: Option<semio_plugi
     semio_plugin::tree_item_with_action(format!("{ROOT}.{id}"), ui::Label(text(label.as_str())?), None, drawing_play_action(action, args)?)
 }
 
+/// 🎚️ A section shows tree items only, so a control of a plain section rides in its own row.
+fn control_row(id: &str, label: LabelText, control: BuiltNode) -> UiAssemblyResult<BuiltNode> {
+    ui::tree_item(ui::Label(text(label.as_str())?)).try_id(format!("{ROOT}.{id}.row")).map_err(|_|error())?.try_child(control).map_err(|_|error())?.try_build().map_err(|_|error())
+}
+
 /// 📏️ Distance and corners preview the offset as they change, the distance field as a continuous press that Escape aborts;
 /// only the apply row edits the document.
 fn offset_items(preview: Option<&PathPreview<'_>>, labels: &DrawingPlayLabels) -> UiAssemblyResult<semio_plugin::UiFixedList<BuiltNode>> {
@@ -421,13 +430,14 @@ fn offset_items(preview: Option<&PathPreview<'_>>, labels: &DrawingPlayLabels) -
     let input = ui::input(InputKind::Number).value(text(&distance.to_string())?).min(-1_000_000.0).max(1_000_000.0).step(1.0)
         .try_id("drawing-inspector.offset.distance").map_err(|_|error())?.try_label(labels.offset_distance.as_str()).map_err(|_|error())?
         .try_on_with(Trigger::Change, action, args.take().ok_or_else(error)?).map_err(|_|error())?.try_build().map_err(|_|error())?;
-    items.try_push(input).map_err(|_|error())?;
+    items.try_push(control_row("offset.distance", labels.offset_distance, input)?).map_err(|_|error())?;
     let (action, mut args) = previewing()?;
     let mut corners = ui::select(text(join)?).try_id("drawing-inspector.offset.join").map_err(|_|error())?.try_label(labels.offset_corners.as_str()).map_err(|_|error())?;
     for (value, label) in [("miter", labels.join_miter), ("round", labels.stroke_round), ("bevel", labels.join_bevel)] {
         corners = corners.try_item(text(value)?, ui::Label(text(label.as_str())?)).map_err(|_|error())?;
     }
-    items.try_push(corners.try_on_with(Trigger::Change, action, args.take().ok_or_else(error)?).map_err(|_|error())?.try_build().map_err(|_|error())?).map_err(|_|error())?;
+    let corners = corners.try_on_with(Trigger::Change, action, args.take().ok_or_else(error)?).map_err(|_|error())?.try_build().map_err(|_|error())?;
+    items.try_push(control_row("offset.join", labels.offset_corners, corners)?).map_err(|_|error())?;
     let apply = ui_value_map([("distance", ui_value_number(distance)), ("join", ui_value_text(join)?)])?;
     items.try_push(action_row("offset.apply", labels.offset_apply, "offsetPath", Some(apply))?).map_err(|_|error())?;
     if offset.is_some() { items.try_push(action_row("offset.cancel", labels.preview_cancel, "canvasEscape", None)?).map_err(|_|error())?; }
@@ -443,7 +453,7 @@ fn simplify_items(preview: Option<&PathPreview<'_>>, labels: &DrawingPlayLabels,
         .try_id("drawing-inspector.path.simplify").map_err(|_|error())?.try_label(labels.simplify_tolerance.as_str()).map_err(|_|error())?
         .try_on_with(Trigger::Commit, action, args.take().ok_or_else(error)?).map_err(|_|error())?.try_build().map_err(|_|error())?;
     let mut items = semio_plugin::UiFixedList::<BuiltNode>::default();
-    items.try_push(input).map_err(|_|error())?;
+    items.try_push(control_row("path.simplify", labels.simplify_tolerance, input)?).map_err(|_|error())?;
     if !disabled {
         items.try_push(action_row("path.simplify.apply", labels.simplify, "simplifyPaths", Some(ui_value_map([("tolerance", ui_value_number(tolerance))])?))?).map_err(|_|error())?;
     }
@@ -466,6 +476,48 @@ fn boolean_items(preview: Option<&PathPreview<'_>>, labels: &DrawingPlayLabels) 
     Ok(items)
 }
 
+/// 🧱️ The windowed sections this selection shows, top to bottom, each with the records one of its rows costs.
+fn section_floors(selected: &[&DrawingLayerNode]) -> Vec<(&'static str, usize)> {
+    let mut floors = vec![(ROOT, 2), (transform_section::SECTION, 2)];
+    let only = match selected { [only] => Some(*only), _ => None };
+    match only {
+        Some(DrawingLayerNode::Path(_)) => floors.push(("drawing-inspector.nodes", 1)),
+        Some(DrawingLayerNode::Text(_)) => floors.push(("drawing-inspector.text", 2)),
+        _ => {}
+    }
+    floors.push(("drawing-inspector.fill", 3));
+    if only.is_some_and(|only| layer_base(only).attributes.fill.as_ref().is_some_and(|fill| !semio_s_artifact_draw_drawing_model::fill::stops(fill).is_empty())) { floors.push(("drawing-inspector.fill.stops", 6)); }
+    floors.extend([("drawing-inspector.stroke", 2), ("drawing-inspector.effects", 2), ("drawing-inspector.geometry", 2)]);
+    match only {
+        Some(DrawingLayerNode::Image(_)) => floors.push(("drawing-inspector.image", 1)),
+        Some(DrawingLayerNode::Shape(shape)) if shape.shape_kind.eq_str("polygon") => floors.push(("drawing-inspector.polygon", 3)),
+        _ => {}
+    }
+    floors.extend([("drawing-inspector.path-operations", 1), (transform_section::ALIGN, 1), ("drawing-inspector.arrange", 1)]);
+    floors
+}
+
+/// 🗂️ The inspector section a layer field belongs to.
+fn field_section(key: &str) -> &'static str {
+    match key {
+        "name" | "visible" | "locked" => ROOT,
+        "opacity" | "blendMode" | "layerBlur" | "maskMode" | "isolation" => "drawing-inspector.effects",
+        "fillColor" | "fillRule" | "fillEnabled" => "drawing-inspector.fill",
+        key if key.starts_with("shadow") => "drawing-inspector.effects",
+        key if key.starts_with("stroke") => "drawing-inspector.stroke",
+        key if key.starts_with("text") || key == "fontFamily" => "drawing-inspector.text",
+        _ => "drawing-inspector.geometry",
+    }
+}
+
+const STROKE_ORDER: [&str; 11] = ["strokeColor", "strokeWidth", "strokeEnabled", "strokeDash", "strokeCap", "strokeJoin", "strokeAlign", "strokeStartArrow", "strokeEndArrow", "strokeMiterLimit", "strokeDashOffset"];
+
+/// 🪣️ One row of the fill section.
+enum FillRow<'a> {
+    Field(&'a Field),
+    Controls,
+}
+
 /// 👻️ [`render_with_points`] while a path-operation preview is on the canvas.
 pub fn render_with_preview(document: &DrawingSnapshot, ids: &[String], point_ids: &[String], settings: &[String], preview: Option<&PathPreview<'_>>, texts: &std::collections::BTreeMap<String,[f64;4]>, labels: &DrawingPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let selected = selected_drawing_layers(document, ids);
@@ -481,23 +533,68 @@ pub fn render_with_preview(document: &DrawingSnapshot, ids: &[String], point_ids
     if point_ids.iter().any(|id|crate::points::parse_point_id(id).is_some_and(|point|point.point==semio_s_artifact_draw_drawing_geometry::editing::PathPoint::Anchor)) {actions.push(("cutPath",labels.cut_path));}
     actions.extend([("attachTextToPath",labels.attach_text_to_path),("detachTextFromPath",labels.detach_text_from_path)]);
     actions.retain(|(operation,_)|eligibility.allows(operation));
-    let mut tree = PanelTreeBuilder::new(ROOT)?.window_section(windows, ROOT, Some(ui::Label(text(&format!("{} · {}", labels.layer.as_str(), selected.len()))?)), true, &rows, |field| {
+    windows.hold_first_rows(&section_floors(&selected));
+    let panel = transform_section::panel(document, ids, &selected, &eligibility, settings, texts, labels);
+    let mut tree = PanelTreeBuilder::new(ROOT)?;
+    let shown = |section: &str| rows.iter().filter(|field| field_section(field.key) == section).collect::<Vec<_>>();
+    let field = |field: &&Field| {
         let mixed = all_fields.iter().any(|fields| fields.iter().any(|other| other.key == field.key && other.value != field.value));
         field_row(document, field, &selected, mixed, &swatches, labels)
-    })?;
-    tree = transform_section::section(tree, document, ids, &selected, &eligibility, settings, texts, labels, windows)?.window_section(windows, "drawing-inspector.arrange", Some(ui::Label(text(labels.arrange.as_str())?)), true, &actions, |(operation, label)| {
-        let args = ui_value_map([("operation", ui_value_text(operation)?)])?;
-        semio_plugin::tree_item_with_action(format!("{ROOT}.{operation}"), ui::Label(text(label.as_str())?), None, drawing_play_action("editSelection", Some(args))?)
-    })?;
+    };
+    let layer_label = format!("{} · {}", labels.layer.as_str(), selected.len());
+    tree = tree.window_section(windows, ROOT, Some(ui::Label(text(&layer_label)?)), true, &shown(ROOT), field)?;
+    tree = panel.geometry(tree, windows, labels)?;
+    if selected.len() == 1 {
+        if let DrawingLayerNode::Path(path) = first {
+            let mut joins = vec![None;path.segments.len()];
+            let mut closed = false;
+            for (index,segment) in path.segments.iter().enumerate().rev() {
+                if matches!(segment,PathSegment::Close) { closed=true; }
+                if matches!(segment,PathSegment::Move { .. }) {
+                    if index>0 && !closed && !matches!(path.segments[index-1],PathSegment::Close) { joins[index-1]=Some(index); }
+                    closed=false;
+                }
+            }
+            let picked = point_ids.iter().filter_map(|id|crate::points::parse_point_id(id)).filter(|point|path.base.id.eq_str(point.layer_id)).map(|point|point.index).collect::<Vec<_>>();
+            let nodes = path.segments.iter().enumerate().collect::<Vec<_>>();
+            let disabled = semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document, &path.base.id);
+            tree = tree.window_section(windows, "drawing-inspector.nodes", Some(ui::Label(text(labels.nodes.as_str())?)), true, &nodes, |(index, segment)| node_row(windows, &path.base.id, *index, segment, joins[*index], disabled, picked.contains(index), labels))?;
+        }
+    }
+    let typed = shown("drawing-inspector.text");
+    if !typed.is_empty() { tree = tree.window_section(windows, "drawing-inspector.text", Some(ui::Label(text(labels.kind_text.as_str())?)), true, &typed, field)?; }
+    let filled = shown("drawing-inspector.fill");
+    let mut fills = filled.iter().map(|field| FillRow::Field(field)).collect::<Vec<_>>();
+    if selected.len() == 1 {
+        let at = if matches!(layer_base(first).attributes.fill, None | Some(FillStyle::Solid { .. })) { fills.len().min(1) } else { 0 };
+        fills.insert(at, FillRow::Controls);
+    }
+    if !fills.is_empty() {
+        let base = layer_base(first);
+        let disabled = semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document,&base.id);
+        tree = tree.window_section(windows,"drawing-inspector.fill",Some(ui::Label(text(labels.fill.as_str())?)),true,&fills,|row| match row {
+            FillRow::Field(entry) => field(entry),
+            FillRow::Controls => fill_controls(&base.id,base.attributes.fill.as_ref(),disabled,labels),
+        })?;
+    }
     if selected.len() == 1 {
         let base = layer_base(first);
         let disabled = semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document,&base.id);
-        tree = tree.window_section(windows,"drawing-inspector.fill",Some(ui::Label(text(labels.fill.as_str())?)),true,&[()],|_| fill_controls(&base.id,base.attributes.fill.as_ref(),disabled,labels))?;
         if let Some(fill) = base.attributes.fill.as_ref() {
             let stops = semio_s_artifact_draw_drawing_model::fill::stops(fill);
             let rows = stops.iter().enumerate().collect::<Vec<_>>();
             if !rows.is_empty() { tree = tree.window_section(windows,"drawing-inspector.fill.stops",Some(ui::Label(text(labels.gradient_stops.as_str())?)),true,&rows,|(index,stop)| stop_row(&base.id,*index,stop,stops.len()>2,disabled,labels))?; }
         }
+    }
+    let mut stroked = shown("drawing-inspector.stroke");
+    stroked.sort_by_key(|field| STROKE_ORDER.iter().position(|key| *key == field.key));
+    for (section, label, entries) in [("drawing-inspector.stroke", labels.stroke_section, stroked), ("drawing-inspector.effects", labels.appearance, shown("drawing-inspector.effects")), ("drawing-inspector.geometry", labels.geometry_section, shown("drawing-inspector.geometry"))] {
+        let repeated = section == "drawing-inspector.geometry" && selected.iter().all(|layer| matches!(layer, DrawingLayerNode::Shape(shape) if !shape.shape_kind.eq_str("line")));
+        if !entries.is_empty() { tree = tree.window_section(windows, section, Some(ui::Label(text(label.as_str())?)), !repeated, &entries, field)?; }
+    }
+    if selected.len() == 1 {
+        let base = layer_base(first);
+        let disabled = semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document,&base.id);
         if matches!(first,DrawingLayerNode::Image(_))&&!disabled {
             let image_actions=[("canvasCrop",labels.image_crop_canvas),("imageFill",labels.image_fill),("imageReset",labels.image_reset),("imageProportions",labels.image_proportions)];
             tree=tree.window_section(windows,"drawing-inspector.image",Some(ui::Label(text(labels.image_size.as_str())?)),true,&image_actions,|(field,label)| {
@@ -538,22 +635,12 @@ pub fn render_with_preview(document: &DrawingSnapshot, ids: &[String], point_ids
             semio_plugin::tree_item_with_action(format!("{ROOT}.node-selection.{mode}"),ui::Label(text(label.as_str())?),None,drawing_play_action("editPath",Some(args))?)
         })?;
     }
-    if selected.len() == 1 {
-        if let DrawingLayerNode::Path(path) = first {
-            let mut joins = vec![None;path.segments.len()];
-            let mut closed = false;
-            for (index,segment) in path.segments.iter().enumerate().rev() {
-                if matches!(segment,PathSegment::Close) { closed=true; }
-                if matches!(segment,PathSegment::Move { .. }) {
-                    if index>0 && !closed && !matches!(path.segments[index-1],PathSegment::Close) { joins[index-1]=Some(index); }
-                    closed=false;
-                }
-            }
-            let nodes = path.segments.iter().enumerate().collect::<Vec<_>>();
-            let disabled = semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document, &path.base.id);
-            tree = tree.window_section(windows, "drawing-inspector.nodes", Some(ui::Label(text(labels.nodes.as_str())?)), true, &nodes, |(index, segment)| node_row(&path.base.id, *index, segment, joins[*index], disabled, labels))?;
-        }
-    }
+    tree = panel.align(tree, windows, labels)?;
+    tree = tree.window_section(windows, "drawing-inspector.arrange", Some(ui::Label(text(labels.arrange.as_str())?)), true, &actions, |(operation, label)| {
+        let args = ui_value_map([("operation", ui_value_text(operation)?)])?;
+        semio_plugin::tree_item_with_action(format!("{ROOT}.{operation}"), ui::Label(text(label.as_str())?), None, drawing_play_action("editSelection", Some(args))?)
+    })?;
+    tree = panel.preferences(tree, windows, labels)?;
     tree.build()
 }
 

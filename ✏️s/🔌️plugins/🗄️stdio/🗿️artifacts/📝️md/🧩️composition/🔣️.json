@@ -67,6 +67,7 @@
   ],
   "nativeFactories": [
     {
+      "owner": "stdio",
       "factoryId": "stdio.native.md.v1",
       "definitionPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/📜️artifact-definition.json",
       "protocolPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/🏅️standards/🔖️commonmark/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio"

@@ -210,10 +210,10 @@ async function retireSelectionsHeadroomV1(image:NativeImageStorageV1,custody:Nat
  return Object.freeze({retiredBytes,retiredFiles});
 }
 /** 🧷️ Retires only superseded, dead-holder progress while the actual graph image and scope writer are held. */
-async function retireProgressHeadroomV1(image:NativeImageStorageV1,custody:NativeImageMaintenanceCustodyV1):Promise<Readonly<{retiredBytes:number;retiredFiles:number}>>{
+async function retireProgressHeadroomV1(image:NativeImageStorageV1,custody:NativeImageMaintenanceCustodyV1,minimumAvailableBytes:number):Promise<Readonly<{retiredBytes:number;retiredFiles:number}>>{
  requireCurrentGraphClosureImplementationV1();requireNativePlatformImageWriterV1(image,custody);requireRepositoryBuildGraphMaintenanceImageV1(image,custody);if(custody.kind!=="kernel-ex")throw Error("Actual progress retirement image exclusive custody required");
  const control=custody.control,port:SelectionHoldPortV1={async hold(kind,identity,body){const result=await withRepositoryBuildGraphMaintenanceWriterV1(image,custody,{kind,identity},body);return result.acquired?{held:true,value:result.value}:{held:false};}};
- const report=await retireSupersededBuildGraphProgressV1(image.root,port,{cancelled:()=>control.signal.aborted,async progress(){checkResourceLeaseControl(control);await control.publish({resource:"repository:graph-progress-retirement",mode:"exclusive",elapsedMs:0});await control.yieldContinuation();}});
+ const report=await retireSupersededBuildGraphProgressV1(image.root,port,{cancelled:()=>control.signal.aborted,async progress(){checkResourceLeaseControl(control);await control.publish({resource:"repository:graph-progress-retirement",mode:"exclusive",elapsedMs:0});await control.yieldContinuation();}},{allowNewest:true,maximumScopes:P.maximumRetirementBatch,enough:async()=>{const space=await nativeImageFreshSpaceV1(image.root,image.filesystemBytes,control.signal);return space.bavail*space.bsize>=minimumAvailableBytes;}});
  checkResourceLeaseControl(control);return Object.freeze({retiredBytes:report.retiredBytes,retiredFiles:report.retiredFiles});
 }
 /** 🗑️ Settles the closed atomic optional group retirements and, when the physical floor is still missed, retires unreferenced selections (see {@link retireSelectionsHeadroomV1}), retaining the references of the groups until their final intent disappears. */
@@ -225,7 +225,7 @@ async function retireOptionalGroupsAndSelectionsV1(image:NativeImageStorageV1,cu
  if(custody.kind!=="kernel-ex")throw Error("Actual selection retirement image exclusive custody required");
  const minimumAvailableBytes=(request as{minimumAvailableBytes:number}).minimumAvailableBytes,observed=await nativeImageFreshSpaceV1(image.root,image.filesystemBytes,custody.control.signal);
  if(observed.bavail*observed.bsize>=minimumAvailableBytes)return groups;
- const progress=await retireProgressHeadroomV1(image,custody),after=await nativeImageFreshSpaceV1(image.root,image.filesystemBytes,custody.control.signal);
+ const progress=await retireProgressHeadroomV1(image,custody,minimumAvailableBytes),after=await nativeImageFreshSpaceV1(image.root,image.filesystemBytes,custody.control.signal);
  if(after.bavail*after.bsize>=minimumAvailableBytes)return Object.freeze({retiredBytes:groups.retiredBytes+progress.retiredBytes,retiredFiles:groups.retiredFiles+progress.retiredFiles});
  const selections=await retireSelectionsHeadroomV1(image,custody,minimumAvailableBytes);
  return Object.freeze({retiredBytes:groups.retiredBytes+progress.retiredBytes+selections.retiredBytes,retiredFiles:groups.retiredFiles+progress.retiredFiles+selections.retiredFiles});

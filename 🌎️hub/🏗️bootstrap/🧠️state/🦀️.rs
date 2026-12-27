@@ -10,6 +10,7 @@ use protocol::ServerFrame;
 use semio_framework_async_slots::ShardedMap;
 use semio_framework_trace::record::{Span, TraceOutcome, TraceRecord, Tracer};
 use semio_hub_artifact_authority::chunk_cas::{ArtifactChunkCasStorage, ArtifactChunkCasStores};
+use semio_hub_artifact_creation::{ArtifactCreationActorV1, ArtifactCreationCommitAuthorityV1, ArtifactCreationCommitFutureV1, ArtifactCreationCommitLeaseV1};
 use semio_hub_artifact_creation_service::ArtifactCreationServiceV1;
 use semio_hub_trusted_catalog::VerifiedTrustedCatalog;
 use semio_hub_observability::HubRouteMetricsV1;
@@ -52,7 +53,22 @@ use server::storage::SessionStore as _;
 #[cfg(any(test, feature = "testkit"))]
 use semio_hub_route_models::state::{TestDocumentOpenPlanIssueGate, TestLiveGate};
 
+#[path = "🔁️catalog-current/🦀️.rs"]
+mod catalog_current;
+pub use catalog_current::{HubCatalogCurrentV1, HubCatalogPublisherV1, HubCatalogReadLeaseV1, HubCatalogWriteLeaseV1};
+
 //#region 🔖️State
+
+/// 🗂️ One immutable catalog generation and all protected products derived from it.
+#[derive(Clone, Default)]
+pub struct HubCatalogGenerationV1 {
+    pub artifact_authority: Option<Arc<HubArtifactAuthority>>,
+    pub verified_catalog: Option<Arc<VerifiedTrustedCatalog>>,
+    pub artifact_creation: Option<Arc<ArtifactCreationServiceV1>>,
+    pub gis_map_binding: Option<Arc<VerifiedGisMapArtifactBindingV1>>,
+    pub inference_runtime: Option<Arc<HubInferenceRuntimeV1>>,
+    pub openable_catalog: Option<Arc<dyn DocumentOpenCatalogAuthorityV1>>,
+}
 
 #[derive(Clone)]
 pub struct HubState {
@@ -60,17 +76,10 @@ pub struct HubState {
     pub artifact_cas: Arc<ArtifactChunkCasStores>,
     pub directory: Arc<HubDirectories>,
     pub rebootstrap: Arc<VerifiedRebootstrapSource>,
-    pub artifact_authority: Option<Arc<HubArtifactAuthority>>,
-    pub verified_catalog: Option<Arc<VerifiedTrustedCatalog>>,
-    pub artifact_creation: Option<Arc<ArtifactCreationServiceV1>>,
+    pub catalog_generation: Option<Arc<HubCatalogGenerationV1>>,
+    pub catalog_current: HubCatalogCurrentV1,
     pub artifact_creation_commit_authority: Arc<HubArtifactCreationCommitAuthorityV1>,
     pub artifact_creation_tasks: Arc<ArtifactCreationHttpTaskOwnerV1>,
-    pub gis_map_binding: Option<Arc<VerifiedGisMapArtifactBindingV1>>,
-    /// 💡️ The sole GIS Map proposal authority — present only when a verified trusted profile
-    /// froze a writable Map editor selection; otherwise every inference route fails closed with
-    /// `inference.unavailable` and readiness publishes `inference: false`.
-    pub inference_runtime: Option<Arc<HubInferenceRuntimeV1>>,
-    pub openable_catalog: Option<Arc<dyn DocumentOpenCatalogAuthorityV1>>,
     pub artifact_publication: Arc<HubArtifactPublication>,
     pub artifact_maintenance: Arc<ArtifactCasMaintenanceSupervisor>,
     /// 📌️ Every Check In this process accepted, keyed by author, document and request id.
@@ -180,20 +189,47 @@ pub struct HubState {
     pub instance: ServerState<HubInstance>,
 }
 
-/// 🧩️ Every production field of [`HubState`]; the test seams are filled in by [`From`] only where a test build asks for them.
+struct CatalogCreationAuthority {
+    authority: Arc<HubArtifactCreationCommitAuthorityV1>,
+    current: HubCatalogCurrentV1,
+    generation: Arc<HubCatalogGenerationV1>,
+}
+
+struct CatalogCreationLease {
+    _catalog: HubCatalogReadLeaseV1,
+    _authority: Box<dyn ArtifactCreationCommitLeaseV1>,
+}
+
+impl ArtifactCreationCommitLeaseV1 for CatalogCreationLease {}
+
+impl ArtifactCreationCommitAuthorityV1 for CatalogCreationAuthority {
+    fn acquire<'a>(&'a self, actor: &'a ArtifactCreationActorV1, space_id: &'a str) -> ArtifactCreationCommitFutureV1<'a> {
+        Box::pin(async move {
+            let authority = self.authority.acquire(actor, space_id).await?;
+            let catalog = self.current.retain(&self.generation).await.ok_or_else(|| DirectoryError::Backend("artifact creation catalog changed or unavailable".into()))?;
+            Ok(Box::new(CatalogCreationLease { _catalog: catalog, _authority: authority }) as Box<dyn ArtifactCreationCommitLeaseV1>)
+        })
+    }
+}
+
+/// 🌱️ Binds detached creation to the catalog captured at request or recovery admission.
+pub fn bind_catalog_creation_authority(state: &HubState) -> Arc<dyn ArtifactCreationCommitAuthorityV1> {
+    Arc::new(CatalogCreationAuthority {
+        authority: state.artifact_creation_commit_authority.clone(),
+        current: state.catalog_current.clone(),
+        generation: state.catalog_generation().clone(),
+    })
+}
+
+/// 🧩️ Collects the production fields of [`HubState`] for assembly with test seams.
 pub struct HubStateParts {
     pub db: Arc<db::Database>,
     pub artifact_cas: Arc<ArtifactChunkCasStores>,
     pub directory: Arc<HubDirectories>,
     pub rebootstrap: Arc<VerifiedRebootstrapSource>,
-    pub artifact_authority: Option<Arc<HubArtifactAuthority>>,
-    pub verified_catalog: Option<Arc<VerifiedTrustedCatalog>>,
-    pub artifact_creation: Option<Arc<ArtifactCreationServiceV1>>,
+    pub catalog_generation: HubCatalogGenerationV1,
     pub artifact_creation_commit_authority: Arc<HubArtifactCreationCommitAuthorityV1>,
     pub artifact_creation_tasks: Arc<ArtifactCreationHttpTaskOwnerV1>,
-    pub gis_map_binding: Option<Arc<VerifiedGisMapArtifactBindingV1>>,
-    pub inference_runtime: Option<Arc<HubInferenceRuntimeV1>>,
-    pub openable_catalog: Option<Arc<dyn DocumentOpenCatalogAuthorityV1>>,
     pub artifact_publication: Arc<HubArtifactPublication>,
     pub artifact_maintenance: Arc<ArtifactCasMaintenanceSupervisor>,
     pub check_ins: Arc<DocumentCheckInJobs>,
@@ -229,21 +265,21 @@ pub struct HubStateParts {
     pub instance: ServerState<HubInstance>,
 }
 
-impl From<HubStateParts> for HubState {
-    fn from(parts: HubStateParts) -> Self {
-        Self {
+impl HubStateParts {
+    /// 📦️ Starts one request state with its separate trusted catalog publisher.
+    pub fn into_catalog_owned_state(self) -> (HubState, HubCatalogPublisherV1) {
+        let parts = self;
+        let catalog_generation = Arc::new(parts.catalog_generation);
+        let (catalog_current, publisher) = HubCatalogCurrentV1::bind(catalog_generation);
+        let state = HubState {
             db: parts.db,
             artifact_cas: parts.artifact_cas,
             directory: parts.directory,
             rebootstrap: parts.rebootstrap,
-            artifact_authority: parts.artifact_authority,
-            verified_catalog: parts.verified_catalog,
-            artifact_creation: parts.artifact_creation,
+            catalog_generation: None,
+            catalog_current,
             artifact_creation_commit_authority: parts.artifact_creation_commit_authority,
             artifact_creation_tasks: parts.artifact_creation_tasks,
-            gis_map_binding: parts.gis_map_binding,
-            inference_runtime: parts.inference_runtime,
-            openable_catalog: parts.openable_catalog,
             artifact_publication: parts.artifact_publication,
             artifact_maintenance: parts.artifact_maintenance,
             check_ins: parts.check_ins,
@@ -290,11 +326,42 @@ impl From<HubStateParts> for HubState {
             document_open_plan_deadline_ms: None,
             #[cfg(any(test, feature = "testkit"))]
             presence_clock: None,
-        }
+        };
+        (state, publisher)
     }
 }
 
 impl HubState {
+    /// 📸️ Binds a fresh request to one complete catalog without changing detached snapshots.
+    pub fn capture_current_catalog(mut self) -> Self {
+        self.catalog_generation = Some(self.catalog_current.snapshot());
+        self
+    }
+
+    /// 📌️ Returns the catalog captured for this request, job, or document session.
+    pub fn catalog_generation(&self) -> &Arc<HubCatalogGenerationV1> {
+        self.catalog_generation.as_ref().expect("capture Hub catalog at request admission")
+    }
+
+    /// 🧭️ Checks whether the captured catalog can serve document open requests.
+    pub fn document_open_ready(&self) -> bool {
+        self.catalog_generation().verified_catalog.as_ref().map_or(self.readiness.features.open_plan, |catalog| catalog.open_target_count() > 0)
+    }
+
+    /// 🎟️ Checks whether the captured catalog can issue grants from document plans.
+    pub fn document_open_exchange_ready(&self) -> bool {
+        self.catalog_generation().verified_catalog.as_ref().map_or(self.readiness.features.open_plan_exchange, |catalog| catalog.open_target_count() > 0)
+    }
+
+    /// 🧫️ Substitutes the complete fixture generation before handing state to a test route.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn update_fixture_catalog(&mut self, update: impl FnOnce(&mut HubCatalogGenerationV1, &Self)) {
+        let mut generation = (**self.catalog_generation()).clone();
+        update(&mut generation, self);
+        let generation = Arc::new(generation);
+        self.catalog_current = HubCatalogCurrentV1::bind(generation.clone()).0;
+        self.catalog_generation = Some(generation);
+    }
     /// 📝️ Opens one span on this hub's tracer with a fresh request id already bound, so
     /// every route reports under the same identity shape without restating it.
     pub fn span(&self, event: &str) -> Span {

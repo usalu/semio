@@ -1,0 +1,10 @@
+[data-file-drop-target] {
+  outline: var(--stroke-default, 2px) solid var(--focus-stroke, Highlight);
+  outline-offset: calc(-1 * var(--stroke-default, 2px));
+}
+
+@media (forced-colors: active) {
+  [data-file-drop-target] {
+    outline-color: Highlight;
+  }
+}

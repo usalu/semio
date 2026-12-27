@@ -48,6 +48,25 @@ fn an_unnamed_renewal_stays_refused_and_every_succession_is_used_once(){
  spend(&mut slot,&mut current,RetainedCloneProgress{copied_items:1,..Default::default()},1).unwrap();close(slot,current);
 }
 
+/// 🧾️ Law: a live claim's hold is reserved once however many turns follow it. The guest's Source total stays the issuer's next grant less that hold, never less an earlier turn's spend a second time, and the issuer's grant plus every receipt stays the stock it began with.
+#[test]
+fn a_live_claim_reserves_its_hold_once_over_many_issued_turns(){
+ let law=law();let(mut slot,mut input)=admitted(&law);let row=&law["run"]["command"];let field=|name:&str|row[name].as_u64().unwrap();
+ let command=RetainedCloneProgress{copied_items:field("copiedItems")as usize,copied_bytes:field("copiedBytes")as usize,retained_capacity_bytes:field("retainedCapacityBytes")as usize,released_bytes:field("releasedBytes")as usize};let work=field("work");
+ let mut cell=0u64;let address=&mut cell as*mut u64 as usize;let mut place=OriginalCallerReturnPlace::empty();let start=input.grant;let mut receipts=RetainedCloneProgress::default();
+ let conserved=|grant:RetainedCloneGrant,receipts:RetainedCloneProgress|assert_eq!([grant.maximum_items+receipts.copied_items,grant.maximum_copy_bytes+receipts.copied_bytes,grant.maximum_capacity_bytes+receipts.retained_capacity_bytes,grant.maximum_release_bytes+receipts.released_bytes],[start.maximum_items,start.maximum_copy_bytes,start.maximum_capacity_bytes,start.maximum_release_bytes]);
+ let held=|grant:RetainedCloneGrant,seen:RetainedCloneGrant|[grant.maximum_items-seen.maximum_items,grant.maximum_copy_bytes-seen.maximum_copy_bytes,grant.maximum_capacity_bytes-seen.maximum_capacity_bytes,grant.maximum_release_bytes-seen.maximum_release_bytes];
+ for _ in 0..64{if place.is_admitted(){break}let mut spent=RetainedCloneProgress::default();let call=slot.dispatch_step(input,scope(input),&mut spent,clock,|cx|->Result<(),OriginalTurnFailure>{place.admit_sized(cx,address,8)?;Ok(())});assert!(call.result.is_ok());receipts=receipts.checked_add(call.receipt_spent).unwrap();next(&mut input,call.receipt_spent,call.work_units_spent);}
+ assert!(place.is_admitted());let mut holds=Vec::new();
+ for _ in 0..8{let grant=input.grant;let mut spent=RetainedCloneProgress::default();let call=slot.dispatch_step(input,scope(input),&mut spent,clock,|cx|->Result<RetainedCloneGrant,OriginalTurnFailure>{let seen=cx.original_source_total_grant();cx.consume_retained(command)?;cx.consume_fuel(work);Ok(seen)});holds.push(held(grant,call.result.unwrap()));receipts=receipts.checked_add(call.receipt_spent).unwrap();next(&mut input,call.receipt_spent,call.work_units_spent);conserved(input.grant,receipts);}
+ assert!(holds[1..].windows(2).all(|pair|pair[0]==pair[1]),"a live claim's hold grew with earlier turns: {holds:?}");
+ let mut preissued=false;for _ in 0..64{if place.terminal_is_empty(){break}let mut spent=RetainedCloneProgress::default();let call=slot.dispatch_step(input,scope(input),&mut spent,clock,|cx|->Result<(),OriginalTurnFailure>{if !preissued{preissued=place.preissue_capture(cx,address,8)?;if preissued{cell=7}}else{place.settle_return(cx)?;}Ok(())});assert!(call.result.is_ok());receipts=receipts.checked_add(call.receipt_spent).unwrap();next(&mut input,call.receipt_spent,call.work_units_spent);conserved(input.grant,receipts);}
+ assert!(place.terminal_is_empty());assert_eq!(cell,7);
+ let grant=input.grant;let mut spent=RetainedCloneProgress::default();let call=slot.dispatch_step(input,scope(input),&mut spent,clock,|cx|->Result<RetainedCloneGrant,OriginalTurnFailure>{Ok(cx.original_source_total_grant())});let settled=held(grant,call.result.unwrap());next(&mut input,call.receipt_spent,call.work_units_spent);
+ assert!(settled.iter().zip(holds[1]).all(|(after,during)|*after<=during),"a settled claim was taken again: {settled:?} after {holds:?}");
+ close(slot,input);
+}
+
 #[test]
 fn a_predecessor_that_cannot_pay_keeps_its_stock_and_its_tenure(){
  let law=law();let(mut slot,mut input)=admitted(&law);let offered=succession(&law,input,77);

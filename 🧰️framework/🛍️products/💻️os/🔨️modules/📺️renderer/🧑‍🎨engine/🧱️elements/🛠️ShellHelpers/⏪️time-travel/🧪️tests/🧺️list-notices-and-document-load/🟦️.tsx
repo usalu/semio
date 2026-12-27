@@ -9,7 +9,7 @@ import {
   historyRefusalOfOutputV1,
   HISTORY_SILENT_REFUSALS_V1,
   historyFaultNoticeV1,
-  historyLaneNoticeV1,
+  historyLaneNoticeV1, historyRoomNoticeV1,
   historyOutputNoticeV1,
   historySilentRefusalOfFaultV1,
   historySilentRefusalOfOutputV1
@@ -76,7 +76,12 @@ describe("📢️ history-lane refusals reach the person in the kernel's own wor
       }
     }
     syncShellLabelLocale("en");
-    expect(historyLaneNoticeV1({ code: "history.full" }, 12)?.text, "the count is the projection's, never digits read from a fault message").toBe("This document's history is full (12 edits).");
+    expect(historyLaneNoticeV1({ code: "history.full" }, 12)?.text, "the count is the projection's, never digits read from a fault message").toBe("This document's history is full (12 edits). This change was not made; saving and exporting still work.");
+    expect(historyRoomNoticeV1(79)).toBeNull();
+    expect(historyRoomNoticeV1(80)?.code).toBe("history.nearly-full");
+    expect(historyLaneNoticeV1({ code: "history.peer-full" }, 0)?.code).toBe("history.peer-full");
+    expect(historyLaneNoticeV1({ code: "history.hub-full" }, 0)?.code).toBe("history.hub-full");
+    expect(historyLaneNoticeV1({ code: "history.read-only" }, 0)?.code).toBe("history.read-only");
     expect(fixture.notices.find((row) => row.code === "document.loading")).toEqual({ code: "document.loading", en: "The document is still loading — wait for it or cancel it first.", de: "Das Dokument wird noch geladen — abwarten oder zuerst abbrechen." });
     expect([historyFaultNoticeV1({ code: "module.vcs" }, 0), historyOutputNoticeV1({ rejected: "app.unknown" }, 0), historyLaneNoticeV1({ code: "timeTravel.frozen" }, 0), historyFaultNoticeV1({ code: "timeTravel.frozen", severity: "warning" }, 0)?.code]).toEqual([null, null, null, "timeTravel.frozen"]);
   });

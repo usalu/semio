@@ -5,6 +5,7 @@ import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
 import { browserBackupIsLiveV1, browserDocumentStateV1, BROWSER_DOCUMENT_LABELS_V1, BROWSER_DOCUMENT_STATE_TEXT_V1, documentChangeCountV1, documentPositionV1, watchDocumentPositionV1, watchFirstDocumentEditV1, whenTransfersEndV1, browserOnlyShellV1, browserShownStateV1, browserWouldLoseV1, type BrowserDocumentStateV1 } from "../🟦️.ts";
 import { FolderArchivePersistenceV1, FolderReadBackRouteV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import cases from "./🧫️states.json";
+import transfers from "./🧫️transfers.json";
 
 const statusOf = (status: (typeof cases.cases)[number]["status"]): ArtifactSyncStatus | null =>
   status && ({ persisted: status.persisted, pendingMutations: status.pendingMutations, ...("code" in status ? { writeFailure: { code: status.code } } : {}) } as unknown as ArtifactSyncStatus);
@@ -80,16 +81,23 @@ describe("browser document state", () => {
     }
   });
 
-  test("a document is attached only after the running imports end", () => {
-    const running = new Set(["a", "b"]), listeners = new Set<() => void>();
-    let ended = 0;
-    whenTransfersEndV1({ current: running }, { current: listeners }, () => ended++);
-    for (const id of ["a", "b"]) {
-      expect(ended).toBe(0);
-      running.delete(id);
-      for (const listener of [...listeners]) listener();
+  test("only active transfers defer document attachment", () => {
+    using oracle = new Database(":memory:");
+    const busy = oracle.query<{ pending: number }, [string]>("SELECT count(*) > 0 AS pending FROM json_each(?)");
+    for (const row of transfers) {
+      expect(busy.get(JSON.stringify(row.initial))?.pending).toBe(Number(row.deferred));
+      const running = new Set(row.initial), listeners = new Set<() => void>();
+      let ended = 0;
+      const remove = whenTransfersEndV1({ current: running }, { current: listeners }, () => ended++);
+      expect(remove !== undefined).toBe(row.deferred);
+      for (const id of row.finish) {
+        expect(ended).toBe(0);
+        running.delete(id);
+        for (const listener of [...listeners]) listener();
+      }
+      expect([ended, listeners.size]).toEqual([row.ended, 0]);
+      remove?.();
     }
-    expect([ended, listeners.size]).toEqual([1, 0]);
   });
 
   test("a remembered copy that is not attached is one that could not be opened", () => {

@@ -8,7 +8,8 @@ import {
 export * from "./🧬️schema/🟦️.ts";
 
 export class ResampleError extends Error {
-  constructor(readonly code: ResampleErrorCode) { super(`resample: ${code}`); }
+  readonly code: ResampleErrorCode;
+  constructor(code: ResampleErrorCode) { super(`resample: ${code}`); this.code = code; }
 }
 const fail = (code: ResampleErrorCode): never => { throw new ResampleError(code); };
 
@@ -122,6 +123,9 @@ function taps(at: number, source: number, destination: number, filter: ResampleF
 }
 
 export class ResizeJob {
+  private readonly source: readonly [number, number];
+  private readonly destination: readonly [number, number];
+  private readonly window: ResampleRect;
   readonly sourceRect: ResampleRect;
   private readonly filter: ResampleFilterV1;
   private readonly columns: Taps[];
@@ -132,7 +136,8 @@ export class ResizeJob {
   private written = 0;
   private cancelled = false;
 
-  constructor(private readonly source: readonly [number, number], private readonly destination: readonly [number, number], filter: ResampleFilterV1, private readonly window: ResampleRect) {
+  constructor(source: readonly [number, number], destination: readonly [number, number], filter: ResampleFilterV1, window: ResampleRect) {
+    this.source = source; this.destination = destination; this.window = window;
     extent(source[0], source[1]);
     extent(destination[0], destination[1]);
     if (source[0] > destination[0] * MAXIMUM_RESIZE_REDUCTION || source[1] > destination[1] * MAXIMUM_RESIZE_REDUCTION) fail("extent");
@@ -213,6 +218,9 @@ const stretchOf = (a: number, c: number) => { const length = Math.sqrt(a * a + c
 const NO_MASK = new Uint8Array(0);
 
 export class TransformJob {
+  private readonly source: readonly [number, number];
+  private readonly kind: SampleKindV1;
+  private readonly window: ResampleRect;
   readonly sourceRect: ResampleRect | undefined;
   private readonly inverse: MatrixV1;
   private readonly filter: ResampleFilterV1;
@@ -220,7 +228,8 @@ export class TransformJob {
   private written = 0;
   private cancelled = false;
 
-  constructor(private readonly source: readonly [number, number], matrix: MatrixV1, filter: ResampleFilterV1, private readonly kind: SampleKindV1, private readonly window: ResampleRect) {
+  constructor(source: readonly [number, number], matrix: MatrixV1, filter: ResampleFilterV1, kind: SampleKindV1, window: ResampleRect) {
+    this.source = source; this.kind = kind; this.window = window;
     extent(source[0], source[1]);
     extent(window.width, window.height, "window");
     const inverse = (this.inverse = invert(matrix));

@@ -82,6 +82,18 @@ fn canonical_approval(identity: &Identity, job_id: &str, base: &InferenceMapBase
     (proposal, InferencePrivateBytesV1::new(command, semio_hub_inference::command::COMMAND_MAX_BYTES).expect("bounded approval command"))
 }
 
+struct TestInferenceCatalogAuthorityV1;
+
+impl semio_hub_inference_runtime_contract::InferenceCatalogAuthorityV1 for TestInferenceCatalogAuthorityV1 {
+    fn matches_binding(&self, _: &(dyn std::any::Any + Send + Sync)) -> bool { true }
+    fn retain<'a>(&'a self) -> std::pin::Pin<Box<dyn Future<Output = Result<Box<dyn semio_hub_inference_runtime_contract::InferenceCatalogLeaseV1>, InferenceRouteErrorV1>> + Send + 'a>> {
+        Box::pin(async { Ok(Box::new(()) as Box<dyn semio_hub_inference_runtime_contract::InferenceCatalogLeaseV1>) })
+    }
+    fn try_retain(&self) -> Result<Box<dyn semio_hub_inference_runtime_contract::InferenceCatalogLeaseV1>, InferenceRouteErrorV1> { Ok(Box::new(())) }
+}
+
+fn test_inference_catalog() -> Arc<dyn semio_hub_inference_runtime_contract::InferenceCatalogAuthorityV1> { Arc::new(TestInferenceCatalogAuthorityV1) }
+
 struct TestApprovalIngressAuthorityV1 {
     scope: DocumentScope,
     user_id: String,
@@ -106,6 +118,8 @@ impl GisMapApprovalIngressAuthorityV1 for TestApprovalIngressAuthorityV1 {
     fn authorization_generation(&self) -> u64 {
         self.authorization_generation
     }
+
+    fn catalog_authority(&self) -> Arc<dyn semio_hub_inference_runtime_contract::InferenceCatalogAuthorityV1> { test_inference_catalog() }
 }
 
 impl Drop for TestApprovalIngressAuthorityV1 {

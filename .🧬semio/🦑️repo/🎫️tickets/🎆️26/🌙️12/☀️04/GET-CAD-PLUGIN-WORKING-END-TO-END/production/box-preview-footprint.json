@@ -1,0 +1,26 @@
+{
+  "origin": [
+    1.5,
+    1,
+    0
+  ],
+  "firstCorner": [
+    3,
+    2,
+    0
+  ],
+  "nextCorner": [
+    3.5,
+    2.5,
+    0
+  ],
+  "firstExtent": [
+    1.5,
+    1
+  ],
+  "nextExtent": [
+    2,
+    1.5
+  ],
+  "height": 1.5
+}

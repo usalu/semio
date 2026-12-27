@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "pluginId": "stdio-binary",
+  "packageId": "semio:stdio-binary",
+  "version": "0.1.0",
+  "nativeCodecs": [
+    {
+      "artifactKind": "s.stdio.deflate",
+      "artifactSchema": "stdio.deflate",
+      "packSchemaHash": "8fb3ab47840a0b86ee612f4dae7b1922f080bb881d24fd691b1cb08b2bcd8035",
+      "factoryId": "stdio.native.deflate.v1",
+      "extension": "zz",
+      "protocolSourceSha256": "8fb3ab47840a0b86ee612f4dae7b1922f080bb881d24fd691b1cb08b2bcd8035"
+    },
+    {
+      "artifactKind": "s.stdio.zip",
+      "artifactSchema": "stdio.zip",
+      "packSchemaHash": "1007b6c067adf4d961d088cc640268bf897c8ca59109631e9baf4c92cfa9b6c8",
+      "factoryId": "stdio.native.zip.v1",
+      "extension": "zip",
+      "protocolSourceSha256": "451102004b6a9f904fafbd8b936523ea1cb83a38cc632fc0b507ee9ad706b63e"
+    }
+  ],
+  "openTargets": [],
+  "publication": "committed",
+  "hubBundle": "withheld",
+  "componentAdmission": {
+    "status": "absent",
+    "limitBytes": 1073741824
+  }
+}

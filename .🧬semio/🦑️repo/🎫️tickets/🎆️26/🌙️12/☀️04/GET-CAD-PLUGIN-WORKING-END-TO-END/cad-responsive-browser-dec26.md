@@ -16,4 +16,12 @@ SEMIO_LANGUAGE=en repo capacity run --memory=2200 --cpu=2 -- \
   "$HOME/.sbc/site-v192r" 3c5f0a81d422
 ```
 
-Substitute the new stage and its exact release ID to verify another candidate. The runner was syntax-checked only at this stage. Chrome was deliberately left unlaunched while the existing qualifications own their browser windows and capacity.
+Substitute the new stage and its exact release ID to verify another candidate. Append `--desktop-only` to run a single desktop context.
+
+## Exact renderer release `0c8fd3e76379`
+
+The qualification stage is `~/.sbc/r3dec26-qual`, with index SHA-256 `e5e5dc1f5ed01461c1df3851040dd4dbfbe7bafef4f970bf111f0f8580912d58`. The phone case passed in run `20261226T180328999Z-53989-s1q0ef`. Chrome exposed a 390 px visual viewport and one touch contact. It displayed 15 CAD objects, tapped the **Utilities** and **Search** buttons and the exact **Line** result, and delivered a trusted touch hit to the Shape drawing surface at `(203, 535)`. The tool advanced from the start-point prompt to the end-point prompt. The case asserted all object IDs stayed unchanged. The two pane buttons were each 44 CSS px high.
+
+The desktop case in that run displayed the expected 1,400 px viewport and 15 objects. It timed out before making a pointer gesture, while fetching `aria-expanded` from the exact accessibility-name locator for **Utilities**. The frozen renderer source renders a nested drag grip in desktop pane toggles and omits that grip on mobile. That makes an exact name equality check brittle. The corrected harness uses the pane slot and unique button markup to find the control, records its actual accessibility snapshot, and still requires the expected accessible label and trusted pointer input. Its dynamic hit finder excludes the nested drag handle. A separate exact-release desktop Diameter click witness already passed in `20261226T180218036Z-51129-1cx76n`.
+
+The targeted desktop-only case passed under a 2,000 MB reservation as `20261226T180606248Z-61409-g089n2`. Chrome exposed the computed names **Utilities Click and hold left click to drag Utilities** and **Search Click and hold left click to drag Search**. These names explain the failed exact-text locator. Trusted mouse clicks reached both named 24 px high controls, the **Line** result, and the Shape drawing surface at `(364, 287)`. The prompt advanced from the start point to the end point and all 15 object IDs stayed unchanged. The desktop and phone cases therefore passed on matching release and index bytes across the two runs.

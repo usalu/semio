@@ -32,6 +32,7 @@ import {
   worldCameraZoom,
   worldProjectionMatchedPerspectiveDistance
 } from "../📷️camera-view/🟦️.tsx";
+import { adaptiveOrbitCameraNear, worldCameraOwned } from "../📷️camera-view/📏️clip-planes/🟦️.ts";
 
 // #region 🧱️Chunking
 /** 🧱️ Stable chunk bucket key for a world-space origin. */
@@ -469,9 +470,11 @@ function LodFrameRunner(props: {
   useFrame(() => {
     const tgt = controls?.target ?? tmpT.set(0, 0, 0);
     const dist = cam.position.distanceTo(tgt);
-    if (cam instanceof ThreePerspectiveCamera || cam instanceof ThreeOrthographicCamera) {
+    if ((cam instanceof ThreePerspectiveCamera || cam instanceof ThreeOrthographicCamera) && !worldCameraOwned(cam)) {
       const far = adaptiveOrbitCameraFar(dist);
-      if (cam.far !== far) {
+      const near = adaptiveOrbitCameraNear(dist);
+      if (cam.far !== far || cam.near !== near) {
+        cam.near = near;
         cam.far = far;
         cam.updateProjectionMatrix();
         invalidate();

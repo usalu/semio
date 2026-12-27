@@ -11,7 +11,7 @@ fn submission_routes_errors_and_prevents_duplicate_responses() {
     for case in fixture["cases"].as_array().unwrap() {
         let mut spec = crate::forms_snapshot_with_state(crate::FORMS_DOCUMENT_SCHEMA.into(), "submission".into(), "1".into(), None, &definition.steps);
         let chunks = case["values"].as_object().unwrap().iter().map(|(key, value)| (key.clone(), semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::String(value.to_string())]))).collect();
-        let transient = FormsTryWindowTransient { try_values: semio_framework_value::FromValue::from_value(semio_framework_value::DslValue::Object(chunks)).unwrap() };
+        let transient = FormsTryWindowTransient { try_values: semio_framework_value::FromValue::from_value(semio_framework_value::DslValue::Object(chunks)).unwrap(), ..Default::default() };
         let config = FormsTryWindowConfig { current_step_index: 1, ..Default::default() };
         let (emit, next) = handle_window(&spec, &config, &transient, "revision-a".into(), false).unwrap();
         if !case["expected"]["errors"].as_array().unwrap().is_empty() {

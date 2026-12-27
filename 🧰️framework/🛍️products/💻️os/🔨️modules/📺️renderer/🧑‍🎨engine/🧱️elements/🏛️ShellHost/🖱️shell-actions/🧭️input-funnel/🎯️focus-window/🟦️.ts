@@ -46,7 +46,7 @@ export function applyFocusWindowV1({ core, session, spawnedId, windowKindId: req
     const notice = focusWindowNoticeV1(plan, nameOf, locale);
     core.showTransientNoticeRef.current(notice.text, notice.severity, notice.code);
     if (plan.outcome === "refused") return { outcome: "refused", reason: "not-applied", detail: `window kind ${plan.windowKindId} is unavailable`, notified: true };
-    const guestLayout = plan.outcome === "opened" ? openedWindowLayoutV1(workspace.layout, { kind: "window", windowKindId: plan.windowId }, app.defaultLayout) : workspace.layout;
+    const guestLayout = plan.outcome === "opened" ? openedWindowLayoutV1(workspace.layout, { kind: "window", windowKindId: plan.windowId }, resolveFrameworkLayoutSeed(app.defaultLayout, withLocalizedWindowKindLabels(app.windowKinds), state.windowUi.appLabelsOverlay, terminology, core.uiLocaleRef.current).modeLayout) : workspace.layout;
     const shellLayout = spawnedGuestLayoutToShellV1(entry.id, guestLayout, app.windowKinds);
     if (!shellLayout) return { outcome: "refused", reason: "view-state-unresolved", detail: "invalid spawned window layout", notified: false };
     core.spawnedWorkspacesRef.current.replace(entry, workspace.generation, guestLayout, plan.windowId, workspace.nextWindowOrdinal);

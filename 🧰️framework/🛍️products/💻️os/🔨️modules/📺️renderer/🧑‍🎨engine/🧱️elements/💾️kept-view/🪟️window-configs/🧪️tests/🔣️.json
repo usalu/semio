@@ -1,4 +1,9 @@
 {
+  "rapidChanges": {
+    "changes": ["first", "second", "latest"],
+    "captures": ["first", "latest"],
+    "saved": "latest"
+  },
   "sessions": [
     {
       "id": "a-reload-loads-the-kept-windows-of-the-document",

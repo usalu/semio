@@ -143,6 +143,11 @@ pub fn validate_document_codecs(registry: &BTreeMap<String, ArtifactCodec>, code
     Ok(())
 }
 
+/// 🧬️ Validates an independent generation without consulting process-global registrations.
+pub fn validate_document_codec_generation(codecs: &[ArtifactCodec]) -> Result<(), DocumentCodecRegistryError> {
+    validate_document_codecs(&BTreeMap::new(), codecs)
+}
+
 /// 🔬️ Verifies document codecs against all established schemas without mutating the registry.
 #[must_use]
 pub async fn preflight_document_codecs(codecs: &[ArtifactCodec]) -> Result<(), DocumentCodecRegistryError> {

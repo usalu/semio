@@ -24,6 +24,7 @@ path = "../../🦀️.rs"
 [features]
 protocol-laws = ["semio-os-pack/record-codec-laws", "dep:semio-framework-async"]
 mutation-testing = ["semio-os-command/mutation-testing"]
+history-limit = ["semio-framework-replication/history-limit"]
 
 [dependencies]
 semio-framework-async = { workspace = true, features = ["entrypoint"], optional = true }

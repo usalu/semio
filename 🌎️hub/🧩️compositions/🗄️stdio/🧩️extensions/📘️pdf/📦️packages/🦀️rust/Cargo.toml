@@ -20,6 +20,7 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 # 🧩️ Composition Dependencies
+semio-hub-stdio-catalog-projection = { workspace = true }
 semio-s-artifact-stdio-pdf = { workspace = true }
 semio-hub-stdio-pdf-1-4 = { path = "../../🧩️shards/4️⃣1.4/📦️packages/🦀️rust" }
 semio-hub-stdio-pdf-1-7-editors = { path = "../../🧩️shards/7️⃣1.7/✏️editors/📦️packages/🦀️rust" }

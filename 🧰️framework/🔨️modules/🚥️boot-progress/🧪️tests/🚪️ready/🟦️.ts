@@ -1,19 +1,32 @@
 /** 🚪️ The loading card goes once the shell can be used or its boot failed, checked in a jsdom page. */
 import { JSDOM } from "jsdom";
+import failures from "./🔣️.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
 import { BOOT_PROGRESS_LANGUAGES, BOOT_READY_SHELL, bootLanguages, bootProgressRuntime, bootProgressTotals, missingBootRequirements } from "../../🟦️.ts";
 
 const settled = () => new Promise<void>((done) => setTimeout(done, 0));
-const boot = async (markup: string) => {
+const boot = async (markup: string, beforeReady?: (window: JSDOM["window"]) => void) => {
   const { window } = new JSDOM(`<body><div id="root"></div></body>`, { url: "https://host/" });
-  const scope = Object.assign(window, { PerformanceObserver: class { observe() {} disconnect() {} }, BroadcastChannel: undefined });
+  const scope = Object.assign(window, { PerformanceObserver: undefined, BroadcastChannel: undefined });
   bootProgressRuntime({ files: [], requirements: [], ready: BOOT_READY_SHELL, channel: "test", languages: BOOT_PROGRESS_LANGUAGES }, scope, bootLanguages, bootProgressTotals, missingBootRequirements);
+  beforeReady?.(window);
   window.document.getElementById("root")!.innerHTML = markup;
   await settled();
   return window.document.getElementById("semio-boot");
 };
 
 describe("boot card", () => {
+  it.each(failures)("handles failed $tag $rel without resource timing", async ({ tag, rel, fails }) => {
+    const overlay = await boot("", (window) => {
+      const asset = window.document.createElement(tag);
+      asset.setAttribute("rel", rel);
+      window.document.head.append(asset);
+      asset.dispatchEvent(new window.Event("error"));
+    });
+    expect(overlay?.getAttribute("role")).toBe(fails ? "alert" : "status");
+    expect(overlay?.querySelectorAll("button")).toHaveLength(fails ? 1 : 0);
+  });
+
   it.each([
     ["a rendered program surface", `<div data-ui-node-id="1"></div>`],
     ["a failed boot", `<p role="alert" data-semio-os-shell-error="" data-semio-window-fault="unknown">x</p>`],

@@ -304,6 +304,10 @@ where
         if mutations.is_empty() {
             return Err(VcsError::EmptyApply);
         }
+        if let Err(error) = store_log.admit_append_room(store_log.envelope.open_transaction.as_ref().map(|open| open.edit_id.as_str()), mutations.len()) {
+            retire_operations::<P, Mutation>(mutations);
+            return Err(error);
+        }
         let Some(open) = store_log.envelope.open_transaction.clone() else {
             return self.open_transaction_edit(store_log, store_owners, store_cursor, store_live, mutations, transaction, identity).await;
         };
@@ -431,6 +435,7 @@ where
     /// their inverses and messages against the merged head (keep-and-record: nothing is quarantined or refused). When the
     /// ledger can no longer hold it the transaction is aborted — zero trace — and the refusal is answered.
     pub async fn restore_open_transaction(&mut self, store_log: &mut StoreLog<P, Mutation>, store_owners: &mut StoreOwners<P, Mutation>, store_cursor: &mut StoreCursor<P, Mutation>, store_live: &mut StoreLive<P, Mutation>, open: OpenToolTransaction, mut edit: Edit<Mutation>) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
+        store_log.dag.set_lifted_identities(0);
         for meta in edit.mutation_meta.iter_mut() {
             store_log.clock.tick(now_ms());
             meta.timestamp = store_log.clock;

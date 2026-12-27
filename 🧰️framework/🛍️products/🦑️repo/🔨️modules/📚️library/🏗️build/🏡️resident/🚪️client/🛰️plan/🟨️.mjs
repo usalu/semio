@@ -390,8 +390,11 @@ export const HOST_LOST_START_RESTARTS_V1=Object.freeze({maximum:3,milliseconds:5
  * @see ../../🧪️tests/🔁️lost-start/🟦️.ts */
 export const HOST_STALL_START_RESTARTS_V1=Object.freeze({maximum:2,milliseconds:2000});
 
-/** 🔁️ How often a graph read on a source snapshot that lacks a module the working tree has since received (a peer's multi-file edit landed after the capture) updates the snapshot and reads again, and the pause before each update (`settleMilliseconds` times the number of the update): a read is refused for good only when the module is still missing on the working tree after the pause, or after `maximum` updates. */
-export const SNAPSHOT_REFRESH_V1=Object.freeze({maximum:3,settleMilliseconds:2000});
+/** 🔁️ How often a graph read on a source snapshot that lacks a module the working tree has since received (a peer's multi-file edit landed after the capture) updates the snapshot and reads again, and the pause before each update (`settleMilliseconds` times the number of the update): a read is refused when it still fails after the single replacement. */
+export const SNAPSHOT_REFRESH_V1=Object.freeze({maximum:1,settleMilliseconds:2000});
+
+/** 🎯️ Only a single unbatched plan may replace its automatic planning cut. */
+export const snapshotRetryAllowedV1=(snapshot,targets,batch,refreshes,maximum)=>snapshot!==undefined&&targets.length===1&&batch===undefined&&refreshes<Math.min(1,maximum);
 
 /** 🔁️ Handles the refusal of a graph read whose snapshot lacks a module the working tree has: says in both languages which module, waits the settle (cancellable), brings the snapshot up to date and returns the snapshot to read again; throws the refusal when no snapshot can be updated here. */
 export async function refreshStaleSnapshotV1({error,count,refresh,onProgress,signal,policy=SNAPSHOT_REFRESH_V1}){
@@ -466,7 +469,7 @@ export async function requestPlanV1(options){
     const{reply,welcome}=await profilePhaseV1("graph.host.plan",()=>exchange({socket,runtime,implementation:connected??implementation,frame,agent,workspace,languages,signal,onProgress,sliceReport,retainForRetry:canRetry?retainForRetry:undefined,onJobProgress:releasePrevious,...silenceMilliseconds===undefined?{}:{silenceMilliseconds},...probe===undefined?{}:{probe},...quietHoldMilliseconds===undefined?{}:{quietHoldMilliseconds},...replacedQuietMilliseconds===undefined?{}:{replacedQuietMilliseconds},replaced:async()=>{const current=await(settled??identify)?.();return typeof current==="string"&&current!==(connected??implementation);},...ignorePids?{ignorePids}:{}}));
     return{reply,welcome,runtime,plan:resolvePlanV1(reply,runtime)};
    }catch(error){
-    if(error instanceof PlanRefusedErrorV1&&error.code==="snapshot-stale"&&frame.snapshot!==undefined&&refreshes<snapshotRefresh.maximum){
+    if(error instanceof PlanRefusedErrorV1&&error.code==="snapshot-stale"&&snapshotRetryAllowedV1(frame.snapshot,targets,batch,refreshes,snapshotRefresh.maximum)){
      refreshes++;attempt--;
      frame={...frame,snapshot:await refreshStaleSnapshotV1({error,count:refreshes,refresh:refreshSnapshot,onProgress,signal,policy:snapshotRefresh})};
      continue;

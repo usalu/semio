@@ -182,11 +182,15 @@ impl Default for PreviewMeshBounds {
 impl PreviewMeshBounds {
     pub fn include(&mut self, mesh: &MeshData) {
         for point in mesh.positions.chunks_exact(3).chain(mesh.edge_positions.chunks_exact(3)) {
-            if point.iter().all(|value| value.is_finite()) {
-                for (axis, value) in point.iter().copied().enumerate() {
-                    self.minimum[axis] = self.minimum[axis].min(value);
-                    self.maximum[axis] = self.maximum[axis].max(value);
-                }
+            self.include_point([point[0], point[1], point[2]]);
+        }
+    }
+
+    pub fn include_point(&mut self, point: [f32; 3]) {
+        if point.iter().all(|value| value.is_finite()) {
+            for (axis, value) in point.into_iter().enumerate() {
+                self.minimum[axis] = self.minimum[axis].min(value);
+                self.maximum[axis] = self.maximum[axis].max(value);
             }
         }
     }

@@ -459,7 +459,7 @@
       },
       "execution": "isolated",
       "executionProtocol": {
-        "appChannelVersion": 27
+        "appChannelVersion": 28
       },
       "quotas": {},
       "contributions": {

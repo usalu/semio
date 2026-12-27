@@ -68,6 +68,11 @@ impl FontAtlas {
 
     /// 🌊️ Applies the shared greedy wrap using the selected face's glyph advances.
     pub fn wrap_lines_face(&mut self, face: TextFace, text: &str, max_width: f32, size: f32) -> Vec<std::ops::Range<usize>> {
+        self.try_wrap_lines_face(face, text, max_width, size).expect("glyph atlas admission refused")
+    }
+
+    /// 🌊️ Applies greedy wrap or returns the first glyph admission refusal.
+    pub fn try_wrap_lines_face(&mut self, face: TextFace, text: &str, max_width: f32, size: f32) -> Result<Vec<std::ops::Range<usize>>, GlyphAdmissionRefusal> {
         let limit = max_width.max(1.0);
         let mut lines = Vec::new();
         let (mut line_start, mut pen, mut byte, mut previous) = (0usize, 0.0f32, 0usize, None);
@@ -80,13 +85,13 @@ impl FontAtlas {
             }
             let mut kerning = self.pen_kerning(face, previous, pen, ch, size);
             if pen > 0.0 && is_break_opportunity(text, byte) {
-                let run = self.measure_range_face(face, text, byte, unbreakable_run_end(text, byte), size);
+                let run = self.try_measure_range_face(face, text, byte, unbreakable_run_end(text, byte), size)?;
                 if pen + kerning + run > limit + LINE_BREAK_FIT_EPSILON {
                     lines.push(line_start..byte);
                     (line_start, pen, kerning) = (byte, 0.0, 0.0);
                 }
             }
-            let advance = self.ensure_glyph_for(face, ch, size).advance;
+            let advance = self.try_ensure_glyph_for(face, ch, size)?.advance;
             if pen > 0.0 && !is_wrap_space(ch) && pen + kerning + advance > limit + LINE_BREAK_FIT_EPSILON {
                 lines.push(line_start..byte);
                 (line_start, pen, kerning) = (byte, 0.0, 0.0);
@@ -97,20 +102,25 @@ impl FontAtlas {
             byte = next;
         }
         lines.push(line_start..text.len());
-        lines
+        Ok(lines)
     }
 
     /// 📏️ Wrapped bounding box at `max_width` — [`Self::wrap_lines`]'s own lines, each priced without
     /// its hanging trailing spaces, by `line_height(size)` per line.
     pub fn measure_text_wrapped(&mut self, text: &str, max_width: f32, size: f32) -> (f32, f32) {
-        let lines = self.wrap_lines(text, max_width, size);
+        self.try_measure_text_wrapped(text, max_width, size).expect("glyph atlas admission refused")
+    }
+
+    /// 📏️ Measures wrapped text or returns the first glyph admission refusal.
+    pub fn try_measure_text_wrapped(&mut self, text: &str, max_width: f32, size: f32) -> Result<(f32, f32), GlyphAdmissionRefusal> {
+        let lines = self.try_wrap_lines_face(TextFace::Sans, text, max_width, size)?;
         let height = lines.len().max(1) as f32 * line_height(size);
         let mut width = 0.0f32;
         for line in &lines {
             let trimmed = text[line.clone()].trim_end_matches(is_wrap_space);
-            width = width.max(self.measure_text(trimmed, size).0);
+            width = width.max(self.try_measure_text_face(TextFace::Sans, trimmed, size)?.0);
         }
-        (width.min(max_width), height)
+        Ok((width.min(max_width), height))
     }
 }
 

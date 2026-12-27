@@ -4,13 +4,12 @@ import { type ResourceLeaseControl } from "@semio-tech/process/leases";
 import { captureOwnedCommandResultV1 } from "@semio-tech/process/owned-execution";
 import { runAdmittedExactCargoLawsV1 } from "@semio-tech/process/cargo-test";
 import { configuredExactCargoLawPolicyV1 } from "@semio-tech/process/testing/cargo/exact";
-import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { readProcessOwnerContextV1 } from "@semio-tech/process/context";
 import { findWorkspaceRoot } from "@semio-tech/process/routing";
 import { withBuiltLocalHubHostV1, withLocalHubHostTaskV1, startLocalHub, waitForReadiness } from "../../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import { runHubCollaborationCli } from "./🤝️collaboration/🟦️.ts";
-import { nativeRuntimeDirectory } from "@semio-tech/framework-renderer-wgpu/native-entrypoint/modules";
+import { publishNativePlaygroundRuntimeV1, withNativeRuntimeV1 } from "@semio-tech/framework-renderer-wgpu/native-entrypoint/modules";
 
 const repoRoot = findWorkspaceRoot();
 const crateName = "semio-renderer-wgpu";
@@ -23,11 +22,10 @@ async function withLiveHub(invocation:ScriptInvocation,phase:ResourceLeaseContro
   const hub=await startLocalHub(host,[{profileId:"developer",subject:"local-developer-01",displayName:"Local Developer",allowedClientClasses:["native","mcp"]}],{capture:true,credentialSignIn:true});await waitForReadiness(hub,true);env.SEMIO_HUB_LIVE_ORIGIN=`http://127.0.0.1:${hub.port}`;await body(env,actual.control);return env.SEMIO_HUB_LIVE_ORIGIN;
  }));
 }
-function stageNativeRuntime(variant: string, profile: "prototype" | "release"): string {
-  const publisher = join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/📦️modules/📜️script.ts");
-  const published = spawnSync(process.execPath, [publisher, "publish", variant, profile], { cwd: repoRoot, encoding: "utf8" });
-  if (published.status !== 0) throw new Error(`native ${variant} runtime publish failed: ${published.stderr}${published.stdout}`);
-  return nativeRuntimeDirectory(repoRoot, variant, profile);
+async function withStagedNativeRuntimeV1<T>(invocation:ScriptInvocation,variant:string,signal:AbortSignal,body:(root:string,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+  await publishNativePlaygroundRuntimeV1(repoRoot,invocation,variant,signal);
+  const control=scriptCompilerAdmissionControlV1(invocation,"renderer:live-native-runtime",0);
+  return withNativeRuntimeV1(repoRoot,invocation,variant,control,(root,_manifest,phase)=>body(root,phase));
 }
 async function runLiveLaw(invocation:ScriptInvocation,control:ResourceLeaseControl,law:string,env:Record<string,string>):Promise<void>{
  await runAdmittedExactCargoLawsV1({invocation,control,policy:configuredExactCargoLawPolicyV1(),cwd:repoRoot,env:{...process.env,...env},groups:[{package:crateName,target:{kind:"lib"},laws:[law]}]});
@@ -52,34 +50,36 @@ export async function runHubLiveCreationCheckScript(context: Readonly<{ root: st
 /** 🏃️ Runs the `HubLiveCollaborationCheckScript` command under the caller's roots and invocation. */
 export async function runHubLiveCollaborationCheckScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, segments: string[]): Promise<void> {
   if (segments.length) throw new Error("collaboration-check accepts no arguments");
-  const variant = "block2d", modules = stageNativeRuntime(variant, "release");
+  const variant = "block2d";
   const law = "shell::hub_projection_workspace_tests::two_live_wgpu_shells_collaborate_on_one_hub_document";
-  const origin = await withLiveHub(context.invocation,scriptCompilerAdmissionControlV1(context.invocation,"renderer:live-hub",0),
+  const origin = await withStagedNativeRuntimeV1(context.invocation,variant,context.invocation.control.signal,(modules,phase)=>withLiveHub(context.invocation,phase,
     [
       { prefix: "SEMIO_HUB_LIVE", email: "ada@example.org", displayName: "Ada Lovelace" },
       { prefix: "SEMIO_HUB_LIVE_PEER", email: "bo@example.org", displayName: "Bo Peep" },
     ],
     (env,control) => runLiveLaw(context.invocation,control,law,{ ...env, SEMIO_PLUGIN: variant, SEMIO_PLUGIN_MODULES: modules }),
-  );
+  ));
   console.log(`collaboration-check: origin=${origin} law=1 clean`);
 }
 
 /** 🏃️ Runs the `HubCollaborationAcceptanceScript` command under the caller's roots and invocation. */
 export async function runHubCollaborationAcceptanceScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, segments: string[]): Promise<void> {
-  await runHubCollaborationCli(repoRoot, join(context.root, "🤖️generated/🤝️hub-collaboration"), segments, { nativeModules: () => stageNativeRuntime("block2d", "release") });
+  await runHubCollaborationCli(repoRoot, join(context.root, "🤖️generated/🤝️hub-collaboration"), segments, { withNativeModules: (run,signal) => withStagedNativeRuntimeV1(context.invocation,"block2d",signal,run) });
 }
 
 /** 🏃️ Runs the `NativeGuestJourneyCheckScript` command under the caller's roots and invocation. */
 export async function runNativeGuestJourneyCheckScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, segments: string[]): Promise<void> {
   if (segments.length) throw new Error("native-guest-journey-check accepts no arguments");
-  const variant = "block2d", profile = "release", modules = stageNativeRuntime(variant, profile);
+  const variant = "block2d", profile = "release";
   const laws = [
     "a_native_guest_mounts_and_settles_an_authored_edit_without_a_hub",
     "a_native_guest_undoes_its_authored_edit_without_a_hub",
     "a_native_guest_redoes_its_undone_edit_without_a_hub",
     "a_native_guest_copies_and_pastes_its_selection_without_a_hub",
   ];
-  for (const law of laws) await runLiveLaw(context.invocation,scriptCompilerAdmissionControlV1(context.invocation,"renderer:live-law",0),`shell::hub_projection_workspace_tests::${law}`, { SEMIO_PLUGIN: variant, SEMIO_PLUGIN_MODULES: modules });
+  await withStagedNativeRuntimeV1(context.invocation,variant,context.invocation.control.signal,async (modules,phase)=>{
+    for (const law of laws) await runLiveLaw(context.invocation,phase,`shell::hub_projection_workspace_tests::${law}`,{ SEMIO_PLUGIN:variant, SEMIO_PLUGIN_MODULES:modules });
+  });
   console.log(`native-guest-journey-check: variant=${variant} profile=${profile} laws=${laws.length} clean`);
 }
 

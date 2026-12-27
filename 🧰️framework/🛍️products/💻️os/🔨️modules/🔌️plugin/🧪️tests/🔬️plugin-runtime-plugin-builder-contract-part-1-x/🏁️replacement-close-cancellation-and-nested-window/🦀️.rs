@@ -292,6 +292,52 @@ async fn retained_composed_replacement_terminal_store_box_requires_whole_physica
     let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).expect("original composition caller paid retirement");
 }
 
+/// 📏️ Successful opening retires the saved member input before publishing the hydrated store.
+#[semio_framework_async_macros::async_test]
+async fn opening_replacement_quotes_whole_input_before_publishing_member() {
+    use semio_plugin_document_media::ActiveArtifactStoreReplacementState as State;
+    use semio_plugin_ownership::bounded_ownership::original_lifecycle_step;
+    let mut caller = semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original composition caller input");
+    let mut cx = caller.context();
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../🧩️composition/🧫️fixtures/📏️replacement-demand/🔣️.json")).expect("closed neutral replacement demand");
+    let extent = law["expectedCloseDemandBytes"].as_u64().unwrap() as usize;
+    let mut app = live_composed_replacement_app().await;
+    let (handle, ingress) = retained_composed_replacement_fixture(&mut app, 800, "open-input-retirement", 31, &mut cx).await;
+    drive_composed_replacement_to(&mut app, handle, State::AwaitingMembers, &mut cx).await;
+    assert!(app.try_begin_owned_document_members(handle, 1, u64::MAX).expect("member ingress registry"));
+    app.admit_owned_document_member(handle, ingress).unwrap_or_else(|_| panic!("exact member ingress"));
+    app.seal_owned_document_members(handle).expect("sealed member set");
+    let quoted = |app: &VcsArtifactApp<ComposedParentApp, TestMembers>| {
+        app.ingest.store_replacement_jobs.get(handle.operation.0).is_some_and(|active| {
+            active.state == State::OpeningMembers && active.opened_member.is_none()
+                && active.member_open_demands(4096).is_ok_and(|demand| demand.release_bytes == extent)
+        })
+    };
+    let mut observed = None;
+    for _ in 0..100_000 {
+        if matches!(app.ingest.store_replacement_jobs.get(handle.operation.0).map(|active| active.state), Some(State::ValidatingClosure | State::Complete) | None) { break; }
+        app.maintenance.maintenance_stage = 14;
+        if cx.stage() == "member-open.retire-input" && quoted(&app) {
+            semio_framework_job::testkit::renew_payload_page_grant(&mut cx);
+            let demand = app.maintenance_retirement_demands(4096, cx.fuel_remaining()).expect("opening input quote");
+            let mut turn = |release| original_lifecycle_step(&mut cx, store::RetainedCloneGrant { maximum_release_bytes: release, ..COMPOSITION_MAINTENANCE_GRANT }, demand, |same, grant| Ok((app.maintenance_step(same, grant)?, app.maintenance_terminal_is_empty()))).expect("opening input retirement turn").progress().unwrap_or_default().released_bytes;
+            let denied = turn(extent - 1);
+            let funded = turn(extent);
+            observed = Some((demand.release_bytes, denied, funded));
+            break;
+        }
+        composed_maintenance_turn(&mut app, 4096, &mut cx).expect("retained composed replacement step");
+        semio_framework_async::yield_once().await;
+    }
+    drive_composed_replacement_to(&mut app, handle, State::Complete, &mut cx).await;
+    assert!(app.acknowledge_artifact_store_replacement(handle).expect("replacement acknowledgement"));
+    close_member_admission_app(&mut app, &mut cx);
+    let fuel = cx.fuel_remaining();
+    drop(cx);
+    caller.retire(fuel).expect("original composition caller paid retirement");
+    assert_eq!(observed, Some((extent, 0, extent)));
+}
+
 /// 🧩️ A candidate parent's child projection is the APP's answer, never the structural one.
 ///
 /// The replacement pump used to call `semio_framework_composition_admission::ChildRestoreProjection::from_snapshot` on the candidate

@@ -152,9 +152,12 @@ fn picker_row(rgba: [u8; 4], labels: &LowpolyLabels) -> UiAssemblyResult<BuiltNo
     let copy = ui::ColorInputLabels { hex: ui_label(labels.color_hex_code.as_str())?, alpha: ui_label(labels.brush_opacity.as_str())? };
     let components = rgba.map(|channel| f64::from(channel) / 255.0);
     let picker = ui::color_input(ui_label(labels.paint_color.as_str())?, copy)
-        .try_color(&components, false, |input| match ui_value_map([]) {
-            Ok(args) => input.try_on_with(Trigger::Change, action.clone(), args).map_err(|(input, _)| input),
-            Err(_) => Err(input),
+        .try_color(&components, false, |mut input| {
+            for trigger in [Trigger::Change, Trigger::Commit] {
+                let Ok(args) = ui_value_map([]) else { return Err(input) };
+                input = input.try_on_with(trigger, action.clone(), args).map_err(|(input, _)| input)?;
+            }
+            Ok(input)
         }, Ok)
         .map_err(|_| full())?;
     let picker = picker.try_id("lowpoly-paint-color.input").map_err(|_| full())?;

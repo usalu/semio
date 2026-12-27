@@ -121,7 +121,7 @@
         }
       }
     },
-    "TrustedStdioCatalogV1": {
+    "TrustedNativeCatalogV1": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -140,10 +140,12 @@
           "const": 1
         },
         "pluginId": {
-          "const": "stdio"
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
         },
         "packageId": {
-          "const": "semio:stdio"
+          "type": "string",
+          "pattern": "^semio:[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
         },
         "version": {
           "type": "string",
@@ -179,6 +181,30 @@
           "$ref": "#/$defs/componentAdmission"
         }
       }
+    },
+    "TrustedStdioCatalogV1": {
+      "allOf": [
+        { "$ref": "#/$defs/TrustedNativeCatalogV1" },
+        {
+          "type": "object",
+          "properties": {
+            "pluginId": { "const": "stdio" },
+            "packageId": { "const": "semio:stdio" }
+          }
+        }
+      ]
+    },
+    "TrustedStdioVideoCatalogV1": {
+      "allOf": [
+        { "$ref": "#/$defs/TrustedNativeCatalogV1" },
+        {
+          "type": "object",
+          "properties": {
+            "pluginId": { "const": "stdio-video" },
+            "packageId": { "const": "semio:stdio-video" }
+          }
+        }
+      ]
     }
   },
   "$ref": "#/$defs/TrustedStdioCatalogV1"

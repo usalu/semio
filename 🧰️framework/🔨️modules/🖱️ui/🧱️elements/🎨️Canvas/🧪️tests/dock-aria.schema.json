@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Dock tab accessibility fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tabNames", "rules"],
+  "properties": {
+    "tabNames": { "const": ["A", "B"] },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "values"],
+      "properties": {
+        "type": { "const": "rule" },
+        "values": { "const": ["aria-required-children", "aria-required-parent", "aria-valid-attr-value", "button-name", "nested-interactive"] }
+      }
+    }
+  }
+}

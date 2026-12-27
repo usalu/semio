@@ -1,6 +1,23 @@
 //! 🚰️ `shell-frame-pumps` staging of `pumps`: the members the frame drives once per turn (directory events, media actions, retained document opening, auto check-in, operation publications and local-folder reattach), split from `shell-actions` so that crate stays inside its source budget. See [`super`].
 
 use super::*;
+#[cfg(not(target_arch = "wasm32"))]
+fn native_catalog_open_can_publish(cancelled: bool, residents: bool, catalog: bool, owner: bool, suppression: bool, healthy: bool) -> bool {
+    !cancelled && residents && catalog && owner && suppression && healthy
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod native_catalog_open_tests {
+    #[test]
+    fn publication_matches_portable_cases() {
+        let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("🧪️native-open-cases.json")).unwrap();
+        for case in cases {
+            let flag = |name| case[name].as_bool().unwrap();
+            assert_eq!(super::native_catalog_open_can_publish(flag("cancelled"), flag("residents"), flag("catalog"), flag("owner"), flag("suppression"), flag("healthy")), flag("publish"), "{}", case["name"]);
+        }
+    }
+}
+
 
 //#region ShellActions
 impl<'ctx> FramePumpsCtx<'ctx> {
@@ -303,6 +320,19 @@ impl<'ctx> FramePumpsCtx<'ctx> {
         ran
     }
 
+    /// 🧷️ Rechecks the saved file and the exact source session at each native publication.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn kept_file_is_current(&self, expected: &semio_renderer_wgpu_shell_doc_open::KeptFileContinuation) -> bool {
+        let Some(session) = self.docs.session.as_ref() else { return false; };
+        let Some(row) = self.history.local_files.iter().find(|row| row.document_id == expected.request.document_id) else { return false; };
+        let actual = semio_renderer_wgpu_shell_doc_open::KeptFileContinuation {
+            request: semio_renderer_wgpu_shell_doc_open::KeptFileRequest { document_id: row.document_id.clone(), schema: row.schema.clone(), name: row.name.clone(), target: row.target.clone() },
+            plugin_id: row.plugin_id.clone(), app_id: row.app_id.clone(), source_instance: session.instance_id, admitted_at_ms: row.admitted_at_ms,
+            source_plugin_id: session.plugin_id.clone(), source_app_id: session.app.id.clone(), space: self.opening.open_space_id.clone(), pins: self.plugins.default_app_pins.clone(),
+        };
+        semio_renderer_wgpu_shell_doc_open::kept_file_continuation_is_current(expected, &actual)
+    }
+
     /// ⏭️ Advances the retained open by the one detached step that answered, if any: an instance mounts
     /// as the session (or is destroyed when the open was cancelled), a seeded document binds, and every
     /// render the open owes goes to the settle lane. Called once per frame from [`Self::pump_sync_events`];
@@ -316,6 +346,55 @@ impl<'ctx> FramePumpsCtx<'ctx> {
         let Some(mut opening) = self.opening.document_opening.take() else { return false };
         opening.pending = None;
         match answer {
+            #[cfg(not(target_arch = "wasm32"))]
+            Ok(ShellDocumentOpenAnswer::NativeCatalogReady { candidates, residents, suppressed, session, space, pins }) => {
+                if opening.cancel_requested {
+                    opening.phase = ShellDocumentOpenPhase::Cancelled;
+                    self.opening.document_opening = Some(opening);
+                    return true;
+                }
+                let unchanged = residents.len() == self.plugins.plugins.len() && residents.iter().zip(&self.plugins.plugins).all(|(old, current)| old.same_native_identity(current) && old.plugin_id == current.plugin_id && old.package_id == current.package_id && old.component_sha256 == current.component_sha256 && old.manifest == current.manifest && old.wasm_artifact_path() == current.wasm_artifact_path() && old.native_consumes() == current.native_consumes() && old.native_artifact_kinds() == current.native_artifact_kinds());
+                let current = self.plugins.plan_native_catalog_install(&opening.plugin_id).is_ok_and(|planned| {
+                    planned.len() == candidates.len() && planned.iter().zip(&candidates).all(|(entry, candidate)| {
+                        entry.has_native_generation_lease() && entry.native_generation_is_active()
+                            && candidate.has_native_generation_lease() && candidate.native_generation_is_active()
+                            && entry.same_native_identity(candidate) && entry.plugin_id == candidate.plugin_id
+                            && entry.package_id == candidate.package_id && entry.component_sha256 == candidate.component_sha256
+                            && entry.manifest == candidate.manifest && entry.wasm_artifact_path() == candidate.wasm_artifact_path()
+                            && entry.native_consumes() == candidate.native_consumes() && entry.native_artifact_kinds() == candidate.native_artifact_kinds()
+                    })
+                });
+                let owner_unchanged = session == self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id, session.app.id.clone())) && space == self.opening.open_space_id && pins == self.plugins.default_app_pins;
+                if !native_catalog_open_can_publish(opening.cancel_requested, unchanged, current, owner_unchanged, suppressed == self.plugins.suppressed_native_plugins, semio_renderer_wgpu_host_base::native_generation_channel::healthy()) {
+                    self.opening.document_opening = Some(opening);
+                    self.opening.fail_document_opening("native catalogue changed during document open".into(), &mut self.chrome, &self.prefs);
+                    return true;
+                }
+                let kept = if let Some(expected) = opening.native_kept.as_ref() {
+                    let target = candidates.iter().find(|entry| entry.plugin_id == expected.plugin_id).and_then(|entry| entry.manifest.apps.iter().find(|app| app.id == expected.app_id && app.io.artifact_schema == expected.request.schema).map(|app| (entry.clone(), app.clone())));
+                    let valid = self.kept_file_is_current(expected)
+                        && opening.cancel.as_ref().is_some_and(|cancel| !cancel.is_cancelled_now()) && self.opening.native_media_save.is_none();
+                    if !valid || target.is_none() {
+                        self.opening.document_opening = Some(opening);
+                        self.opening.fail_document_opening("kept file target changed during admission".into(), &mut self.chrome, &self.prefs);
+                        return true;
+                    }
+                    let (program, app) = target.expect("validated kept file target");
+                    Some((opening.native_kept.take().expect("validated kept continuation"), program, app))
+                } else { None };
+                for entry in candidates {
+                    self.plugins.suppressed_native_plugins.remove(&entry.plugin_id);
+                    self.plugins.native_known_plugins.insert(entry.plugin_id.clone());
+                    self.plugins.retained_plugin_groups.insert(entry.plugin_id.clone(), semio_renderer_wgpu_shell_plugins::PluginGroupMetadata::from_manifest(&entry.manifest));
+                    self.plugins.plugins.push(entry);
+                }
+                if let Some((continuation, program, app)) = kept {
+                    self.opening.resume_native_kept_file_open(opening, continuation, program, app);
+                } else {
+                    self.as_actions().continue_resolved_open(opening, None).await;
+                }
+                self.settle.owe_refresh(semio_framework::kernel::UiDirtyScope::Full);
+            }
             #[cfg(not(target_arch = "wasm32"))]
             Ok(ShellDocumentOpenAnswer::Resolved { plugin_id, app_id, program, checkpoint }) => {
                 if opening.cancel_requested {
@@ -331,12 +410,45 @@ impl<'ctx> FramePumpsCtx<'ctx> {
                 self.as_actions().continue_resolved_open(opening, program).await;
             }
             #[cfg(not(target_arch = "wasm32"))]
+            Ok(ShellDocumentOpenAnswer::NativeKeptPrepared(prepared)) => {
+                if opening.cancel_requested || prepared.is_none() {
+                    opening.phase = ShellDocumentOpenPhase::Cancelled;
+                    self.opening.document_opening = Some(opening);
+                } else {
+                    let prepared = prepared.expect("checked prepared archive");
+                    let Some(expected) = opening.native_kept.as_ref() else {
+                        self.opening.document_opening = Some(opening);
+                        self.opening.fail_document_opening("kept file ownership missing before replay".into(), &mut self.chrome, &self.prefs);
+                        return true;
+                    };
+                    let current = self.plugins.native_program_for_new_actor(&expected.plugin_id).is_ok_and(|program| program.same_native_identity(&prepared.program) && program.has_native_generation_lease() && program.native_generation_is_active());
+                    if !self.kept_file_is_current(expected) || !current || self.plugins.suppressed_native_plugins.contains(&expected.plugin_id) || opening.cancel.as_ref().is_none_or(|cancel| cancel.is_cancelled_now()) || self.opening.native_media_save.is_some() || prepared.app.id != expected.app_id || prepared.app.io.artifact_schema != expected.request.schema {
+                        drop(prepared);
+                        self.opening.document_opening = Some(opening);
+                        self.opening.fail_document_opening("kept file target changed before replay".into(), &mut self.chrome, &self.prefs);
+                        return true;
+                    }
+                    self.opening.claim_native_kept_file_archive(opening, prepared);
+                    self.settle.owe_refresh(semio_framework::kernel::UiDirtyScope::Full);
+                }
+            }
+            #[cfg(not(target_arch = "wasm32"))]
             Ok(ShellDocumentOpenAnswer::NativeFile(imported)) => {
                 if opening.cancel_requested || imported.is_none() {
                     opening.phase = ShellDocumentOpenPhase::Cancelled;
                     self.opening.document_opening = Some(opening);
                 } else {
-                    let opened = self.as_actions().finish_native_open(&opening.app_id, imported.expect("checked imported file")).await;
+                    let imported = imported.expect("checked imported file");
+                    if let Some(expected) = opening.native_kept.as_ref() {
+                        let current = self.plugins.native_program_for_new_actor(&expected.plugin_id).is_ok_and(|program| program.same_native_identity(&imported.program) && program.has_native_generation_lease() && program.native_generation_is_active());
+                        if !self.kept_file_is_current(expected) || !current || self.plugins.suppressed_native_plugins.contains(&expected.plugin_id) || opening.cancel.as_ref().is_none_or(|cancel| cancel.is_cancelled_now()) {
+                            drop(imported);
+                            self.opening.document_opening = Some(opening);
+                            self.opening.fail_document_opening("kept file target changed during restore".into(), &mut self.chrome, &self.prefs);
+                            return true;
+                        }
+                    }
+                    let opened = self.as_actions().finish_native_open(&opening.app_id, imported).await;
                     if let Err(error) = opened {
                         self.opening.document_opening = Some(opening);
                         self.opening.fail_document_opening(error, &mut self.chrome, &self.prefs);

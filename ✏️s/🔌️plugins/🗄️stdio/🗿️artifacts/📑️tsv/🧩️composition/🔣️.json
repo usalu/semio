@@ -8,7 +8,7 @@
   ],
   "apps": [
     {
-      "owner": "stdio-text",
+      "owner": "stdio-office",
       "order": 6,
       "variant": "TsvEditor",
       "role": "editor",
@@ -21,7 +21,7 @@
       }
     },
     {
-      "owner": "stdio-text",
+      "owner": "stdio-office",
       "order": 7,
       "variant": "TsvViewer",
       "role": "viewer",
@@ -36,7 +36,7 @@
   "symbolPackages": [],
   "playgrounds": [
     {
-      "owner": "stdio-text",
+      "owner": "stdio-office",
       "variant": "stdio-tsv",
       "app": "s.stdio.tsv@iana/*#editor",
       "aliases": [
@@ -65,8 +65,10 @@
       "prefix": ""
     }
   ],
+  "runtimeHost": "stdio-office",
   "nativeFactories": [
     {
+      "owner": "stdio-office",
       "factoryId": "stdio.native.tsv.v1",
       "definitionPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📑️tsv/📜️artifact-definition.json",
       "protocolPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📑️tsv/🏅️standards/🔖️iana/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio"

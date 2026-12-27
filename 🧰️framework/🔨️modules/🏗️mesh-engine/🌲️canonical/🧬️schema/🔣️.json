@@ -72,6 +72,14 @@
         "maximum": 4294967295
       }
     },
+    "edgeVertexIds": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+      }
+    },
     "edgeUvs": {
       "type": "array",
       "items": {

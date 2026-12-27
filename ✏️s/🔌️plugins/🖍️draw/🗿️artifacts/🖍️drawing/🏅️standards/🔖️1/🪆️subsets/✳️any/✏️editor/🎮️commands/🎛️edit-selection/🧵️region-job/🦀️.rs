@@ -33,6 +33,10 @@ mod erase;
 mod simplify;
 
 const IDENTITY: [f64; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+/// ⛽️ Work units one worker step may spend: a step runs units of its jobs until its deadline or grant ends, long before this quantum.
+const WORK_UNITS: u64 = 1 << 16;
+/// 🤝️ The one execution contract of the path operations, shared by the factory and its proof.
+pub const CONTRACT: semio_framework::ToolExecutionContract = semio_framework::ToolExecutionContract::resumable(65536, 4096, WORK_UNITS, 262144, 7500, 64, 1);
 const MAX_TARGETS: usize = 64;
 const MAX_SEGMENTS: usize = 65_536;
 /// 📏️ Largest distance, in drawing units, between a curve and the polyline a region kernel flattens it to.
@@ -181,7 +185,9 @@ pub fn preview_regions(document: &DrawingSnapshot, preview: &PreviewRequest) -> 
     }
     let operation = boolean_operation(&preview.operation)?;
     if preview.ids.len() < 2 { return Err(Fault::from("drawing.selection.select-at-least-two-layers")); }
-    let layers = preview.ids.iter().map(|id| find_drawing_layer(document, id).ok_or_else(|| Fault::from("drawing.selection.a-layer-no-longer-exists"))).collect::<Result<Vec<_>, _>>()?;
+    let mut layers = preview.ids.iter().map(|id| find_drawing_layer(document, id).ok_or_else(|| Fault::from("drawing.selection.a-layer-no-longer-exists"))).collect::<Result<Vec<_>, _>>()?;
+    layers.retain(|layer| semio_s_artifact_draw_drawing_geometry::boolean_operand(layer));
+    if layers.len() < 2 { return Err(Fault::from("drawing.boolean.two-shapes-needed")); }
     let mut flattening = Flattening { document, into: IDENTITY, nodes: Vec::new(), visited: 0 };
     flattening.operands(operation, layers, IDENTITY, 0)?;
     Ok(vec![RegionRequest::Resolve { nodes: flattening.nodes, flatness: FLATTEN_TOLERANCE }])
@@ -475,6 +481,7 @@ impl<A: DrawingApp> ArtifactCommandWork<A> for Work<A> where A::Command: RegionC
             texts.extend(measured(&workspace.jobs)?);
             let (emit, checkpoints) = finish_selection(input, command, &texts, cx.cancel_token())?;
             cx.consume_fuel(checkpoints.min(cx.fuel_remaining()));
+            semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot, &emit.artifact_mutations)?;
             self.complete = true;
             return Ok(ArtifactCommandWorkStep::Complete(emit));
         }
@@ -575,43 +582,49 @@ impl<A: DrawingApp> ArtifactCommandWork<A> for Work<A> where A::Command: RegionC
                 return Ok(ArtifactCommandWorkStep::Complete(Emit::default()));
             }
         }
-        if let Some(step) = workspace.jobs.get_mut(workspace.at) {
-            let (mut cpu, mut semantic) = (0, 0);
-            let (done, preview): (bool, &[u8]) = match step {
-                Step::Region(region) if region.job.result().is_err() => {
-                    let job = &mut region.job;
-                    advance_original_scene(cx, false, |work, effect| {
-                        let result = job.advance(work, effect);
-                        SceneUnit::new(result, job.last_turn_work(), job.last_turn_semantic_work(), |done| *done)
-                    }).settle(&mut cpu, &mut semantic).map_err(|error| Fault::from(semio_framework_job::OriginalDomainFailure::domain_message(&error)))?;
-                    (false, br#"{"en":"Computing outline","de":"Kontur wird berechnet"}"#)
-                }
-                Step::Region(_) if self.preview.is_some() => (true, br#"{"en":"Drawing preview","de":"Vorschau wird gezeichnet"}"#),
-                Step::Region(region) => {
-                    if !region.prepared {
-                        region.spans = ring_spans(region.job.result().map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?, region.tolerance);
-                        region.prepared = true;
-                    } else if let Some(span) = region.spans.get(region.curves.len()) {
-                        region.curves.push(fit_span(span, region.tolerance));
+        if workspace.at < workspace.jobs.len() {
+            let mut shown: &'static [u8] = b"";
+            while let Some(step) = workspace.jobs.get_mut(workspace.at) {
+                let spent = (cx.fuel_remaining(), cx.retained_progress());
+                let (mut cpu, mut semantic) = (0, 0);
+                let (done, preview): (bool, &'static [u8]) = match step {
+                    Step::Region(region) if region.job.result().is_err() => {
+                        let job = &mut region.job;
+                        advance_original_scene(cx, false, |work, effect| {
+                            let result = job.advance(work, effect);
+                            SceneUnit::new(result, job.last_turn_work(), job.last_turn_semantic_work(), |done| *done)
+                        }).settle(&mut cpu, &mut semantic).map_err(|error| Fault::from(semio_framework_job::OriginalDomainFailure::domain_message(&error)))?;
+                        (false, br#"{"en":"Computing outline","de":"Kontur wird berechnet"}"#)
                     }
-                    cx.consume_fuel(1);
-                    cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
-                    (region.curves.len() == region.spans.len(), br#"{"en":"Fitting curves","de":"Kurven werden angepasst"}"#)
-                }
-                Step::Glyphs(job) => (advance_glyphs(job, cx)?, br#"{"en":"Creating outlines","de":"Umrisse werden erzeugt"}"#),
-                Step::Split(split) => {
-                    cx.consume_fuel(1);
-                    cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
-                    (split.advance(), br#"{"en":"Erasing","de":"Wird radiert"}"#)
-                }
-                Step::Simplify(job) => {
-                    cx.consume_fuel(1);
-                    cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
-                    (job.advance(), br#"{"en":"Simplifying","de":"Wird vereinfacht"}"#)
-                }
-            };
-            if done { workspace.at += 1; }
-            return Ok(ArtifactCommandWorkStep::Progress { stage: "path-region", preview });
+                    Step::Region(_) if self.preview.is_some() => (true, br#"{"en":"Drawing preview","de":"Vorschau wird gezeichnet"}"#),
+                    Step::Region(region) => {
+                        if !region.prepared {
+                            region.spans = ring_spans(region.job.result().map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?, region.tolerance);
+                            region.prepared = true;
+                        } else if let Some(span) = region.spans.get(region.curves.len()) {
+                            region.curves.push(fit_span(span, region.tolerance));
+                        }
+                        cx.consume_fuel(1);
+                        cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
+                        (region.curves.len() == region.spans.len(), br#"{"en":"Fitting curves","de":"Kurven werden angepasst"}"#)
+                    }
+                    Step::Glyphs(job) => (advance_glyphs(job, cx)?, br#"{"en":"Creating outlines","de":"Umrisse werden erzeugt"}"#),
+                    Step::Split(split) => {
+                        cx.consume_fuel(1);
+                        cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
+                        (split.advance(), br#"{"en":"Erasing","de":"Wird radiert"}"#)
+                    }
+                    Step::Simplify(job) => {
+                        cx.consume_fuel(1);
+                        cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
+                        (job.advance(), br#"{"en":"Simplifying","de":"Wird vereinfacht"}"#)
+                    }
+                };
+                shown = preview;
+                if done { workspace.at += 1; }
+                if cx.should_yield() || cx.is_cancelled() || cx.retained_grant().maximum_items == 0 || (!done && spent == (cx.fuel_remaining(), cx.retained_progress())) { break; }
+            }
+            return Ok(ArtifactCommandWorkStep::Progress { stage: "path-region", preview: shown });
         }
         if let Some(ticket) = self.preview {
             let mut rings = Vec::new();
@@ -640,10 +653,12 @@ impl<A: DrawingApp> ArtifactCommandWork<A> for Work<A> where A::Command: RegionC
         if matches!(command, DrawingCommand::SimplifyPaths(_)) {
             let mutations = simplify::publish(input.snapshot, &region_ids, &results)?;
             self.complete = true;
+            semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot, &mutations)?;
             return Ok(ArtifactCommandWorkStep::Complete(Emit::mutations(mutations)));
         }
         if matches!(command, DrawingCommand::ErasePaths(_)) {
             let emit = erase::publish(input.snapshot, self.crossed_text, input.context.and_then(|context| context.view_state.as_deref()).map_or(&semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels::NATIVE_EN, |view| semio_plugin::resolve_labels::<semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels>(view)), &region_ids, &results)?;
+            semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot, &emit.artifact_mutations)?;
             self.complete = true;
             return Ok(ArtifactCommandWorkStep::Complete(emit));
         }
@@ -656,6 +671,7 @@ impl<A: DrawingApp> ArtifactCommandWork<A> for Work<A> where A::Command: RegionC
         selected.extend(selection);
         let mut emit = Emit::mutations(texts);
         emit.effects.push(interaction_select_effect(&selected, "replace"));
+        semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot, &emit.artifact_mutations)?;
         Ok(ArtifactCommandWorkStep::Complete(emit))
     }
     fn begin_close(&mut self) { self.closing = true; }
@@ -692,7 +708,7 @@ impl<A: DrawingApp> semio_framework::ToolJobFactory for DrawingRegionCommandJobF
     fn keys(&self) -> &[semio_framework::ToolFactoryKey] { &self.keys }
     fn payload_schema_id(&self) -> &str { DRAWING_BOUNDED_PAYLOAD_SCHEMA }
     fn classification(&self) -> semio_framework::InteractiveJobClassification { semio_framework::InteractiveJobClassification::Migrated }
-    fn execution_contract(&self) -> semio_framework::ToolExecutionContract { semio_framework::ToolExecutionContract::resumable(65536, 4096, 1, 262144, 7500, 1, 1) }
+    fn execution_contract(&self) -> semio_framework::ToolExecutionContract { CONTRACT }
     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes:65536,checkpoint_resume:false);
 }
 

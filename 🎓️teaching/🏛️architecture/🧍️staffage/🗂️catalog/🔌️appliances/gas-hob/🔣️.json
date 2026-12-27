@@ -9599,16 +9599,16 @@
             "tone": 0.6,
             "profile": [
               [
-                -0.004,
+                -0.049,
                 0
               ],
               [
-                -0.004,
-                0.02
+                -0.049,
+                0.0375
               ],
               [
                 0.026,
-                0.02
+                0.0375
               ],
               [
                 0.026,
@@ -9647,11 +9647,11 @@
                 0.062
               ],
               [
-                0.035,
+                0.048,
                 0.03
               ],
               [
-                0.035,
+                0.048,
                 0
               ]
             ],
@@ -9756,7 +9756,7 @@
               ]
             ],
             "plane": "zx",
-            "from": 0.028,
+            "from": 0.036,
             "to": 0.048,
             "holes": [
               [
@@ -9841,7 +9841,8 @@
                   0.115
                 ]
               ]
-            ]
+            ],
+            "sheet": true
           },
           {
             "id": "trivet-posts-front",
@@ -9851,14 +9852,14 @@
             "role": "body",
             "tone": 0.3,
             "size": [
-              0.02,
-              0.0285,
-              0.02
+              0.075,
+              0.075,
+              0.075
             ],
             "transform": {
               "translation": [
                 -0.125,
-                0.01425,
+                -0.0015,
                 -0.095
               ]
             },
@@ -9879,14 +9880,14 @@
             "role": "body",
             "tone": 0.3,
             "size": [
-              0.02,
-              0.0285,
-              0.02
+              0.075,
+              0.075,
+              0.075
             ],
             "transform": {
               "translation": [
                 -0.125,
-                0.01425,
+                -0.0015,
                 0.155
               ]
             },
@@ -9943,12 +9944,13 @@
               ]
             ],
             "plane": "zx",
-            "from": 0.046,
+            "from": 0.0652,
             "to": 0.066,
             "region": "plate",
             "sectionFaces": [
               "-v"
-            ]
+            ],
+            "layer": "plate-skin"
           },
           {
             "id": "th-housing",
@@ -9997,7 +9999,8 @@
             "region": "housing",
             "sectionFaces": [
               "+v"
-            ]
+            ],
+            "layer": "housing-skin"
           },
           {
             "id": "th-knob",
@@ -10045,7 +10048,8 @@
             "region": "burner",
             "sectionFaces": [
               "-v"
-            ]
+            ],
+            "layer": "burner-skin"
           },
           {
             "id": "th-flame",
@@ -10082,7 +10086,8 @@
               0,
               0.03
             ],
-            "region": "flame"
+            "region": "flame",
+            "layer": "flame-skin"
           },
           {
             "id": "th-trivet-bars-x",
@@ -10186,7 +10191,8 @@
             "region": "flame",
             "tags": [
               "flame-plume"
-            ]
+            ],
+            "layer": "flame-skin"
           },
           {
             "id": "th-trivet-posts-front",
@@ -10325,7 +10331,7 @@
               ]
             ],
             "plane": "zx",
-            "from": 0.046,
+            "from": 0.0652,
             "to": 0.066,
             "holes": [
               [
@@ -10428,14 +10434,15 @@
               ]
             ],
             "member": "hob",
-            "part": "member"
+            "part": "member",
+            "sheet": true
           },
           {
             "id": "support-base-contact",
             "kind": "box",
             "bone": "hob",
             "material": "rubber",
-            "role": "body",
+            "role": "ground",
             "tone": 0.3,
             "size": [
               0.26,
@@ -10462,7 +10469,7 @@
             "tone": 0.4,
             "radii": [
               0.04,
-              0.012,
+              0.033,
               0.04
             ],
             "transform": {
@@ -10489,9 +10496,9 @@
             "role": "body",
             "tone": 0.45,
             "size": [
-              0.02,
-              0.02,
-              0.06
+              0.075,
+              0.075,
+              0.075
             ],
             "transform": {
               "translation": [
@@ -10529,9 +10536,9 @@
             "role": "detail",
             "tone": 0.3,
             "radii": [
-              0.02,
-              0.02,
-              0.02
+              0.0375,
+              0.0375,
+              0.0375
             ],
             "transform": {
               "translation": [
@@ -10564,28 +10571,7 @@
             "material": "flame",
             "role": "body",
             "tone": 0.92,
-            "profile": [
-              [
-                -0.005,
-                0.03
-              ],
-              [
-                -0.005,
-                0.06
-              ],
-              [
-                0.015,
-                0.06
-              ],
-              [
-                0.015,
-                0.03
-              ],
-              [
-                -0.005,
-                0.03
-              ]
-            ],
+            "profile": [[-0.005, 0], [-0.005, 0.0005], [0.015, 0.0005], [0.015, 0]],
             "axis": [
               0,
               1,
@@ -10597,7 +10583,8 @@
               0.03
             ],
             "member": "flame",
-            "part": "member"
+            "part": "member",
+            "slender": true
           },
           {
             "id": "member-flame-crown",
@@ -10606,28 +10593,7 @@
             "material": "flame",
             "role": "body",
             "tone": 0.92,
-            "profile": [
-              [
-                0,
-                0.03
-              ],
-              [
-                0,
-                0.06
-              ],
-              [
-                0.02,
-                0.06
-              ],
-              [
-                0.02,
-                0.03
-              ],
-              [
-                0,
-                0.03
-              ]
-            ],
+            "profile": [[0, 0], [0, 0.0005], [0.02, 0.0005], [0.02, 0]],
             "axis": [
               0,
               1,
@@ -10639,7 +10605,8 @@
               0.03
             ],
             "member": "flame-body",
-            "part": "member"
+            "part": "member",
+            "slender": true
           },
           {
             "id": "member-flame-tip",
@@ -10648,28 +10615,7 @@
             "material": "flame",
             "role": "body",
             "tone": 0.92,
-            "profile": [
-              [
-                -0.012,
-                0.03
-              ],
-              [
-                -0.012,
-                0.06
-              ],
-              [
-                0.008,
-                0.06
-              ],
-              [
-                0.008,
-                0.03
-              ],
-              [
-                -0.012,
-                0.03
-              ]
-            ],
+            "profile": [[-0.012, 0], [-0.012, 0.0005], [0.008, 0.0005], [0.008, 0]],
             "axis": [
               0,
               1,
@@ -10681,7 +10627,8 @@
               0.03
             ],
             "member": "flame-tip",
-            "part": "member"
+            "part": "member",
+            "slender": true
           }
         ],
         "decisions": [

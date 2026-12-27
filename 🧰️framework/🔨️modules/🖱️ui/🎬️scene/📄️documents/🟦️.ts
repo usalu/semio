@@ -13,6 +13,7 @@ export type Canvas2dScene = {
   readonly rasterSourcesJson?: string | null;
   /** 🫧️ Ephemeral local layers drawn on top of `layersJson` — the OVERLAY lane `overlayLayers`; `canvas2dSceneFromLanes` folds it into `layersJson` and never leaves it on an assembled scene. */
   readonly overlayLayersJson?: string | null;
+  readonly selectionOutlineJson?: string | null;
   /** 🚚️ The spine's lane manifest — see `CANVAS2D_SCENE_LANES`. */
   readonly lanes?: readonly SceneLaneRef[];
 };

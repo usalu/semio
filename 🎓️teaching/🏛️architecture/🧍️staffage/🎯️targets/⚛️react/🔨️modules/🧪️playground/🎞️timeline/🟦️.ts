@@ -8,6 +8,7 @@
  * @see ../🧊️model/🎞️retime/🟦️.ts — the same rules baked into the animation of the 3D scene
  */
 import type { Asset, Clip, EvaluationQuery } from "@teaching/staffage";
+import { effectiveRouteDuration, type Route } from "../🚶️movement/🟦️.ts";
 import type { Placement, Selection, Track } from "../../💾️persistence/🟦️.ts";
 
 /** 🎬️ Where a placement is relative to its window. */
@@ -17,7 +18,7 @@ export type TrackPhase = "static" | "waiting" | "running" | "finished" | "held";
 export type TrackReading = { readonly clipTimeS: number; readonly cycleS: number; readonly phase: TrackPhase };
 
 /** 🧾️ What a reading needs of a placement. */
-export type TrackInput = Track & { readonly offsetS: number };
+export type TrackInput = Track & { readonly offsetS: number; readonly xM?: number; readonly zM?: number; readonly path?: Placement["path"]; readonly autoTiming?: boolean; readonly speedMS?: number; readonly phases?: Placement["phases"] };
 
 /** 🎯️ The clip a selection plays: the chosen clip, the asset's default clip when nothing is chosen, nothing for a pose; also nothing for a clip the asset (in its current revision) no longer has. */
 export function clipOf(asset: Asset, pick: Selection | null): Clip | undefined {
@@ -78,4 +79,57 @@ export function restQuery(asset: Asset, pick: Placement["pick"]): EvaluationQuer
   if (chosen?.kind === "pose") return { kind: "pose", pose: chosen.pose };
   const clip = clipOf(asset, chosen);
   return clip === undefined ? { kind: "pose", pose: asset.presentation.defaultPose } : { kind: "clip", clip: clip.id, timeS: 0 };
+}
+
+/** 🏃️ Authored clip speed, or a typical speed when the clip has no travel metadata. */
+export function naturalSpeedMS(asset: Asset, clip: Clip | undefined): number {
+  if (clip === undefined) return 1.4;
+  const authored = Math.abs(clip.inPlaceVelocity?.forwardMS ?? ((clip.advanceM ?? 0) / clip.durationS));
+  if (authored > 0 && Number.isFinite(authored)) return authored;
+  const name = `${asset.id} ${clip.id} ${clip.title?.en ?? ""} ${clip.title?.de ?? ""}`;
+  return /cycl|bicy|bike|fahr|rad/iu.test(name) ? 5 : /run|lauf/iu.test(name) ? 3 : 1.4;
+}
+
+/** 🚶️ The route's ordered clip windows in timeline time. */
+export function routeClips(asset: Asset, input: TrackInput, selection: Selection | null, timelineS: number): readonly { readonly pick: Selection | null; readonly startS: number; readonly endS: number; readonly speed: number }[] {
+  const moving = input.xM !== undefined && input.zM !== undefined && (input.path?.length ?? 0) > 0;
+  const duration = moving ? effectiveRouteDuration(input as Route, timelineS) : windowEndS(input, timelineS) - input.startS;
+  const changes = moving ? [...(input.phases ?? [])].filter((phase) => phase.at > 0 && phase.at < 1 && asset.clips.some((clip) => clip.id === phase.clip)).sort((a, b) => a.at - b.at).filter((phase, index, all) => all[index + 1]?.at !== phase.at) : [];
+  const starts = [{ at: 0, pick: selection }, ...changes.map((phase) => ({ at: phase.at, pick: { kind: "clip" as const, clip: phase.clip } }))];
+  return starts.map((phase, index) => {
+    const clip = clipOf(asset, playable(asset, phase.pick));
+    const natural = naturalSpeedMS(asset, clip);
+    const speed = input.speed * (moving && input.autoTiming === true && natural > 0 ? (input.speedMS ?? 1.4) / natural : 1);
+    return { pick: phase.pick, startS: input.startS + duration * phase.at, endS: input.startS + duration * (starts[index + 1]?.at ?? 1), speed };
+  });
+}
+
+/** 🎯️ The clip and local track reading of the route at a timeline instant. */
+export function routeQuery(asset: Asset, input: TrackInput, selection: Selection | null, timeS: number, timelineS: number): EvaluationQuery {
+  const windows = routeClips(asset, input, selection, timelineS);
+  const window = [...windows].reverse().find((item) => timeS >= item.startS) ?? windows[0]!;
+  const pick = playable(asset, window.pick);
+  const clip = clipOf(asset, pick);
+  if (clip === undefined) return restQuery(asset, pick);
+  const reading = readTrack({ ...input, startS: window.startS, durationS: window.endS - window.startS, speed: window.speed, offsetS: window === windows[0] ? input.offsetS : 0 }, clip.durationS, timeS, timelineS);
+  return { kind: "clip", clip: clip.id, timeS: reading.clipTimeS };
+}
+
+/** 📍️ Places another phase in the widest available part of the route. */
+export function nextPhaseFraction(phases: NonNullable<Placement["phases"]>): number | null {
+  const existing = [0, ...phases.map((phase) => phase.at).filter((at) => at > 0 && at < 1), 1];
+  let best: number | null = null, distance = 0;
+  for (let i = 1; i < 100; i++) {
+    const at = i / 100;
+    const nearest = Math.min(...existing.map((value) => Math.abs(at - value)));
+    if (nearest > distance + 1e-9) { best = at; distance = nearest; }
+  }
+  return best;
+}
+
+/** 🎚️ Moves a boundary to a free hundredth of the route. */
+export function phaseFractionAt(phases: NonNullable<Placement["phases"]>, index: number, value: number): number | null {
+  if (!Number.isFinite(value)) return null;
+  const at = Math.max(0.01, Math.min(0.99, Math.round(value * 100) / 100));
+  return phases.some((phase, i) => i !== index && Math.abs(phase.at - at) < 1e-9) ? null : at;
 }

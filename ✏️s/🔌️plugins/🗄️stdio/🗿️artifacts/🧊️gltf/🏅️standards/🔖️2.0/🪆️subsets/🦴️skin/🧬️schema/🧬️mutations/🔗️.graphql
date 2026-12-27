@@ -3,11 +3,13 @@
 # delete-skin
 # move-skin
 # reorder-skins
+# change-skin
 enum GltfSkinMutationKind {
   CREATE_SKIN
   DELETE_SKIN
   MOVE_SKIN
   REORDER_SKINS
+  CHANGE_SKIN
 }
 scalar GltfSkinMutationPayload
 input GltfSkinMutationInput { kind: GltfSkinMutationKind!, payload: GltfSkinMutationPayload! }

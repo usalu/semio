@@ -31,6 +31,13 @@ pub mod completion {
 #[path = "../🔬️gesture-operation-owner/🦀️.rs"]
 pub mod gesture_operation_owner_tests;
 #[path = "."]
+pub mod import_job {
+    #[path = "../../🎮️commands/📥️import-document/🧵️admission/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests;
+    #[path = "../../🎮️commands/📥️import-image/🧵️stream/🧪️tests/🔬️unit/🦀️.rs"]
+    mod paged_import;
+}
+#[path = "."]
 pub mod image_job {
     #[path = "../../🎮️commands/📥️import-image/🧵️admission/🧪️tests/🔬️unit/🦀️.rs"]
     pub mod tests;

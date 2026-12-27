@@ -69,6 +69,7 @@ impl FencedCheckInPublisherV1 {
     }
 
     async fn authority_is_current(&self) -> Result<bool, AuthorityError> {
+        if !self.state.catalog_current.owns(self.state.catalog_generation()) { return Ok(false); }
         if self.subject.revalidate(self.state.directory.as_ref(), &self.audience, now_ms()).await != SocketBindingValidityV1::Active {
             return Ok(false);
         }
@@ -91,6 +92,7 @@ impl VerifiedCheckpointPublisher for FencedCheckInPublisherV1 {
         context.checkpoint()?;
         let authorization = tokio::time::timeout(std::time::Duration::from_secs(2), self.state.socket_binding_gates.share_record(&self.subject, &self.audience)).await.map_err(|_| Self::changed())?;
         let document_write = tokio::time::timeout(std::time::Duration::from_secs(2), self.state.socket_binding_gates.document_write(&self.scope).lock_owned()).await.map_err(|_| Self::changed())?;
+        let catalog = self.state.catalog_current.retain(self.state.catalog_generation()).await.ok_or_else(Self::changed)?;
         context.checkpoint()?;
         if !self.authority_is_current().await? || checkpoint.scope != self.scope || checkpoint.parent_checkpoint_id != Some(self.parent.checkpoint_id) {
             return Err(Self::changed());
@@ -105,6 +107,7 @@ impl VerifiedCheckpointPublisher for FencedCheckInPublisherV1 {
             .await
             .map(|_| ())
             .map_err(|_| AuthorityError::Publication("check-in completion failed".into()));
+        drop(catalog);
         drop(document_write);
         drop(authorization);
         result
@@ -136,7 +139,7 @@ pub async fn run_policy_check_in(state: HubState, subject: SocketSubjectV1, scop
 async fn start_policy_check_in(state: &HubState, subject: SocketSubjectV1, scope: &DocumentScope, handle: &db::ArtifactHandle) -> Option<DocumentCheckInStatusV1> {
     let SocketSubjectV1::Session { user_id, .. } = &subject else { return None };
     let user_id = user_id.clone();
-    if state.artifact_authority.is_none() || !access_permits_in_space(state, &subject.access_roles(), DirectoryAccessActionV1::DocumentCheckIn, &scope.space_id).await {
+    if state.catalog_generation().artifact_authority.is_none() || !access_permits_in_space(state, &subject.access_roles(), DirectoryAccessActionV1::DocumentCheckIn, &scope.space_id).await {
         return None;
     }
     let snapshot = handle.checkpoint_publication_snapshot().await.ok()?;
@@ -236,7 +239,7 @@ async fn materialize_and_publish_check_in(
     let refuse = |error: AuthorityError| CheckInEndV1 { refusal: check_in_refusal_of_authority_error(&error), cause: Some(error.to_string()) };
     let context = OperationContext::stall_bounded(DOCUMENT_CHECK_IN_STALL_BOUND_MS, AuthorityLimits::maximum(), job.as_ref()).map_err(refuse)?;
     job.advance(DocumentCheckInPhaseV1::Materializing, 0);
-    if state.artifact_authority.is_none() { return Err(Some(DocumentCheckInRefusalV1::Unavailable).into()) }
+    if state.catalog_generation().artifact_authority.is_none() { return Err(Some(DocumentCheckInRefusalV1::Unavailable).into()) }
     let head = directory::os_directory::io::binary::artifact_hash::decode_edited_artifact_frontier_v1(&request.head).ok_or(Some(DocumentCheckInRefusalV1::UnknownHead))?;
     let descriptor = match state.directory.get_document_descriptor(scope).await {
         Ok(Some(descriptor)) => descriptor,
@@ -294,7 +297,7 @@ async fn materialize_check_in_candidate(
     materializing: impl Fn(u64) + Send,
 ) -> Result<semio_hub_artifact_authority::CheckpointCandidate, CheckInEndV1> {
     let refuse = |error: AuthorityError| CheckInEndV1 { refusal: check_in_refusal_of_authority_error(&error), cause: Some(error.to_string()) };
-    let authority = state.artifact_authority.as_ref().ok_or(Some(DocumentCheckInRefusalV1::Unavailable))?;
+    let authority = state.catalog_generation().artifact_authority.as_ref().ok_or(Some(DocumentCheckInRefusalV1::Unavailable))?;
     let baseline = &current.baseline_frontier;
     context.checkpoint().map_err(refuse)?;
     let pair_control = AuthorityPairControlV1(context.control);
@@ -488,7 +491,7 @@ impl SessionOriginalBinding {
         let live = self.live.upgrade().ok_or_else(original_authority_changed)?;
         if !guard.owns_live(&live) { return Err(original_authority_changed()); }
         let plan = live.record.document_plan.as_deref().ok_or_else(original_authority_changed)?;
-        let catalog = state.openable_catalog.as_ref().ok_or_else(original_authority_changed)?;
+        let catalog = state.catalog_generation().openable_catalog.as_ref().ok_or_else(original_authority_changed)?;
         if !plan.grant.write || plan.scope != self.scope || plan.descriptor != self.descriptor || catalog.generation_id() != plan.catalog.generation_id { return Err(original_authority_changed()); }
         context.checkpoint()?;
         let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(2);
@@ -715,7 +718,7 @@ pub(crate) async fn query_session_original(
     let binding = &lease.binding;
     let scope = &binding.scope;
     let pair = bound_committed_pair(state, binding, &current, cancellation, context).await?;
-    let catalog = state.verified_catalog.as_ref().ok_or_else(changed)?;
+    let catalog = state.catalog_generation().verified_catalog.as_ref().ok_or_else(changed)?;
     let codec = catalog.resolve(&TrustedArtifactIdentity::from_descriptor(&binding.descriptor)).await?;
     let result = if codec.requires_protected_original_query() {
         let prepared = codec.prepare_protected_original_query(pair, &scope.document_id, link, context).await?;
@@ -752,6 +755,7 @@ pub async fn check_in_author(state: &HubState, scope: &DocumentScope, headers: &
 /// log and makes it active. Answers the job's status (`202` while it runs, `200` once terminal); a
 /// retry of the same request answers the same job, or after a restart the same durable checkpoint.
 pub async fn post_document_check_in(Path((space_id, document_id)): Path<(String, String)>, OriginalUri(uri): OriginalUri, headers: HeaderMap, State(state): State<HubState>, body: Bytes) -> Response {
+    let state = state.capture_current_catalog();
     if uri.query().is_some() || headers.get_all(axum::http::header::CONTENT_TYPE).iter().count() != 1 || headers.get(axum::http::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()) != Some("application/json") {
         return StatusCode::BAD_REQUEST.into_response();
     }
@@ -765,7 +769,7 @@ pub async fn post_document_check_in(Path((space_id, document_id)): Path<(String,
         Ok(author) => author,
         Err(status) => return status.into_response(),
     };
-    if state.artifact_authority.is_none() {
+    if state.catalog_generation().artifact_authority.is_none() {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     }
     let command_sha256 = os_directory::io::binary::artifact_hash::hex_lower(&Sha256::digest(source.as_bytes()));

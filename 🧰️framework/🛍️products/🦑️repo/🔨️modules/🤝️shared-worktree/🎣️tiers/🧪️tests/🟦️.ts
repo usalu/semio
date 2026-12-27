@@ -655,3 +655,14 @@ test("while the daemon runs fallback code the publish gate also holds an origin 
  for(const source of ["last-good","snapshot","store"])expect(fallbackCodeV1({SEMIO_FLEET_BOOT_SOURCE:source})).toBe(true);
  for(const source of ["worktree",undefined,""])expect(fallbackCodeV1({SEMIO_FLEET_BOOT_SOURCE:source})).toBe(false);
 });
+
+test("the open set vectors hold and every record in them is valid against the schema",async()=>{
+ const vectors=(await import("./🧫️fixtures/🧳️open-sets.json",{with:{type:"json"}})).default,{openSetRecordV1,openSetHeldV1}=await import("../🟦️.ts");
+ const check=ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/OpenSetRecord"});
+ for(const row of vectors.records){
+  const got=openSetRecordV1(row.open??undefined,row.events as [string,string][],row.waiting,row.held,path=>(row.differing as string[]).includes(path));
+  expect(got??null,row.name).toEqual(row.expected as never);
+  if(got!==undefined)expect(check(got),row.name).toBe(true);
+ }
+ for(const row of vectors.holds)expect(openSetHeldV1(row.record as never,row.released,row.queued as [string,string][]),row.name).toEqual(row.expected);
+});

@@ -6,7 +6,7 @@ pub const COMPONENT_PROTOCOL_PATH: &str = concat!(module_path!(), "::📡️.pro
 use crate::standards::v2_0::subsets::any::schema::mutations::GltfMutation;
 
 const BINARY_MARKER: u8 = 0x47;
-const GLTF_MUTATION_MAX_PAYLOAD_BYTES: usize = 64 * 1024;
+const GLTF_MUTATION_MAX_PAYLOAD_BYTES: usize = 64 * 1024 * 1024;
 
 fn malformed(offset: u64, detail: impl Into<String>) -> protocol::ProtocolError {
     protocol::ProtocolError::Malformed { what: "GLTF mutation aggregate", offset, detail: detail.into() }

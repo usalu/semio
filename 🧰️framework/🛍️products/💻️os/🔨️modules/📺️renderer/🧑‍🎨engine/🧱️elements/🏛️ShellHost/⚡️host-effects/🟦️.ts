@@ -3,6 +3,7 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useApplyHostEffects` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
  */
 
+import { documentSwitchesV1 } from "../🔀️document-switch/🟦️.ts";
 import { startedTypedOperationV1 } from "../🏁️operation-settle/🟦️.ts";
 import { agentReplacementExpiredTextV1, agentReplacementHeldTextV1, openAgentWorkV1, noteShellOperationCauseV1, refusesAgentReplacementV1 } from "../🚧️agent-replacement-guard/🟦️";
 import { shellDialogOriginIsCurrentV1, shellDialogSessionIsCurrentV1, shellOwnerAfterFirstMountV1 } from "../🗨️dialog-origin/🟦️.ts";
@@ -70,14 +71,15 @@ import {
   spaceIndexOpeningArgsV1
 } from "../🧾️space-artifact-creation/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../🛫️spawned-session/🟦️.ts";
-import { droppedPassIsPersonsV1, reportDroppedHostEffectsV1 } from "../📣️dropped-host-effects/🟦️.ts";
+import { droppedPassIsPersonsV1, leftByChoiceV1, reportDroppedHostEffectsV1 } from "../📣️dropped-host-effects/🟦️.ts";
 import { applyOpenWindowEffect } from "./🪟️open-window-effect/🟦️.ts";
 import { applyOpenDialogEffect, applySetActiveToolEffect, applySetActiveUtilityEffect, toolNotificationWindowV1, notifyProgramToolChange } from "./🎛️view-state-effects/🟦️.ts";
 import { applyLoadDocumentEffect, applyRequestFileOpenEffect } from "./📥️document-load-effects/🟦️.ts";
 import { SelectedFileRegistryV1 } from "./🎟️selected-file-operations/🟦️.ts";
 import type { OpenDocumentSession } from "../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+import { documentSwitchTextV1 } from "../🔀️document-switch/🟦️.ts";
 import { shellReportNoticeV1 } from "../🍞️transient-notice/🟦️.tsx";
-import { applyDownloadMediaExportEffect, applyIconRenderExportEffect, applyVideoRenderExportEffect } from "./📤️export-effects/🟦️.ts";
+import { applyDownloadMediaExportEffect, retiredDownloadV1, applyIconRenderExportEffect, applyVideoRenderExportEffect } from "./📤️export-effects/🟦️.ts";
 import { applyDispatchActionEffect, applyInvokeExtensionEffect, applyRequestMediaFramesEffect } from "./🔁️dispatch-media-and-extension-effects/🟦️.ts";
 import { applyReplayShellCommandEffect } from "./🎯️replay-shell-command-effect/🟦️.ts";
 import { DOCUMENT_RESTORED_ACTION_ID } from "../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
@@ -131,7 +133,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
     async (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<typeof captureEffectOwner>, windowViewInputBody?: string, observe?: (publication: ShellPublicationV1) => void) => {
       const followUpOwner = () => shellOwnerAfterFirstMountV1(effectOwner, captureProgramEffectOwner(baseSession));
       const passOwner = effects.length > 0 && effects.every((effect) => typeof effect === "object" && "dispatchAction" in effect) ? followUpOwner() : effectOwner;
-      const reportDropped = (lost: readonly Effect[]) => reportDroppedHostEffectsV1(lost.filter((effect) => effect !== "requestSync"), droppedPassIsPersonsV1(core.inputLedgerRef.current.recent(), effectOwner.inputSeq), uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code));
+      const reportDropped = (lost: readonly Effect[]) => reportDroppedHostEffectsV1(lost.filter((effect) => effect !== "requestSync"), droppedPassIsPersonsV1(core.inputLedgerRef.current.recent(), effectOwner.inputSeq), uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code), leftByChoiceV1(effectOwner.choicesMade, documentSwitchesV1.choiceMark()));
       const effectOrigin = effectOwner.presentation;
       if (effects.length === 0 && sealedInstancesRef.current.sealed(effectOwner.plugin, baseSession.pluginId, baseSession.instanceId)) return;
       if (dropForSealedInstance(effectOwner.plugin, baseSession, "host effects", `${effects.length} effect(s)`)) return;
@@ -224,11 +226,16 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("downloadMediaExport" in effect) {
-          const exported = await applyDownloadMediaExportEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner, uiLocaleRef, showTransientNoticeRef });
-          if (exported !== null) {
-            const kind = notices.length > 0 ? "warning" : "info";
-            notices.unshift(exported);
-            announce(kind);
+          try {
+            const exported = await applyDownloadMediaExportEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner, uiLocaleRef, showTransientNoticeRef });
+            if (exported !== null) {
+              const kind = notices.length > 0 ? "warning" : "info";
+              notices.unshift(exported);
+              announce(kind);
+            }
+          } catch (error) {
+            if (retiredDownloadV1(error)) showTransientNoticeRef.current(documentSwitchTextV1(uiLocaleRef.current, "exportInterrupted"), "error", "document.export-interrupted");
+            throw error;
           }
           continue;
         }

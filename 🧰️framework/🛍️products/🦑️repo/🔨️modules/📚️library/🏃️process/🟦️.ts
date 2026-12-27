@@ -35,7 +35,7 @@ import { cargoDirectories } from "../⚡️caching/🦀️cargo/🗂️directori
 import { devToolingEnv } from "./🌿️environment/🟦️.ts";
 import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,checkScriptInvocation,type ScriptInvocation} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {withExistingCheckoutSnapshotV1,verifyCheckoutSnapshotV1} from "../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
-import {readRetainedCargoCheckRequestV1,retainedCargoCheckSelectionV1,requireRetainedCargoCheckInvocationV1} from "./🦀️cargo/📸️retained-check/🟦️.ts";
+import {readRetainedCargoCheckRequestV1,retainedCargoCheckSelectionV1,requireRetainedCargoCheckInvocationV1,retainedCargoDiagnosticV1,RetainedCargoCheckFailureV1} from "./🦀️cargo/📸️retained-check/🟦️.ts";
 import type {IssuedRetainedRustExecutablePlanV1} from "../🏗️build/🦀️test-rust/📸️retained/👷️worker/🟦️.ts";
 import type {RepositoryCargoConfigurationViewV1} from "../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🟦️.ts";
 import type {CompilerCapacityFactsV1} from "../../../../../🔨️modules/🏃️process/🏗️build/🎟️capacity/🪆️scope/🟦️.ts";
@@ -103,12 +103,14 @@ export function withRetainedCargoCheckV1<T>(workspace:string,value:unknown,invoc
    requireIssuedResourceControlRefinementV1(control,operation.control);
    requireRetainedCargoCheckInvocationV1(args,selection,cargoInvocationManifestV1(args,selection.cwd),realpathSync(selection.manifest),operation.policy.compilerConfiguration);
    return pending=(async()=>{
-    const status=await cargoStreamingStatusOwnedV1(args,selection.cwd,env,operation,{workspace,source:selection.cwd});
+    let diagnostic:string|null=null;
+    const status=await cargoStreamingStatusOwnedV1(args,selection.cwd,env,operation,{workspace,source:selection.cwd,observeMessage:message=>{diagnostic??=retainedCargoDiagnosticV1(message);}});
     let last=-Infinity;const began=performance.now(),phase=operation.control;
     const verified=await verifyCheckoutSnapshotV1(held.root,{signal:phase.signal,strictLinks:true,onProgress:async()=>{
      const now=performance.now();if(now-last>=1000){last=now;await phase.publish({resource:"cargo:retained-check-source",mode:"shared",elapsedMs:now-began});await phase.yieldContinuation();}
     }});
     if(!verified.ok||verified.extra.length||verified.digest!==held.digest)throw Error("Retained Cargo check source changed");
+    if(status!==0&&diagnostic!==null)throw new RetainedCargoCheckFailureV1(status,diagnostic);
     return status;
    })().finally(()=>{pending=undefined;});
   };
@@ -138,7 +140,7 @@ export async function runRetainedCargoTestBuildV1(workspace:string,plan:IssuedRe
  return selected.finish(status);
 }
 
-async function cargoStreamingStatusOwnedV1(args: readonly string[], cwd: string, env: NodeJS.ProcessEnv, operation:CargoRelayOperationV1,retained?:Readonly<{workspace:string;source:string;output?:Readonly<{frames:(stream:AsyncIterable<Buffer>)=>AsyncIterable<string>;observe:(value:unknown)=>void}>}>): Promise<number> {
+async function cargoStreamingStatusOwnedV1(args: readonly string[], cwd: string, env: NodeJS.ProcessEnv, operation:CargoRelayOperationV1,retained?:Readonly<{workspace:string;source:string;observeMessage?:(message:unknown)=>void;output?:Readonly<{frames:(stream:AsyncIterable<Buffer>)=>AsyncIterable<string>;observe:(value:unknown)=>void}>}>): Promise<number> {
   if(!operation||!operation.invocation)throw Error("Original Cargo relay operation required");requireIssuedResourceControlInvocationV1(operation.control,operation.invocation);const policy=readCargoArtifactBuildPolicyV1({SEMIO_CARGO_ARTIFACT_POLICY:JSON.stringify(operation.policy)},cwd),budgetMs=policy.budgetMs,control=requestedCompilerAdmissionControlV1(operation.control,budgetMs);
   checkResourceLeaseControl(control);requireNativeStorageReservationV1(operation.storage,control);if(operation.storage.allocation.kind!=="compiler-workspace")throw Error("Original compiler workspace storage required");await operation.storage.recheck();
   for(const name of ["CARGO_HOME","CARGO_TARGET_DIR","CARGO_BUILD_BUILD_DIR","TMPDIR","TMP","TEMP"]){const path=env[name];if(!path)throw Error("Bounded original Cargo relay environment required: "+name);requireNativeStoragePathV1(operation.storage.backing.root,path);}
@@ -176,6 +178,7 @@ async function cargoStreamingStatusOwnedV1(args: readonly string[], cwd: string,
     let message;
     try{message=JSON.parse(line);}catch{continue;}
     output?.observe(message);
+    retained?.observeMessage?.(message);
     if(!provenanceRoot)continue;
     if(message?.reason==="compiler-artifact")units.push({message,evidence:{version:1,kind:"discovery",paths:[],producer:null}});
     else if(message?.reason==="build-script-executed")buildScripts.push(message);

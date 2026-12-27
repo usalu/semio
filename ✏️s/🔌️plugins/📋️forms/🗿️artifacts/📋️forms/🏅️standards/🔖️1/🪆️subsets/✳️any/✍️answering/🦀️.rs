@@ -312,6 +312,11 @@ fn edited(question: &FormQuestion, current: Value, change: Change) -> Edit {
     let kind = question.kind.as_str();
     match change.operation.as_deref() {
         Some("clear") => return Edit::Value(Value::Null),
+        Some("clearRow") if kind == "matrix" && change.param_key.is_some() => {
+            let mut cells = match current { Value::Object(object) => object, _ => Object::new() };
+            cells.remove(change.param_key.as_deref().unwrap());
+            return Edit::Value(Value::Object(cells));
+        }
         Some("choose") => {
             let chosen = change.option.as_deref().unwrap_or("");
             return Edit::Value(if chosen != OTHER { Value::from(chosen.to_string()) } else if is_other(&current) { current } else { other("") });

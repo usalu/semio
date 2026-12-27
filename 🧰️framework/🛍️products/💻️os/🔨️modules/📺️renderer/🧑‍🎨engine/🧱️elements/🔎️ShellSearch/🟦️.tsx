@@ -25,6 +25,9 @@ export type UISearchItem = {
   readonly category?: string;
   /** 🍔️ Where the menu bar lists this entry; entries without it stay in the palette only. */
   readonly menu?: { readonly category: string; readonly controlId?: string; readonly shortcut?: string };
+  /** 🚫️ A disabled entry is listed but never runs; `reason` says why in the viewer's language. */
+  readonly disabled?: boolean;
+  readonly reason?: string;
   readonly onSelect: () => void;
 };
 
@@ -86,12 +89,12 @@ export function UISearch({
         {Object.entries(grouped).map(([category, categoryResults]) => (
           <CommandGroup key={category || "__default"} heading={category || undefined}>
             {categoryResults.map((result, idx) => (
-              <CommandItem key={`${result.item.id}-${idx}`} data-command-item-id={result.item.id} aria-label={result.item.label} aria-description={result.item.description} value={`${result.item.label} ${result.item.description ?? ""} ${result.item.category ?? ""}`.trim()} onSelect={() => handleSelect(result.item)}>
+              <CommandItem key={`${result.item.id}-${idx}`} data-command-item-id={result.item.id} disabled={result.item.disabled} title={result.item.reason} aria-label={result.item.label} aria-description={result.item.reason ?? result.item.description} value={`${result.item.label} ${result.item.description ?? ""} ${result.item.category ?? ""}`.trim()} onSelect={() => handleSelect(result.item)}>
                 <div className="flex items-center gap-single">
                   {result.item.icon}
                   <div className="flex flex-col">
                     <span>{result.item.label}</span>
-                    {result.item.description ? <span aria-hidden="true" className="text-xs text-muted-foreground">{result.item.description}</span> : null}
+                    {result.item.reason ?? result.item.description ? <span aria-hidden="true" className="text-xs text-muted-foreground">{result.item.reason ?? result.item.description}</span> : null}
                   </div>
                 </div>
               </CommandItem>

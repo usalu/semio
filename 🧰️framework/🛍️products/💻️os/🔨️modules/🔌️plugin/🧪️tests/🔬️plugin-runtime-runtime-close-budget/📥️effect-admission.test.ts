@@ -35,7 +35,7 @@ test("the reactor retains paused effects and the render path gates snapshot prep
   const read = (path: string) => readFileSync(new URL(`../../${path}/🦀️.rs`, import.meta.url), "utf8");
   const docs = read("🧵️instance/📄️docs/🦠️envelope/📥️staging/⏪️time-travel");
   const predicate = docs.slice(docs.indexOf("pub fn document_blocks_pending_effects"));
-  expect(predicate).toContain("!load.merge && !load.terminal()");
+  expect(predicate).toContain("!load.is_merge() && !load.terminal()");
   expect(predicate).toContain("replacement.state != ActiveArtifactStoreReplacementState::Complete");
   const render = read("🧵️instance/🖼️render/📥️staging/🪟️projections");
   const poll = render.slice(render.indexOf("pub async fn pending_effects("));
@@ -47,14 +47,15 @@ test("the reactor retains paused effects and the render path gates snapshot prep
   const exchange = read("⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🏁️exchange-finish");
   expect(exchange).toMatch(/pending_effects_waits_for_document\(\) \{\s*guard\.cell\.pending_effects\.retain\(\);\s*return Ok\(Some\(Vec::new\(\)\)\);/);
   const turn = read("⚛️reactor/🔄️turn/🌀️poll-kernel-turn");
-  expect(turn).toMatch(/drive_cold_pair_ingress\([\s\S]*step_restored_document_loads\([\s\S]*let document_ingress_pending[\s\S]*COLD_PAIR_DOCUMENT_LOAD[\s\S]*RESTORED_DOCUMENT_LOADS[\s\S]*plugin_drive_pending_effects\(runtime, &mut effects, document_ingress_pending/);
+  expect(turn).toMatch(/drive_cold_pair_ingress\([\s\S]*step_restored_document_loads\([\s\S]*let document_ingress_pending[\s\S]*COLD_PAIR_DOCUMENT_LOAD[\s\S]*RESTORED_DOCUMENT_LOADS[\s\S]*plugin_drive_pending_effects\(runtime, &mut \|instance, effect\| push_admitted_effect\(&mut effects, instance, effect\), document_ingress_pending/);
+  const archiveCommands = read("⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands");
+  expect(archiveCommands).toMatch(/let admitted = if copy \{\s*instance\.app\.begin_document_archive_copy\([^\n]+\s*\} else \{\s*match parent \{\s*Some\(pages\) => instance\.app\.begin_command_document_archive_load\([^\n]+,\s*None => instance\.app\.begin_document_archive_load\([^\n]+,\s*\}\s*\};\s*if admitted \{ instance\.cell\.pending_effects\.retain\(\); \}/);
   const admissionPaths = [
-    "⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands",
     "⚛️reactor/🏃️runtime/🧰️ops/📄️document",
     "⚛️reactor/🏃️runtime/🧰️ops/🎞️media",
   ];
   for (const path of admissionPaths) {
-    expect(read(path)).toMatch(/let admitted = instance\.app\.begin_document_archive_load\([^;]+;\s*if admitted \{ (instance\.cell|cell)\.pending_effects\.retain\(\); \}/);
+    expect(read(path)).toMatch(/let admitted = instance\.app\.begin_document_archive_load\([^;]+;\s*(?:cell\.note_instance_progress\([^;]+;\s*)?if admitted \{ (instance\.cell|cell)\.pending_effects\.retain\(\); \}/);
   }
 });
 

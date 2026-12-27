@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["files", "entry", "problems", "missing", "renderer"],
+  "properties": {
+    "files": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string" } },
+    "entry": { "type": "string", "minLength": 1 },
+    "problems": { "type": "array", "items": { "type": "string" } },
+    "missing": { "type": "array", "items": { "type": "string" } },
+    "renderer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry", "problems", "unused"],
+      "properties": {
+        "entry": { "type": "string", "minLength": 1 },
+        "problems": { "type": "array", "items": { "type": "string" } },
+        "unused": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

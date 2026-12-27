@@ -4,9 +4,9 @@
 import { gltfWireRefuse, type GltfWireReader } from "../../../♾️any/🧬️schema/📸️snapshot/🟦️.ts";
 import { parseGltfMutation, type GltfMutation } from "../../../♾️any/🧬️schema/🧬️mutations/🟦️.ts";
 
-export type GltfSkinMutation = Extract<GltfMutation, { readonly mutation: "createSkin" | "deleteSkin" | "moveSkin" | "reorderSkins" }>;
+export type GltfSkinMutation = Extract<GltfMutation, { readonly mutation: "createSkin" | "deleteSkin" | "moveSkin" | "reorderSkins" | "changeSkin" }>;
 
-const members: readonly GltfMutation["mutation"][] = ["createSkin", "deleteSkin", "moveSkin", "reorderSkins"];
+const members: readonly GltfMutation["mutation"][] = ["createSkin", "deleteSkin", "moveSkin", "reorderSkins", "changeSkin"];
 
 export const parseGltfSkinMutation: GltfWireReader<GltfSkinMutation> = (value, at = "$") => {
   const mutation = parseGltfMutation(value, at);

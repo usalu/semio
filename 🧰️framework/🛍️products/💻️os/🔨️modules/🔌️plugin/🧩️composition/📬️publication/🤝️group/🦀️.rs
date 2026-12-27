@@ -99,7 +99,7 @@ pub struct PrivateOwnedPublicationLane {
             if grant.maximum_items == 0 { return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked); }
             match self.phase {
                 PrivateOwnedPublicationPhase::Admission => {
-                    let Some((publication,progress)) = member.begin_one_item_owned_publication(self.request.as_mut().expect("private source retained until admission"), grant).map_err(store::VcsError::ValidationFailed)? else { return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked); };
+                    let Some((publication,progress)) = member.begin_one_item_owned_publication(self.request.as_mut().expect("private source retained until admission"), grant).map_err(store::VcsError::from_batch_reason)? else { return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked); };
                     *self.publication = Some(publication);
                     self.phase = PrivateOwnedPublicationPhase::Preparation;
                     Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Progress(self.progress(), progress))

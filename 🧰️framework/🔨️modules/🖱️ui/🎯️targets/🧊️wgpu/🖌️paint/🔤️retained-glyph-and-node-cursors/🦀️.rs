@@ -162,7 +162,7 @@ fn paint_retained_glyph_step_inner(value: &str, bounds: Rect, size: f32, color: 
     let face = retained_face(cursor.mono);
     let mut kerning = if cursor.pen_x > 0.0 { retained_kerning(atlas, face, value, cursor.byte, size) } else { 0.0 };
     if matches!(flow, RetainedTextFlow::Wrap) && cursor.pen_x > 0.0 && semio_ui_text::is_break_opportunity(value, cursor.byte) {
-        let run = atlas.measure_range_face(face, value, cursor.byte, semio_ui_text::unbreakable_run_end(value, cursor.byte), size);
+        let Ok(run) = atlas.try_measure_range_face(face, value, cursor.byte, semio_ui_text::unbreakable_run_end(value, cursor.byte), size) else { return RetainedGlyphStep::Fault };
         if cursor.pen_x + kerning + run > bounds.w.max(1.0) + RETAINED_TEXT_FIT_EPSILON {
             let Some(next_line) = cursor.line.checked_add(1) else { return RetainedGlyphStep::Fault };
             cursor.line = next_line;
@@ -176,7 +176,10 @@ fn paint_retained_glyph_step_inner(value: &str, bounds: Rect, size: f32, color: 
     }
     let atlas_w = atlas.width as f32;
     let atlas_h = atlas.height as f32;
-    let glyph = atlas.ensure_glyph_for(face, ch, size);
+    let glyph = match atlas.try_ensure_glyph_for(face, ch, size) {
+        Ok(glyph) => glyph,
+        Err(_) => { let _ = draw.finish_retained_output(); return RetainedGlyphStep::Fault; }
+    };
     let (atlas_x, atlas_y, width, height, advance, bearing_x, bearing_y) = (glyph.atlas_x, glyph.atlas_y, glyph.width, glyph.height, glyph.advance, glyph.bearing_x, glyph.bearing_y);
     let (logical_w, logical_h) = (glyph.logical_width(), glyph.logical_height());
     let hangs = matches!(flow, RetainedTextFlow::Wrap) && semio_ui_text::is_wrap_space(ch);
@@ -292,14 +295,15 @@ pub(super) fn retained_wrap_probe_step(value: &str, width: f32, size: f32, multi
     let face = retained_face(probe.mono);
     let mut kerning = if probe.pen > 0.0 { retained_kerning(atlas, face, value, start, size) } else { 0.0 };
     if multi && probe.pen > 0.0 && semio_ui_text::is_break_opportunity(value, start) {
-        let run = atlas.measure_range_face(face, value, start, semio_ui_text::unbreakable_run_end(value, start), size);
+        let Ok(run) = atlas.try_measure_range_face(face, value, start, semio_ui_text::unbreakable_run_end(value, start), size) else { return RetainedProbeStep::Fault };
         if probe.pen + kerning + run > limit {
             probe.line += 1;
             probe.pen = 0.0;
             kerning = 0.0;
         }
     }
-    let advance = atlas.ensure_glyph_for(face, ch, size).advance;
+    let Ok(glyph) = atlas.try_ensure_glyph_for(face, ch, size) else { return RetainedProbeStep::Fault };
+    let advance = glyph.advance;
     if multi && probe.pen > 0.0 && !semio_ui_text::is_wrap_space(ch) && probe.pen + kerning + advance > limit {
         probe.line += 1;
         probe.pen = 0.0;

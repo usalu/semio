@@ -67,7 +67,7 @@ fn kind_row(kind: &str, label: LabelText, icon: &str) -> UiAssemblyResult<BuiltN
     let key = UiText::try_from_str(crate::panels::layers::DRAWING_LAYER_KIND_DRAG_MIME).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "drawing drag mime admission failed"))?;
     let value = UiText::try_from_string(semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::object([("kind".to_string(), semio_framework_value::DslValue::String(kind.to_string()))])))
         .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "drawing drag payload admission failed"))?;
-    drag_data.try_push(key, value).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "drawing drag map admission failed"))?;
+    drag_data.try_push(key, value).map_err(|refusal| PluginAssemblyError::new("ui.fixed-capacity", format!("drawing drag map admission failed: {refusal}")))?;
     let label = ui::Label::try_from(label.as_str()).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "drawing catalogue label admission failed"))?;
     ui::tree_item(label)
         .try_id(format!("drawing-play-catalogue.{kind}"))
@@ -81,7 +81,7 @@ fn kind_row(kind: &str, label: LabelText, icon: &str) -> UiAssemblyResult<BuiltN
 
 pub fn render(_document: &DrawingSnapshot, labels: &DrawingPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let rows = catalogue_rows(labels);
-    let section = ui::Label::try_from(FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "drawing catalogue section label admission failed"))?;
+    let section = ui::Label::try_from(labels.catalogue_section.as_str()).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "drawing catalogue section label admission failed"))?;
     PanelTreeBuilder::new("drawing-play-catalogue")?
         .window_section(windows, "drawing-play-catalogue", Some(section), true, &rows, |row| match row {
             CatalogueRow::Kind(kind, label, icon) => kind_row(kind, *label, icon),

@@ -6,7 +6,13 @@ import sharp from "sharp";
 import { dismissIntroduction } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧮️program-matrix/🎛️ui.ts";
 import { browserArgs } from "../🔬️raster-check-driver.ts";
 import { verifyRasterContrast } from "../release-contrast-preview-workflow.ts";
+import { verifyRasterArchive } from "./raster-archive-gate.ts";
+import { verifyRasterBitmapExports } from "./raster-bitmap-export-gate.ts";
+import { verifyRasterDocumentExports } from "./raster-document-export-gate.ts";
 import { verifyRasterDrawing } from "./raster-drawing-gate.ts";
+import { verifyRasterOpacity } from "./raster-opacity-gate.ts";
+import { verifyRasterSelection } from "./raster-selection-gate.ts";
+import { verifyRasterWebpImport } from "./raster-webp-gate.ts";
 import sourceOffer from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📇️source-offer/🔣️.json" with { type: "json" };
 import { serveStaticSite } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts";
 
@@ -374,6 +380,28 @@ async function withReleasePage(browser: Browser, origin: string, locale: string,
   }
 }
 
+/** 🖼️ Proves PNG import, drawing and exact history on the mounted candidate. */
+export async function verifyRasterSmoke(folder: string, signal?: AbortSignal): Promise<void> {
+  signal?.throwIfAborted();
+  const { server, origin } = await serveStaticSite(resolve(folder));
+  try {
+    const browser = await chromium.launch({ headless: true, args: browserArgs });
+    const stop = () => { void browser.close().catch(() => undefined); };
+    signal?.addEventListener("abort", stop, { once: true });
+    try {
+      await withReleasePage(browser, origin, "en-US", page => verifyRasterDrawing(page, { emptyExample, exportPixels, menu, waitForImport }, "Enter"));
+      signal?.throwIfAborted();
+      console.log("Passed Raster proof: startup, PNG import, drawing and exact undo/redo.");
+    } finally {
+      signal?.removeEventListener("abort", stop);
+      await browser.close();
+    }
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
 /** 🧪️ Runs every release check before reporting any accumulated failures. */
 export async function verifyRasterRelease(folder: string, signal?: AbortSignal): Promise<void> {
   signal?.throwIfAborted();
@@ -383,9 +411,12 @@ export async function verifyRasterRelease(folder: string, signal?: AbortSignal):
     const stop = () => { void browser.close().catch(() => undefined); };
     signal?.addEventListener("abort", stop, { once: true });
     const drawing = { emptyExample, exportPixels, menu, waitForImport };
-    const scenarios: { name: string; locale?: string; run: (page: Page) => Promise<void> }[] = [
+    const pageScenarios: { name: string; locale?: string; run: (page: Page) => Promise<void> }[] = [
       { name: "Enter drawing and history", run: page => verifyRasterDrawing(page, drawing, "Enter") },
       { name: "Space drawing and history", run: page => verifyRasterDrawing(page, drawing, "Space") },
+      { name: "Layer opacity and history", run: page => verifyRasterOpacity(page, drawing) },
+      { name: "Rectangle selection and history", run: page => verifyRasterSelection(page, drawing) },
+      { name: "Lossless WebP import", run: page => verifyRasterWebpImport(page, drawing) },
       { name: "Flatten Image", run: page => verifyLargeEdit(page, "Flatten Image") },
       { name: "Merge Down", run: page => verifyLargeEdit(page, "Merge Down") },
       { name: "Import cancellation and live adjustment", run: async page => {
@@ -397,13 +428,23 @@ export async function verifyRasterRelease(folder: string, signal?: AbortSignal):
       { name: "Oversized photograph refusal", run: verifyImageExtent },
       { name: "German source offer", locale: "de-DE", run: verifyGermanSourceOffer },
     ];
+    const scenarios = pageScenarios.map(({ name, locale, run }) => ({
+      name, run: () => withReleasePage(browser, origin, locale ?? "en-US", run),
+    }));
+    scenarios.push(
+      { name: "Editable project archive", run: () => verifyRasterArchive(browser, origin) },
+      { name: "JPEG and WebP downloads", run: () => verifyRasterBitmapExports(browser, origin) },
+      { name: "PDF and SVG downloads", run: () => verifyRasterDocumentExports(browser, origin) },
+    );
     try {
       const failures = [];
-      for (const { name, locale, run } of scenarios) {
+      for (const { name, run } of scenarios) {
         signal?.throwIfAborted();
         console.log("Verifying " + name);
+        const started = performance.now();
         try {
-          await withReleasePage(browser, origin, locale ?? "en-US", run);
+          await run();
+          console.log(`Passed ${name} in ${Math.round(performance.now() - started)} ms`);
         } catch (error) {
           signal?.throwIfAborted();
           failures.push(new Error(name, { cause: error }));

@@ -1,8 +1,10 @@
+import { publishLazyPrepared } from "../🧩️lazy-install/🟦️.ts";
 import { fetchPackageDescriptor, onDemandStatusLabel, openExampleAfterActivation, PlaygroundBootPlanner, pluginGraphErrorMessage } from "@semio-tech/framework";
-import { loadPluginModule } from "../../🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts";
+import { loadPluginModule, preparePluginModule } from "../../🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts";
+import { manualPluginSuppression, setHubPluginGenerationAvailable, setHubPluginDiscoveryAvailable } from "../🧵️state/🟦️.ts";
 import { pluginHandleForBridge } from "../../🐚️plugin-bridge/🟦️.ts";
 import { declaredStep, driveChunks, macrotask, monitoredSuspension, ownedStep, post, progress } from "../⏱️steps-and-reporting/🟦️.ts";
-import { bindings, bootAbort, closed, closing, consumedTopics, diagnosticsStamp, explicitPluginModules, frameTurns, frameTurnTasks, lifecycle, onDemandActivator, onDemandModules, originalFrameSource, runtime, scope, setBindings, setOnDemandActivator, setBootDeclarationsOpen, setExplicitPluginModules, setFrameInput, setFrameTurns, setFrameTurnTasks, setInteractiveJobs, setLifecycle, setOriginalFrameSource, setRuntime, setWorkerCatalog, suspensionLedger, typedMediaPlugins, workerCatalog } from "../🧵️state/🟦️.ts";
+import { admittedPluginModules, bindings, bootAbort, closed, closing, consumedTopics, diagnosticsStamp, explicitPluginModules, frameTurns, frameTurnTasks, lifecycle, onDemandActivator, onDemandModules, originalFrameSource, runtime, scope, setBindings, setOnDemandActivator, setBootDeclarationsOpen, setExplicitPluginModules, setFrameInput, setFrameTurns, setFrameTurnTasks, setInteractiveJobs, setLifecycle, setOriginalFrameSource, setRuntime, setWorkerCatalog, suspensionLedger, typedMediaPlugins, workerCatalog } from "../🧵️state/🟦️.ts";
 import type { BrowserRendererBootStep, RendererBindings } from "../🧬️bindings-types/🟦️.ts";
 import { evictCachedRendererModule, readCachedRendererModule, rendererArtifactTag, writeCachedRendererModule } from "../../🗄️wasm-module-cache/🟦️.ts";
 import type { BrowserFrameUiMessage } from "../../🚚️browser-frame-transport/📋️contract/🟦️.ts";
@@ -19,6 +21,7 @@ import { FrameTurnScheduler, WorkerTurnTaskQueue } from "../../🧵️frame-turn
 import { runAssetDecodeTurn, runFrameTurn } from "../🎞️frame-and-introspection/🟦️.ts";
 import { INTERACTIVE_WORKER_DESCRIPTORS, InteractiveWorkerScheduler } from "../../📇️interactive-job-registry/🟦️.ts";
 import { scheduleAssetPump } from "../📦️assets-and-host-io/🟦️.ts";
+import { installWgpuLinkedArtifacts } from "../🔗️linked-artifacts/🟦️.ts";
 
 type PluginHandleMount = { readonly pluginId: string; readonly typedHandle: Awaited<ReturnType<typeof loadPluginModule>>; readonly handle: ReturnType<typeof pluginHandleForBridge> };
 
@@ -120,6 +123,7 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
     return;
   }
   setLifecycle(message.lifecycle);
+  installWgpuLinkedArtifacts();
   try {
     progress("renderer-module", 0.05);
     const loaded = await monitoredSuspension("renderer-module", () => import(/* @vite-ignore */ message.bindingsModuleUrl) as Promise<RendererBindings>, suspensionLedger);
@@ -151,6 +155,8 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
     progress("plugin-graph", 0.25);
     const catalogRows = admitPluginCatalogV1(message.catalog, { maxBytes: 2097152, maxRows: 512, maxEdges: 4096, maxWork: 65536, deadlineMs: performance.now() + 30000, now: () => performance.now(), cancelled: () => bootAbort.signal.aborted, progress: ({ completed, total }) => progress("catalog-admission", 0.25 + 0.005 * completed / Math.max(1, total)) });
     setWorkerCatalog(pluginCatalogV1(catalogRows));
+    setHubPluginGenerationAvailable(message.hubPluginGenerationAvailable === true);
+    setHubPluginDiscoveryAvailable(message.hubPluginDiscoveryAvailable === true);
     setExplicitPluginModules(admitWgpuPluginModules(message.plugins ?? catalogRows.targets.map(({ pluginId, moduleUrl }) => ({ pluginId, moduleUrl })), scope.location.href));
     const selection = admitWgpuPluginRegistrySelection(message.pluginRegistrySelection);
     const bootVariant = selection === "variant" ? message.descriptor.pluginVariant : undefined;
@@ -165,11 +171,16 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
       progress: (id, index, count) => progress(`plugin-descriptor:${id}`, 0.25 + 0.025 * index / Math.max(1, count)),
     });
     setOnDemandActivator(createWgpuOnDemandActivator(prepared, componentPackageReceiptSource, {
-      mount: async (pluginId, moduleUrl, descriptor) => {
+      admittedModule: pluginId => admittedPluginModules.get(pluginId),
+      mount: async (pluginId, moduleUrl, descriptor, signal) => {
         if (closed || closing) throw new Error("plugin-install.closing: the frame Worker is closing");
-        const module = await monitoredSuspension(`on-demand:${pluginId}`, () => loadPluginModule(pluginId, moduleUrl, bootAbort.signal, descriptor, consumedTopics(pluginId), undefined, () => frameTurns?.requestRuntimeWake()), suspensionLedger);
-        typedMediaPlugins.set(pluginId, module);
-        onDemandModules.set(pluginId, module);
+        const combined = AbortSignal.any([bootAbort.signal, signal]);
+        await publishLazyPrepared(
+          monitoredSuspension(`on-demand:${pluginId}`, () => preparePluginModule(pluginId, moduleUrl, combined, descriptor, consumedTopics(pluginId), undefined, () => frameTurns?.requestRuntimeWake()), suspensionLedger),
+          combined,
+          module => { typedMediaPlugins.set(pluginId, module); onDemandModules.set(pluginId, module); },
+          () => { if (!manualPluginSuppression.allows(pluginId, false)) throw new Error(`plugin-install.suppressed: ${pluginId}`); },
+        );
       },
       onStatus: (status) => { if (diagnosticsStamp === true) console.debug(`[TRACE] wgpu on-demand ${onDemandStatusLabel(status, message.locale)}`); },
     }));

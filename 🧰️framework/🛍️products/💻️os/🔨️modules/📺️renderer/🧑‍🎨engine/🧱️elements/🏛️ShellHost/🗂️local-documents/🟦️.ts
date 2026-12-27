@@ -69,7 +69,8 @@ export function watchStartupRecallV1(input: EventTarget, controller: AbortContro
 /** 🔖️ The exact kept document eligible for startup recall. */
 export function startupRecallCandidateV1(last: LastDocumentV1 | null, documents: readonly LocalDocument[], pluginId: string, appId: string, guard: Readonly<{locked:boolean;edited:boolean;open:boolean}>): LocalDocument | null {
   if (!last || guard.locked || guard.edited || guard.open) return null;
-  return documents.find(document => document.documentId === last.documentId && document.surface?.pluginId === pluginId && document.surface.appId === appId && localCatalogBindingV1(document).path === last.path) ?? null;
+  const found = documents.filter(document => document.documentId === last.documentId && document.surface?.pluginId === pluginId && document.surface.appId === appId && localCatalogBindingV1(document).path === last.path);
+  return found.length === 1 ? found[0]! : null;
 }
 
 /** 🗝️ Where {@link LastDocumentV1} of one program is stored. */

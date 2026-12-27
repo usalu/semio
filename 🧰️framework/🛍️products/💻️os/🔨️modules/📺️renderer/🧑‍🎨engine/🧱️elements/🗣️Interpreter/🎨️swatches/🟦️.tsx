@@ -60,7 +60,7 @@ const subscribe = (listener: () => void): (() => void) => {
 };
 
 export function Swatch({ color, label, disabled, onPick }: { readonly color: string; readonly label: string; readonly disabled: boolean; readonly onPick: (color: string) => void }) {
-  return <button type="button" data-slot="color-swatch" aria-label={`${label} ${color}`} title={`${label} ${color}`} disabled={disabled} className="size-5 shrink-0 cursor-pointer rounded-sm border border-border focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50" style={{ backgroundColor: color }} onClick={() => onPick(color)} />;
+  return <button type="button" data-slot="color-swatch" aria-label={`${label} ${color}`} title={`${label} ${color}`} disabled={disabled} className="size-6 shrink-0 cursor-pointer rounded-sm border border-border focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50" style={{ backgroundColor: color }} onClick={() => onPick(color)} />;
 }
 
 export function RecentSwatches({ label, disabled, onPick }: { readonly label: string; readonly disabled: boolean; readonly onPick: (color: string) => void }) {

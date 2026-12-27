@@ -17,8 +17,13 @@ const { serveStaticSite } = await load("🧰️framework/🛍️products/💻️
 const { server, origin } = await serveStaticSite(checkout);
 
 const stopSite = async (server: Server): Promise<void> => {
-  server.closeAllConnections();
-  await new Promise<void>((closed, rejected) => server.close(error => error ? rejected(error) : closed()));
+  await new Promise<void>((closed, rejected) => {
+    server.close((error: NodeJS.ErrnoException | undefined) => {
+      if (error && error.code !== "ERR_SERVER_NOT_RUNNING") rejected(error);
+      else closed();
+    });
+    server.closeAllConnections();
+  });
 };
 
 async function checkPagesUpgrade(browser: Browser, previous: string, candidate: string): Promise<void> {
@@ -38,16 +43,25 @@ async function checkPagesUpgrade(browser: Browser, previous: string, candidate: 
       Object.assign(window, { bimPreviousController: navigator.serviceWorker.controller });
     });
 
-    const [oldWorker, newWorker] = await Promise.all([
-      readFile(join(previous, "storage-worker.js")),
-      readFile(join(candidate, "storage-worker.js")),
+    const workerRoute = await page.evaluate(() => {
+      const current = navigator.serviceWorker.controller;
+      if (!current) throw new Error("Previous site did not register a controlling worker");
+      return new URL(current.scriptURL).pathname;
+    });
+    const workerFile = decodeURIComponent(workerRoute).slice(1);
+    const [oldWorker, sameRouteReplacement] = await Promise.all([
+      readFile(join(previous, workerFile)),
+      readFile(join(candidate, workerFile)).catch((error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT") return undefined;
+        throw error;
+      }),
     ]);
     await stopSite(oldSite.server);
     activeServer = undefined;
     const updated = await serveStaticSite(candidate, Number(route.port));
     activeServer = updated.server;
     assert.equal(updated.origin, oldSite.origin);
-    if (!oldWorker.equals(newWorker)) {
+    if (sameRouteReplacement && !oldWorker.equals(sameRouteReplacement)) {
       await page.evaluate(async () => {
         const registration = await navigator.serviceWorker.getRegistration();
         if (!registration) throw new Error("Pages worker registration was lost before update");
@@ -72,7 +86,8 @@ async function checkPagesUpgrade(browser: Browser, previous: string, candidate: 
     const missing = await page.request.get(new URL("/missing-bim-acceptance-route/", updated.origin).href);
     assert.equal(missing.status(), 404);
     assert.match(await missing.text(), /id="semio-site-page"/u);
-    console.log("The previous Pages profile upgraded at the same origin and drew the BIM model");
+    const controller = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null);
+    console.log(JSON.stringify({ retainedProfile: true, modelDrawn: true, previousWorkerRoute: workerRoute, controller }));
   } finally {
     await context.close();
     if (activeServer) await stopSite(activeServer);
@@ -169,6 +184,31 @@ try {
           console.log("Editor accepted the project name edit");
         }
         assert.deepEqual(faults, []);
+        if (role === "editor" && await page.locator("script#semio-site").count()) {
+          const key = "test:bim-pages-short-disconnection";
+          await context.setOffline(true);
+          try {
+            const observed = await page.evaluate(async (key) => {
+              const route = "/semio-backbone?uri=" + encodeURIComponent(key);
+              const initial = await fetch(route);
+              const saved = await fetch(route, { method: "PUT", body: new Uint8Array([5, 11, 19]) });
+              const loaded = await fetch(route);
+              return { initial: initial.status, saved: saved.status, loaded: loaded.status, bytes: [...new Uint8Array(await loaded.arrayBuffer())] };
+            }, key);
+            assert.deepEqual(observed, { initial: 204, saved: 200, loaded: 200, bytes: [5, 11, 19] });
+          } finally {
+            await context.setOffline(false);
+          }
+          assert.equal((await page.reload({ waitUntil: "domcontentloaded" }))?.status(), 200);
+          await page.locator('button[data-app-id="s.bim.model@1/*#editor"][aria-pressed="true"]').waitFor({ timeout: 180_000 });
+          const persisted = await page.evaluate(async (key) => {
+            const response = await fetch("/semio-backbone?uri=" + encodeURIComponent(key));
+            return { status: response.status, bytes: [...new Uint8Array(await response.arrayBuffer())] };
+          }, key);
+          assert.deepEqual(persisted, { status: 200, bytes: [5, 11, 19] });
+          assert.deepEqual(faults, []);
+          console.log("The Pages storage routes worked during disconnection and persisted the bytes across reload");
+        }
       } catch (error) {
         const body = await page.locator("body").innerText({ timeout: 1000 }).catch(() => "");
         const surfaces = await page.locator("[data-surface-id]").evaluateAll(elements => elements.map(element => ({

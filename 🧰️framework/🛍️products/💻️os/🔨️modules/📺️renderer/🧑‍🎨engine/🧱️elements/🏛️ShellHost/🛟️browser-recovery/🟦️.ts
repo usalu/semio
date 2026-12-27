@@ -54,6 +54,7 @@ export const BROWSER_RECOVERY_TEXT_V1 = {
   keptRestorable: { en: "Your saved document stays unchanged. Download it, start a new document, or open the last state that worked.", de: "Ihr gespeichertes Dokument bleibt unverändert. Laden Sie es herunter, beginnen Sie ein neues Dokument oder öffnen Sie den letzten funktionierenden Stand." },
   restart: { en: "Restart", de: "Neu starten" },
   restore: { en: "Open last working state", de: "Letzten funktionierenden Stand öffnen" },
+  restoreFailed: { en: "Could not open the last working state. Reload to try again.", de: "Der letzte funktionierende Stand konnte nicht geöffnet werden. Laden Sie die Seite erneut, um es noch einmal zu versuchen." },
   backup: { en: "Download backup", de: "Sicherung herunterladen" },
   create: { en: "New document", de: "Neues Dokument" },
 } as const satisfies Readonly<Record<string, Readonly<Record<"en" | "de", string>>>>;
@@ -91,7 +92,7 @@ export function documentLoadedWholeV1(saved: Members, held: Members | null): boo
   return saved.members.every((member) => present.has(memberNameV1(member)));
 }
 
-/** 🚪️ The state of the one saved document this page is opening; a failed one stays failed until the page is loaded again. */
+/** 🚪️ The state of the one saved document this page is opening; a failure stays held until the opening is explicitly released. */
 export function createDocumentOpeningV1(now: () => number = Date.now) {
   let state: DocumentOpeningV1 = null;
   const listeners = new Set<() => void>();
@@ -126,6 +127,10 @@ export function createDocumentOpeningV1(now: () => number = Date.now) {
     failed: (documentId: string, original: Uint8Array): void => publish({ kind: "failed", documentId, original }),
     opened: (documentId: string): void => {
       if (state?.kind === "loading" && state.documentId === documentId) publish(null);
+    },
+    /** 🔓️ Drops the old opening after its replacement was successfully attached. */
+    released: (documentId: string): void => {
+      if (state?.documentId === documentId) publish(null);
     },
   };
 }

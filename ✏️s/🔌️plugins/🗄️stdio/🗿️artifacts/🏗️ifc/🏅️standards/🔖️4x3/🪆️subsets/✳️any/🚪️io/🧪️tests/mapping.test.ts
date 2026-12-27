@@ -1,3 +1,4 @@
+import { pinnedTextHash } from './pinned-text-hash.ts';
 /** 🗺️ Frozen physical transform layers reach every supported source leaf through one mapped traversal. */
 import {expect,test} from 'bun:test';
 import {readFile} from 'node:fs/promises';
@@ -9,7 +10,7 @@ import {ifcMappingFixture,type IfcMappingKind} from './mapping-fixtures.ts';
 import {extractIfc4x3Triangles,type IfcTriangleMesh} from '../geometry.ts';
 import {IfcStepError,type IfcIoControl} from '../control.ts';
 const volume=(mesh:IfcTriangleMesh)=>{let sum=0;const origin=mesh.positions[0]!;for(let at=0;at<mesh.indices.length;at+=3){const[a,b,c]=[0,1,2].map(k=>mesh.positions[mesh.indices[at+k]!]!.map((n,i)=>n-origin[i]!));sum+=(a![0]!*(b![1]!*c![2]!-b![2]!*c![1]!)+a![1]!*(b![2]!*c![0]!-b![0]!*c![2]!)+a![2]!*(b![0]!*c![1]!-b![1]!*c![0]!))/6;}return sum;};
-test('mapping physical contract is unchanged and closed',async()=>{const valid=new Ajv({strict:true}).compile(schema);expect(valid(cases)).toBe(true);expect(valid({...cases,publish:true})).toBe(false);for(const[file,hash]of [['mapping-cases.json','39dd276d231abd8dcdffc7dc9242d4cbd392fcf22ea8e03d79fdfffc809ebe0e'],['mapping.schema.json','43758cbd406e5654d78c2d4daf39821c4d7f983cbdee3d7fcb21f5d92076612e']])expect(createHash('sha256').update(await readFile(new URL('./'+file,import.meta.url))).digest('hex')).toBe(hash);});
+test('mapping physical contract is unchanged and closed',async()=>{const valid=new Ajv({strict:true}).compile(schema);expect(valid(cases)).toBe(true);expect(valid({...cases,publish:true})).toBe(false);for(const[file,hash]of [['mapping-cases.json','39dd276d231abd8dcdffc7dc9242d4cbd392fcf22ea8e03d79fdfffc809ebe0e'],['mapping.schema.json','43758cbd406e5654d78c2d4daf39821c4d7f983cbdee3d7fcb21f5d92076612e']])expect(await pinnedTextHash(new URL('./'+file,import.meta.url))).toBe(hash);});
 for(const kind of ['faceted','triangles','rectangle','polyline','circle'] as IfcMappingKind[])for(const row of cases.cases)test('mapped '+kind+' '+row.id,async()=>{
  const fixture=ifcMappingFixture(row,cases.baseBounds,kind),before=structuredClone(fixture.snapshot),outcome=await extractIfc4x3Triangles(fixture.snapshot,{batchSize:4096});expect(outcome.diagnostics).toEqual([]);expect(outcome.artifact).toHaveLength(row.repeatedSource?2:1);expect(fixture.snapshot).toEqual(before);
  let baseVolume=6;if(kind==='circle'){const base=ifcMappingFixture(cases.cases[0]!,cases.baseBounds,kind);base.representation.args[3]={kind:'aggregate',value:[{kind:'reference',value:base.solid.id}]};baseVolume=volume((await extractIfc4x3Triangles(base.snapshot,{batchSize:4096})).artifact![0]!);}

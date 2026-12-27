@@ -29,7 +29,7 @@ pub fn keep_reassertions(worktree: &Path, rows: &HashMap<String, (String, String
     append_reassertions(worktree, &text);
 }
 
-/// 🧱️ Writes `.cache/f/held-puts.json`, what `repo replica status` shows of the files without a base that are not published: their count, the count per reason (`limit`, `history`, `journal`) and up to five paths; the file is removed when nothing is held.
+/// 🧱️ Writes `.cache/f/held-puts.json`, what `repo replica status` shows of the files without a base that are not published: their count, the count per reason (`limit`, `history`, `journal`, and `head`: the head of the path is still to be applied) and up to five paths; the file is removed when nothing is held.
 pub fn keep_held_puts(worktree: &Path, held: &BTreeMap<String, &'static str>) {
     let file = worktree.join(".cache").join("f").join("held-puts.json");
     if held.is_empty() { let _ = fs::remove_file(file); return; }

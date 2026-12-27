@@ -141,16 +141,16 @@ fn shell() -> ShellState {
     ShellState::new(vec![], "test".into(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
 }
 
-/// 🗃️ `main` gets its explicit utility.a first, then the orphan utility.b; `aux` only sees the orphan.
+/// 🗃️ `main` gets its explicit utility.a and `aux` has no utility bar.
 #[test]
-fn resolve_window_utilities_scopes_explicit_and_orphans() {
+fn only_declared_utilities_appear_in_a_window() {
     let app = actions_utilities_app();
     let main = app.window_kinds.iter().find(|k| k.id == "main").unwrap();
     let aux = app.window_kinds.iter().find(|k| k.id == "aux").unwrap();
     let main_ids: Vec<&str> = semio_renderer_wgpu_shell_dock::resolve_window_utilities(&app, main).iter().map(|t| t.id.as_str()).collect();
     let aux_ids: Vec<&str> = semio_renderer_wgpu_shell_dock::resolve_window_utilities(&app, aux).iter().map(|t| t.id.as_str()).collect();
-    assert_eq!(main_ids, vec!["utility.a", "utility.b"]);
-    assert_eq!(aux_ids, vec!["utility.b"]);
+    assert_eq!(main_ids, vec!["utility.a"]);
+    assert!(aux_ids.is_empty());
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn window_utility_roster_matches_the_shared_renderer_fixture() {
     for case in fixture["cases"].as_array().unwrap() {
         let id = case["windowKindId"].as_str().unwrap();
         let kind = app.window_kinds.iter().find(|kind| kind.id == id).unwrap();
-        let resolved = resolve_window_utilities(&app, kind);
+        let resolved = semio_renderer_wgpu_shell_dock::resolve_window_utilities(&app, kind);
         assert_eq!(resolved.iter().map(|utility| utility.id.as_str()).collect::<Vec<_>>(), ids(&case["expected"]), "{id}");
     }
 }

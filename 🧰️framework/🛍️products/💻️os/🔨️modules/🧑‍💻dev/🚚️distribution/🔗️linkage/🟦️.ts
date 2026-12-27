@@ -2,9 +2,10 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
+import { activeRendererPathV1 } from "../../🏗️builder/🌐️vite/🖥️renderer.ts";
 import engines from "../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📇️catalog.json" with { type: "json" };
 
-export type DistributionLinkageInput = Readonly<{ workspace: string; entry: string; signal?: AbortSignal; progress?: (modules: number) => void }>;
+export type DistributionLinkageInput = Readonly<{ workspace: string; entry: string; rendererRoot: string; renderer: string; signal?: AbortSignal; progress?: (modules: number) => void }>;
 export type DistributionLinkage = Readonly<{ modules: number; problems: readonly string[] }>;
 
 const EXTERNAL = /^(node:|virtual:|\/@|data:|https?:)|[?&](raw|url|worker)|\.(wasm|css|svg|woff2)$/u;
@@ -33,6 +34,12 @@ export async function linkDistributionEntry(input: DistributionLinkageInput): Pr
       resolveId(source: string, importer?: string) {
         if (!importer) return source;
         const outside = { id: source, external: true };
+        if (source === "virtual:semio-active-renderer") {
+          const selected = activeRendererPathV1(input.rendererRoot, input.renderer);
+          if (existsSync(selected) && statSync(selected).isFile()) return selected;
+          problems.add(`no file ${short(selected)} for ${source} from ${short(importer)}`);
+          return outside;
+        }
         if (EXTERNAL.test(source) || produced(source)) return outside;
         if (source.startsWith(".") || source.startsWith("/")) {
           const found = CANDIDATES.map(suffix => resolve(dirname(importer), source) + suffix).find(file => existsSync(file) && statSync(file).isFile());
@@ -48,7 +55,7 @@ export async function linkDistributionEntry(input: DistributionLinkageInput): Pr
         input.progress?.(modules);
         const text = readFileSync(id, "utf8");
         if (id.endsWith(".json")) return `export default ${text}`;
-        const loader = id.endsWith(".tsx") ? "tsx" : id.endsWith(".ts") ? "ts" : undefined;
+        const loader = id.endsWith(".tsx") ? "tsx" : id.endsWith(".ts") ? "ts" : id.endsWith(".cjs") ? "js" : undefined;
         return loader ? transformSync(text, { loader, jsx: "automatic", format: "esm", target: "esnext", tsconfigRaw: "{}" }).code : text;
       },
     }],

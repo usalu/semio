@@ -154,7 +154,7 @@ export function PointPlot({ id, points: published, spec, labels, height, disable
               disabled={disabled}
               onFocus={() => setSelected(index)}
               onKeyDown={(event) => key(event, index)}
-              className="border-foreground bg-background data-[selected=true]:bg-active-base focus-visible:ring-emphasized absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border outline-hidden focus-visible:ring-2 disabled:opacity-50"
+              className="border-foreground bg-background data-[selected=true]:bg-active-base focus-visible:ring-emphasized absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 border outline-hidden focus-visible:ring-2 disabled:opacity-50"
               style={{ left: `${left}%`, top: `${top}%` }}
             />
           );

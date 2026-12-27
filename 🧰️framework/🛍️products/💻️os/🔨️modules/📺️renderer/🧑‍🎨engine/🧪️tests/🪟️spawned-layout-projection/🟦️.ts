@@ -1,3 +1,4 @@
+import scopeCases from "./scope.cases.json";
 /** 🧪️ The neutral spawned-layout vectors agree with the schema and existing layout traversal. */
 import Ajv from "ajv";
 import { stepModeIdV1 } from "../../🧱️elements/🏛️ShellHost/🔀️surface-switch/🟦️.ts";
@@ -61,6 +62,11 @@ it("routes a mounted dynamic guest window to its spawned owner and inventory", (
   const action = { controllerId: "xlsx-editor", action: "set-cell" };
   const hostWindowId = "workbook-2::grid-2";
   const ports = { hostMode: true, panel: { spawnedApps: [entry] }, loadedPlugins: [{ handle: { pluginId: "xlsx" }, manifest: { apps: [app] } }], activeWindowIdRef: { current: hostWindowId }, spawnedIdsRef: { current: [entry.id] }, contributorInstancesRef: { current: new Map() }, session: primary, action };
+  for (const row of scopeCases) {
+    const commandAddress = row.command ? { owner: { app: { pluginId: row.plugin, appId: row.app } }, commandId: row.action } : undefined;
+    const routed = resolveDispatchTarget({ ...ports, activeWindowIdRef: { current: row.focus }, action: { controllerId: row.controller, action: row.action, commandAddress } } as never);
+    expect([routed.targetSession.instanceId, routed.hostWindowId ?? null]).toEqual([row.instance, row.window]);
+  }
   const target = resolveDispatchTarget(ports as never);
   expect([target.targetSpawnedId, target.targetSession.pluginId, target.targetSession.instanceId]).toEqual([entry.id, "xlsx", 42]);
   const dispatch = buildDispatchViewState({

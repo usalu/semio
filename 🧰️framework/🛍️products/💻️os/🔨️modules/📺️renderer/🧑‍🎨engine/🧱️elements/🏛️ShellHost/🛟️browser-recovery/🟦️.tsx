@@ -43,7 +43,9 @@ export type BrowserRecoveryProps = Readonly<{
   appId: string | null;
   open: Readonly<{ documentId: string; saved: boolean }> | null;
   onForget: (documentId: string) => void;
-  onRestore: (archive: File) => void;
+  onRestore: (archive: File, accepted: () => void) => Promise<boolean>;
+  notify?: (message: string) => void;
+  noticeLocale?: () => string;
   copies?: RecoveryCopiesV1;
 }>;
 
@@ -96,14 +98,35 @@ export function BrowserRecoveryKeeperV1(props: BrowserRecoveryProps): null {
     };
   }, [path, documentId, copies]);
 
+  const restoring = React.useRef<string | null>(null);
+  const mounted = React.useRef(false);
+  const [restoreEpoch, setRestoreEpoch] = React.useState(0);
+  React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   React.useEffect(() => {
     const wanted = recoveryRestoreV1(globalThis.sessionStorage);
-    if (wanted === null || path === null || documentId === null || !saved || wanted === browserDocumentKeyV1(path, documentId)) return;
-    settleRecoveryRestoreV1(globalThis.sessionStorage);
-    void copies.read(wanted).then((bytes) => {
-      if (bytes) latest.current.onRestore(new File([bytes as BlobPart], documentArchiveFileNameV1(latest.current.appId ?? "document", new Date()), { type: DOCUMENT_ARCHIVE_MEDIA_TYPE }));
-    });
-  }, [path, documentId, saved, copies]);
+    if (wanted === null || path === null || documentId === null || !saved || wanted === browserDocumentKeyV1(path, documentId) || restoring.current === wanted) return;
+    let active = true;
+    restoring.current = wanted;
+    const accepted = () => { if (recoveryRestoreV1(globalThis.sessionStorage) === wanted) settleRecoveryRestoreV1(globalThis.sessionStorage); };
+    void (async () => {
+      try {
+        const bytes = await copies.read(wanted);
+        if (!active || recoveryRestoreV1(globalThis.sessionStorage) !== wanted) return;
+        if (!bytes) throw Error("working copy missing");
+        const archive = new File([bytes as BlobPart], documentArchiveFileNameV1(latest.current.appId ?? "document", new Date()), { type: DOCUMENT_ARCHIVE_MEDIA_TYPE });
+        if (!await latest.current.onRestore(archive, accepted)) throw Error("working copy was not accepted");
+        accepted();
+      } catch {
+        if (active && recoveryRestoreV1(globalThis.sessionStorage) === wanted) latest.current.notify?.(localizedLabelTextV1(BROWSER_RECOVERY_TEXT_V1.restoreFailed, latest.current.noticeLocale?.() ?? globalThis.navigator.language));
+      } finally {
+        if (restoring.current === wanted) {
+          restoring.current = null;
+          if (!active && mounted.current && recoveryRestoreV1(globalThis.sessionStorage) === wanted) setRestoreEpoch((epoch) => epoch + 1);
+        }
+      }
+    })();
+    return () => { active = false; };
+  }, [path, documentId, saved, copies, restoreEpoch]);
 
   return null;
 }

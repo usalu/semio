@@ -102,6 +102,34 @@
       "fragment": "forms-view-try",
       "repeat": 1,
       "valid": false
+    },
+    {
+      "name": "filter target facet",
+      "field": "facet",
+      "fragment": "filter",
+      "repeat": 1,
+      "valid": true
+    },
+    {
+      "name": "offset target facet",
+      "field": "facet",
+      "fragment": "offset",
+      "repeat": 1,
+      "valid": true
+    },
+    {
+      "name": "columnOffset target facet",
+      "field": "facet",
+      "fragment": "columnOffset",
+      "repeat": 1,
+      "valid": true
+    },
+    {
+      "name": "bound target facet",
+      "field": "facet",
+      "fragment": "bound",
+      "repeat": 1,
+      "valid": false
     }
   ],
   "paged": [
@@ -123,6 +151,7 @@
   "nullableFields": [
     "inputId",
     "paramKey",
-    "optionValue"
+    "optionValue",
+    "facet"
   ]
 }

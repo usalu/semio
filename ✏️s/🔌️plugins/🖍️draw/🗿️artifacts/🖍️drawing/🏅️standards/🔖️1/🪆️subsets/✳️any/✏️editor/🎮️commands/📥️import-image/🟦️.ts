@@ -1,6 +1,6 @@
-import type {RetainedCloneGrant} from "@semio-tech/framework/value/retained-clone/contract";
-/** 📥️ Private encoded PNG and JPEG admission completes before a semantic image import can publish. */
-import {DrawingImageAdmissionJob} from "../../../🚪️io/🖼️image/🟦️.ts";
+/** 📥️ A picked, pasted or dropped picture is read from its data URL and admitted a bounded run at a time before it can publish. */
+import {base64StandardDecode} from "@semio-tech/framework/io/base64";
+import {AdmissionJob,PICTURE_FAULTS} from "../../../🧬️schema/🖼️picture-pixels/🟦️.ts";
 import type {DrawingImageAsset} from "../../../🧬️schema/🟦️.ts";
 export interface ImportImage {payload:string;name?:string|null;parentId?:string|null;insertIndex?:number|null;/** 📍️ World point the image is centred on. */ x?:number|null;y?:number|null;/** 🔁️ Image layer whose asset the picked file replaces. */ replaceId?:string|null}
 export const IMAGE_IMPORT_SOURCE_BYTES=89478512;
@@ -20,11 +20,27 @@ export function imageImportSource(input:ImportImage):{mime:"image/png"|"image/jp
 }
 export function imageImportMime(input:ImportImage):"image/png"|"image/jpeg" {return imageImportSource(input).mime;}
 export function validateImageImport(input:ImportImage):void {if(input.payload.length<=imageImportMime(input).length+13||input.payload.length>IMAGE_IMPORT_SOURCE_BYTES||input.name!==null&&input.name!==undefined&&new TextEncoder().encode(input.name).length>1024)throw RangeError("drawing.import.image-choose");if(input.parentId!==undefined&&input.parentId!==null&&(input.parentId.length===0||new TextEncoder().encode(input.parentId).length>1024)||input.insertIndex!==undefined&&input.insertIndex!==null&&(!Number.isSafeInteger(input.insertIndex)||input.insertIndex<0))throw RangeError("Invalid image import destination");if((input.x==null)!==(input.y==null)||[input.x,input.y].some(value=>value!=null&&!Number.isFinite(value)))throw RangeError("Invalid image import position");}
+/** 🧩️ Base64 characters one turn decodes; a multiple of four. */
+export const IMAGE_IMPORT_PAYLOAD_STEP=65_536;
+/** 📈️ Work of one import: payload characters read, then file bytes cleaned and copied. */
+export interface ImageImportProgress {completed:number;total:number;done:boolean}
 export class DrawingImageImportJob {
- private job:DrawingImageAdmissionJob;private complete=false;private cancelled=false;
- private readonly source:string;
- constructor(input:ImportImage) {validateImageImport(input);const source=imageImportSource(input);this.source=source.data;this.job=new DrawingImageAdmissionJob({mime:source.mime,data:source.data,maxSourceBytes:IMAGE_IMPORT_SOURCE_BYTES,maxBytes:67108864,maxPixels:16777216,maxChunks:65536});}
- advance(grant:RetainedCloneGrant):ReturnType<DrawingImageAdmissionJob["advance"]> {if(this.cancelled)throw new DOMException("drawing.import.cancelled","AbortError");const state=this.job.advance(this.source,grant);this.complete=state.progress.done;return state;}
- result():DrawingImageAsset {if(this.cancelled||!this.complete)throw Error("Image import is incomplete");return this.job.result();}
- cancel():void {this.cancelled=true;this.job.cancel();}
+ private readonly payload:string;private bytes:Uint8Array;private read=0;private written=0;private admission:AdmissionJob|undefined;private asset:DrawingImageAsset|undefined;private cancelled=false;
+ constructor(input:ImportImage) {validateImageImport(input);const {data}=imageImportSource(input);this.payload=data.slice(data.indexOf(",")+1);this.bytes=new Uint8Array(Math.ceil(this.payload.length/4)*3);}
+ /** ⏭️ Decodes one run of the payload or runs one admission turn. */
+ advance():ImageImportProgress {
+  if(this.cancelled)throw new DOMException("drawing.import.cancelled","AbortError");
+  if(this.admission){this.asset=this.admission.advance();if(this.asset)this.admission=undefined;}
+  else if(!this.asset){
+   const run=this.payload.slice(this.read,this.read+IMAGE_IMPORT_PAYLOAD_STEP);
+   let bytes:Uint8Array;
+   try{bytes=base64StandardDecode(run);}catch{throw new RangeError(PICTURE_FAULTS.unreadable);}
+   this.bytes.set(bytes,this.written);this.written+=bytes.length;this.read+=run.length;
+   if(this.read===this.payload.length){this.admission=new AdmissionJob(this.bytes.subarray(0,this.written));this.bytes=new Uint8Array(0);}
+  }
+  const total=this.payload.length+2*Math.floor(this.payload.length/4)*3,done=this.asset!==undefined;
+  return {completed:done?total:this.read+(this.admission?.progress().completed??0),total,done};
+ }
+ result():DrawingImageAsset {if(this.cancelled||!this.asset)throw Error("Image import is incomplete");return this.asset;}
+ cancel():void {this.cancelled=true;this.admission=undefined;this.bytes=new Uint8Array(0);}
 }

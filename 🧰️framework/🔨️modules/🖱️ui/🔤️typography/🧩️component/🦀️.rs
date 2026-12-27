@@ -63,6 +63,10 @@ pub use font_atlas_state_and_setup::FontAtlas;
 mod glyph_rasterization;
 pub use glyph_rasterization::{GlyphProbe, GLYPH_PROBE_MAX_DEVICE_PX};
 
+#[path = "📦️shelf-reservation/🦀️.rs"]
+mod shelf_reservation;
+pub use shelf_reservation::GlyphAdmissionRefusal;
+
 #[path = "📏️glyph-packing-measure-and-kerning/🦀️.rs"]
 mod glyph_packing_measure_and_kerning;
 

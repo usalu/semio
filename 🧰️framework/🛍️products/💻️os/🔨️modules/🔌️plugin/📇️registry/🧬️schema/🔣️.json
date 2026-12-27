@@ -96,6 +96,12 @@
         "consumes": {
           "$ref": "#/$defs/PluginCatalogTextsV1"
         },
+        "tags": {
+          "type": "array",
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": { "type": "string", "maxLength": 256, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+        },
         "activationEvents": {
           "$ref": "#/$defs/PluginCatalogTextsV1"
         },

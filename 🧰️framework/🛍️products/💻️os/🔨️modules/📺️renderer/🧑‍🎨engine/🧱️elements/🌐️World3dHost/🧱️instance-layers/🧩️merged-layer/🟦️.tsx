@@ -105,7 +105,7 @@ export function WorldMergedLayer({ indexes, suppressed, instances, meshVisuals, 
     const elements: WorldMergedElement[] = indexes.map((index) => {
       const instance = instances[index]!;
       const meshId = instance.meshId ?? instance.id;
-      return { id: instance.id, position: worldInstancePosition(instance, index), rotation: instance.rotation, scale: instance.scale ?? WORLD_INSTANCE_UNIT_SCALE, visuals: meshVisuals.get(meshId)!, disabled: instance.disabled === true, flatShading: instance.smoothShading === false, tint: instance.tint };
+      return { id: instance.id, position: worldInstancePosition(instance, index), rotation: instance.rotation, scale: instance.scale ?? WORLD_INSTANCE_UNIT_SCALE, visuals: meshVisuals.get(meshId)!, disabled: instance.disabled === true, flatShading: instance.smoothShading === false || meshVisuals.get(meshId)!.geometry?.userData.world3dFlat === true, tint: instance.tint };
     });
     engine.sync(elements, suppressed);
     engine.fill(performance.now() + WORLD_INSTANCE_BATCH_SLICE_MS);

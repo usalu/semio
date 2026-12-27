@@ -125,6 +125,8 @@ export const shellChromeDe = {
       transferTarget: { label: { normal: "Linksklick gedrückt halten, um {{target}} zu ziehen", beginner: "Linksklick gedrückt halten, um {{target}} zu ziehen" } },
     },
     tabGroups: { label: { normal: "Gruppen von {{target}}", beginner: "Gruppen von {{target}}" } },
+    tabsEarlier: { label: { normal: "Frühere Tabs anzeigen", beginner: "Frühere Tabs anzeigen" } },
+    tabsLater: { label: { normal: "Weitere Tabs anzeigen", beginner: "Weitere Tabs anzeigen" } },
   },
   find: {
     toggle: {
@@ -445,6 +447,8 @@ export const shellChromeEn = {
       transferTarget: { label: { normal: "Click and hold left click to drag {{target}}", beginner: "Click and hold left click to drag {{target}}" } },
     },
     tabGroups: { label: { normal: "{{target}} groups", beginner: "{{target}} groups" } },
+    tabsEarlier: { label: { normal: "Show earlier tabs", beginner: "Show earlier tabs" } },
+    tabsLater: { label: { normal: "Show more tabs", beginner: "Show more tabs" } },
   },
   find: {
     toggle: {

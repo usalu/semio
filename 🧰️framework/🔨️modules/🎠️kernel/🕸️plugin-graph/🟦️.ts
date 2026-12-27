@@ -29,18 +29,20 @@ export type PluginGraphError =
   | { readonly code: "transaction.version-mismatch"; readonly pluginId: string; readonly dependsOn: string; readonly required: VersionPin; readonly actual: string }
   | { readonly code: "transaction.cycle"; readonly members: readonly string[] };
 
-type ParsedVersion = { readonly major: number; readonly minor: number; readonly patch: number };
+const MAX_VERSION_SEGMENT = "18446744073709551615";
 
-function parseVersion(raw: string | undefined): ParsedVersion | null {
+function parseVersion(raw: string | undefined): string | null {
   if (!raw) return null;
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(raw.trim());
   if (!match) return null;
-  return { major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3]) };
+  const segments = match.slice(1).map(segment => segment.replace(/^0+(?=\d)/, ""));
+  if (segments.some(segment => segment.length > MAX_VERSION_SEGMENT.length || segment.length === MAX_VERSION_SEGMENT.length && segment > MAX_VERSION_SEGMENT)) return null;
+  return segments.join(".");
 }
 
 /** 🔢️ Parses the one pin form, `=X.Y.Z`. Mirrors Rust `VersionPin::parse`'s accepted syntax exactly: every
  * range (`*`, `^`, `~`, `>=`, a bare triple) is refused. */
-function parseVersionPin(raw: VersionPin): ParsedVersion | null {
+function parseVersionPin(raw: VersionPin): string | null {
   const match = /^=(\d+\.\d+\.\d+)$/.exec(raw.trim());
   return match ? parseVersion(match[1]) : null;
 }
@@ -51,7 +53,7 @@ function parseVersionPin(raw: VersionPin): ParsedVersion | null {
 export function versionSatisfies(actual: string, pin: VersionPin): boolean {
   const required = parseVersionPin(pin);
   const version = parseVersion(actual);
-  return required !== null && version !== null && version.major === required.major && version.minor === required.minor && version.patch === required.patch;
+  return required !== null && version === required;
 }
 
 /** 🔌️ Validates every node's declared `dependencies` resolve (present, version-satisfying) — does

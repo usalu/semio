@@ -203,6 +203,8 @@ pub fn root(mcp: Action) -> Command {
             root_command("replica").children(vec![
                 child_command("replica", "undo").raw().run(replica_verbs::undo),
                 child_command("replica", "confirm").raw().run(replica_verbs::confirm),
+                child_command("replica", "release-set").raw().run(replica_verbs::release_set),
+                child_command("replica", "sync").raw().run(replica_verbs::sync),
                 child_command("replica", "restore").raw().run(replica_verbs::restore),
                 child_command("replica", "quarantine").raw().run(replica_verbs::quarantine),
                 child_command("replica", "intend").raw().run(replica_verbs::intend),

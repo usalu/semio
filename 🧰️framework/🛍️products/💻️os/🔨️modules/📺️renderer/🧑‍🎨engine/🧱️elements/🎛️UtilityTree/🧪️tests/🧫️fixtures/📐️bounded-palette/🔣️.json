@@ -11,6 +11,14 @@
     { "id": "shapeEllipse", "label": "Ellipse" },
     { "id": "shapePolygon", "label": "Polygon" }
   ],
+  "windowMethods": [
+    { "ids": ["select"], "rectangle": "select", "lasso": null },
+    { "ids": ["selectLasso"], "rectangle": null, "lasso": "selectLasso" },
+    { "ids": ["selectMarquee", "select", "selectLasso"], "rectangle": "select", "lasso": "selectLasso" },
+    { "ids": ["selectDirect"], "rectangle": null, "lasso": null }
+  ],
+  "isolation": { "source": "canvas-a", "other": "canvas-b", "mode": "additive", "untouched": "replace", "retired": "replace", "events": [1, 0] },
+  "fold": { "pressed": "drawLine", "group": "draw", "generation": 19, "otherGeneration": 7 },
   "selection": { "locales": ["en", "de"], "methods": ["rectangle", "lasso"], "merges": ["replace", "additive", "subtractive", "invertive"] },
   "expected": { "flow": "wrap-within-pane", "activationCount": 1, "preserveAddress": true }
 }

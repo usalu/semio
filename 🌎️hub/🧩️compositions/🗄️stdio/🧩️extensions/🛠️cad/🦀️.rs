@@ -18,9 +18,15 @@ semio_framework_dispatch_macros::dyn_enum_close! {
 /// 🔌️ Builds the exact present artifact and app contributions.
 pub fn plugin() -> Result<Plugin<StdioCadApps>, PluginAssemblyError> {
     let mut builder = semio_plugin::PluginBuilder::<semio_plugin::NeedsLabel, StdioCadApps>::new("stdio-cad").label(semio_plugin::LocalizedLabel::native("Stdio CAD", "Stdio CAD")).version(env!("CARGO_PKG_VERSION")).package_id("semio:stdio-cad").schema_documents("stdio", semio_s_artifact_stdio_contract::STDIO_REGISTRY_SCHEMA_DOCUMENTS).depends_on("stdio", semio_framework::tree_pin!());
-    builder = builder.host_artifact(semio_s_artifact_stdio_step::declaration(semio_s_artifact_stdio_step::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.host_artifact(semio_s_artifact_stdio_dwg::declaration(semio_s_artifact_stdio_dwg::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.host_artifact(semio_s_artifact_stdio_dxf::declaration(semio_s_artifact_stdio_dxf::definition()?).map_err(PluginAssemblyError::definition)?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_step::assembly()?.into_runtime()?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_dwg::assembly()?.into_runtime()?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_dxf::assembly()?.into_runtime()?);
+    let mut native_factories = Vec::new();
+    native_factories.extend(semio_s_artifact_stdio_step::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.step.v1")));
+    native_factories.extend(semio_s_artifact_stdio_dwg::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.dwg.v1")));
+    native_factories.extend(semio_s_artifact_stdio_dxf::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.dxf.v1")));
+    for kind in semio_hub_stdio_catalog_projection::native_codec_kind_specs(native_factories)? { builder = builder.artifact_kind(kind); }
+    builder = builder.contributes_topic(semio_hub_stdio_catalog_projection::hosted_artifact_catalog_contribution_for("stdio-cad", "semio:stdio-cad", &[semio_s_artifact_stdio_step::contribution(), semio_s_artifact_stdio_dwg::contribution(), semio_s_artifact_stdio_dxf::contribution()])?);
     builder = builder.registered::<semio_hub_stdio_cad_editors_registration::StepAnyEditorCreate>(semio_hub_stdio_cad_editors_registration::step_any_editor_registration());
     builder = builder.registered::<semio_hub_stdio_cad_viewers_registration::StepAnyViewerCreate>(semio_hub_stdio_cad_viewers_registration::step_any_viewer_registration());
     builder = builder.registered::<semio_hub_stdio_cad_editors_registration::StepCc1EditorCreate>(semio_hub_stdio_cad_editors_registration::step_cc1_editor_registration());
@@ -41,9 +47,11 @@ pub fn plugin() -> Result<Plugin<StdioCadApps>, PluginAssemblyError> {
     builder = builder.registered::<semio_hub_stdio_cad_viewers_registration::DwgAc1018ViewerCreate>(semio_hub_stdio_cad_viewers_registration::dwg_ac1018_viewer_registration());
     builder = builder.registered::<semio_hub_stdio_cad_editors_registration::DwgAc1024EditorCreate>(semio_hub_stdio_cad_editors_registration::dwg_ac1024_editor_registration());
     builder = builder.registered::<semio_hub_stdio_cad_viewers_registration::DwgAc1024ViewerCreate>(semio_hub_stdio_cad_viewers_registration::dwg_ac1024_viewer_registration());
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_step::artifact_kind().id });
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_dwg::artifact_kind().id });
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_dxf::artifact_kind().id });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_step::definition()?.identity().as_str().into() });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_dwg::definition()?.identity().as_str().into() });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_dxf::definition()?.identity().as_str().into() });
     builder = builder.execution(ExecutionMode::Isolated).requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist contributed editor operations to the open document".into(), optional: false });
-    builder.try_build()
+    let mut plugin = builder.try_build()?;
+    plugin.manifest.tags = vec!["stdio".into(), "3d-artifacts".into()];
+    Ok(plugin)
 }

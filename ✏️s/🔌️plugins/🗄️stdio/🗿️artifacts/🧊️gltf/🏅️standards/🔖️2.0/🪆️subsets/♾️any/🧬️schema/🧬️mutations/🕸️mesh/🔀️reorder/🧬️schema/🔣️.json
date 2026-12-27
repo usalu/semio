@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/reorder-meshs/schema.json",
-  "title": "GltfReorderMeshsPayload",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/reorder-meshes/schema.json",
+  "title": "GltfReorderMeshesPayload",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -29,8 +29,8 @@
     }
   },
   "$defs": {
-    "ReorderMeshsMutation": {
-      "description": "The whole wire of ReorderMeshsMutation: the editable apply payload (this document's root).",
+    "ReorderMeshesMutation": {
+      "description": "The whole wire of ReorderMeshesMutation: the editable apply payload (this document's root).",
       "type": "object",
       "additionalProperties": false,
       "required": [

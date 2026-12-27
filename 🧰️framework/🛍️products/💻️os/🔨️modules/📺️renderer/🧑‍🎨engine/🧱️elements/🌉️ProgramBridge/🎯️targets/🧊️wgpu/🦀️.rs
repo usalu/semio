@@ -119,13 +119,13 @@ pub use document_render_plugin_install_and_native_loading::{
 };
 #[cfg(target_arch="wasm32")]
 pub use document_render_plugin_install_and_native_loading::{
-    cancel_js_plugin_install, install_js_extension, install_js_plugin,
+    PreparedJsPluginReload, BrowserHubPlugin, BrowserHubSnapshot, can_discover_js_hub_plugins, discover_js_hub_plugins, wake_js_plugin_reload, can_reload_js_plugin_group, cancel_js_plugin_install, cancel_js_plugin_reload, install_js_extension, install_js_plugin, settle_js_plugin_install, prepare_js_plugin_reload, prepare_js_scoped_plugin_reload, retire_js_plugin, retire_js_plugin_group,
     js_extension_install_door_available, js_plugin_install_door_available, parse_plugin_entries,
     on_demand_status_notice, resolve_on_demand_owners, retire_js_extension,
 };
 #[cfg(not(target_arch="wasm32"))]
 pub use document_render_plugin_install_and_native_loading::{
-    load_resolved_program, load_wasm_plugins,
+    load_leased_native_program, load_resolved_program, load_wasm_plugins,
 };
 
 #[cfg(test)]
@@ -152,6 +152,6 @@ pub mod window_engagements_section_tests;
 // lexically cancelled out) to actually exist; no number of `../../../🌉️ProgramBridge/🎯️targets`s fixes that. Declaring it at the crate
 // root instead (where `program_bridge/`'s directory is real) and re-exporting preserves the
 // `crate::program_bridge::{PluginHostConfig, ...}` path every call site already depends on.
-pub use crate::plugin_catalog::{is_space_mode, resolve_playground_app_id, resolve_plugin_host_config, resolve_registry_plugin_id, PluginHostConfig, plugin_artifact_kind_activations};
+pub use crate::plugin_catalog::{is_space_mode, resolve_playground_app_id, resolve_plugin_host_config, resolve_registry_plugin_id, PluginHostConfig, plugin_artifact_kind_activations, plugin_catalog_v1};
 
 //#endregion 🏠️🧳️PluginHostConfig

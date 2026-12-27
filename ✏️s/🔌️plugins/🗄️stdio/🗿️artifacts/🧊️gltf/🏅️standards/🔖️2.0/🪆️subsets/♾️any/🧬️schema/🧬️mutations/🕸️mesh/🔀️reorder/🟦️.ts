@@ -1,13 +1,13 @@
-/** 🔀️ `reorder-meshs` wire twin: the flat `Apply` payload `GltfReorderMeshsPayload` and the phase wire `ReorderMeshsMutation`, exactly as `./🦀️.rs` writes them.
+/** 🔀️ `reorder-meshes` wire twin: the flat `Apply` payload `GltfReorderMeshesPayload` and the phase wire `ReorderMeshesMutation`, exactly as `./🦀️.rs` writes them.
  * @see ./🧬️schema/🔣️.json */
 import { gltfWireArray, gltfWireIndex, gltfWireObject, gltfWireRequired } from "../../../📸️snapshot/🟦️.ts";
 import { type GltfApplyPhase, gltfWireApplyPhase } from "../../../🔺️diff/🟦️.ts";
 
-export interface GltfReorderMeshsPayload {
+export interface GltfReorderMeshesPayload {
   order: bigint[];
 }
 
-export type ReorderMeshsMutation = GltfApplyPhase<GltfReorderMeshsPayload>;
+export type ReorderMeshesMutation = GltfApplyPhase<GltfReorderMeshesPayload>;
 
-export const parseGltfReorderMeshsPayload = gltfWireObject<GltfReorderMeshsPayload>({ order: gltfWireRequired(gltfWireArray(gltfWireIndex)) });
-export const parseReorderMeshsMutation = gltfWireApplyPhase(parseGltfReorderMeshsPayload);
+export const parseGltfReorderMeshesPayload = gltfWireObject<GltfReorderMeshesPayload>({ order: gltfWireRequired(gltfWireArray(gltfWireIndex)) });
+export const parseReorderMeshesMutation = gltfWireApplyPhase(parseGltfReorderMeshesPayload);

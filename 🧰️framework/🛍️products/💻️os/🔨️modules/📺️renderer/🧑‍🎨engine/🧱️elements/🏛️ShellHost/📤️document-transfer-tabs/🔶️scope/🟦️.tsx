@@ -1,10 +1,18 @@
+import { beyondStorageV1 } from "../../../../../../🏪️store/🌐️browser-store/🧱️readable/🟦️.ts";
 /** 🔶️ The scope phase of useDocumentTransferAndTabs. */
 import { boundPickedFileFlowV1, type NaturalBindV1 } from "../../📥️open-and-bind/🟦️.ts";
+import { dispatchNaturalBindV1 } from "../../📥️open-and-bind/receipt.ts";
+import { verifyKeptArtifactV1 } from "../../🔗️linked-artifact-source/🟦️.ts";
 import { unthrottledPause } from "@semio-tech/framework/async/continuation";
 import { programRetirementKeepsDocumentV1, settleProgramRetirementsV1, type ProgramRetirementOwnerV1 } from "../../🚪️program-retirement/🟦️.ts";
 import { examplesForApp, NATURAL_FILE_PORT_ID, parseSurfaceAppId, type AppDefinition, type Severity } from "@semio-tech/framework";
 import { decodePackValue } from "@semio-tech/framework/packs";
-import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+import { openPortableArchiveBlobV1 } from "../../../../../../📡️spr/🧵️channel/📦️archive/📦️portable/🌐️browser/🟦️.ts";
+import { BYTE_CONTENT_TREE } from "../../../../../../🏪️store/📦️blob/🌳️closure/🧱️bytes/🟦️.ts";
+import { archiveByteFileRootsV1, archiveByteFileStoreV1, restoreArchiveByteFilesV1 } from "../🫧️byte-files/🟦️.ts";
+import { archiveDeclaresByteFilesV1, inspectArchiveByteReferencesV1, readArchiveByteReferencesV1 } from "../📦️archive-byte-references/🟦️.ts";
+import { stageShellPortableArchiveV1 } from "../📦️portable-export/🟦️.ts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
 import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
@@ -14,7 +22,7 @@ import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentA
 import { naturalFileEntryV1, naturalFileRefusalV1, naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
 import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { isOpenSecretRefusalV1, naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
-import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, readBlobBytesBoundedV1, requestFileSelectionV1, downloadMediaExportBytes, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, readBlobBytesBoundedV1, requestFileSelectionV1, downloadMediaExportBlob, downloadMediaExportBytes, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { liveChromeTargetV1 } from "../../🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
 import { buildSpacePanelState, parsePanelState, studioPanelFocusingSpawned } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
@@ -48,6 +56,10 @@ import { documentHeldByAnotherInstanceV1, readDetachedDocumentArchiveV1 } from "
 import { readOwnedDocumentArchiveV1 } from "../../🗄️shell-uri-documents/🔸️open-document/🔏️archive-owner/🟦️.ts";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { declaredMediaFileExportV1, declaredNaturalMediaFileExportV1, downloadDeclaredMediaFileV1, deliverNaturalMediaFileV1, type MediaFileExportActionIdV1 } from "../../../../🎬️media/📤️file/🟦️.ts";
+import { browserBindingV1, browserWriteGoneV1, documentLibraryViewV1, keepImportedProgramV1, shellBrowserDocumentsV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
+import { quiesceSessionWorkV1 } from "../../🔀️surface-switch/🟦️.ts";
+import { runAfterGestureLanesV1 } from "../../🎯️input-ledger/🟦️.ts";
+import { readViteSEnv } from "../../🔐️identity-binding/🟦️.ts";
 
 /** 🔷 Builds scope, localDocumentOwnerRegistry, hostMode, dispatch of useDocumentTransferAndTabs. */
 export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDriverSettings }) {
@@ -82,7 +94,11 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
     const publication = openedProgramPublicationV1(hostMode, primary === null ? null : { pluginId: primary.pluginId, appId: primary.app.id, instanceId: primary.instanceId }, { pluginId: opened.handle.pluginId, appId: opened.app.id, instanceId: opened.instanceId });
     if (publication === "focus-tab") return focusSpawnedProgram({ pluginId: opened.handle.pluginId, appId: opened.app.id, instanceId: opened.instanceId, label: opened.label, breadcrumb: opened.breadcrumb });
     if (publication === "already-primary") return true;
-    if (primary !== null && shellUncommittedEditCountV1(programHistoryProjectionV1(core.historyStore.get(), programHistoryKeyV1(primary), EMPTY_SHELL_HISTORY_PROJECTION_V1).entries) > 0) {
+    if (primary !== null && shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"))) {
+      await runAfterGestureLanesV1(async () => {});
+      await quiesceSessionWorkV1(() => core.sessionWorkRef.current.pending(primary.pluginId, primary.instanceId));
+      if (!current() || task.signal.aborted) return false;
+    } else if (primary !== null && shellUncommittedEditCountV1(programHistoryProjectionV1(core.historyStore.get(), programHistoryKeyV1(primary), EMPTY_SHELL_HISTORY_PROJECTION_V1).entries) > 0) {
       const identity = core.identityRef.current;
       const checkpoint = { controllerId: primary.app.controllerId, action: "commitCheckpoint", args: { message: "auto", authors: identity ? [{ id: identity.userId, name: identity.displayName }] : [] } };
       const owner = liveChromeTargetV1({ hostMode: core.hostMode, panel: parsePanelState(primary.viewState), loadedPlugins: core.loadedPluginsRef.current, activeWindowIdRef: core.activeWindowIdRef, spawnedIdsRef: core.spawnedIdsRef, contributorInstancesRef: core.contributorInstancesRef, session: primary, action: checkpoint, sealed: core.sealedInstancesRef.current });
@@ -90,12 +106,17 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       if (!current() || task.signal.aborted) return false;
     }
     let published = false;
-    await core.adoptPreparedPrimarySession(opened.app.id, {
-      handle: opened.handle, instanceId: opened.instanceId, current: () => current() && !task.signal.aborted,
-      retirement: { signal: task.signal, persist: (owner, signal) => persistProgramDocument(owner, { signal, progress: task.progress }) },
-      onPublished: () => { published = true; },
-    });
-    if (published) core.dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: EMPTY_EXAMPLE_ID });
+    try {
+      await core.adoptPreparedPrimarySession(opened.app.id, {
+        handle: opened.handle, instanceId: opened.instanceId, current: () => current() && !task.signal.aborted,
+        retirement: { signal: task.signal, persist: (owner, signal) => persistProgramDocument(owner, { signal, progress: task.progress }) },
+        onPublished: () => { published = true; },
+      });
+      if (published) core.dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: EMPTY_EXAMPLE_ID });
+    } catch (error) {
+      if (!published) throw error;
+      console.error("[os-shell] opened program post-publication step failed", error);
+    }
     return published;
   };
   const publishDocumentTransfers = (): void => {
@@ -158,9 +179,10 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
     try {
       const actor = core.directBrowserActorForSession(owned.target);
       let bytes: Uint8Array;
+      let archive: DocumentArchivePack | undefined;
       if (actor === null) {
         if (!owned.handle.readAppDocumentArchive) throw new Error("document-backbone.archive-reader-unavailable");
-        const archive = await owned.handle.readAppDocumentArchive(owned.target.instanceId, task.signal, task.progress);
+        archive = await owned.handle.readAppDocumentArchive(owned.target.instanceId, task.signal, task.progress);
         const excess = archiveExcessV1(archive);
         if (excess !== null) return tellDocumentTooLargeV1("export", excess, file, uiLocaleRef, showTransientNoticeRef);
         bytes = encodeDocumentArchiveBytes(archive);
@@ -173,7 +195,12 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       task.signal.throwIfAborted();
       const excess = encodedArchiveExcessV1(bytes);
       if (excess !== null) return tellDocumentTooLargeV1("export", excess, file, uiLocaleRef, showTransientNoticeRef);
-      downloadMediaExportBytes(file, DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes);
+      if (beyondStorageV1(bytes)) return notifyDocumentTransfer("export-beyond-reader", file, "warning");
+      const references = await inspectArchiveByteReferencesV1(owned.handle, owned.target.app, archive ?? decodeDocumentArchiveBytes(bytes), task);
+      const portable = await stageShellPortableArchiveV1(bytes, references, task);
+      task.signal.throwIfAborted();
+      if (actor !== null ? !actor.current() : !core.loadedPluginsRef.current.some(entry => entry.handle === owned.handle) || successorOf(owned.handle, owned.target)?.instanceId !== owned.target.instanceId) throw new Error("document-backbone.archive-owner-retired");
+      downloadMediaExportBlob(file, portable);
       notifyDocumentTransfer("exported", file, "info");
     } catch (error) {
       if (task.signal.aborted) return notifyDocumentTransfer("export-cancelled", file, "info", again);
@@ -213,20 +240,20 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       const host = core.sessionRef.current;
       return host?.pluginId === hostOwner.pluginId && host.app.id === hostOwner.app.id && host.instanceId === hostOwner.instanceId && core.loadedPluginsRef.current.some(entry => entry.handle === owned.handle) && !core.pluginOpInFlightRef.current.has(owned.handle.pluginId);
     };
-    const load = owned.handle.loadAppDocumentArchive;
+    const copy = owned.handle.copyAppDocumentArchive;
     const task = trackDocumentTransfer(picked.name, owned.target.pluginId);
     let instanceId: number | null = null;
     let published = false;
+    let releaseByteFiles: (() => Promise<void>) | undefined;
     try {
       if (!current()) throw new Error("archive-file.owner-retired");
-      if (!load) throw new Error("document-backbone.archive-loader-unavailable");
+      if (!copy) throw new Error("document-backbone.archive-copy-unavailable");
       let archive: DocumentArchivePack;
+      let portable: Awaited<ReturnType<typeof openPortableArchiveBlobV1>>;
       try {
-        const bytes = await readBlobBytesBoundedV1(picked, {
-          signal: task.signal, maximumBytes: DOCUMENT_ARCHIVE_MAXIMUM_BYTES, chunkBytes: NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, progress: task.progress,
-        });
+        portable = await openPortableArchiveBlobV1(picked, task);
         task.signal.throwIfAborted();
-        archive = decodeDocumentArchiveBytes(bytes);
+        archive = decodeDocumentArchiveBytes(portable.archive);
       } catch (error) {
         task.signal.throwIfAborted();
         console.warn(`[os-shell] ${documentTransferNoticeCodeV1("import-unreadable")} ${picked.name}`, error);
@@ -238,11 +265,20 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       instanceId = await owned.handle.createApp(owned.target.app.id);
       if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
       const archiveInstanceId = instanceId;
-      await load(archiveInstanceId, archive, task.signal, (status) => task.progress(status.completed, status.total > 0 ? status.total : null, { instanceId: archiveInstanceId, operation: status.operation, state: status.state }));
+      await copy(archiveInstanceId, archive, task.signal, (status) => task.progress(status.completed, status.total > 0 ? status.total : null, { instanceId: archiveInstanceId, operation: status.operation, state: status.state }));
+      if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
+      const references = archiveDeclaresByteFilesV1(owned.handle, owned.target.app)
+        ? await readArchiveByteReferencesV1(owned.handle, archiveInstanceId, archive, task.signal)
+        : [];
+      if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
+      const restored = await restoreArchiveByteFilesV1(archiveByteFileStoreV1(), `byte-file:${crypto.randomUUID()}`, store =>
+        portable.restore(archiveByteFileRootsV1(references), BYTE_CONTENT_TREE, store, task.signal, progress => task.progress(progress.bytes, null)));
+      releaseByteFiles = restored.release;
       if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
       const program = spacePrograms.find((entry) => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id);
       published = await publishOpenedProgram({ handle: owned.handle, app: owned.target.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current);
       if (!published) throw task.signal.reason ?? new Error("import.publication-unavailable");
+      if (shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"))) await keepImportedProgramV1(owned.handle, owned.target.app, instanceId, picked.name.replace(/(\.[^.]+)+$/, ""), task.signal);
       notifyDocumentTransfer("imported", picked.name, "info");
     } catch (error) {
       const notice: DocumentTransferNoticeV1 = task.signal.aborted ? "import-cancelled" : "import-failed";
@@ -260,6 +296,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       } });
       if (instanceId !== null && !published) await owned.handle.destroyApp(instanceId).catch((destroyError: unknown) => console.error(`[os-shell] imported instance ${instanceId} could not be closed`, destroyError));
     } finally {
+      if (!published && releaseByteFiles) await releaseByteFiles().catch(error => console.error("[os-shell] imported archive byte files could not be released", error));
       task.finish();
     }
   };
@@ -299,7 +336,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
         await autosave.release(admission.archive);
         return core.writeLocalDocumentRef.current(admission);
       },
-      attach: (admission) => core.openDocumentRef.current({ documentId: admission.document.documentId, schema }, [admission.binding], { plugin: owner.handle, session: { pluginId: owner.handle.pluginId, app: owner.app, instanceId, viewState: spawnedProgramViewStateV1(hostSession!.viewState, owner.app) } }),
+      attach: (admission) => core.openDocumentRef.current({ documentId: admission.document.documentId, schema }, [admission.binding], { plugin: owner.handle, programHoldsDocument: true, session: { pluginId: owner.handle.pluginId, app: owner.app, instanceId, viewState: spawnedProgramViewStateV1(hostSession!.viewState, owner.app) } }),
       record: async (document) => (await core.recordLocalCatalogRef.current(admitLocalDocument(document))) !== null,
       publish: () => publish(current),
       close: async (receipt) => { core.closeDocumentRef.current(receipt.runtimeKey, receipt.clientInstanceId); await core.documentAttachmentLane(owner.handle, instanceId).drain(); },
@@ -412,6 +449,8 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       await core.documentAttachmentLane(owner.handle, owner.session.instanceId).drain();
       if (task.signal.aborted || !held()) throw task.signal.reason ?? new Error("program-retirement.owner-stale");
     } else {
+      for (const patient = Date.now() + 8_000; entries.some(entry => entry.persistence.awaiting) && Date.now() < patient && !task.signal.aborted;) await new Promise(resolve => setTimeout(resolve, 50));
+      if (entries.every(entry => entry.persistence.awaiting || entry.persistenceBindings.every(browserWriteGoneV1))) return;
       const { runtimeKey, entry, expected, heldArchive, kept } = await persistAttachedProgramDocument({ handle: owner.handle, target: owner.session }, task.signal);
       if (!kept) throw new Error("program-retirement.document-too-large");
       const archive = await readOwnedDocumentArchiveV1(owner.handle, entry, runtimeKey, core.openDocumentSessionsRef.current);
@@ -552,6 +591,48 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
     }
   };
   const settleProgramRetirements = (): Promise<void> => settleProgramRetirementsV1(core.programRetirementsInFlightRef.current);
+  documentLibraryViewV1.bind(shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")) ? {
+    programs: () => core.loadedPluginsRef.current.flatMap(({ handle, manifest }) => manifest.apps.map((app) => ({ handle, app }))),
+    primaryApp: () => core.sessionRef.current?.app ?? null,
+    instance: () => core.sessionRef.current?.instanceId ?? null,
+    quiesce: async () => {
+      await runAfterGestureLanesV1(async () => {});
+      const open = core.sessionRef.current;
+      if (open !== null) await quiesceSessionWorkV1(() => core.sessionWorkRef.current.pending(open.pluginId, open.instanceId));
+    },
+    notify: (sentence) => showTransientNoticeRef.current(sentence, "info", "document.fresh-history"),
+    opening: () => [...core.openDocumentSessionsRef.current.values()].some(entry => entry.session.instanceId === core.sessionRef.current?.instanceId && entry.persistence.awaiting),
+    attach: async (handle, app, instanceId, documentId, key) => {
+      const primary = core.sessionRef.current, schema = app.io?.artifactSchema;
+      if (primary === null || schema === undefined) return null;
+      const receipt = await core.openDocumentRef.current({ documentId, schema }, [browserBindingV1(key)], { plugin: handle, session: { pluginId: handle.pluginId, app, instanceId, viewState: spawnedProgramViewStateV1(primary.viewState, app) }, programHoldsDocument: true });
+      return receipt;
+    },
+    publish: (handle, app, instanceId, name, task) => publishOpenedProgram({ handle, app, instanceId, label: name, breadcrumb: app.breadcrumb }, task, () => !task.signal.aborted),
+    close: (receipt) => core.closeDocumentRef.current(receipt.runtimeKey, receipt.clientInstanceId),
+    destroy: async (handle, instanceId) => {
+      await core.documentAttachmentLane(handle, instanceId).drain();
+      await handle.destroyApp(instanceId);
+    },
+    transfer: async (name, signal, run) => {
+      if (!beginDocumentTransferV1(transferInFlightRef)) {
+        notifyDocumentTransfer("transfer-busy", name, "info");
+        throw new Error("browser-document.busy");
+      }
+      const task = trackDocumentTransfer(name, core.sessionRef.current?.pluginId ?? "open-file");
+      const cancel = (): void => task.cancel();
+      signal.addEventListener("abort", cancel, { once: true });
+      if (signal.aborted) task.cancel();
+      try {
+        await settleProgramRetirements();
+        await run(task);
+      } finally {
+        signal.removeEventListener("abort", cancel);
+        task.finish();
+        transferInFlightRef.current = false;
+      }
+    },
+  } : null);
   /** 📂️ Reopens the kept archive and exact selected surface under its persisted document identity. */
   const openKeptFile = async (document: LocalDocument, signal: AbortSignal, show = true): Promise<void> => {
     if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", document.name, "info");
@@ -728,6 +809,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
     let viewOnly = false;
     let refusal: ReturnType<typeof settledFaultNoticeV1> | null = null;
     const invoking = resolveSyncTargetSession();
+    const invokingOwner = invoking === null ? null : core.captureProgramEffectOwner(invoking);
     const flow: PickedFileFlowPortV1<{ readonly handle: PluginWasmHandle; readonly app: AppDefinition }, File> = {
       select: async () => {
         const picked = dropped ?? (await requestFileSelectionV1(bind?.extensions.join(",") ?? acceptedExtensions))[0];
@@ -854,13 +936,25 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       },
     };
       return openPickedFileV1(bind === null ? flow : boundPickedFileFlowV1(flow, bind, {
-        invokingAlive: () => {
-          const host = core.sessionRef.current;
-          return hostSession !== null && host?.pluginId === hostSession.pluginId && host.app.id === hostSession.app.id && host.instanceId === hostSession.instanceId;
-        },
+        invokingAlive: () => invokingOwner !== null && core.isCurrentEffectOwner(invokingOwner),
         keep: async (owner, instanceId, task) => {
-          const { parent_document_id: documentId } = await owner.handle.readAppDocumentIdentity(instanceId);
-          const kept = await keepProgramDocument(owner, instanceId, pickedName, task, hostSession, () => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId), () => true);
+          const identity = await owner.handle.readAppDocumentIdentity(instanceId);
+          const documentId = identity.parent_document_id;
+          const kept = await keepProgramDocument(owner, instanceId, pickedName, task, hostSession, () => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId), async () => {
+            if (documentId === null) throw new Error("natural-file.no-document-identity");
+            await verifyKeptArtifactV1({
+              openPrograms: () => [],
+              plugin: (pluginId) => pluginId === owner.handle.pluginId ? { handle: owner.handle, apps: [owner.app] } : undefined,
+              loadPlugin: async () => { throw new Error("link-read.target-unavailable"); },
+              keptDocument: (id) => core.localCatalogRef.current.documents.find(document => document.documentId === id),
+              readKept: (document) => core.readLocalDocumentRef.current(document),
+              drain: (handle, hidden) => core.documentAttachmentLane(handle as PluginWasmHandle, hidden).drain(),
+              blob: async () => undefined,
+            }, documentId, owner.app.dialect, task.signal, identity.base_revision);
+            const current = await owner.handle.readAppDocumentIdentity(instanceId);
+            if (current.parent_document_id !== documentId || current.base_revision !== identity.base_revision || current.app_instance_id !== instanceId) throw new Error("natural-file.archive-owner-changed");
+            return true;
+          });
           return kept ? documentId : null;
         },
         show: async (owner, instanceId, task) => {
@@ -869,11 +963,20 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
           return publishOpenedProgram({ handle: owner.handle, app: owner.app, instanceId, label: program?.label ?? pickedName, breadcrumb: program?.breadcrumb }, task, () => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId));
         },
         returnToInvoker: () => returnToProgram(invoking),
-        dispatch: (action, args) => onActionStable({ controllerId: hostSession!.app.controllerId, action, args }),
+        dispatch: async (action, args) => {
+          if (invoking === null || invokingOwner === null) throw new Error("natural-file.source-editor-closed");
+          await dispatchNaturalBindV1(invokingOwner, action, args, (owner, verb, values) => core.onActionRef.current({ controllerId: invoking.app.controllerId, action: verb, args: values }, undefined, false, undefined, owner));
+        },
         tell: (text, kind) => showTransientNoticeRef.current(text, kind),
         report: (message, error) => console.warn(`[os-shell] ${message}`, error),
         locale: () => uiLocaleRef.current,
       }));
+  };
+  core.openKeptDocumentRef.current = async (documentId: string): Promise<boolean> => {
+    const kept = core.localCatalogRef.current.documents.find((entry) => entry.documentId === documentId);
+    if (kept === undefined) return false;
+    await openKeptFile(kept, new AbortController().signal);
+    return true;
   };
   return { returnToProgram, openKeptFile, exportDocumentArchive, importDocumentArchive, importDocumentArchiveFile, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable, focusedPanelBodyStores, treeWindowHost, panelTreeConfigCacheRef, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, openWithEntries, treeWindowGeneration, frameworkSettingsTab };
 }

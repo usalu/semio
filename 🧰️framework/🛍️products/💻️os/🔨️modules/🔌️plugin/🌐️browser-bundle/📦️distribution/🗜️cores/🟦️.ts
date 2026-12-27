@@ -4,6 +4,7 @@ import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
 
 import { isBrowserCoreFactory } from "../../🏗️materialization/🧬️jco-module-rewrites/🟦️.ts";
+import { boundedCoreInputV1 } from "./🚿️bounded-input/🟦️.ts";
 export { isBrowserCoreFactory };
 
 export const browserCoreName = /\.core\d*\.wasm$/u;
@@ -52,6 +53,6 @@ export function gzipCoreLoader(source: string, cores: readonly string[]): string
   return result.replace(fileCore, `const { gunzipSync } = await import("node:zlib");
     return WebAssembly.compile(gunzipSync(await _fs.readFile(url)));`).replace(fetchCore, `const response = await fetch(url);
   if (!response.ok || !response.body) throw new Error("Component core fetch failed (" + response.status + "): " + url);
-  const bytes = response.body.pipeThrough(new DecompressionStream("gzip"));
+  const bytes = (${boundedCoreInputV1.toString()})(response.body).pipeThrough(new DecompressionStream("gzip"));
   return WebAssembly.compileStreaming(new Response(bytes, { headers: { "Content-Type": "application/wasm" } }));`);
 }

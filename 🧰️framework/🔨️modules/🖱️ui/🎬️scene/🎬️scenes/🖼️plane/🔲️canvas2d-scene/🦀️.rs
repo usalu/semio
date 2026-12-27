@@ -29,6 +29,8 @@ pub struct Canvas2dScene {
     /// 🫧️ Ephemeral local layers (hover and selection emphasis, gumball, marquee) drawn on top of [`Canvas2dScene::layers_json`] — carried as the OVERLAY lane [`Canvas2dSceneLane::OverlayLayers`]; read the union through [`Canvas2dScene::folded_layers_json`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub overlay_layers_json: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection_outline_json: Option<String>,
     /// 🚚️ The spine's lane manifest — see [`World3dScene::lanes`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lanes: Vec<SceneLaneRef>,
@@ -37,7 +39,7 @@ pub struct Canvas2dScene {
 impl Canvas2dScene {
     /** 🖼️ Builds a canvas-2d scene with every optional extension unset. */
     pub fn base(camera_x: f64, camera_y: f64, zoom: f64, layers_json: String) -> Self {
-        Self { camera_x, camera_y, zoom, layers_json, framing: None, snapshot: None, tool_run_trace: None, raster_sources_json: None, overlay_layers_json: None, lanes: Vec::new() }
+        Self { camera_x, camera_y, zoom, layers_json, framing: None, snapshot: None, tool_run_trace: None, raster_sources_json: None, overlay_layers_json: None, selection_outline_json: None, lanes: Vec::new() }
     }
 
     /** 🫧️ The structure layers with the overlay layers appended on top (base first), as one JSON array — the single text every layer reader parses. */
@@ -60,6 +62,8 @@ scene_pack_wire!(Canvas2dScenePack, Canvas2dScene {
     overlay_layers_json: Option<String>,
     #[serde(default)]
     lanes: Vec<SceneLaneRef>,
+    #[serde(default)]
+    selection_outline_json: Option<String>,
 });
 
 impl SceneDoc for Canvas2dScene {
@@ -111,6 +115,7 @@ impl ToValue for Canvas2dScene {
         value_push_option(&mut entries, "toolRunTrace", &self.tool_run_trace);
         value_push_option(&mut entries, "rasterSourcesJson", &self.raster_sources_json);
         value_push_option(&mut entries, "overlayLayersJson", &self.overlay_layers_json);
+        value_push_option(&mut entries, "selectionOutlineJson", &self.selection_outline_json);
         value_push_if_nonempty(&mut entries, "lanes", &self.lanes);
         DslValue::Object(entries)
     }
@@ -129,6 +134,7 @@ impl FromValue for Canvas2dScene {
             tool_run_trace: value_decode_option(&entries, "toolRunTrace")?,
             raster_sources_json: value_decode_option(&entries, "rasterSourcesJson")?,
             overlay_layers_json: value_decode_option(&entries, "overlayLayersJson")?,
+            selection_outline_json: value_decode_option(&entries, "selectionOutlineJson")?,
             lanes: value_decode_default(&entries, "lanes", Vec::new)?,
         })
     }
@@ -143,28 +149,29 @@ pub enum Canvas2dSceneLane {
     Layers,
     RasterSources,
     OverlayLayers,
+    SelectionOutline,
 }
 
 /// 🔑️ Reserved carrier-key namespace of the canvas-2d lanes.
 pub const CANVAS2D_SCENE_LANE_KEY_PREFIX: &str = "framework.scene.canvas2d.";
 
 /// 📛️ Wire name of each [`Canvas2dSceneLane`], in `Canvas2dSceneLane::ALL` order.
-pub const CANVAS2D_SCENE_LANE_NAMES: [&str; 4] = ["toolRunTrace", "layers", "rasterSources", "overlayLayers"];
+pub const CANVAS2D_SCENE_LANE_NAMES: [&str; 5] = ["toolRunTrace", "layers", "rasterSources", "overlayLayers", "selectionOutline"];
 
 /// 📋️ [`Canvas2dScene`] field each lane carries, spelled as its serialized (camelCase) name.
-pub const CANVAS2D_SCENE_LANE_FIELDS: [&str; 4] = ["toolRunTrace", "layersJson", "rasterSourcesJson", "overlayLayersJson"];
+pub const CANVAS2D_SCENE_LANE_FIELDS: [&str; 5] = ["toolRunTrace", "layersJson", "rasterSourcesJson", "overlayLayersJson", "selectionOutlineJson"];
 
 /// 🗝️ Reserved carrier key of each lane.
-pub const CANVAS2D_SCENE_LANE_BODY_KEYS: [&str; 4] = ["framework.scene.canvas2d.toolRunTrace", "framework.scene.canvas2d.layers", "framework.scene.canvas2d.rasterSources", "framework.scene.canvas2d.overlayLayers"];
+pub const CANVAS2D_SCENE_LANE_BODY_KEYS: [&str; 5] = ["framework.scene.canvas2d.toolRunTrace", "framework.scene.canvas2d.layers", "framework.scene.canvas2d.rasterSources", "framework.scene.canvas2d.overlayLayers", "framework.scene.canvas2d.selectionOutline"];
 
 /// ❓️ Whether each lane's [`Canvas2dScene`] field is an `Option<String>`.
-pub const CANVAS2D_SCENE_LANE_OPTIONAL: [bool; 4] = [true, false, true, true];
+pub const CANVAS2D_SCENE_LANE_OPTIONAL: [bool; 5] = [true, false, true, true, true];
 
 /// 🫧️ Whether each lane is an OVERLAY lane (`true`): ephemeral local layers with no spine manifest entry, carried as a self-describing `scene_overlay_wire` text and folded onto the structure layers by [`Canvas2dScene::folded_layers_json`].
-pub const CANVAS2D_SCENE_LANE_OVERLAY: [bool; 4] = [false, false, false, true];
+pub const CANVAS2D_SCENE_LANE_OVERLAY: [bool; 5] = [false, false, false, true, false];
 
 impl Canvas2dSceneLane {
-    pub const ALL: [Self; 4] = [Self::ToolRunTrace, Self::Layers, Self::RasterSources, Self::OverlayLayers];
+    pub const ALL: [Self; 5] = [Self::ToolRunTrace, Self::Layers, Self::RasterSources, Self::OverlayLayers, Self::SelectionOutline];
 
     /// 🏷️ See [`CANVAS2D_SCENE_LANE_NAMES`].
     pub fn name(self) -> &'static str {
@@ -207,6 +214,7 @@ impl Canvas2dSceneLane {
             Self::ToolRunTrace => scene.tool_run_trace.take(),
             Self::RasterSources => scene.raster_sources_json.take().map(|text| text.as_str().to_owned()),
             Self::OverlayLayers => scene.overlay_layers_json.take().filter(|layers| !(layers.is_empty() || layers == "[]")),
+            Self::SelectionOutline => scene.selection_outline_json.take(),
             Self::Layers if scene.layers_json.is_empty() || scene.layers_json == "[]" => None,
             Self::Layers => Some(std::mem::replace(&mut scene.layers_json, "[]".into())),
         }
@@ -218,6 +226,7 @@ impl Canvas2dSceneLane {
             Self::ToolRunTrace => scene.tool_run_trace = Some(payload),
             Self::RasterSources => scene.raster_sources_json = Some(payload.into()),
             Self::OverlayLayers => scene.overlay_layers_json = Some(payload),
+            Self::SelectionOutline => scene.selection_outline_json = Some(payload),
             Self::Layers => scene.layers_json = payload,
         }
     }

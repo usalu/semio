@@ -229,6 +229,23 @@ impl ArtifactActor {
         self.persist_spr(pack, new_spr).await;
     }
 
+    /// 🎚️ Lowers how many causal identities a received batch may bring the folder file to.
+    pub fn limit_history_identities(&mut self, limit: usize) {
+        self.history_limit = limit;
+    }
+
+    /// 🚧️ Writes the leading part of a received batch the folder file can hold below the bound; the rest stays where it came
+    /// from, and the store judges it and says what it keeps out.
+    pub async fn persist_received(&mut self, envelopes: &[MutationEnvelope]) {
+        if self.folder.is_none() {
+            return;
+        }
+        let Some((_, spr)) = self.working_pack_spr().await else { return };
+        let Ok(log) = spr_history(&spr).await else { return };
+        let fitting = received_that_fit(&log, &self.known_op_ids, envelopes, self.history_limit);
+        self.persist_operations(&envelopes[..fitting]).await;
+    }
+
     /// 🪒️ Takes out of the persisted log what `refused` withdraws — the same operations and transitions the store takes out
     /// ([`crate::os_store::transition_retraction_closure`]) — so a reload never resurrects what the hub refused.
     pub(super) async fn persist_retraction(&mut self, refused: &[String]) {

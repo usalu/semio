@@ -83,6 +83,8 @@ export type OnDemandActivatorOptions = {
   /** 🚀️ Loads the module and starts the actor of ONE entry; rejects when it cannot. A host with no abortable load honours `signal` by settling early. */
   readonly activate: (entry: PluginRegistryEntry, context: OnDemandActivationContext) => Promise<void>;
   readonly onStatus?: (status: OnDemandStatus) => void;
+  readonly onRetire?: (pluginId: string) => void;
+  readonly onAdmitted?: (pluginId: string) => void;
 };
 
 export interface OnDemandActivator {
@@ -90,6 +92,9 @@ export interface OnDemandActivator {
   /** 🔎️ The deferred plugins `request` would start right now, ascending by id: the owners of the request that are not active yet. A host that mounts through its own install path (the wgpu shell) asks this, installs each owner itself, and so owns the progress band and the cancel. */
   owners(request: OnDemandRequest): readonly string[];
   cancel(pluginId?: string): number;
+  invalidate(pluginId: string): boolean;
+  /** 📥️ Records a separately admitted deferred owner; returns false for non-candidates. */
+  markAdmitted(pluginId: string): boolean;
   statuses(): readonly OnDemandStatus[];
   subscribe(listener: (status: OnDemandStatus) => void): () => void;
 }
@@ -184,6 +189,21 @@ export function createOnDemandActivator(options: OnDemandActivatorOptions): OnDe
       const targets = pluginId === undefined ? [...running.values()] : running.has(pluginId) ? [running.get(pluginId)!] : [];
       for (const target of targets) target.abort.abort();
       return targets.length;
+    },
+    invalidate(pluginId) {
+      if (running.has(pluginId)) return false;
+      settled.delete(pluginId);
+      latest.delete(pluginId);
+      options.onRetire?.(pluginId);
+      return true;
+    },
+    markAdmitted(pluginId) {
+      if (!options.candidates().some(entry => entry.pluginId === pluginId)) return false;
+      if (running.has(pluginId)) throw new Error(`on-demand.activation-in-flight: ${pluginId}`);
+      options.onAdmitted?.(pluginId);
+      settled.add(pluginId);
+      publish({ pluginId, phase: "active", completed: 1, total: 1 });
+      return true;
     },
     statuses: () => [...latest.values()],
     subscribe(listener) {

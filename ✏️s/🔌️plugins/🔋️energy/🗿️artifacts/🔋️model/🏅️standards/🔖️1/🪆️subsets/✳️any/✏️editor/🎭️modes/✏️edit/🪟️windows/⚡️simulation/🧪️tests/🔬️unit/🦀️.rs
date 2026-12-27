@@ -66,6 +66,12 @@ fn the_window_reads_the_run_state_from_the_framework_ledger_view() {
 }
 
 #[test]
+fn aborted_energy_run_remains_visible_without_an_accepted_result(){
+ let model=crate::model::Model::default();let run=view(ToolRunState::Aborted);
+ for (locale,result) in [(Locale::En,"No result was accepted"),(Locale::De,"Kein Ergebnis wurde übernommen")]{let rendered=text(render(Some(run.borrowed()),&EnergyModelConfig::default(),&model.run_period,None,None,&Default::default(),locale));assert!(rendered.contains(ToolRunState::Aborted.label().text(locale)));assert!(rendered.contains(result));assert!(!rendered.contains("No energy simulation run"));assert!(!rendered.contains("Kein Energiesimulationslauf"));}
+}
+
+#[test]
 fn both_authored_languages_produce_different_text_and_the_framework_chords() {
     let model = crate::model::Model::default();
     let english = text(render(None, &EnergyModelConfig::default(), &model.run_period, None, None, &Default::default(), Locale::En));

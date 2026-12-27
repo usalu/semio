@@ -31,7 +31,7 @@ use ui::{Buildable, HasBase};
 //#region 🔖️Constants
 pub const FORMS_PLAY_BODY_TRY: &str = "forms.play.try";
 /// 🔢️ Question nodes of one page: a UI document holds 128 nodes and the page chrome takes the rest.
-pub const PAGE_NODE_BUDGET: usize = 82;
+pub const PAGE_NODE_BUDGET: usize = render::CHOICE_PAGE_NODES;
 /// 🔢️ Missing answers listed by name before the remainder is counted.
 const LISTED_PROBLEMS: usize = 6;
 /// 🔢️ Answers one review page lists.
@@ -131,7 +131,6 @@ pub fn persisted(definition: &crate::schema::definition::FormsDefinition, window
     let mut members = Vec::new();
     let mut answered = std::collections::HashSet::new();
     for (key, chunks) in transient.try_values.iter_chunks() {
-        if key.contains('#') { continue; }
         let mut raw = chunks.iter().fold(String::new(), |mut raw, chunk| {
             raw.push_str(chunk);
             raw
@@ -186,7 +185,7 @@ pub fn failing_pages(definition: &crate::schema::definition::FormsDefinition, in
     let values = answering::step_values(definition, &[step], stored);
     let visible = answering::visible_questions(step, &values);
     let failures = answering::failures(step, &values, offered);
-    let costs: Vec<usize> = visible.iter().map(|question| render::node_cost(question)).collect();
+    let costs: Vec<usize> = visible.iter().map(|question| render::try_node_cost(question)).collect();
     answering::pages(&costs, PAGE_NODE_BUDGET).into_iter().map(|(start, end)| visible[start..end].iter().any(|question| failures.iter().any(|failure| failure.question_id == question.id))).collect()
 }
 
@@ -255,6 +254,7 @@ fn form<'a>(bind: &'a render::Bind<'a>, contributions: &'a [ProgramContributionE
         german: view.locale == semio_ui_locale::Locale::De,
         bind: Some(bind),
         text_route: window.map(|(window_id, window_kind_id)| render::TextRoute { controller_id: FORMS_PLAY_APP_ID, window_id, window_kind_id }),
+        resources: window.map(|(window_id, _)| semio_plugin::WindowResourceRequests { window_id, body_key: FORMS_PLAY_BODY_TRY, requests: &view.tree_windows }),
         contributions,
         extension: ExtensionSurface::Try { window_id: window.map_or("", |window| window.0), window_kind_id: FORMS_PLAY_WINDOW_TRY },
         controller_id: FORMS_PLAY_APP_ID,
@@ -266,7 +266,7 @@ pub fn render_try_question(question: &FormQuestion, values: &Object, contributio
     if crate::playbook::is_extension_block_kind(&question.kind) && !contributions.is_empty() { window_owner(view)?; }
     let bind = binder(view);
     let value = values.get(&question.id).cloned().unwrap_or_else(|| answering::initial_answer(question));
-    render::render_question(&form(&bind, contributions, view), question, &render::Answer { value: &value, error, filter: "", offset: 0 })
+    render::render_question(&form(&bind, contributions, view), question, &render::Answer { value: &value, error, filter: "", offset: 0, column_offset: 0 })
 }
 
 /// 🧮️ The computed answer of a calculated question; `Null` while its inputs are missing.
@@ -301,7 +301,7 @@ fn question_page(
     let values: crate::playbook::PlaybookEffectiveValues = answering::step_values(definition, &[step], stored);
     let visible = answering::visible_questions(step, &values);
     let failures = answering::failures(step, &values, &render::offered_kinds(form.contributions));
-    let costs: Vec<usize> = visible.iter().map(|question| render::node_cost(question)).collect();
+    let costs: Vec<usize> = visible.iter().map(|question| render::try_node_cost(question)).collect();
     let pages = answering::pages(&costs, PAGE_NODE_BUDGET);
     let page = (window.current_page as usize).min(pages.len() - 1);
     let (start, end) = pages[page];
@@ -324,12 +324,10 @@ fn question_page(
         .iter()
         .map(|question| {
             let value = stored(&question.id);
-            let limit = transient.try_values.value(&format!("{}#bound", question.id));
+            let limit = transient.notice.as_ref().filter(|notice| notice.question_id == question.id);
             let touched = value.is_some() || window.attempted;
             let error = limit
-                .as_ref()
-                .and_then(|limit| limit.as_object())
-                .and_then(|limit| Some(render::error_text(form.german, limit.get("code")?.as_str()?, &question.kind, limit.get("limit")?.as_str(), None)))
+                .map(|notice| render::error_text(form.german, &notice.code, &question.kind, Some(&notice.limit), None))
                 .or_else(|| failures.iter().find(|failure| touched && failure.question_id == question.id).map(|failure| render::error_text(form.german, &failure.code, &question.kind, failure.bound.as_deref(), question.rules.as_ref().and_then(|rules| rules.message.as_deref()))));
             let shown = if question.kind == "calculated" { computed(&values, &question.id) } else { value.unwrap_or_else(|| answering::initial_answer(question)) };
             (answering::piped_question(definition, question, &values, form.german), shown, error)
@@ -354,9 +352,12 @@ fn question_page(
         children.push(render::stack("forms-try.problems", ui::Axis::Vertical, summary)?);
     }
     for (question, value, error) in &answers {
-        let filter = transient.try_values.value(&format!("{}#filter", question.id)).and_then(|value| value.as_str().map(str::to_string)).unwrap_or_default();
-        let offset = transient.try_values.value(&format!("{}#offset", question.id)).and_then(|value| value.as_f64()).unwrap_or(0.0) as usize;
-        children.push(render::render_question(form, question, &render::Answer { value, error: error.as_deref(), filter: &filter, offset })?);
+        let filter = transient.view_value(&question.id, "filter").and_then(|value| value.as_str().map(str::to_string)).unwrap_or_default();
+        let offset = transient.view_value(&question.id, "offset").and_then(|value| value.as_f64()).unwrap_or(0.0) as usize;
+        let column_offset = if question.kind == "matrix" {
+            transient.view_value(&question.id, "columnOffset").and_then(|value| value.as_f64()).unwrap_or(0.0) as usize
+        } else { 0 };
+        children.push(render::render_question(form, question, &render::Answer { value, error: error.as_deref(), filter: &filter, offset, column_offset })?);
     }
     if visible.is_empty() { children.push(render::text_node("forms-try.step-empty", if form.german { "Auf dieser Seite gibt es keine Fragen." } else { "There are no questions on this page." }, false)?); }
     let mut buttons = Vec::new();

@@ -74,3 +74,6 @@ fn clipboard_job_body_fits_a_small_share_of_the_interactive_grant(){
  let budget=semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation.maximum_copy_bytes/8;
  assert!(sizes[0].1<=budget,"the clipboard job body must stay within {budget} bytes (an eighth of the interactive copy grant; close moves it twice), measured {sizes:?}");
 }
+
+#[path = "../📋️paste/🦀️.rs"]
+mod paste;

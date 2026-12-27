@@ -8,7 +8,20 @@ use std::path::Path;
 pub struct NativeHostV1 { pub landing_app_id:String, pub host_app_id:String }
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]
-pub struct NativePluginV1 { pub plugin_id:String, pub crate_path:String, pub wasm_out:String, pub role:String, pub extends:Option<String>, pub capabilities:Vec<String>, pub activation_events:Vec<String>, pub host:Option<NativeHostV1> }
+pub struct NativePluginV1 {
+    pub plugin_id: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub depends_on: Vec<String>,
+    pub crate_path: String,
+    pub wasm_out: String,
+    pub role: String,
+    pub extends: Option<String>,
+    pub capabilities: Vec<String>,
+    pub activation_events: Vec<String>,
+    pub host: Option<NativeHostV1>,
+}
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]
 pub struct NativePlaygroundV1 { pub variant:String, pub plugin_id:String, pub app:Option<String>, pub aliases:Vec<String> }
@@ -35,7 +48,19 @@ pub fn read_native_catalog_v1(text:&str)->Result<NativeCatalogV1,String> {
     if catalog.version!=1{return Err("Native catalog version refused".into());}
     let mut ids=BTreeSet::new();let mut claims=BTreeSet::new();let valid=|text:&str|!text.is_empty()&&!text.contains('\0');
     for row in &catalog.plugins {if !valid(&row.plugin_id)||!valid(&row.crate_path)||!valid(&row.wasm_out)||!matches!(row.role.as_str(),"plugin"|"extension")||!ids.insert(row.plugin_id.as_str()) {return Err("Native plugin identity refused".into());}if Path::new(&row.crate_path).is_absolute()||Path::new(&row.wasm_out).is_absolute()||row.crate_path.split(['/', '\\']).chain(row.wasm_out.split(['/', '\\'])).any(|part|part=="..") {return Err("Native plugin artifact path escapes its owner".into());}for values in [&row.capabilities,&row.activation_events] {if values.len()>4096||values.iter().any(|value|!valid(value)){return Err("Native plugin member authority refused".into());}}if let Some(host)=&row.host {if !valid(&host.landing_app_id)||!valid(&host.host_app_id){return Err("Native host apps required".into());}}for event in &row.activation_events {if let Some(kind)=event.strip_prefix("on-artifact-kind:"){if !valid(kind)||!claims.insert(kind){return Err("Native artifact activation ownership refused".into());}}}}
-    for row in &catalog.plugins {if row.extends.as_ref().is_some_and(|parent|!ids.contains(parent.as_str()))||row.role=="extension"&&row.extends.is_none(){return Err("Native extension parent refused".into());}}
+    for row in &catalog.plugins {
+        if row.extends.as_ref().is_some_and(|parent| !ids.contains(parent.as_str())) || row.role == "extension" && row.extends.is_none() {
+            return Err("Native extension parent refused".into());
+        }
+        let mut tags = BTreeSet::new();
+        if row.tags.len() > 256 || row.tags.iter().any(|tag| tag.len() > 256 || !tags.insert(tag) || tag.split('-').any(|part| part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit()))) {
+            return Err("Native plugin tags refused".into());
+        }
+        let mut dependencies = BTreeSet::new();
+        if row.depends_on.len() > 4096 || row.depends_on.iter().any(|id| id == &row.plugin_id || !ids.contains(id.as_str()) || !dependencies.insert(id)) {
+            return Err("Native plugin dependency refused".into());
+        }
+    }
     let mut variants=BTreeSet::new();for row in &catalog.playgrounds {if !ids.contains(row.plugin_id.as_str())||row.aliases.len()>4096||row.app.as_ref().is_some_and(|app|!valid(app)){return Err("Native playground owner refused".into());}for variant in std::iter::once(&row.variant).chain(row.aliases.iter()) {if !valid(variant)||!variants.insert(variant){return Err("Native playground alias refused".into());}}}
     Ok(catalog)
 }

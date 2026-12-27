@@ -114,6 +114,24 @@ impl std::fmt::Display for VcsError {
     }
 }
 
+impl VcsError {
+    /// 📨️ The reason a batch publication answers for this refusal; a full history keeps its code and edit count.
+    pub fn batch_reason(&self) -> String {
+        match self {
+            Self::HistoryFull { capacity } => format!("history.full:{capacity}:{self}"),
+            other => other.to_string(),
+        }
+    }
+
+    /// 📬️ Reads a batch reason back: a full history is [`Self::HistoryFull`] again, every other reason a failed validation.
+    pub fn from_batch_reason(reason: String) -> Self {
+        match reason.strip_prefix("history.full:").and_then(|rest| rest.split_once(':')).and_then(|(edits, _)| edits.parse().ok()) {
+            Some(capacity) => Self::HistoryFull { capacity },
+            None => Self::ValidationFailed(reason),
+        }
+    }
+}
+
 impl std::error::Error for VcsError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
@@ -145,6 +163,11 @@ impl semio_framework_diagnostic::FaultFrom for VcsError {
     }
 
     fn fault_code(&self) -> semio_framework_diagnostic::FaultCode {
+        if let Self::MutationApply(refused) = self {
+            if refused.code == "mutation.apply.local-change-refused" {
+                return semio_framework_diagnostic::FaultCode::new(refused.message.clone());
+            }
+        }
         semio_framework_diagnostic::FaultCode::new(match self {
             Self::TransactionOpen { .. } => "toolTransaction.open",
             Self::UnknownTransaction(_) => "toolTransaction.unknown",
@@ -169,6 +192,7 @@ impl semio_framework_diagnostic::FaultFrom for VcsError {
 
     fn fault_params(&self) -> semio_framework_diagnostic::FaultParams {
         match self {
+            Self::MutationApply(refused) if refused.code == "mutation.apply.local-change-refused" => semio_framework_diagnostic::FaultParams(refused.target.chunks_exact(2).map(|pair| (pair[0].clone(), pair[1].clone())).collect()),
             Self::HistoryFull { capacity } => semio_framework_diagnostic::FaultParams(vec![("n".to_string(), capacity.to_string())]),
             _ => semio_framework_diagnostic::FaultParams::default(),
         }

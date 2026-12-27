@@ -10,7 +10,9 @@ async fn a_loaded_catalog_indexes_and_serves_every_verified_plugin_module_file_a
     semio_hub_trusted_catalog_contract::plugin_module::validate_plugin_module_index(&index).expect("canonical index");
     assert_eq!(index.generation_id, catalog.generation_id());
     assert_eq!(index.modules.iter().map(|entry| entry.plugin_id.as_str()).collect::<Vec<_>>(), vec!["fixture-base", "fixture-editor"]);
-    assert_eq!(index.modules[1].dependencies, vec!["fixture-base".to_owned()]);
+    let [dependency] = index.modules[1].dependencies.as_slice() else { panic!("exactly one projected prerequisite"); };
+    assert_eq!(dependency.plugin_id, "fixture-base");
+    assert_eq!(dependency.version, format!("={}", index.modules[0].version));
     assert_eq!(index.modules[1].dialect_artifact_kinds, vec!["s.fixture.document".to_owned()]);
     assert!(index.modules[0].dialect_artifact_kinds.is_empty(), "a package without apps opens no dialect");
     assert!(index.modules.iter().all(|entry| entry.extends_plugin_id.is_none()), "plugin packages extend nothing");
@@ -226,9 +228,7 @@ async fn a_hosted_multi_subset_kind_is_created_and_executed_by_its_hosts_most_ge
         let codec = catalog.resolve(&identity).await.expect("the host's identity resolves a codec");
         assert_eq!(codec.guest.component.package.package.0, "semio:fixture-editor", "genesis and guest calls go to the host's component");
         assert_eq!(codec.codec.is_some(), linked, "the owner's linked native codec executes the hosted identity");
-        let declarations=directory::io::artifact_catalog_bindings().unwrap().into_iter().filter(|row|row.artifact.schema==schema).collect::<Vec<_>>();
-        assert_eq!(declarations.len(),catalog.open_targets.len()+1);
-        for declaration in &declarations{assert_eq!(declaration.owner.plugin_id,"fixture-base");assert_eq!(declaration.owner.package_id,"semio:fixture-base");assert_eq!(matches!(declaration.capability,ArtifactCatalogCapability::Linked{..}),linked);if let ArtifactCatalogCapability::Linked{factory,..}=&declaration.capability{assert!(factory.is_none());}if let Some(target)=&declaration.target{assert!(host(&declaration.contributor.plugin_id));let original=catalog.open_targets.iter().find(|selection|selection.package==declaration.contributor&&selection.artifact==declaration.artifact&&selection.surface==target.surface&&selection.parent_dialect==target.parent_dialect).expect("exact immutable selected catalog target");assert_eq!(original.grant,target.grant);assert_eq!(original.browser_actor,target.browser_actor);}}
+        assert!(directory::io::artifact_catalog_bindings().unwrap().iter().all(|row| row.artifact.schema != schema), "Hub selection must not publish into OS catalog");
         assert_eq!(codec.owner_declaration.owner.plugin_id,"fixture-base");assert_eq!(codec.owner_declaration.contributor.plugin_id,"fixture-base");assert_eq!(serde_json::to_value(codec.owner_declaration.owner.plugin_id.as_str()).unwrap(),serde_json::json!("fixture-base"));
         let owner = TrustedArtifactIdentity { plugin_id: "fixture-base".into(), package_id: "semio:fixture-base".into(), version: "1.0.0".into(), ..identity.clone() };
         assert_eq!(catalog.resolve(&owner).await.expect("the owner's row stays its own").guest.component.package.package.0, "semio:fixture-base");

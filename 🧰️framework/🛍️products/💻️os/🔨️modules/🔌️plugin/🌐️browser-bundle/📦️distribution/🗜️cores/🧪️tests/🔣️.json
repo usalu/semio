@@ -4,5 +4,9 @@
   "gzipLevel": 9,
   "gzipExtraFlags": 2,
   "moduleHex": "0061736d010000000105016000017f0302010007070103616e7300000a06010400412a0b",
-  "result": 42
+  "result": 42,
+  "boundedInput": {
+    "sourceBytes": 32775,
+    "chunkSizes": [16384, 16384, 7]
+  }
 }

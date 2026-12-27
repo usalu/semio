@@ -1212,7 +1212,14 @@
     }
    }
   ],
-  "phones": [
+   "expandedMultiChoice": {
+    "title": { "en": "Choose topics", "de": "Themen auswählen" },
+    "optionPrefix": { "en": "Topic", "de": "Thema" },
+    "group": { "en": "Practice", "de": "Praxis" },
+    "groupCount": 20,
+    "additional": { "en": "Conservation", "de": "Naturschutz" }
+   },
+   "phones": [
    {
     "width": 320,
     "height": 640

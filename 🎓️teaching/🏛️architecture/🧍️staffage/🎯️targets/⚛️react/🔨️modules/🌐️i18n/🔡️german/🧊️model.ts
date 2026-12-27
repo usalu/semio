@@ -73,7 +73,7 @@ export const MODEL_DE: Record<keyof typeof MODEL_EN, string> = {
   "model.exports.noVolume": "Das Asset hat kein erstelltes 3D-Volumen.",
   "model.exports.phase": "{phase}",
   "detail.format.glb": "GLB (glTF binär)",
-  "detail.format.glb.body": "Eine Pose als 3D-Modell mit Skelett, alle sieben Darstellungen als Materialvarianten darin.",
+  "detail.format.glb.body": "Eine Pose oder ein animierter Clip als 3D-Modell mit Skelett und allen sieben Darstellungen als Materialvarianten.",
   "detail.format.fbx": "FBX (binär)",
   "detail.format.fbx.body": "Ein Clip als animiertes 3D-Modell mit Skelett, in der aktuellen Darstellung.",
   "detail.format.model": "Modell-JSON",

@@ -17,7 +17,7 @@ pub fn handle(_payload: &CanvasEscape, doc: &ArtifactView<'_, DrawingSnapshot>, 
     if crate::region_preview::cancel(operation.app_instance_id) { return Ok(Emit::default()); }
     let generation = session.window_transient.trace_pointer_generation;
     session.cancel_trace_pointer(operation.app_instance_id, &operation.parent_document_id, generation);
-    let resting = generation == 0 && session.tool.at_rest() && session.node_marquee.is_none() && !session.drafting();
+    let resting = generation == 0 && session.tool.at_rest() && session.node_marquee.is_none() && !session.drafting() && session.held_nudge.is_none();
     let mut emit = session.escape()?;
     if resting {
         let chain = session.interaction.ids.first().map(|id| crate::layer_chain(doc.snapshot, id)).unwrap_or_default();

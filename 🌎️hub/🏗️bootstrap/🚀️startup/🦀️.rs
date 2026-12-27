@@ -647,7 +647,6 @@ pub async fn configured_artifact_authority(data_dir: &std::path::Path, providers
     let Some(catalog) = loaded else {
         return Ok(StartupArtifactAuthority::Absent);
     };
-    let catalog = Arc::new(catalog);
     let authority = Arc::new(ValidatingCanonicalArtifactAuthority::new(catalog.clone()));
     Ok(StartupArtifactAuthority::Configured(ConfiguredArtifactAuthority { catalog, authority }))
 }

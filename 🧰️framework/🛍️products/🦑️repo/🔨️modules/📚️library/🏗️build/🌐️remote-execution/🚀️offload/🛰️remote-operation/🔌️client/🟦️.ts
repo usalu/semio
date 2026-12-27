@@ -22,7 +22,7 @@ import {remoteImplementationFloorWantedV1,remoteOperationUsableMegabytesV1} from
 import {localImplementationV1} from "../🪜️implementation-floor/🟦️.ts";
 import {remotePinsOfV1} from "../📌️pins/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {remoteWorkspaceLockCurrentV1,type RemoteLockEnsureV1} from "../📌️pins/🔒️lock/🟦️.ts";
+import {remoteWorkerVerifiedLockPinsCurrentV1,remoteWorkerVerifiedLockPinsV1,remoteWorkspaceLockCurrentV1,type RemoteLockEnsureV1} from "../📌️pins/🔒️lock/🟦️.ts";
 import {remoteClosureOfAsyncV1} from "../📌️pins/🧮️closure/🟦️.ts";
 import {remoteMeasuredRecordV1} from "../📏️measured/🟦️.ts";
 import {fetchRemoteArtifactsV1} from "../📦️artifacts/🟦️.ts";
@@ -97,10 +97,11 @@ export type RemoteOperationPortsV1=CheckoutTestPortsV1&Readonly<{demand?:(report
 export type RemotePlacementTargetV1=Extract<RemoteTargetV1,{kind:"worker"}>|Readonly<{kind:"any";capability:string;headroomMegabytes?:number}>;
 
 /** 🚀️ Runs one catalogue operation on a fleet worker: resolves it against the catalogue first (a refused operation or argument never leaves this machine), ships the request as the one input file of the checkout test action pinned to one worker at a time (with the capability as platform property), follows the live output (progress with rate and eta to `onProgress`), cancels the worker's process tree when the signal aborts (the scheduler cancels the action, the worker stops its recorded pids), and answers the structured result or a typed fault; a result that names a sealed generation is adopted by its digest through `ports.adopt`. */
-export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:string;environment:Readonly<Record<string,string|undefined>>;id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>;target:RemotePlacementTargetV1;platform?:CheckoutExecutionPlatformV1;nativeSource?:import("../📐️policy/🟦️.ts").RemoteNativeSourceRequestV1;retainedSource?:import("../📐️policy/🟦️.ts").RemoteRetainedSourceRequestV1;source?:string;onSource?:(progress:CarriedSendProgressV1)=>void;output?:string;budget:Readonly<{seconds:number;memoryMegabytes:number}>;language:"en"|"de";overlay?:Readonly<{entries:RemoteOperationRequestV1["overlay"];bytes:ReadonlyMap<string,Uint8Array>}>;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,worker:string)=>void;onLogUploadRefused?:(notice:string,worker:string)=>void;onProgress?:(progress:RemoteProgressV1,worker:string)=>void;onAccepted?:(worker:string)=>void;onPhase?:(phase:string)=>void;onInfrastructureFailure?:(phase?:OffloadFailurePhaseV1)=>void;onDeclined?:(worker:string,category:string,detail?:Readonly<{phase:"upload"|"execution";reason:string;faultCode?:string;text?:string}>)=>void;onWaiting?:(declines:readonly RemoteDeclineV1[],seconds:number,others:Readonly<Record<"en"|"de",string>>)=>void;ports?:RemoteOperationPortsV1}>):Promise<RemoteOperationOutcomeV1>{
+export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:string;environment:Readonly<Record<string,string|undefined>>;id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>;target:RemotePlacementTargetV1;workerVerifyLock?:true;platform?:CheckoutExecutionPlatformV1;nativeSource?:import("../📐️policy/🟦️.ts").RemoteNativeSourceRequestV1;retainedSource?:import("../📐️policy/🟦️.ts").RemoteRetainedSourceRequestV1;source?:string;onSource?:(progress:CarriedSendProgressV1)=>void;output?:string;budget:Readonly<{seconds:number;memoryMegabytes:number}>;language:"en"|"de";overlay?:Readonly<{entries:RemoteOperationRequestV1["overlay"];bytes:ReadonlyMap<string,Uint8Array>}>;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,worker:string)=>void;onLogUploadRefused?:(notice:string,worker:string)=>void;onProgress?:(progress:RemoteProgressV1,worker:string)=>void;onAccepted?:(worker:string)=>void;onPhase?:(phase:string)=>void;onInfrastructureFailure?:(phase?:OffloadFailurePhaseV1)=>void;onDeclined?:(worker:string,category:string,detail?:Readonly<{phase:"upload"|"execution";reason:string;faultCode?:string;text?:string}>)=>void;onWaiting?:(declines:readonly RemoteDeclineV1[],seconds:number,others:Readonly<Record<"en"|"de",string>>)=>void;ports?:RemoteOperationPortsV1}>):Promise<RemoteOperationOutcomeV1>{
  const ports=input.ports??{},cancelled=input.signal??new AbortController().signal,fault=(code:string,variables:Record<string,string|number>={},spoken?:Parameters<typeof remoteFaultV1>[2]):RemoteOperationOutcomeV1=>({kind:"fault",fault:remoteFaultV1(code,variables,spoken)});
  const resolved=resolveRemoteOperationV1(ports.table??remoteOperationTableV1(),input.id,input.arguments);
  if(!resolved.ok)return{kind:"fault",fault:resolved.fault};
+ if(input.workerVerifyLock&&input.id!==policy.pins.lock.workerVerification.operation)return fault("refused-argument",{operation:input.id,detail:policy.pins.lock.workerVerification.flag});
  const outputs=new Set(resolved.row.spec.arguments.filter(item=>item.kind==="output").map(item=>item.name)),shipped=Object.fromEntries(Object.entries(input.arguments).filter(([name])=>!outputs.has(name)));
  const nativePaths=input.arguments.paths,nativeFile=Array.isArray(nativePaths)&&nativePaths.length===1?nativePaths[0]:typeof nativePaths==="string"?nativePaths:undefined;
  if(input.nativeSource&&(remoteOperationProblemV1("NativeSourceRequest",input.nativeSource)||input.id!=="test-file"||input.arguments.json!==true||nativeFile===undefined||input.overlay!==undefined||input.platform!==`${input.nativeSource.platform}-${input.nativeSource.arch}`))return fault("refused-argument",{operation:input.id,detail:"one matching local native source test required"});
@@ -197,9 +198,17 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
   let last:RemoteOperationOutcomeV1=fault("unavailable",{detail:"no worker"});
   const floor=remoteImplementationFloorWantedV1(input.id)?localImplementationV1(input.root,input.environment):undefined;
   enter("preparation");
-  const lock=await remoteWorkspaceLockCurrentV1(input.root,input.id,shipped,input.environment,cancelled,ports.lock);
-  if(lock.kind==="refused")return fault("failed",{operation:input.id,code:"lock",tail:lock.detail});
-  const overlaid=new Set(input.overlay?.entries?.map(row=>row.path)),pins=remotePinsOfV1(input.root,input.id,shipped).filter(pin=>!overlaid.has(pin.path));
+  const overlaid=new Set(input.overlay?.entries?.map(row=>row.path));
+  let pins:NonNullable<RemoteOperationRequestV1["pins"]>;
+  if(input.workerVerifyLock){
+   try{pins=await remoteWorkerVerifiedLockPinsV1(input.root,input.id,shipped,input.environment,cancelled);}
+   catch(error){cancelled.throwIfAborted();return fault("failed",{operation:input.id,code:"lock",tail:String(error).slice(-500)});}
+   if(pins.some(pin=>overlaid.has(pin.path)))return fault("refused-overlay",{detail:policy.pins.lock.workerVerification.flag});
+  }else{
+   const lock=await remoteWorkspaceLockCurrentV1(input.root,input.id,shipped,input.environment,cancelled,ports.lock);
+   if(lock.kind==="refused")return fault("failed",{operation:input.id,code:"lock",tail:lock.detail});
+   pins=remotePinsOfV1(input.root,input.id,shipped).filter(pin=>!overlaid.has(pin.path));
+  }
   const closure=await remoteClosureOfAsyncV1(input.root,input.id,shipped,machinePathV1(input.root,".cache",...policy.pins.closure.directory.split("/")),cancelled);
   let carriedSource:CarriedSourceRequestV1|undefined;
   if(input.source!==undefined)try{enter("upload");const seams={ledger:machinePathV1(input.root,".cache",...CARRIED_SOURCE_POLICY_V1.sent.directory.split("/")),content,instance,signal:AbortSignal.any([cancelled,AbortSignal.timeout(CARRIED_SOURCE_POLICY_V1.timeouts.uploadMilliseconds)])};carriedSource=carriedDigestIsV1(input.source)?await (ports.renewSource??renewCarriedSourceV1)({manifest:input.source,...seams}):await (ports.sendSource??sendCarriedSourceV1)({source:input.source,...seams,...input.onSource===undefined?{}:{onProgress:input.onSource}});}catch(error){if(error instanceof CarriedSourceErrorV1)return fault("refused-argument",{operation:input.id,detail:error.message.slice(0,300)});throw error;}
@@ -222,6 +231,8 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
    }
    if(pin!==undefined)input.claim?.add(pin);
    try{
+    if(input.workerVerifyLock)try{remoteWorkerVerifiedLockPinsCurrentV1(input.root,pins);}
+    catch(error){return fault("failed",{operation:input.id,code:"lock",tail:String(error).slice(-500)});}
     const request:RemoteOperationRequestV1={version:1,kind:"operation",nonce:randomBytes(16).toString("hex"),operation:{id:input.id,arguments:shipped},target:target,cut,language:input.language,budget:input.budget,...input.nativeSource===undefined?{}:{nativeSource:input.nativeSource},...input.retainedSource===undefined?{}:{retainedSource:input.retainedSource},...carriedSource===undefined?{}:{carriedSource},...input.overlay?.entries===undefined?{}:{overlay:input.overlay.entries},...floor===undefined?{}:{implementationFloor:floor},...pins.length===0?{}:{pins},...closure===undefined?{}:{closure}},problem=remoteOperationProblemV1("Request",request);
     if(problem!==undefined)return fault("refused-argument",{operation:input.id,detail:problem.slice(0,120)});
     const text=JSON.stringify(request);

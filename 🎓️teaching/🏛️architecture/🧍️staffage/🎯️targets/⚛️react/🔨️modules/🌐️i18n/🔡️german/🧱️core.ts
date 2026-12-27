@@ -72,6 +72,7 @@ export const CORE_DE: Record<keyof typeof CORE_EN, string> = {
   "completion.authored": "Erstellt",
   "completion.verified": "Geprüft",
   "state.loading.title": "Lädt …",
+  "state.workspaceFailed.title": "Diese Seite konnte nicht geladen werden",
   "state.assetLoading.title": "{title} wird geladen …",
   "state.checking.title": "Dieses Asset wird geprüft …",
   "state.checking.body": "Das Asset ist bereits zu sehen. Befunde der Prüfung erscheinen hier, sobald sie endet.",

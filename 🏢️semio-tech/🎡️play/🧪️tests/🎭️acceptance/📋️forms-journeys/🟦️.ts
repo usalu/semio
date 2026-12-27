@@ -3,8 +3,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { largeForm } from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🐘️scale/🏭️generator/🟦️.ts";
+import windowImage from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🧪️tests/🧫️fixtures/🖼️resource.json" with { type: "json" };
+import answerValidation from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/✅️validation/🔣️answers.json" with { type: "json" };
+import choiceSearch from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✍️answering/🧪️tests/🧫️fixtures/🔣️choice-search.json" with { type: "json" };
+import matrixColumns from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✍️answering/🧪️tests/🧫️fixtures/🔣️matrix-columns.json" with { type: "json" };
+import tableImportFeedback from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-table-file/🧪️tests/🔬️unit/🔣️feedback.json" with { type: "json" };
 import { responseReport } from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/📊️report/🟦️.ts";
 import { THEME_BACKGROUNDS, themeAccent, themeContrast } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎨️ThemeScopeHost/🌈️scope/🟦️.ts";
+import { writeLaunchLink } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔗️launch-link/🟦️.ts";
 import { backup, calculationForm, everyKindForm, expect, Forms, test, journeyForm, journeys, localize, parseCsv, percentile, quizForm, repository, signatureForm, template, type Language } from "./🧰️driver/🟦️.ts";
 
 const JOURNEY_TIMEOUT_MS = 240_000;
@@ -562,6 +568,38 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
     });
   });
 
+  test("invalid web addresses are explained before a valid response is submitted", async ({ page }, info) => {
+    const forms = new Forms(page, language, info);
+    const title = language === "de" ? "Webadresse prüfen" : "Check a web address";
+    const question = language === "de" ? "Webadresse" : "Web address";
+    const confirmation = language === "de" ? "Antwort gespeichert" : "Answer saved";
+    const message = language === "de" ? "Geben Sie eine gültige Webadresse ein." : "Enter a valid web address.";
+    const malformed = answerValidation.urlHostCases.find(item => item.url === "https://[broken]")!.url;
+    const badPort = answerValidation.urlPortCases.find(item => item.url === "https://example.com:70000")!.url;
+    const valid = answerValidation.urlHostCases.find(item => item.url === "https://bücher.de/path")!.url;
+    const form = backup("url-validation", title, {
+      thanks: { title: confirmation },
+      steps: [{ id: "page", title, blocks: [{ id: "site", kind: "url", label: question, required: true }] }],
+    });
+    await forms.step("open", () => forms.open());
+    await forms.step("load a URL question", async () => { await forms.restore(form); await forms.mode("fill"); });
+    for (const invalid of [malformed, badPort]) await forms.step("explain an invalid address", async () => {
+      await forms.write("site", invalid);
+      await forms.press("submit");
+      await expect(forms.answer("site")).toHaveAttribute("aria-invalid", "true");
+      await expect(forms.respondent.getByText(message, { exact: true }).first()).toBeVisible();
+      await expect(forms.node("forms-try.thanks.title")).toHaveCount(0);
+    });
+    await forms.step("submit a valid address", async () => {
+      await forms.write("site", valid);
+      await forms.press("submit");
+      await expect(forms.node("forms-try.thanks.title")).toHaveText(confirmation);
+      const responses = await forms.storedResponses();
+      expect(responses).toHaveLength(1);
+      expect(responses[0]!.answers.find(answer => answer.questionId === "site")?.value).toBe(valid);
+    });
+  });
+
   test("typed and cleared numeric answers stay exact through scoring, Results, and export", async ({ page }, info) => {
     const forms = new Forms(page, language, info), precision = journeys.features.precision;
     const title = precision.title[language];
@@ -606,6 +644,27 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
     });
   });
 
+  test("removing the keyed choice in the editor leaves the question unscored", async ({ page }, info) => {
+    const forms = new Forms(page, language, info), quiz = journeys.features.quiz, form = quizForm(language);
+    const [planet, sides] = form.definition.steps[0]!.blocks;
+    const remaining = planet!.options!.filter(option => option.value !== "mercury");
+    const choice = remaining.find(option => option.value === quiz.answers.planet)!;
+    await forms.step("open", () => forms.open());
+    await forms.step("remove the keyed option from the batch editor", async () => {
+      await forms.restore(form);
+      await forms.select(forms.block(planet!.id));
+      await forms.property("forms-play-inspector.question.optionLines.control", remaining.map(option => option.label).join("\n"));
+    });
+    await forms.step("score only the question with a remaining answer key", async () => {
+      await forms.mode("fill");
+      await expect(forms.node("forms-try.planet.select").getByRole("radio")).toHaveCount(remaining.length);
+      await forms.choice(planet!.id, choice.label).click();
+      await forms.write(sides!.id, String(quiz.answers.sides));
+      await forms.press("submit");
+      await expect(forms.node("forms-try.score")).toHaveText(forms.label("quizScore").replace("{}", String(quiz.points)).replace("{}", String(quiz.points)));
+    });
+  });
+
   test("each form has its own theme with a readable accent", async ({ page }, info) => {
     const forms = new Forms(page, language, info), { accent } = journeys.features.theme;
     const applied = () => forms.respondent.evaluate(form => ({ accent: (form as HTMLElement).style.getPropertyValue("--color-primary"), scheme: form.getAttribute("data-ui-theme") }));
@@ -637,6 +696,17 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
     await author.step("copy link", async () => { await author.restore(form); link = await author.copyLink(); });
     const context = await browser.newContext({ locale, baseURL, viewport: { width: 1440, height: 900 } });
     const guest = new Forms(await context.newPage(), language, info, author.complaints, "b");
+    await guest.step("refuse a malformed shared document", async () => {
+      const current = new URL(link);
+      const invalid = await writeLaunchLink({ origin: current.origin, pathname: current.pathname, search: current.search, hash: current.hash }, { payload: "{", mode: "fill" });
+      if (invalid.kind !== "link") throw Error("The malformed document fixture needs a valid outer link");
+      await guest.expectInputRefusal("openSharedLink", "dispatch-failed", async () => {
+        await guest.open(invalid.url);
+        const refusal = language === "de" ? "Das Dokument konnte nicht geöffnet werden. Öffnen Sie den Link erneut." : "The document could not be opened. Try opening the link again.";
+        await expect(guest.page.locator("[data-semio-transient-notice]").filter({ hasText: refusal })).toBeVisible();
+        await expect(guest.page.locator(`[id="${journeys.modes.fill}"]`).first()).not.toHaveAttribute("aria-pressed", "true");
+      });
+    });
     await guest.step("open the link", async () => {
       await guest.open(`${link}&p.name=${encodeURIComponent(prefill)}`);
       await expect(guest.node("forms-try.title")).toHaveText(form.title);
@@ -666,10 +736,15 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
       expect([content.schema, content.responses.length]).toEqual(["forms.answers", 1]);
     });
     await context.close();
-    await author.step("import", async () => { await author.importAnswers(file); expect(await author.storedResponses()).toHaveLength(1); });
+    const notices = page.locator("[data-semio-transient-notice]");
+    await author.step("import", async () => {
+      await author.importAnswers(file);
+      await expect(notices.filter({ hasText: tableImportFeedback.complete[language] })).toBeVisible();
+      expect(await author.storedResponses()).toHaveLength(1);
+    });
     await author.step("import again", async () => {
       await author.importAnswers(file);
-      await page.waitForTimeout(3_000);
+      await expect(notices.filter({ hasText: tableImportFeedback.unchanged[language] })).toBeVisible();
       expect(await author.storedResponses()).toHaveLength(1);
     });
     await author.step("import an older answer and sort by submission time", async () => {
@@ -786,6 +861,274 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
         await expect(row).toContainText(question.label[language]);
         await expect(row).toContainText(shown[language]);
       }
+    });
+  });
+
+  test("answer and clear rows on a wide matrix", async ({ page }, info) => {
+    const forms = new Forms(page, language, info);
+    const title = language === "de" ? "Breite Matrix" : "Wide matrix";
+    const column = (index: number) => ({ value: `c${index}`, label: `${language === "de" ? "Auswahl" : "Choice"} ${index}` });
+    const options = Array.from({ length: matrixColumns.columnCount }, (_, index) => column(index + 1));
+    const rows = [{ value: "first", label: language === "de" ? "Erste Zeile" : "First row" }, { value: "second", label: language === "de" ? "Zweite Zeile" : "Second row" }];
+    const [first, middle, last] = matrixColumns.cases;
+    const control = (row: string) => forms.node(`forms-try.matrix.${row}.select`);
+    const next = forms.node("forms-try.matrix.columns.later");
+    const previous = forms.node("forms-try.matrix.columns.earlier");
+    const clear = forms.node("forms-try.matrix.first.clear");
+    await forms.step("open", () => forms.open());
+    await forms.step("load the matrix", async () => {
+      await forms.restore(backup("wide-matrix", title, { steps: [{ id: "page", title, blocks: [{ id: "matrix", kind: "matrix", label: title, rows, options, default: { first: column(first!.chosen).value } }] }] }));
+      await forms.mode("fill");
+      await expect(control("first")).toContainText(column(first!.chosen).label);
+    });
+    await forms.step("reach later columns by keyboard", async () => {
+      await next.focus();
+      await next.press("Enter");
+      await expect(forms.node("forms-try.matrix.columns.range")).toContainText(`${middle!.first}–${middle!.last}`);
+      await next.press("Enter");
+      await expect(forms.node("forms-try.matrix.columns.range")).toContainText(`${last!.first}–${last!.last}`);
+      await forms.choose(control("second"), column(last!.last - 1).label);
+      await expect(control("second")).toContainText(column(last!.last - 1).label);
+    });
+    await forms.step("clear just one row", async () => {
+      await clear.press("Enter");
+      await expect(clear).toHaveCount(0);
+      await expect(control("second")).toContainText(column(last!.last - 1).label);
+      await previous.press("Enter");
+      await expect(control("second")).toContainText(column(last!.last - 1).label);
+    });
+    await forms.step("browse a middle column page on a phone", async () => {
+      await page.setViewportSize({ width: 320, height: 900 });
+      await expect(previous).toBeVisible();
+      await expect(next).toBeVisible();
+      await expect(control("second")).toContainText(column(last!.last - 1).label);
+      await expect.poll(() => forms.respondent.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    });
+  });
+
+  test("page and submit image choices with long sources", async ({ page }, info) => {
+    const forms = new Forms(page, language, info);
+    const title = language === "de" ? "Bilder auswählen" : "Choose images";
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><!--${"x".repeat(420)}--><rect width="8" height="8" fill="blue"/></svg>`;
+    const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+    const options = Array.from({ length: 30 }, (_, index) => ({ value: `choice-${index + 1}`, label: `${language === "de" ? "Bild" : "Image"} ${index + 1}`, src }));
+    const toggles = () => forms.scope.locator('[data-ui-node-key^="forms-try.gallery.choice-"][data-ui-node-key$=".toggle"]');
+    const image = (value: string) => {
+      const node = forms.node(`forms-try.gallery.${value}.image`);
+      return node.and(page.locator("img")).or(node.locator("img")).first();
+    };
+    let firstPage: string[] = [], selected = "";
+    await forms.step("open", () => forms.open());
+    await forms.step("load the image choices", async () => {
+      expect(Buffer.byteLength(src)).toBeGreaterThan(512);
+      await forms.restore(backup("long-image-choices", title, { settings: { review: true }, steps: [{ id: "page", title, blocks: [{ id: "gallery", kind: "multi", appearance: "images", label: title, options }] }] }));
+      await forms.mode("fill");
+      await expect(forms.node("forms-try.gallery.choice-1.toggle")).toBeVisible();
+      await expect(image("choice-1")).toBeVisible();
+      await expect.poll(() => image("choice-1").evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
+      firstPage = await toggles().evaluateAll(nodes => nodes.map(node => node.getAttribute("data-ui-node-key")!));
+      expect(firstPage.length).toBeGreaterThan(0);
+      expect(firstPage.length).toBeLessThan(options.length);
+    });
+    await forms.step("select a later image", async () => {
+      await forms.node("forms-try.gallery.later").click();
+      await expect.poll(async () => (await toggles().first().getAttribute("data-ui-node-key")) ?? "").not.toBe(firstPage[0]);
+      const key = (await toggles().first().getAttribute("data-ui-node-key"))!;
+      expect(firstPage).not.toContain(key);
+      selected = key.slice("forms-try.gallery.".length, -".toggle".length);
+      await expect(image(selected)).toBeVisible();
+      await toggles().first().click();
+      await forms.press("next");
+    });
+    await forms.step("submit the selected image", async () => {
+      await forms.press("submit");
+      const responses = await forms.storedResponses();
+      expect(responses).toHaveLength(1);
+      expect(responses[0]?.answers.find(answer => answer.questionId === "gallery")?.value).toEqual([selected]);
+    });
+  });
+
+  test("load and revisit an image choice spanning resource pages", async ({ page }, info) => {
+    const forms = new Forms(page, language, info);
+    const title = language === "de" ? "Bild aus mehreren Seiten" : "Image across resource pages";
+    const option = language === "de" ? "Blaues Quadrat" : "Blue square";
+    const nextTitle = language === "de" ? "Bestätigung" : "Confirmation";
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><!--${"x".repeat(1_650_000)}--><rect width="8" height="8" fill="blue"/></svg>`;
+    const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+    const node = forms.node("forms-try.gallery.blue.image");
+    const image = node.and(page.locator("img")).or(node.locator("img")).first();
+    const toggle = forms.node("forms-try.gallery.blue.toggle");
+    const decoded = () => expect.poll(() => image.evaluate((element: HTMLImageElement) => [element.naturalWidth, element.naturalHeight]), { timeout: 60_000 }).toEqual([8, 8]);
+    await forms.step("open", () => forms.open());
+    await forms.step("load and decode a paged image", async () => {
+      expect(Buffer.byteLength(src)).toBeGreaterThan(2_200_000);
+      await forms.restore(backup("paged-image-choice", title, { steps: [
+        { id: "gallery-page", title, blocks: [{ id: "gallery", kind: "multi", appearance: "images", label: title, options: [{ value: "blue", label: option, src }] }] },
+        { id: "confirmation-page", title: nextTitle, blocks: [{ id: "comment", kind: "text", label: nextTitle }] },
+      ] }));
+      await forms.mode("fill");
+      await expect(toggle).toBeVisible();
+      await decoded();
+      await toggle.click();
+    });
+    await forms.step("leave and revisit the image", async () => {
+      await forms.press("next");
+      await expect(forms.answer("comment")).toBeVisible();
+      await expect(node).toHaveCount(0);
+      await forms.press("back");
+      await decoded();
+    });
+    await forms.step("submit the retained selection", async () => {
+      await forms.press("next");
+      await forms.press("submit");
+      const responses = await forms.storedResponses();
+      expect(responses).toHaveLength(1);
+      expect(responses[0]?.answers.find(answer => answer.questionId === "gallery")?.value).toEqual(["blue"]);
+    });
+  });
+
+  test("answer an image choice when its preview exceeds the display budget", async ({ page }, info) => {
+    const forms = new Forms(page, language, info);
+    const title = language === "de" ? "Große Bildauswahl" : "Large image choice";
+    const option = language === "de" ? "Blaues Quadrat" : "Blue square";
+    const { prefix, suffix, oversized } = windowImage;
+    const src = prefix + "x".repeat(oversized.repeat) + suffix;
+    const preview = forms.node("forms-try.gallery.blue.image");
+    await forms.step("open", () => forms.open());
+    await forms.step("show the unavailable preview and keep the choice usable", async () => {
+      await forms.restore(backup("oversized-image-choice", title, { steps: [
+        { id: "gallery-page", title, blocks: [{ id: "gallery", kind: "multi", appearance: "images", label: title, options: [{ value: "blue", label: option, src }] }] },
+      ] }));
+      await forms.mode("fill");
+      await expect(preview).toContainText(oversized[language]);
+      await expect(preview).toContainText(option);
+      await forms.node("forms-try.gallery.blue.toggle").click();
+    });
+    await forms.step("submit the choice with an unavailable preview", async () => {
+      await forms.press("submit");
+      const responses = await forms.storedResponses();
+      expect(responses).toHaveLength(1);
+      expect(responses[0]?.answers.find(answer => answer.questionId === "gallery")?.value).toEqual(["blue"]);
+    });
+    await forms.step("remove the oversized source in the inspector", async () => {
+      await forms.mode("design");
+      await forms.select(forms.block("gallery"));
+      const inspector = await forms.panel("inspection");
+      const sourceKey = "forms-play-inspector.option.blue.src";
+      const present = await forms.reveal(inspector, sourceKey + ".present");
+      await expect(present).toContainText(language === "de" ? "Bildquelle ist festgelegt" : "Image source is set");
+      const remove = await forms.reveal(inspector, sourceKey + ".remove");
+      await expect(remove).toHaveAccessibleName(language === "de" ? "Bild entfernen" : "Remove image");
+      await remove.click();
+      await expect(forms.node(sourceKey + ".present")).toHaveCount(0);
+      await forms.mode("fill");
+      if (await forms.node("forms-try.respond-again").isVisible()) await forms.press("respond-again");
+      await expect(forms.node("forms-try.gallery.blue.toggle")).toBeVisible();
+      await expect(preview).toHaveCount(0);
+    });
+  });
+
+  test("page a long multi-choice search and submit every selection", async ({ page }, info) => {
+    const forms = new Forms(page, language, info);
+    const { selectedCount } = choiceSearch;
+    const { title: titles, optionPrefix, group, groupCount, additional } = journeys.features.expandedMultiChoice;
+    const title = titles[language];
+    const grouped = `${optionPrefix[language]} ${group[language]}`;
+    const defaults = Array.from({ length: selectedCount }, (_, index) => ({
+      value: `topic-${index + 1}`,
+      label: `${index < groupCount ? grouped : optionPrefix[language]} ${index + 1}`,
+    }));
+    const selected = defaults.map(option => option.value);
+    const extra = { value: "conservation", label: `${optionPrefix[language]} — ${additional[language]}` };
+    const toggle = forms.node(`forms-try.topics.${extra.value}.toggle`);
+    const earlier = forms.node("forms-try.topics.earlier"), later = forms.node("forms-try.topics.later");
+    const file = backup("expanded-multi-choice", title, {
+      settings: { review: true },
+      steps: [{ id: "page", title, blocks: [{ id: "topics", kind: "multi", label: title, options: [...defaults, extra], default: selected }] }],
+    });
+    await forms.step("open", () => forms.open());
+    await forms.step("load an answer at the display limit", async () => {
+      await forms.restore(file);
+      await forms.mode("fill");
+      await expect(forms.textbox("forms-try.topics.filter")).toBeVisible();
+      await expect(toggle).toHaveCount(0);
+    });
+    await forms.step("page through matching choices by keyboard", async () => {
+      await forms.type("forms-try.topics.filter", optionPrefix[language]);
+      await expect(toggle).toHaveCount(0);
+      await later.focus();
+      await later.press("Enter");
+      await expect(toggle).toBeVisible();
+      await toggle.click();
+      await expect(earlier).toBeVisible();
+    });
+    await forms.step("narrow the search while on a later page", async () => {
+      await forms.type("forms-try.topics.filter", grouped);
+      await expect(forms.node("forms-try.topics.topic-1.toggle")).toBeVisible();
+      await expect(earlier).toHaveCount(0);
+      await expect(later).toBeVisible();
+      await forms.type("forms-try.topics.filter", extra.label);
+      await expect(toggle).toBeVisible();
+      await expect(earlier).toHaveCount(0);
+      await forms.press("next");
+      await expect(forms.respondent).toContainText(extra.label);
+    });
+    await forms.step("submit all selected options", async () => {
+      await forms.press("submit");
+      const responses = await forms.storedResponses();
+      expect(responses).toHaveLength(1);
+      const values = responses[0]?.answers.find(answer => answer.questionId === "topics")?.value;
+      expect(values).toHaveLength(selectedCount + 1);
+      expect(values).toEqual(expect.arrayContaining([...selected, extra.value]));
+    });
+  });
+
+  test("answer and reopen imported question IDs containing a hash", async ({ page }, info) => {
+    const forms = new Forms(page, language, info);
+    const title = language === "de" ? "Importierte Fragen" : "Imported questions";
+    const search = language === "de" ? "Fischotter" : "River otter";
+    const firstAnswer = language === "de" ? "Am Fluss" : "By the river";
+    const secondAnswer = language === "de" ? "Heute" : "Today";
+    const confirmation = language === "de" ? "Antwort gespeichert" : "Answer saved";
+    const options = Array.from({ length: 32 }, (_, index) => ({ value: `choice-${index}`, label: `${language === "de" ? "Tier" : "Animal"} ${index + 1}` }));
+    options.push({ value: "otter", label: search });
+    const select = forms.node("forms-try.pet.select");
+    const backupFile = backup("imported-ids", title, {
+      settings: { review: true },
+      thanks: { title: confirmation },
+      steps: [{ id: "page", title, blocks: [
+        { id: "pet", kind: "single", label: language === "de" ? "Tiere" : "Animals", options },
+        { id: "pet#filter", kind: "text", label: language === "de" ? "Ort" : "Place", required: true },
+        { id: "a#b", kind: "text", label: language === "de" ? "Zeit" : "Time", required: true },
+      ] }],
+    });
+    await forms.step("open", () => forms.open());
+    await forms.step("load IDs supplied by an import", async () => {
+      await forms.restore(backupFile);
+      await forms.mode("fill");
+      await expect(forms.answer("pet#filter")).toBeVisible();
+    });
+    await forms.step("keep the filter and the two answers separate", async () => {
+      await forms.write("pet#filter", firstAnswer);
+      await forms.write("a#b", secondAnswer);
+      await forms.type("forms-try.pet.filter", search);
+      await forms.choose(select, search);
+      await expect(forms.answer("pet#filter")).toHaveValue(firstAnswer);
+      await expect(forms.answer("a#b")).toHaveValue(secondAnswer);
+    });
+    await forms.step("reopen the entered answers", async () => {
+      await forms.reload();
+      if (!(await forms.respondent.isVisible())) await forms.mode("fill");
+      await expect(select).toContainText(search);
+      await expect(forms.answer("pet#filter")).toHaveValue(firstAnswer);
+      await expect(forms.answer("a#b")).toHaveValue(secondAnswer);
+    });
+    await forms.step("review and submit", async () => {
+      await forms.press("next");
+      await expect(forms.respondent).toContainText(firstAnswer);
+      await expect(forms.respondent).toContainText(secondAnswer);
+      await forms.press("submit");
+      await expect(forms.node("forms-try.thanks.title")).toHaveText(confirmation);
     });
   });
 

@@ -30,6 +30,20 @@ impl Orientation {
             _ => return None,
         })
     }
+
+    /// 📐️ The matrix `[a, b, c, d, e, f]` that shows the stored picture upright inside the unit square, y down.
+    pub fn unit_square(self) -> [f64; 6] {
+        match self {
+            Self::NoTransforms => [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+            Self::FlipHorizontal => [-1.0, 0.0, 0.0, 1.0, 1.0, 0.0],
+            Self::Rotate180 => [-1.0, 0.0, 0.0, -1.0, 1.0, 1.0],
+            Self::FlipVertical => [1.0, 0.0, 0.0, -1.0, 0.0, 1.0],
+            Self::Rotate90FlipHorizontal => [0.0, 1.0, 1.0, 0.0, 0.0, 0.0],
+            Self::Rotate90 => [0.0, 1.0, -1.0, 0.0, 1.0, 0.0],
+            Self::Rotate270FlipHorizontal => [0.0, -1.0, -1.0, 0.0, 1.0, 1.0],
+            Self::Rotate270 => [0.0, -1.0, 1.0, 0.0, 0.0, 1.0],
+        }
+    }
 }
 
 /// 🔎️ Reads the orientation entry of IFD0 in a raw TIFF/EXIF block (`II*\0` or `MM\0*` header); `None` when the block is

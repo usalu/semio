@@ -48,6 +48,7 @@ export const WORLD3D_SCENE_LANES: readonly World3dSceneLane[] = [
   { lane: "presentation", field: "presentationJson", bodyKey: "framework.scene.world3d.presentation", optional: true },
   { lane: "chunking", field: "chunkingJson", bodyKey: "framework.scene.world3d.chunking", optional: true },
   { lane: "environment", field: "environmentJson", bodyKey: "framework.scene.world3d.environment", optional: true },
+  { lane: "rig", field: "rigJson", bodyKey: "framework.scene.world3d.rig", optional: true },
   { lane: "frame", field: "frameJson", bodyKey: "framework.scene.world3d.frame", optional: true },
   { lane: "fit", field: "fitJson", bodyKey: "framework.scene.world3d.fit", optional: true },
   { lane: "terrain", field: "terrainJson", bodyKey: "framework.scene.world3d.terrain", optional: true },
@@ -84,6 +85,7 @@ export const CANVAS2D_SCENE_LANES: readonly SceneLane<Canvas2dScene>[] = [
   { lane: "layers", field: "layersJson", bodyKey: "framework.scene.canvas2d.layers", optional: false },
   { lane: "rasterSources", field: "rasterSourcesJson", bodyKey: "framework.scene.canvas2d.rasterSources", optional: true },
   { lane: "overlayLayers", field: "overlayLayersJson", bodyKey: "framework.scene.canvas2d.overlayLayers", optional: true, overlay: true },
+  { lane: "selectionOutline", field: "selectionOutlineJson", bodyKey: "framework.scene.canvas2d.selectionOutline", optional: true },
 ];
 
 /** 🧷️ Resolves a retained node key back to the canvas-2d lane it carries. */

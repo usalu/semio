@@ -206,6 +206,25 @@ where
         }
     }
 
+    /// 🚧️ Undo and redo are changes a person asks for: the document's diff judges the projection they would leave, built from the
+    /// edit's own operations, before anything is recorded.
+    fn admit_history_step(&self, edit_id: &str, undo: bool) -> Result<(), VcsError> where Mutation: semio_os_spr::ColdMutation<P> {
+        if !<<Mutation as semio_os_spr::ColdMutation<P>>::ReferenceDiff as semio_os_spr::ColdMutationDiff<P>>::JUDGES_LOCAL_CHANGES {
+            return Ok(());
+        }
+        let Some(edit) = self.log.envelope.vcs.edits.find_near(|edit| edit.id == edit_id) else { return Ok(()) };
+        let mut after = semio_os_store_engine_core::lifted_store::ScratchOwner::new(P::clone(&self.live.current), retire_replayed_projection::<P, Mutation>);
+        let mut operations: Vec<&Mutation> = if undo { edit.inverse.iter().collect() } else { edit.forwards.iter().collect() };
+        if undo {
+            operations.reverse();
+        }
+        for (index, operation) in operations.into_iter().enumerate() {
+            let _ = semio_os_store_replay::fold_operation_into::<P, Mutation>(&mut *after, operation, index as u32);
+        }
+        <<Mutation as semio_os_spr::ColdMutation<P>>::ReferenceDiff as semio_os_spr::ColdMutationDiff<P>>::admit_local_change(&self.live.current, &after)?;
+        Ok(())
+    }
+
     /// ⏪️ Shared tail of every undo path: the applied edit at `position` must be this actor's
     /// own; it is withdrawn by a `Revert` transition and the projection follows the event log.
     pub(super) async fn undo_lane_position(&mut self, position: usize) -> Result<(), VcsError> where Mutation: semio_os_spr::ColdMutation<P> {
@@ -214,6 +233,7 @@ where
             return Err(VcsError::ForeignEdit(edit_id));
         }
         let mutation_ids = self.edit_mutation_ids(&edit_id)?;
+        self.admit_history_step(&edit_id, true)?;
         self.commit_transition(semio_os_spr::HistoryTransition::Revert { mutation_ids: mutation_ids.clone() }, mutation_ids).await
     }
 
@@ -222,6 +242,7 @@ where
     pub(super) async fn redo_lane_position(&mut self, position: usize) -> Result<(), VcsError> where Mutation: semio_os_spr::ColdMutation<P> {
         let edit_id = self.log.redo_edit_ids[position].clone();
         let mutation_ids = self.edit_mutation_ids(&edit_id)?;
+        self.admit_history_step(&edit_id, false)?;
         let reinstate = semio_os_spr::HistoryTransition::Reinstate { mutation_ids: mutation_ids.clone() };
         if self.log.envelope.viewer_checkpoint_id.is_some() {
             if self.log.checkout_release()?.is_some_and(|release| release.branch.is_none()) {
@@ -396,7 +417,9 @@ where
                         while self.owners.relieve_displaced_pressure()? {}
                         reports.push(self.ingest_remote(envelope).await?);
                     }
-                    acked_op_ids.extend(op_ids);
+                    if !self.log.dag.peers_refused() {
+                        acked_op_ids.extend(op_ids);
+                    }
                 }
                 member @ BackboneMessage::Member { .. } => self.wire.member_inbox.push_back(member),
                 BackboneMessage::Ack { .. } => {}

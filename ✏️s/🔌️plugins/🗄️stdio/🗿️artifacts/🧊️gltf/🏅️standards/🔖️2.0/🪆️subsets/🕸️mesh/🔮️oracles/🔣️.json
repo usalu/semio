@@ -312,7 +312,7 @@
           ]
         },
         {
-          "mutationId": "reorder-meshs",
+          "mutationId": "reorder-meshes",
           "sourceMutationDirectoryName": "🔀️reorder",
           "mutationDirectoryName": "🔀️reorder",
           "scenarios": [
@@ -446,7 +446,7 @@
         "move-primitive",
         "move-primitive-attribute",
         "reorder-accessors",
-        "reorder-meshs",
+        "reorder-meshes",
         "reorder-morph-target-attributes",
         "reorder-morph-targets",
         "reorder-primitive-attributes",

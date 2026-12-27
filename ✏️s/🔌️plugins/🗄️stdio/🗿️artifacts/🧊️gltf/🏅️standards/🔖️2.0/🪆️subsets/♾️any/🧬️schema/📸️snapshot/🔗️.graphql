@@ -120,7 +120,7 @@ type GltfImage { uri: String mimeType: String bufferView: Int name: String exten
 type GltfSampler { magFilter: Int minFilter: Int wrapS: Int! wrapT: Int! name: String extensions: GltfJson extras: GltfJson }
 type GltfSkin { inverseBindMatrices: Int skeleton: Int joints: [Int!]! name: String extensions: GltfJson extras: GltfJson }
 
-enum GltfAnimationPath { translation rotation scale weights }
+enum GltfAnimationPath { translation rotation scale weights pointer }
 type GltfAnimationChannelTarget { node: Int path: GltfAnimationPath! extensions: GltfJson extras: GltfJson }
 type GltfAnimationChannel { sampler: Int! target: GltfAnimationChannelTarget! extensions: GltfJson extras: GltfJson }
 enum GltfInterpolation { LINEAR STEP CUBICSPLINE }

@@ -5542,9 +5542,9 @@
             "material": "chrome-steel",
             "role": "body",
             "tone": 0.5,
-            "size": [0.2, 0.02, 0.08],
+            "size": [0.2, 0.07, 0.08],
             "transform": {
-              "translation": [0.028, -0.01, 0.0]
+              "translation": [0.028, -0.035, 0.0]
             },
             "member": "slices",
             "part": "member"
@@ -5570,7 +5570,7 @@
             "material": "chrome-steel",
             "role": "body",
             "tone": 0.5,
-            "profile": [[-0.04, 0.0], [-0.04, 0.01], [0.0, 0.01], [0.0, 0.0]],
+            "profile": [[-0.075, 0.0], [-0.075, 0.038], [0.0, 0.038], [0.0, 0.0]],
             "axis": [1, 0, 0],
             "origin": [0.0, 0.0, 0.0],
             "member": "dial",
@@ -5613,7 +5613,7 @@
             "material": "mica-steel",
             "role": "detail",
             "tone": 0.5,
-            "size": [0.04, 0.04, 0.04],
+            "size": [0.075, 0.075, 0.075],
             "transform": {
               "translation": [0.0, 0.09, 0.0]
             },

@@ -338,6 +338,10 @@ impl<'ctx> ActionsCtx<'ctx> {
                 home.view_state = current.view_state.clone();
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        let leased_program = self.plugins.native_program_for_new_actor(&cfg.plugin_id)?;
+        #[cfg(not(target_arch = "wasm32"))]
+        let semio_s_plugin_space = &leased_program;
         let instance_id = semio_s_plugin_space.create_app(&app.id).await.map_err(|error| error.to_string())?;
         let panel_state = self.as_session().default_host_panel_state()?;
         let default_view_state = ViewModel {

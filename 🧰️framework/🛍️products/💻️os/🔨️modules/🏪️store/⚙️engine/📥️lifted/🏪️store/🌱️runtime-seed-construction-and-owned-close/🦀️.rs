@@ -15,14 +15,9 @@ where
     Mutation: semio_os_spr::StoreMutationFor<P>,
 {
     pub fn preflight_runtime_seed(identities: &[MutationId]) -> Result<(), VcsError> {
-        let mut unique = HashSet::new();
         for identity in identities {
             if identity.0.len() > semio_os_spr::causal::MUTATION_DAG_IDENTIFIER_BYTES {
                 return Err(VcsError::ValidationFailed("runtime causal seed identity exceeds its exact byte capacity".into()));
-            }
-            unique.insert(identity.0.as_str());
-            if unique.len() > semio_os_spr::causal::MUTATION_DAG_CAPACITY {
-                return Err(VcsError::ValidationFailed("runtime causal seed exceeds its exact identity capacity".into()));
             }
         }
         Ok(())
@@ -34,7 +29,7 @@ where
         for identity in identities {
             match dag.seed_applied(identity) {
                 Ok(()) => {}
-                Err(owner) if owner.error == semio_os_spr::MutationDagError::Duplicate => rejected.push(owner.mutation_id.0),
+                Err(owner) if matches!(owner.error, semio_os_spr::MutationDagError::Duplicate | semio_os_spr::MutationDagError::Capacity) => rejected.push(owner.mutation_id.0),
                 Err(_) => unreachable!("prevalidated causal seed admission cannot fail after owner adoption"),
             }
         }
@@ -229,6 +224,7 @@ where
                 pending_report: std::mem::ManuallyDrop::new(PendingCommandReport::default()),
             },
             head: Default::default(),
+            saved: Default::default(),
         })
     }
 

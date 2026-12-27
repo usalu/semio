@@ -412,7 +412,7 @@ impl<O: WindowConfigOwner> ErasedWindowConfigStoreOwner for TypedWindowConfigSto
         let admitted = partition.store.admit_member_apply_batch(
             publication.operation, publication.generation, publication.revision,
             &mut publication.actor, &mut publication.pending, &mut publication.transaction, grant,
-        ).map_err(ValueError::into_fault)?;
+        ).map_err(|error|if error.message.starts_with("history.full"){store::VcsError::HistoryFull{capacity:partition.store.envelope().vcs.edits.len()}.into_fault()}else{error.into_fault()})?;
         let Some((batch, progress)) = admitted else { return Ok(None) };
         *publication.publication = Some(batch);
         Ok(Some(progress))

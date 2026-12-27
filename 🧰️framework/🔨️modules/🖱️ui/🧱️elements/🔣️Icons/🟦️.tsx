@@ -482,7 +482,7 @@ export function Icon({ icon, size = "base", className, title }: IconProps): Reac
     normalized.kind === "svg" ? normalized.svg : normalized.kind === "catalog" ? resolveCatalogIconSvgFromTheme(normalized.key, themeIcons) : normalized.kind === "themed" ? themedIconSvg(normalized.key, themeIcons) : undefined;
   if (!svgMarkup) {
     return (
-      <span data-icon-kind={normalized.kind === "shortcode" ? "shortcode" : "missing"} data-icon-id={normalized.kind === "catalog" || normalized.kind === "themed" ? normalized.key : undefined} className={cn("inline-flex shrink-0 items-center justify-center overflow-hidden font-mono text-2xs text-muted-foreground", normalized.kind === "catalog" || normalized.kind === "themed" ? "rounded-sm border border-dashed border-current opacity-60" : undefined, boxClass)} style={boxStyle} title={title} aria-hidden={title ? undefined : true}>
+      <span data-icon-kind={normalized.kind === "shortcode" ? "shortcode" : "missing"} data-icon-id={normalized.kind === "catalog" || normalized.kind === "themed" ? normalized.key : undefined} className={cn("inline-flex shrink-0 items-center justify-center overflow-hidden font-mono text-2xs text-muted-foreground", normalized.kind === "catalog" || normalized.kind === "themed" ? "border border-dashed border-current opacity-60" : undefined, boxClass)} style={boxStyle} title={title} aria-hidden={title ? undefined : true}>
         {normalized.kind === "catalog" || normalized.kind === "themed" ? null : "?"}
       </span>
     );

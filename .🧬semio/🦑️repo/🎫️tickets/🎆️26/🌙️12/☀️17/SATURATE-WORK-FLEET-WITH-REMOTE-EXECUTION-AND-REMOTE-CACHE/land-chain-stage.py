@@ -51,6 +51,7 @@ for path,data in current.items():
     if data==under: continue
     bases[path]=digest(under)
     if under is not None: write(os.path.join(target,"base",path),under)
+    if under is not None: write(os.path.join(target,"base",digest(under)),under)
     if data is None: deletes.append(path)
     else: write(os.path.join(target,"tree",path),data)
 name=os.path.basename(os.path.normpath(target))

@@ -196,3 +196,217 @@ fn original_step_heap_receipts_and_completed_cancellation_prefixes_share_one_rec
     }
     retire(source);
 }
+
+#[test]
+fn oversized_numbers_stop_at_the_admission_boundary() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/numeric-limits.json")).unwrap();
+    for case in cases["cases"].as_array().unwrap() {
+        let prefix = case["prefix"].as_str().unwrap();
+        let suffix = case["suffix"].as_str().unwrap();
+        let count = case["digits"].as_u64().unwrap() as usize;
+        let maximum = cases["maxNumberBytes"].as_u64().unwrap() as usize;
+        let text = input(&format!("#1=A({prefix}{}{suffix});", "0".repeat(count)));
+        let start = text.find("#1=A(").unwrap() + "#1=A(".len();
+        let source = TxtSnapshot::from_body(&text);
+        let mut callback = |_| true;
+        let mut recipient = NativeDecodeRetirementRecipient::new();
+        let mut native = NativeDecodeControl::new(128 * 1024 * 1024, &mut callback);
+        native.install_retirement_recipient(&mut recipient).unwrap();
+        let error = read(&source, &mut semio_os_kernel::NativeSnapshotDecodeOwner::new(&mut native, grant())).unwrap_err();
+        assert_eq!(error.cause.kind, ValueRefusalKind::WorkLimit);
+        assert!(error.offset <= start + maximum, "oversized number scanned beyond its admission boundary: {}", error.offset - start);
+        while native.has_retirement_owner() { native.with_retirement(grant(), |loan| loan.close_retirement_recipient(grant())).unwrap(); }
+        retire((source, error));
+    }
+}
+
+#[test]
+fn source_extent_resumes_at_line_boundaries_without_repeating_paid_work() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/extent-cases.json")).unwrap();
+    for row in vectors["cases"].as_array().unwrap() {
+        let text = row["text"].as_str().unwrap();
+        let source = TxtSnapshot::from_body(text);
+        for budget in 1..=4 {
+            let mut cursor = SourceExtent::default();
+            let mut paid = 0usize;
+            while !cursor.complete(&source) {
+                let before = cursor.line;
+                cursor.advance(&source, budget, MAX_SOURCE_BYTES, &mut || { paid += 1; Ok(()) }).unwrap();
+                assert!(cursor.line - before <= budget);
+            }
+            assert_eq!(cursor.extent, row["bytes"].as_u64().unwrap() as usize);
+            assert_eq!(cursor.extent, text.len());
+            assert_eq!(paid, source.lines.len());
+        }
+        if !source.lines.is_empty() {
+            let mut cursor = SourceExtent::default();
+            let error = cursor.advance(&source, 1, MAX_SOURCE_BYTES, &mut || Err(invalid("refused"))).unwrap_err();
+            assert_eq!(error.kind, ValueRefusalKind::InvalidValue);
+            assert_eq!((cursor.line, cursor.extent), (0, 0));
+        }
+    }
+}
+
+#[test]
+fn source_extent_does_not_consume_a_refused_or_unfunded_line() {
+    let source = TxtSnapshot::from_body("a\nb");
+    let mut cursor = SourceExtent::default();
+    let mut paid = 0;
+    cursor.advance(&source, 0, MAX_SOURCE_BYTES, &mut || { paid += 1; Ok(()) }).unwrap();
+    assert_eq!((cursor.line, cursor.extent, paid), (0, 0, 0));
+    cursor.advance(&source, 1, 2, &mut || { paid += 1; Ok(()) }).unwrap();
+    let error = cursor.advance(&source, 1, 2, &mut || { paid += 1; Ok(()) }).unwrap_err();
+    assert_eq!(error.kind, ValueRefusalKind::WorkLimit);
+    assert_eq!((cursor.line, cursor.extent, paid), (1, 2, 2));
+}
+
+#[test]
+fn paid_digit_scan_resumes_at_each_physical_byte() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/digit-cursor-cases.json")).unwrap();
+    for row in vectors["cases"].as_array().unwrap() {
+        let source = TxtSnapshot::from_body(row["source"].as_str().unwrap());
+        for maximum in 1..=4 {
+            let mut callback = |_| true;
+            let mut recipient = NativeDecodeRetirementRecipient::new();
+            let mut native = NativeDecodeControl::new(1024 * 1024, &mut callback);
+            native.install_retirement_recipient(&mut recipient).unwrap();
+            native.begin_stage(0).unwrap();
+            let offset = std::cell::Cell::new(0);
+            let mut lexer = lex::Lexer::default();
+            let mut token = lex::Token::default();
+            let mut digits = lex::DigitCursor::default();
+            for axis in 0..3 {
+                let mut g = grant();
+                match axis { 0 => g.maximum_items = 0, 1 => g.maximum_copy_bytes = 0, _ => g.maximum_depth = 0 };
+                let mut body = NativeSnapshotBodyWallet::new(g);
+                let mut port = Port { native: &mut native, body: &mut body, offset: &offset };
+                digits.advance(&mut lexer, &source, &mut token, &mut port, 64).unwrap();
+                assert_eq!((lexer.position.offset, digits.count()), (0, 0));
+                assert!(!digits.complete());
+            }
+            while !digits.complete() {
+                let mut g = grant();
+                g.maximum_items = maximum;
+                g.maximum_copy_bytes = maximum;
+                let mut body = NativeSnapshotBodyWallet::new(g);
+                let before = lexer.position.offset;
+                {
+                    let mut port = Port { native: &mut native, body: &mut body, offset: &offset };
+                    digits.advance(&mut lexer, &source, &mut token, &mut port, 64).unwrap();
+                }
+                let spent = maximum - body.remaining_grant().maximum_copy_bytes;
+                assert_eq!(lexer.position.offset - before, spent);
+                assert!(spent <= maximum);
+            }
+            assert_eq!(digits.count(), row["digits"].as_u64().unwrap() as usize);
+            assert_eq!(lexer.position.offset, row["offset"].as_u64().unwrap() as usize);
+            assert_eq!(token.length, digits.count());
+            let end = lexer.position.offset;
+            let mut body = NativeSnapshotBodyWallet::new(grant());
+            let mut port = Port { native: &mut native, body: &mut body, offset: &offset };
+            digits.advance(&mut lexer, &source, &mut token, &mut port, maximum).unwrap();
+            assert_eq!(lexer.position.offset, end);
+        }
+        retire(source);
+    }
+}
+
+#[test]
+fn paid_comment_scan_suspends_at_physical_boundaries() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/comment-cursor-cases.json")).unwrap();
+    for row in vectors["cases"].as_array().unwrap() {
+        let source = TxtSnapshot::from_body(row["body"].as_str().unwrap());
+        for maximum in 1..=4 {
+            let mut callback = |_| true;
+            let mut recipient = NativeDecodeRetirementRecipient::new();
+            let mut native = NativeDecodeControl::new(1024 * 1024, &mut callback);
+            native.install_retirement_recipient(&mut recipient).unwrap();
+            native.begin_stage(0).unwrap();
+            let offset = std::cell::Cell::new(0);
+            let mut lexer = lex::Lexer::default();
+            let mut cursor = lex::CommentCursor::default();
+            if !source.lines.is_empty() {
+                for axis in 0..3 {
+                    let mut g = grant();
+                    match axis { 0 => g.maximum_items = 0, 1 => g.maximum_copy_bytes = 0, _ => g.maximum_depth = 0 };
+                    let mut body = NativeSnapshotBodyWallet::new(g);
+                    let mut port = Port { native: &mut native, body: &mut body, offset: &offset };
+                    cursor.advance(&mut lexer, &source, &mut port, 64).unwrap();
+                    assert_eq!(lexer.position.offset, 0);
+                    assert!(!cursor.complete());
+                }
+            }
+            let mut refused = false;
+            for _ in 0..128 {
+                let mut g = grant(); g.maximum_items = maximum; g.maximum_copy_bytes = maximum;
+                let mut body = NativeSnapshotBodyWallet::new(g);
+                let before = lexer.position.offset;
+                let result = { let mut port = Port { native: &mut native, body: &mut body, offset: &offset }; cursor.advance(&mut lexer, &source, &mut port, 64) };
+                let spent = maximum - body.remaining_grant().maximum_copy_bytes;
+                assert_eq!(lexer.position.offset - before, spent);
+                assert!(spent <= maximum);
+                if let Err(error) = result { assert_eq!(error.kind, ValueRefusalKind::InvalidValue); refused = true; break; }
+                if cursor.complete() { break; }
+            }
+            assert_eq!(refused, row["refused"].as_bool().unwrap());
+            assert_eq!(cursor.complete(), !refused);
+            assert_eq!(lexer.position.offset, row["offset"].as_u64().unwrap() as usize);
+            if cursor.complete() {
+                let mut body = NativeSnapshotBodyWallet::new(grant());
+                let mut port = Port { native: &mut native, body: &mut body, offset: &offset };
+                cursor.advance(&mut lexer, &source, &mut port, 64).unwrap();
+                assert_eq!(lexer.position.offset, row["offset"].as_u64().unwrap() as usize);
+            }
+        }
+        retire(source);
+    }
+}
+
+#[test]
+fn paid_lexer_preserves_comment_following_token_offsets() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/comment-cursor-cases.json")).unwrap();
+    for row in vectors["cases"].as_array().unwrap() {
+        let body = row["body"].as_str().unwrap();
+        let refused = row["refused"].as_bool().unwrap();
+        let end = row["offset"].as_u64().unwrap() as usize;
+        let text = if refused { format!("/*{body}") } else { format!("/*{}#1", &body[..end]) };
+        let source = TxtSnapshot::from_body(&text);
+        let mut callback = |_| true;
+        let mut recipient = NativeDecodeRetirementRecipient::new();
+        let mut native = NativeDecodeControl::new(1024 * 1024, &mut callback);
+        native.install_retirement_recipient(&mut recipient).unwrap();
+        native.begin_stage(0).unwrap();
+        let offset = std::cell::Cell::new(0);
+        let mut body = NativeSnapshotBodyWallet::new(grant());
+        let mut port = Port { native: &mut native, body: &mut body, offset: &offset };
+        let mut lexer = lex::Lexer::default();
+        match lexer.token(&source, &mut port) {
+            Err(error) if refused => assert_eq!(error.kind, ValueRefusalKind::InvalidValue),
+            Ok(token) if !refused => { assert_eq!(token.kind, b'R'); assert_eq!(token.id, 1); assert_eq!(token.start.offset, end + 2); },
+            _ => panic!("comment acceptance differed from the original vector"),
+        }
+        retire(source);
+    }
+}
+
+#[test]
+fn paid_comment_before_print_directive_preserves_string_literal() {
+    let text = "/*x*\n/\\N\\'a''b'";
+    let source = TxtSnapshot::from_body(text);
+    let mut callback = |_| true;
+    let mut recipient = NativeDecodeRetirementRecipient::new();
+    let mut native = NativeDecodeControl::new(1024 * 1024, &mut callback);
+    native.install_retirement_recipient(&mut recipient).unwrap();
+    native.begin_stage(0).unwrap();
+    let offset = std::cell::Cell::new(0);
+    let mut body = NativeSnapshotBodyWallet::new(grant());
+    let mut port = Port { native: &mut native, body: &mut body, offset: &offset };
+    let mut lexer = lex::Lexer::default();
+    let token = lexer.token(&source, &mut port).unwrap();
+    assert_eq!(token.kind, b'S');
+    assert_eq!(token.start.offset, text.find('\'').unwrap());
+    let mut decoded = String::new();
+    lexer.decode(&source, token, &mut decoded, &mut port).unwrap();
+    assert_eq!(decoded, "a'b");
+    retire((source, decoded));
+}

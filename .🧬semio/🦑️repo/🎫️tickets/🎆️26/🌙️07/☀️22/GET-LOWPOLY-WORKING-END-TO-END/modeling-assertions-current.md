@@ -1,0 +1,9 @@
+# Modeling journey assertion audit
+
+The stored failure results predate current source corrections. `extrudeDrag` now waits for the released preview to settle before comparing it; `typedOperation` checks the correct area 28 and original bounds after inward extrusion of 0.5; `axisLock` reads the current per-language `gumball-lock` translation rows; and `grab` retries detached-canvas screenshots through `until`. The authored readout rows currently contain `translate`, `along`, and both languages. These are source observations, not proof of current runtime behavior. Fresh 6097 browser journeys are required before attributing remaining failures.
+
+Fresh 6097 run: `modal-extrude-drag`, `typed-operation-value`, and `axis-lock-typed` passed. `view-framing` failed after 20 seconds waiting for the camera to meet its `f` framing predicate; the earlier detached screenshot failure did not recur. Actual camera values were not captured, so this is not yet attributable to product or test.
+
+The framing journey imports and verifies a single cube, selects exactly one face, and focuses the model surface before each shortcut. The authored `frame_camera` command collects selected face vertices and applies the same bounding-sphere/FOV margin as the test. The next run includes failure-only camera, expected pose, selection, and focus diagnostics to distinguish stale camera state from a wrong expectation.
+
+The controls-rerun witness identified the framing failure: the test captured FOV 45° before panning, but the camera reported 50° immediately before `f`. The live authored law gives √2 / sin(25°) × 1.1 = 3.68094581; the observed camera distance was 3.68091037. The stale 45° expectation was 4.06506994. The test now evaluates the formula using the camera FOV immediately before each shortcut. The 6097 witness is consistent with the live Rust formula but does not establish that a newly built release includes it.

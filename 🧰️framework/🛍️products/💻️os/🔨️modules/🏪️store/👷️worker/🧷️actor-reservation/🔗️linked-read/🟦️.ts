@@ -10,7 +10,8 @@ import policy from "../📖️snapshot-read/🔣️.json" with {type:'json'};
 import type { FetchTimeoutResponse } from "@semio-tech/framework";
 import { readBoundedExecutionTargetBody } from "../../📥️execution-target-read/🟦️.ts";
 import { Blake3Hasher, hexLower } from "../../../../../../../🔨️modules/🔏️hash/🟦️.ts";
-import { encodePackValue } from "../../../../../🟦️.ts";
+import { encodeFaultPack } from "@semio-tech/framework/packs";
+import type { Fault } from "../../../../../../../🔨️modules/⚠️diagnostic/🧾️retained/🟦️.ts";
 
 declare module "../🧩️hub/🟦️.ts" {
  interface ReservationCollaborators { links: ReservationLinkedReads }
@@ -88,6 +89,21 @@ export class ReservationLinkedReads {
     });
    } finally {bytes.fill(0);}
   };
-  void work().then(bytes=>complete(bytes,false),error=>complete(encodePackValue({origin:"framework",code:"artifact.link.resolve",severity:"error",message:error instanceof Error?error.message:"link-read.failed",scope:{},retryable:false}),true)).catch(()=>{if(!session.closed)this.hub.retirement.close();}).finally(()=>{session.abort.signal.removeEventListener("abort",abort);if(this.pending.get(req)===controller)this.pending.delete(req);});
+  void work().then(bytes => complete(bytes, false), error => {
+   const fault = {
+    origin: "framework",
+    code: "artifact.link.resolve",
+    severity: "error",
+    message: error instanceof Error ? error.message : "link-read.failed",
+    scope: {},
+    retryable: false,
+   } satisfies Omit<Fault, "retainedProgress">;
+   return complete(encodeFaultPack(fault), true);
+  }).catch(() => {
+   if (!session.closed) this.hub.retirement.close();
+  }).finally(() => {
+   session.abort.signal.removeEventListener("abort", abort);
+   if (this.pending.get(req) === controller) this.pending.delete(req);
+  });
  }
 }

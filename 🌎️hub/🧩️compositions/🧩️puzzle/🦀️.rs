@@ -31,6 +31,7 @@ pub fn plugin() -> Result<Plugin<PuzzleApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native("Puzzle", "Puzzle"))
         .version("0.1.0")
         .package_id("semio:puzzle")
+        .tags(["3d-artifacts"])
         .declare_artifact(semio_s_artifact_puzzle_2d::artifact::<PuzzleApps>())
         .declare_artifact(semio_s_artifact_puzzle_3d::artifact::<PuzzleApps>())
         .declare_artifact(semio_s_artifact_puzzle_5d::artifact::<PuzzleApps>())

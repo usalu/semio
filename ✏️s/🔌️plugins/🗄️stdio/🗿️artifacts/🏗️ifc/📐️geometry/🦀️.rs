@@ -157,7 +157,8 @@ fn payload_camera(bounds: [Point; 2]) -> Option<(Point, Point)> {
     let span = subtract(bounds[1], bounds[0]);
     if span.iter().any(|value| !value.is_finite()) { return None; }
     let target = std::array::from_fn(|axis| bounds[0][axis] + span[axis] / 2.);
-    let extent = span.into_iter().fold(1., f64::max);
+    let extent = span.into_iter().fold(0., f64::max);
+    let extent = if extent > 0. { extent.max(0.1) } else { 1. };
     let position: Point = std::array::from_fn(|axis| { let offset = [1.5, -1.5, 1.2][axis] * extent; let preferred = target[axis] + offset; if preferred.is_finite() { preferred } else { target[axis] - offset } });
     position.iter().chain(target.iter()).all(|value| value.is_finite()).then_some((position, target))
 }

@@ -100,6 +100,7 @@ impl ArtifactSerializer for SemioAnimationToGltf {
                         }
                         (GltfAccessorType::Scalar, v)
                     }
+                    GltfAnimationPath::Pointer => continue,
                 };
                 let output_count = ch.keyframes.len();
                 let output_acc = push_accessor(&mut buffers, &mut buffer_views, &mut accessors, GltfComponentType::Float, accessor_type, &output_values, output_count);

@@ -45,7 +45,7 @@ function walkRustSources(dir: string, out: string[]): void {
  * `renderer-modules` in particular is a build-output directory that legitimately doesn't exist
  * until a wgpu build populates it. */
 async function checkPlaygroundAliasFreshness(): Promise<string[]> {
-  const viteConfigPath = join(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts");
+  const viteConfigPath = join(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📦️release.ts");
   const source = await Bun.file(viteConfigPath).text();
   const aliasPattern = /\{\s*find:\s*(?:"([^"]+)"|(\/\^[^,]+?\$\/u)),\s*replacement:\s*path\.resolve\(repoRoot,\s*"([^"]+)"\)\s*\}/g;
   const failures: string[] = [];

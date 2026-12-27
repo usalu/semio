@@ -229,7 +229,7 @@ pub(super) async fn activate_verified_mixed_release_v1(
     let artifact_kind_count = codecs.iter().map(|row| row.identity.artifact_kind.as_str()).collect::<BTreeSet<_>>().len();
     let catalog = VerifiedTrustedCatalog {
         residency, guests: guests.into_boxed_slice(), progress: Arc::clone(progress), packages: singletons.into_boxed_slice(), grouped_modules: grouped_modules.into_boxed_slice(),
-        codecs: codecs.into_boxed_slice(), artifact_kind_count, open_targets: open_targets.into_boxed_slice(), factory_assets: factory_assets.into_boxed_slice(), generation_id: profile.generation_id,
+        codecs: codecs.into_boxed_slice(), artifact_kind_count, open_targets: open_targets.into_boxed_slice(), factory_assets: factory_assets.into_boxed_slice(), generation_id: profile.generation_id, current_pointer_token: None,
     };
     Ok((catalog, registration))
 }

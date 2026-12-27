@@ -22,6 +22,8 @@ extern crate semio_framework_schema as framework_schema;
 use semio_s_artifact_draw_drawing_editor_commands::artboard::{fit_artboard_to_drawing, set_artboard_size};
 use semio_s_artifact_draw_drawing_editor_commands::{flatten_boolean, erase_paths, offset_path, simplify_paths, outline_stroke, preview_path_operation};
 use semio_s_artifact_draw_drawing_editor_commands::{copy_style, paste_style};
+use semio_s_artifact_draw_drawing_editor_commands::toggle_layer_locked;
+use semio_s_artifact_draw_drawing_editor_commands::{new_drawing, new_drawing_answer};
 use semio_s_artifact_draw_drawing_editor_commands::{edit_text, text_edit_cancel, text_edit_commit, text_edit_input};
 use semio_s_artifact_draw_drawing_editor_commands::view_window::{zoom_in, zoom_out, zoom_actual, fit_artboard, fit_drawing, fit_selection, set_grid_visible, set_rulers_visible, set_grid_spacing};
 use semio_s_artifact_draw_drawing_editor_commands::cycle_selection::{gesture_next, gesture_previous};
@@ -168,6 +170,9 @@ semio_plugin::app_commands! {
         "textEditInput" as "text-edit-input" => text_edit_input::TextEditInput,
         "textEditCommit" as "text-edit-commit" => text_edit_commit::TextEditCommit,
         "textEditCancel" as "text-edit-cancel" => text_edit_cancel::TextEditCancel,
+        "newDrawing" as "new-drawing" => new_drawing::NewDrawing,
+        "newDrawingAnswer" as "new-drawing-answer" => new_drawing_answer::NewDrawingAnswer,
+        "toggleLayerLocked" as "toggle-layer-locked" => toggle_layer_locked::ToggleLayerLocked,
     }
 }
 
@@ -229,7 +234,7 @@ use image_job::DrawingImageCommandJobFactory;
 pub mod import_job {
     use super::{DrawingCommand, DrawingPlayApp};
     use semio_s_artifact_draw_drawing_editor_io_commands::import as io;
-    pub use io::Work;
+    pub use io::{CONTRACT, Work};
     pub type App = semio_plugin::EditorApp<DrawingPlayApp>;
     pub type DrawingImportCommandJobFactory = io::DrawingImportCommandJobFactory<App>;
     fn extract(command: &dyn std::any::Any) -> Option<&semio_s_artifact_draw_drawing_editor_commands::import_document::ImportDocument> {
@@ -243,7 +248,7 @@ use import_job::DrawingImportCommandJobFactory;
 /// 🧵️ The path-operation jobs live in the region jobs crate; this module pins them to the editor's app and command enum.
 pub mod region_job {
     use semio_s_artifact_draw_drawing_editor_region_jobs as jobs;
-    pub use jobs::{build, FIT_TOLERANCE, FLATTEN_TOLERANCE};
+    pub use jobs::{build, CONTRACT, FIT_TOLERANCE, FLATTEN_TOLERANCE};
     pub type App = semio_plugin::EditorApp<super::DrawingPlayApp>;
     pub type Work = jobs::Work<App>;
     pub type DrawingRegionCommandJobFactory = jobs::DrawingRegionCommandJobFactory<App>;

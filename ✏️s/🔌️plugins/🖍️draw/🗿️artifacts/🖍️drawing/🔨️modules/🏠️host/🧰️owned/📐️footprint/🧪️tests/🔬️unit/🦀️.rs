@@ -221,7 +221,7 @@ fn paged_native_drawing_snapshot_record_footprint_matches_actual_root_and_asset_
     let (snapshot, allocation) = observe(|| semio_s_artifact_draw_drawing_model::default_drawing_document(&long, Some(&long)));
     assert!(!allocation.overflowed);
     let root_retained = allocation.requested_bytes.checked_sub(allocation.released_bytes).unwrap();
-    let ((key, asset), allocation) = observe(|| (PagedUtf8::try_from_str(&long).unwrap(), DrawingImageAsset { width: long.len() as u32, height: 1, samples: vec![[1,2,3,4];long.len()].into() }));
+    let ((key, asset), allocation) = observe(|| (PagedUtf8::try_from_str(&long).unwrap(), semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(long.len() as u32,1,vec![[1,2,3,4];long.len()]).unwrap()));
     assert!(!allocation.overflowed);
     let asset_retained = allocation.requested_bytes.checked_sub(allocation.released_bytes).unwrap();
     for (source, retained) in [(DrawingRecordFootprintSource::Snapshot(&snapshot), root_retained), (DrawingRecordFootprintSource::Asset(&key, &asset), asset_retained)] {

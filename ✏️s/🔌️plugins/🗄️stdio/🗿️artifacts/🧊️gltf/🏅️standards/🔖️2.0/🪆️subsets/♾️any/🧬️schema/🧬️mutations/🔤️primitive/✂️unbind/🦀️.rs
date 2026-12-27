@@ -45,7 +45,7 @@ where
         return Vec::new();
     };
     let accessor = base.document.meshes[p.mesh].primitives[p.primitive].attributes[index].1;
-    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_attribute::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_attribute::GltfBindPrimitiveAttributePayload { mesh: p.mesh, primitive: p.primitive, semantic: p.semantic.clone(), accessor })];
+    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_attribute::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_attribute::GltfBindPrimitiveAttributePayload { restoring: accessor >= base.document.accessors.len(), mesh: p.mesh, primitive: p.primitive, semantic: p.semantic.clone(), accessor })];
     if index + 1 != base.document.meshes[p.mesh].primitives[p.primitive].attributes.len() {
         rows.push(crate::standards::v2_0::subsets::any::schema::mutations::move_primitive_attribute::mutation(crate::standards::v2_0::subsets::any::schema::mutations::move_primitive_attribute::GltfMovePrimitiveAttributePayload { mesh: p.mesh, primitive: p.primitive, semantic: p.semantic.clone(), position: index }));
     }

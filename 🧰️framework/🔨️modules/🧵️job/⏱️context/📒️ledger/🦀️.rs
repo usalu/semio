@@ -265,6 +265,8 @@ impl<'a> StepLedger<'a> {
     pub fn original_total_fuel_remaining(&self)->u64{let work=self.work_units_spent.saturating_sub(u128::from(self.reserved_return_work));let remaining=self.original_total_fuel.saturating_sub(u64::try_from(work.saturating_sub(self.original_total_work_start)).unwrap_or(u64::MAX));self.return_budget.as_ref().filter(|budget|budget.get().is_bound()).map_or(remaining,|budget|remaining.min(budget.get().remaining().map_or(0,|remaining|remaining.1)))}
     pub fn original_absolute_deadline_us(&self)->u64{self.original_absolute_deadline}
     pub fn original_total_retained_grant(&self)->RetainedCloneGrant{let current=retained_delta(*self.retained_progress,self.reserved_return_progress);let remaining=retained_remaining(self.original_total_retained,retained_delta(current,self.original_total_retained_start));let turn=retained_min(remaining,retained_remaining(self.issued_ceiling.0,retained_delta(current,self.issued_start)));self.return_budget.as_ref().filter(|budget|budget.get().is_bound()).map_or(turn,|budget|retained_min(turn,budget.get().remaining().map_or(RetainedCloneGrant::default(),|remaining|remaining.0)))}
+    /// 📒️ The return stock behind [`Self::original_source_total_grant`], for the text of a refusal.
+    pub fn original_return_stock_text(&self)->String{self.return_budget.as_ref().map_or_else(||"no return stock".to_string(),|budget|budget.get().stock_text())}
     /// 🏛️ The Source's own remaining total, independent of this turn's issued ceiling, so a narrow turn is never mistaken for a permanent misfit.
     pub fn original_source_total_grant(&self)->RetainedCloneGrant{
         let current=retained_delta(*self.retained_progress,self.reserved_return_progress);

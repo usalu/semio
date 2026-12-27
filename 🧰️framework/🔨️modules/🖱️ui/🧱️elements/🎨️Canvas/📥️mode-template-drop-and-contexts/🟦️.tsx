@@ -157,7 +157,7 @@ export function useModeTemplateDropAndPreview({ stackDropElementsRef, modeBodyRe
 }
 
 /** ⌨ Builds the new window callback, the keybindings, the dock and render contexts and the rendered body. */
-export function useModeShortcutsAndContexts({ canMaximize, maximizedStackPath, setMaximizedStackPath, onWindowOpenInNewWindow, activeWindowId, closeWindow, layoutState, toggleMaximize, previewDragState, tabInsertPreview, draggedInsertTabs, registerStackDropTargets, mobile, noopDrag, startTabDrag, clearPendingDrag, activateWindow, deactivateActiveWindow, windowsById, onAxisLayoutChanged, onJoinCornerResize, registerAxisGroup, registerAxisElement, dragState, modeT, children }: Pick<ReturnType<typeof useModeTemplateDropAndPreview>, "canMaximize" | "previewDragState" | "tabInsertPreview" | "draggedInsertTabs" | "noopDrag"> & Pick<ReturnType<typeof useModeLayoutState>, "maximizedStackPath" | "setMaximizedStackPath" | "layoutState" | "windowsById" | "dragState" | "modeT"> & { readonly onWindowOpenInNewWindow: ((windowId: string) => void) | undefined; readonly activeWindowId: string | null; readonly mobile: boolean; readonly children: React.ReactNode } & Pick<ReturnType<typeof useModeWindowCallbacks>, "closeWindow" | "toggleMaximize" | "registerStackDropTargets" | "startTabDrag" | "clearPendingDrag" | "activateWindow" | "deactivateActiveWindow"> & Pick<ReturnType<typeof useModeDragEffectsAndAxisCallbacks>, "onAxisLayoutChanged" | "onJoinCornerResize" | "registerAxisGroup" | "registerAxisElement">) {
+export function useModeShortcutsAndContexts({ keepLastWindow, canMaximize, maximizedStackPath, setMaximizedStackPath, onWindowOpenInNewWindow, activeWindowId, closeWindow, layoutState, toggleMaximize, previewDragState, tabInsertPreview, draggedInsertTabs, registerStackDropTargets, mobile, noopDrag, startTabDrag, clearPendingDrag, activateWindow, deactivateActiveWindow, windowsById, onAxisLayoutChanged, onJoinCornerResize, registerAxisGroup, registerAxisElement, dragState, modeT, children }: Pick<ReturnType<typeof useModeTemplateDropAndPreview>, "canMaximize" | "previewDragState" | "tabInsertPreview" | "draggedInsertTabs" | "noopDrag"> & Pick<ReturnType<typeof useModeLayoutState>, "maximizedStackPath" | "setMaximizedStackPath" | "layoutState" | "windowsById" | "dragState" | "modeT"> & { readonly onWindowOpenInNewWindow: ((windowId: string) => void) | undefined; readonly activeWindowId: string | null; readonly mobile: boolean; readonly children: React.ReactNode } & Pick<ReturnType<typeof useModeWindowCallbacks>, "closeWindow" | "toggleMaximize" | "registerStackDropTargets" | "startTabDrag" | "clearPendingDrag" | "activateWindow" | "deactivateActiveWindow"> & Pick<ReturnType<typeof useModeDragEffectsAndAxisCallbacks>, "onAxisLayoutChanged" | "onJoinCornerResize" | "registerAxisGroup" | "registerAxisElement"> & Readonly<{ keepLastWindow: boolean }>) {
   reactHostPort.useEffect(() => {
     if (canMaximize || maximizedStackPath === null) return;
     setMaximizedStackPath(null);
@@ -173,11 +173,11 @@ export function useModeShortcutsAndContexts({ canMaximize, maximizedStackPath, s
   useControlKeybinding(
     "ui.window.close",
     () => {
-      if (!activeWindowId) return;
+      if (!activeWindowId || keepLastWindow && !canMaximize) return;
       closeWindow(activeWindowId);
     },
     { enabled: Boolean(activeWindowId) },
-    [activeWindowId, closeWindow],
+    [activeWindowId, canMaximize, closeWindow, keepLastWindow],
   );
 
   useControlKeybinding(
@@ -211,13 +211,14 @@ export function useModeShortcutsAndContexts({ canMaximize, maximizedStackPath, s
       startTabDrag: mobile ? noopDrag : startTabDrag,
       clearPendingDrag,
       closeWindow,
+      closable: !keepLastWindow || canMaximize,
       activateWindow,
       deactivateActiveWindow,
       maximizedStackPath,
       canMaximize,
       toggleMaximize,
     }),
-    [mobile, noopDrag, previewDragState, tabInsertPreview, draggedInsertTabs, registerStackDropTargets, startTabDrag, clearPendingDrag, closeWindow, activateWindow, deactivateActiveWindow, maximizedStackPath, canMaximize, toggleMaximize],
+    [mobile, noopDrag, previewDragState, tabInsertPreview, draggedInsertTabs, registerStackDropTargets, startTabDrag, clearPendingDrag, closeWindow, keepLastWindow, activateWindow, deactivateActiveWindow, maximizedStackPath, canMaximize, toggleMaximize],
   );
 
   const renderContext = reactHostPort.useMemo<ModeRenderContext>(

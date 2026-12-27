@@ -25,7 +25,7 @@ bundle() {
   cp -cR "$kept/." "$official/cad/"
   rows=("${rows[@]//$kept/$official/cad}")
   (cd "$LIVE/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript" &&
-    bash "$HERE/granted.sh" "${MEMORY_MB:-2100}" "${CPU:-2}" env "${rows[@]}" SITE_STAGE="$SITE_STAGE" SITE_SESSION="$SITE_SESSION" "$BUN" --bun "$LIVE/node_modules/vite/bin/vite.js" build --config "$HERE/publish-site.vite.mts" --configLoader native --mode prototype --logLevel warn)
+    bash "$HERE/granted.sh" "${MEMORY_MB:-2100}" "${CPU:-2}" env "${rows[@]}" SITE_STAGE="$SITE_STAGE" SITE_SESSION="$SITE_SESSION" "$BUN" --smol --bun "$LIVE/node_modules/vite/bin/vite.js" build --config "$HERE/publish-site.vite.mts" --configLoader native --mode prototype --logLevel warn)
 }
 case "${1:-all}" in
   bundle) bundle ;;

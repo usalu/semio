@@ -37,9 +37,9 @@ export type Accessor = { bufferView: number; byteOffset?: number; componentType:
 export const componentWidth = (component: ComponentCode): number => (component === ComponentType.Byte || component === ComponentType.UnsignedByte ? 1 : component === ComponentType.Short || component === ComponentType.UnsignedShort ? 2 : 4);
 
 /** 📐️ The options of one accessor: the buffer view target, min/max per component, `normalized` integers and `aligned` elements (each element padded with zeros to a 4-byte boundary, written as the view's `byteStride`, as glTF requires for the small vertex attribute types). */
-export type AddOptions = { target?: number; bounds?: boolean; normalized?: boolean; aligned?: boolean };
+export type AddOptions = { target?: number; bounds?: boolean; normalized?: boolean; aligned?: boolean; usage?: "inverse-bind" | "animation" };
 
-type Lane = { readonly writer: ByteWriter; readonly target: number | undefined; readonly stride: number | undefined };
+type Lane = { readonly writer: ByteWriter; readonly target: number | undefined; readonly stride: number | undefined; readonly usage: AddOptions["usage"] };
 type Place = { readonly writer: ByteWriter; readonly offset: number; readonly stride: number | undefined };
 
 /** 🧰️ Accumulates buffer views and accessors; every view starts on a 4-byte boundary. Repeated payloads share a typed accessor after an exact encoded comparison. Large documents also reuse short payloads through a bounded index. Writing every value counts as work of the optional `pace`, so one huge accessor stays cancellable. `compact` writes min and max as the shortest decimals of the same 32-bit floats and packs the accessors of one kind (same target and element stride) into one shared buffer view each, addressed by the accessors' `byteOffset`; every vertex attribute view then carries its `byteStride`, as glTF requires of a view that several accessors share. */
@@ -63,10 +63,10 @@ export class BufferBuilder {
     this.compact = compact;
   }
 
-  private lane(target: number | undefined, stride: number | undefined): Lane {
-    const found = this.lanes.find((lane) => lane.target === target && lane.stride === stride);
+  private lane(target: number | undefined, stride: number | undefined, usage: AddOptions["usage"]): Lane {
+    const found = this.lanes.find((lane) => lane.target === target && lane.stride === stride && lane.usage === usage);
     if (found !== undefined) return found;
-    const lane = { writer: new ByteWriter(), target, stride };
+    const lane = { writer: new ByteWriter(), target, stride, usage };
     this.lanes.push(lane);
     return lane;
   }
@@ -133,11 +133,11 @@ export class BufferBuilder {
     const width = componentWidth(componentType);
     const stride = options.aligned === true ? Math.ceil((width * components) / 4) * 4 : width * components;
     const indexForSize = values.length*width >= 1024 ? this.shared : this.total >= 128*1024 ? this.short : undefined;
-    const key = indexForSize && this.key(values, componentType, type, options.target, options.bounds === true, `${options.normalized === true ? "n" : ""}${options.aligned === true ? "a" : ""}`);
+    const key = indexForSize && this.key(values, componentType, type, options.target, options.bounds === true, `${options.normalized === true ? "n" : ""}${options.aligned === true ? "a" : ""}/${options.usage ?? ""}`);
     const candidates = key === undefined ? undefined : indexForSize?.get(key);
     const match = candidates?.find((index) => this.matches(index, values, componentType));
     if (match !== undefined) return match;
-    const lane = this.compact ? this.lane(options.target, options.target === BufferTarget.Attribute ? stride : undefined) : undefined;
+    const lane = this.compact ? this.lane(options.target, options.target === BufferTarget.Attribute ? stride : undefined, options.usage) : undefined;
     const writer = lane?.writer ?? this.writer;
     const byteOffset = writer.length;
     const write = componentType === ComponentType.Float ? (v: number) => writer.f32(v) : componentType === ComponentType.UnsignedInt ? (v: number) => writer.u32(v) : componentType === ComponentType.UnsignedShort || componentType === ComponentType.Short ? (v: number) => writer.u16(v) : (v: number) => writer.u8(v);

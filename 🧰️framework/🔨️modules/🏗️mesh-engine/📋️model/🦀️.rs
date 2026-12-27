@@ -242,6 +242,8 @@ pub struct MeshData {
     #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Vec::is_empty"))]
     pub edge_ids: Vec<u32>,
     #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Vec::is_empty"))]
+    pub edge_vertex_ids: Vec<u32>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Vec::is_empty"))]
     pub edge_uvs: Vec<f32>,
     #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Vec::is_empty"))]
     pub edge_is_seam: Vec<u8>,
@@ -257,7 +259,7 @@ pub struct MeshData {
     pub component_references: ComponentReferenceTable,
 }
 
-pack::value::artifact_retire_struct!(MeshData {positions,normals,colors,indices,uvs,face_ids,vertex_ids,edge_positions,edge_ids,edge_uvs,edge_is_seam,paint_texture_base64,attributes,materials,textures,component_references});
+pack::value::artifact_retire_struct!(MeshData {positions,normals,colors,indices,uvs,face_ids,vertex_ids,edge_positions,edge_ids,edge_vertex_ids,edge_uvs,edge_is_seam,paint_texture_base64,attributes,materials,textures,component_references});
 pack::value::artifact_retire_struct!(MeshAttribute {domain,semantic,interpolation,values,indices});
 pack::value::artifact_retire_struct!(MeshTexture {mime,bytes});
 pack::value::artifact_retire_struct!(PolygonMeshSource {vertices,faces,attributes,materials,textures,surface});
@@ -268,7 +270,7 @@ impl pack::value::ToValue for MeshData {
         use pack::value::{DslValue,ToValue};
         let mut fields=vec![("positions".into(),self.positions.to_value()),("normals".into(),self.normals.to_value()),("colors".into(),self.colors.to_value()),("indices".into(),self.indices.to_value())];
         macro_rules! sparse {($name:literal,$field:ident)=>{if !self.$field.is_empty(){fields.push(($name.into(),self.$field.to_value()));}};}
-        sparse!("uvs",uvs);sparse!("faceIds",face_ids);sparse!("vertexIds",vertex_ids);sparse!("edgePositions",edge_positions);sparse!("edgeIds",edge_ids);sparse!("edgeUvs",edge_uvs);sparse!("edgeIsSeam",edge_is_seam);
+        sparse!("uvs",uvs);sparse!("faceIds",face_ids);sparse!("vertexIds",vertex_ids);sparse!("edgePositions",edge_positions);sparse!("edgeIds",edge_ids);sparse!("edgeVertexIds",edge_vertex_ids);sparse!("edgeUvs",edge_uvs);sparse!("edgeIsSeam",edge_is_seam);
         if let Some(texture)=&self.paint_texture_base64{fields.push(("paintTextureBase64".into(),texture.to_value()));}
         sparse!("attributes",attributes);sparse!("materials",materials);sparse!("textures",textures);sparse!("componentReferences",component_references);
         DslValue::Object(fields)
@@ -297,6 +299,7 @@ impl pack::value::FromValue for MeshData {
             vertex_ids: decode_vec(field("vertexIds"), "vertexIds")?,
             edge_positions: decode_vec(field("edgePositions"), "edgePositions")?,
             edge_ids: decode_vec(field("edgeIds"), "edgeIds")?,
+            edge_vertex_ids: decode_vec(field("edgeVertexIds"), "edgeVertexIds")?,
             edge_uvs: decode_vec(field("edgeUvs"), "edgeUvs")?,
             edge_is_seam: decode_vec(field("edgeIsSeam"), "edgeIsSeam")?,
             attributes: field("attributes").map(HistoryFoldIndex::<String,MeshAttribute>::from_value).transpose()?.unwrap_or_default(),
@@ -316,6 +319,7 @@ impl pack::value::FromValue for MeshData {
 impl MeshData {
     /// 🎯️ Validates lossless component labels against their numeric picking buffers.
     pub fn validate_component_references(&self)->Result<(),String> {
+        if !self.edge_vertex_ids.is_empty() && (self.edge_positions.len() % 3 != 0 || self.edge_vertex_ids.len() != self.edge_positions.len() / 3) { return Err("edge vertex identities must match edge endpoints".into()); }
         for(domain,labels)in &self.component_references {
             let(ids,count)=match domain.as_str() {"face"=>(&self.face_ids,self.indices.len()/3),"edge"=>(&self.edge_ids,self.edge_positions.len()/6),"vertex"=>(&self.vertex_ids,self.positions.len()/3),_=>return Err("analytic component references contain an unknown domain".into())};
             if labels.len()>600_000 || labels.len()>count || ids.len()!=count || ids.iter().any(|id|*id as usize>=labels.len() && !(domain=="vertex" && *id==u32::MAX)) || labels.iter().any(|label|!mesh_name_valid(label)) {return Err("analytic component references require complete picking buffers and bounded full labels".into());}
@@ -417,6 +421,7 @@ impl From<MeshData> for json::Value {
         if !mesh.vertex_ids.is_empty() { object.insert("vertexIds", ints(mesh.vertex_ids)); }
         if !mesh.edge_positions.is_empty() { object.insert("edgePositions", floats(mesh.edge_positions)); }
         if !mesh.edge_ids.is_empty() { object.insert("edgeIds", ints(mesh.edge_ids)); }
+        if !mesh.edge_vertex_ids.is_empty() { object.insert("edgeVertexIds", ints(mesh.edge_vertex_ids)); }
         if !mesh.edge_uvs.is_empty() { object.insert("edgeUvs", floats(mesh.edge_uvs)); }
         if !mesh.edge_is_seam.is_empty() { object.insert("edgeIsSeam", bytes(mesh.edge_is_seam)); }
         if let Some(texture) = mesh.paint_texture_base64 { object.insert("paintTextureBase64", json::Value::from(texture)); }

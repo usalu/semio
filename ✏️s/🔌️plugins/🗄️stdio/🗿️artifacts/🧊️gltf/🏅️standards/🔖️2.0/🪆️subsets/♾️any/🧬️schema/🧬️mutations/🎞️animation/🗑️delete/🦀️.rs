@@ -35,7 +35,7 @@ where
     if validate(p, base).is_err() {
         return Vec::new();
     }
-    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_animation::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_animation::GltfCreateAnimationPayload { position: p.index, animation: Some(Box::new(base.document.animations[p.index].clone())) })];
+    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_animation::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_animation::GltfCreateAnimationPayload { restoring: crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::check_animation(&base.document.animations[p.index], &crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::GltfLengths::of(base)).is_err(), position: p.index, animation: Some(Box::new(base.document.animations[p.index].clone())) })];
 
     rows.reverse();
     rows

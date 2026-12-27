@@ -44,6 +44,9 @@ pub struct TextOverlayStyle {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[value(default, skip_serializing_if = "std::ops::Not::not")]
     pub italic: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub bold: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue)]

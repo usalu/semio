@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "engines": [
+        "surface",
+        "graph"
+      ],
+      "accept": true
+    },
+    {
+      "engines": [
+        "graph"
+      ],
+      "accept": true
+    },
+    {
+      "engines": [],
+      "accept": false
+    },
+    {
+      "engines": [
+        "surface",
+        "surface"
+      ],
+      "accept": false
+    },
+    {
+      "engines": [
+        "not-registered"
+      ],
+      "accept": false
+    },
+    {
+      "engines": [
+        "../graph"
+      ],
+      "accept": false
+    }
+  ]
+}

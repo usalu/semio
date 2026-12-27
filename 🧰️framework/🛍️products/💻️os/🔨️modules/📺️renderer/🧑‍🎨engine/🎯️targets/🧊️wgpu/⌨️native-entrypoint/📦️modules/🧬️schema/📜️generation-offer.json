@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.native.generation-offer/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "offerId",
+    "profile",
+    "modules"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.native.generation-offer/v1"
+    },
+    "offerId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "profile": {
+      "enum": [
+        "prototype",
+        "release"
+      ]
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pluginId",
+          "packageId",
+          "wasmSha256",
+          "semanticDescriptorSha256",
+          "root",
+          "consumes"
+        ],
+        "properties": {
+          "pluginId": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 64
+          },
+          "packageId": {
+            "type": "string",
+            "pattern": "^semio:[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 256
+          },
+          "wasmSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "semanticDescriptorSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "root": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 224
+          },
+          "consumes": {
+            "type": "array",
+            "maxItems": 128,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Policy": {
+      "const": {
+        "maximumAccepted": 256,
+        "maximumPending": 1,
+        "maximumReleased": 512,
+        "maximumResponseBytes": 131072,
+        "rejectedRetryMilliseconds": 1000,
+        "rejectedRetryMaximumMilliseconds": 30000
+      }
+    }
+  }
+}

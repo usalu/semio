@@ -70,4 +70,20 @@ describe("🫳️ a dragged tree row", () => {
     expect(rowOf(container, "one").hasAttribute("data-drag-hidden")).toBe(false);
     expect(rowOf(container, "two").hasAttribute("data-drop-place")).toBe(false);
   });
+
+  it("starts a reorder from the row itself, with no handle pressed first", () => {
+    const mime = "application/x-semio-tree-row-reorder";
+    const handleDrop = vi.fn();
+    const rows = ["first", "second"].map((id) => ({ id, label: id, draggable: true, dragData: { [mime]: JSON.stringify({ layerId: id }) } }));
+    const { container, getByText } = render(<Tree sections={[{ ...sections[0]!, items: rows }]} dragAndDropController={{ rowReorderMime: mime, handleDrop }} />);
+    const held = new Map<string, string>();
+    const dataTransfer = { ...transfer(), types: [] as string[], setData: (kind: string, value: string) => { held.set(kind, value); dataTransfer.types.push(kind); }, getData: (kind: string) => held.get(kind) ?? "" };
+    const source = getByText("first").closest<HTMLElement>('[draggable="true"]');
+    expect(source).not.toBeNull();
+    act(() => void fireEvent.dragStart(source!, { dataTransfer }));
+    act(() => void fireEvent.drop(rowOf(container, "second"), { dataTransfer }));
+    expect(handleDrop).toHaveBeenCalledTimes(1);
+    expect(handleDrop.mock.calls[0]![0].data[mime]).toBe('{"layerId":"first"}');
+    expect(handleDrop.mock.calls[0]![0].target.id).toBe("second");
+  });
 });

@@ -10,8 +10,142 @@ use super::*;
 #[derive(Clone,Copy)]
 pub struct TrustedDrawRosterInstance { instance:u32, component:[u8;32] }
 
+/// 🧭️ The tags and direct dependencies of an admitted plugin generation.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PluginGroupMetadata {
+    pub tags: Vec<String>,
+    pub dependencies: Vec<String>,
+}
+
+impl PluginGroupMetadata {
+    /// 📋️ Extracts the group and dependency information of a plugin manifest.
+    pub fn from_manifest(manifest: &semio_framework::manifest::PluginManifest) -> Self {
+        Self {
+            tags: manifest.tags.clone(),
+            dependencies: manifest.dependencies.iter().map(|dependency| dependency.plugin_id.clone()).collect(),
+        }
+    }
+}
+
+/// 🧩️ Overlays admitted generations and resident plugins onto the boot catalogue.
+pub fn effective_plugin_groups(
+    catalog: impl IntoIterator<Item = (String, PluginGroupMetadata)>,
+    retained: impl IntoIterator<Item = (String, PluginGroupMetadata)>,
+    resident: impl IntoIterator<Item = (String, PluginGroupMetadata)>,
+) -> std::collections::BTreeMap<String, PluginGroupMetadata> {
+    let mut groups: std::collections::BTreeMap<_, _> = catalog.into_iter().collect();
+    groups.extend(retained);
+    groups.extend(resident);
+    groups
+}
+
+#[cfg(test)]
+mod plugin_group_metadata_tests {
+    use super::{effective_plugin_groups, PluginGroupMetadata};
+
+    fn rows(value: &serde_json::Value) -> Vec<(String, PluginGroupMetadata)> {
+        value.as_array().unwrap().iter().map(|row| {
+            let strings = |name: &str| row[name].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_string()).collect();
+            (row["id"].as_str().unwrap().to_string(), PluginGroupMetadata { tags: strings("tags"), dependencies: strings("dependencies") })
+        }).collect()
+    }
+
+    #[test]
+    fn effective_groups_follow_the_portable_generation_cases() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️group-metadata.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let groups = effective_plugin_groups(rows(&case["catalog"]), rows(&case["retained"]), rows(&case["resident"]));
+            let expected: std::collections::BTreeMap<_, _> = rows(&case["expected"]).into_iter().collect();
+            assert_eq!(groups, expected, "{}", case["name"]);
+        }
+    }
+}
+
+/// 📥️ A cancellable detached receipt and descriptor loading stage.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct NativeGenerationLoad {
+    pub cancel: Option<CancelToken>,
+    pub completed: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    pub observed: usize,
+    pub total: usize,
+    pub answer: semio_renderer_wgpu_shell_surfaces::ShellDetached<Result<Vec<ProgramBridgeEntry>, String>>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Drop for NativeGenerationLoad {
+    fn drop(&mut self) { if let Some(cancel) = &self.cancel { cancel.cancel_now(); } }
+}
+
+/// ⏳️ The eligibility snapshot used to retry a deferred native roster without spinning.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct NativeReloadGate {
+    pub selected: std::collections::BTreeSet<String>,
+    pub blocked: std::collections::BTreeSet<String>,
+    pub residents: Vec<ProgramBridgeEntry>,
+}
+
+/// 🧵️ A native reload owns its detached admission and the exact resident generation it observed.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct NativePluginReload {
+    pub residents: Vec<ProgramBridgeEntry>,
+    pub ids: Vec<String>,
+    pub ordered: Vec<String>,
+    pub retirement_order: Vec<String>,
+    pub lease_guard: Option<ProgramBridgeEntry>,
+    pub catalog: Option<Vec<ProgramBridgeEntry>>,
+    pub offer_entries: Vec<ProgramBridgeEntry>,
+    pub previous_pending: Option<Vec<ProgramBridgeEntry>>,
+    pub previous_gate: Option<NativeReloadGate>,
+    pub automatic: bool,
+    pub destructive: bool,
+    pub retiring: std::collections::BTreeSet<String>,
+    pub mounting: Vec<ProgramBridgeEntry>,
+    pub groups: std::collections::BTreeMap<String, PluginGroupMetadata>,
+    pub cancel: CancelToken,
+    pub completed: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    pub observed: usize,
+    pub answer: semio_renderer_wgpu_shell_surfaces::ShellDetached<Result<(), String>>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Drop for NativePluginReload {
+    fn drop(&mut self) { self.cancel.cancel_now(); }
+}
+
+/// 🌐️ Retains a browser candidate lease until a fresh shell turn admits it.
+#[cfg(target_arch = "wasm32")]
+pub struct BrowserPluginReload {
+    pub operation: String,
+    pub selected: Vec<String>,
+    pub residents: Vec<ProgramBridgeEntry>,
+    pub granting: bool,
+    pub hub_generation: Option<String>,
+    pub cancel: CancelToken,
+    pub answer: semio_renderer_wgpu_shell_surfaces::ShellDetached<Result<semio_renderer_wgpu_program_bridge::PreparedJsPluginReload, String>>,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Drop for BrowserPluginReload {
+    fn drop(&mut self) { self.cancel.cancel_now(); semio_renderer_wgpu_program_bridge::cancel_js_plugin_reload(&self.operation); }
+}
+
+/// 📇️ One cancellable scoped Hub snapshot refresh.
+#[cfg(target_arch = "wasm32")]
+pub struct BrowserHubRefresh {
+    pub cancel: CancelToken,
+    pub answer: semio_renderer_wgpu_shell_surfaces::ShellDetached<Result<semio_renderer_wgpu_program_bridge::BrowserHubSnapshot, String>>,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Drop for BrowserHubRefresh {
+    fn drop(&mut self) { self.cancel.cancel_now(); semio_renderer_wgpu_program_bridge::cancel_js_plugin_reload("hub discovery"); }
+}
+
 pub struct PluginState {
     pub plugins: Vec<ProgramBridgeEntry>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub plugin_modules_root: Option<std::path::PathBuf>,
+    pub retained_plugin_groups: std::collections::BTreeMap<String, PluginGroupMetadata>,
     #[cfg(not(target_arch = "wasm32"))]
     pub gateway_transactions: semio_renderer_wgpu_program_bridge::transaction_registry::TransactionRegistry<semio_renderer_wgpu_program_bridge::transaction_owner::GatewayTransactionOwner>,
     #[cfg(not(target_arch = "wasm32"))]
@@ -53,6 +187,30 @@ pub struct PluginState {
     /// what chrome reads; its `cancel` is what [`Self::cancel_plugin_install`] fires. Never persisted,
     /// never a document command.
     pub plugin_install: Option<ShellPluginInstall>,
+    #[cfg(target_arch = "wasm32")]
+    pub browser_reload: Option<BrowserPluginReload>,
+    #[cfg(target_arch = "wasm32")]
+    pub browser_hub_snapshot: Option<semio_renderer_wgpu_program_bridge::BrowserHubSnapshot>,
+    #[cfg(target_arch = "wasm32")]
+    pub browser_hub_refresh: Option<BrowserHubRefresh>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_reload: Option<NativePluginReload>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_generation_load: Option<NativeGenerationLoad>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub pending_native_offer: Option<semio_renderer_wgpu_host_base::native_generation_channel::HeldNativeOffer>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub pending_native_reload: Option<Vec<ProgramBridgeEntry>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_catalog: Option<Vec<ProgramBridgeEntry>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_deferred_gate: Option<NativeReloadGate>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub suppressed_native_plugins: std::collections::BTreeSet<String>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_known_plugins: std::collections::BTreeSet<String>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_channel_loss_reported: bool,
 }
 
 fn draw_roster_identity_matches(pin:Option<&[u8;32]>,plugin:&str,package:Option<&str>,hash:Option<&str>,manifest_plugin:&str,version:&str,app:&str,window_kind:&str,body:&str)->bool {
@@ -98,6 +256,20 @@ fn set_draw_roster_instance(slots:&mut [Option<TrustedDrawRosterInstance>;64],in
 }
 fn draw_roster_digest(slots:&[Option<TrustedDrawRosterInstance>;64],instance:u32)->Option<[u8;32]> { slots.iter().flatten().find(|entry|entry.instance==instance).map(|entry|entry.component) }
 impl PluginState {
+    /// 🌐️ Resolves the latest known plugin group metadata for selection and display.
+    pub fn plugin_group_metadata(&self) -> std::collections::BTreeMap<String, PluginGroupMetadata> {
+        #[cfg(target_arch = "wasm32")]
+        let catalog = semio_renderer_wgpu_program_bridge::plugin_catalog_v1().plugins.iter().map(|entry| (
+            entry.plugin_id.clone(),
+            PluginGroupMetadata { tags: entry.tags.clone(), dependencies: entry.depends_on.clone() },
+        ));
+        #[cfg(not(target_arch = "wasm32"))]
+        let catalog = std::iter::empty();
+        let retained = self.retained_plugin_groups.iter().map(|(id, metadata)| (id.clone(), metadata.clone()));
+        let resident = self.plugins.iter().map(|entry| (entry.plugin_id.clone(), PluginGroupMetadata::from_manifest(&entry.manifest)));
+        effective_plugin_groups(catalog, retained, resident)
+    }
+
     /// 🔐️ Grants one verified immutable instance, or revokes it before replacement or close.
     pub fn set_trusted_draw_roster_instance(&mut self, instance:u32, digest:Option<[u8;32]>)->bool { set_draw_roster_instance(&mut self.trusted_draw_roster_instances,instance,digest) }
     /// 🔐 Admits only a live instance whose consumed bytes and canonical window match the operator pin.

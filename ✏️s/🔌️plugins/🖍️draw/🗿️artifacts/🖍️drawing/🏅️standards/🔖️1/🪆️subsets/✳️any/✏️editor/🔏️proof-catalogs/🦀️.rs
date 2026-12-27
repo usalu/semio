@@ -31,7 +31,7 @@ impl DrawingRegionProofs {
         artifact_schema: "drawing.document",
         factory: "DrawingRegionCommandJobFactory",
         factory_type: DrawingRegionCommandJobFactory,
-        contract: semio_framework::ToolExecutionContract::resumable(65_536, 4_096, 1, 262_144, 7_500, 1, 1),
+        contract: crate::region_job::CONTRACT,
         tools: ["outlineStroke", "flattenBoolean", "offsetPath", "erasePaths", "simplifyPaths", "previewPathOperation", "editSelection", "fitArtboardToDrawing", "setArtboardSize"]
     }
 }
@@ -46,7 +46,7 @@ impl DrawingImageProofs {
         artifact_schema: "drawing.document",
         factory: "DrawingImageCommandJobFactory",
         factory_type: DrawingImageCommandJobFactory,
-        contract: semio_framework::ToolExecutionContract::resumable(89_481_584, 4_096, 1, 262_144, 7_500, 1, 1),
+        contract: crate::image_job::CONTRACT,
         tools: ["importImage"]
     }
 }
@@ -61,7 +61,7 @@ impl DrawingImportProofs {
         artifact_schema: "drawing.document",
         factory: "DrawingImportCommandJobFactory",
         factory_type: DrawingImportCommandJobFactory,
-        contract: semio_framework::ToolExecutionContract::resumable(22_373_976, 4_096, 1, 262_144, 7_500, 1, 1),
+        contract: crate::import_job::CONTRACT,
         tools: ["importDocument"]
     }
 }
@@ -105,7 +105,7 @@ impl DrawingBoundedProofs {
         contract: semio_framework::ToolExecutionContract::bounded_first_step(65_536, 4_096, 1, 262_144, 7_500),
         tools: [
             "replaceDocument", "commitDocument", "loadDocumentJson", "setActiveExample", "setSelectedOpacity", "engagementSubmit",
-            "dropLayerKind", "moveLayer", "dropOnLayerTree", "deleteLayer", "duplicateLayer", "toggleLayerVisible", "combineBoolean",
+            "dropLayerKind", "moveLayer", "dropOnLayerTree", "deleteLayer", "duplicateLayer", "toggleLayerVisible", "toggleLayerLocked", "newDrawing", "newDrawingAnswer", "combineBoolean",
             "patchLayer", "patchLayers", "setCamera", "setCameraZoom", "engagementInput", "editFill", "editPath", "copyStyle", "pasteStyle", "setSnapObjects", "setSnapGrid", "zoomIn", "zoomOut", "zoomActual", "fitArtboard", "fitDrawing", "fitSelection", "setGridVisible", "setRulersVisible", "setGridSpacing", "setToolOption", "setKeepToolActive", "editText", "textEditInput", "textEditCommit", "textEditCancel",
             "deleteSelection",
     "nudgeSelectionLeft", "nudgeSelectionLeftFast", "nudgeSelectionRight", "nudgeSelectionRightFast", "nudgeSelectionUp", "nudgeSelectionUpFast", "nudgeSelectionDown", "nudgeSelectionDownFast", "gestureNext", "gesturePrevious",

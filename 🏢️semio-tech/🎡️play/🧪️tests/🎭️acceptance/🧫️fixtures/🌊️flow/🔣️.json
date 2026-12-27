@@ -10,6 +10,14 @@
   "slider": { "id": "slider", "label": "Number", "initial": 3, "edited": 10, "key": "End" },
   "inspection": { "tab": "framework.panel.inspection", "row": "Number (slider)", "focusKey": "ArrowDown", "selectKey": " ", "clearKey": "Escape" },
   "evaluation": { "id": "add", "status": "ok" },
+  "firstVisit": {
+    "case": "first-visit",
+    "operator": "primitive.number",
+    "input": "value",
+    "value": 17,
+    "exampleUrl": "https://flow.test/?example=demo",
+    "publicUrl": "https://flow.test/"
+  },
   "quantity": {
     "operators": {
       "number": "primitive.number",
@@ -30,6 +38,7 @@
   },
   "preview": {
     "surface": "flow.play.preview",
+    "nodeTargetPrefix": "flow-play-document.widget.",
     "drawing": "draw.shape.ellipse",
     "geometry": "brep.mesh.box",
     "labels": {
@@ -41,7 +50,15 @@
     { "from": "slider", "fromPort": "number", "to": "add", "toPort": "a" },
     { "from": "add", "fromPort": "sum", "to": "preview" }
   ],
-  "archive": { "extension": ".semio-archive", "exportCommand": "editor.exportArtifactDocument", "importCommand": "editor.importArtifactDocument" },
+  "archive": {
+    "extension": ".semio-archive",
+    "exportCommand": "editor.exportArtifactDocument",
+    "importCommand": "editor.importArtifactDocument",
+    "connectionEdits": [
+      { "online": false, "value": 6, "total": 40 },
+      { "online": true, "value": 5, "total": 34 }
+    ]
+  },
   "undo": "ControlOrMeta+z",
   "redo": "ControlOrMeta+Shift+z"
 }

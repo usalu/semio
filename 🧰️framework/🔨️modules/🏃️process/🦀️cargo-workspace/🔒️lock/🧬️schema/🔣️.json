@@ -90,7 +90,8 @@
         ],
         "diagnosticCharacters": 8192,
         "diagnosticLines": 64,
-        "coldRegistryMarker": "failed to download `[^`\\n]+`[\\s\\S]*attempting to make an HTTP request, but --offline was specified|no matching package named `[^`\\n]+` found"
+        "coldRegistryMarker": "failed to download `[^`\\n]+`[\\s\\S]*attempting to make an HTTP request, but --offline was specified|no matching package named `[^`\\n]+` found|failed to select a version for the requirement `[^`\\n]+`[^\\n]*\\(locked to [^)]+\\)",
+        "staleRegistryMarker": "failed to select a version for the requirement `[^`\\n]+`[^\\n]*\\(locked to [^)]+\\)"
       }
     },
     "Messages": {

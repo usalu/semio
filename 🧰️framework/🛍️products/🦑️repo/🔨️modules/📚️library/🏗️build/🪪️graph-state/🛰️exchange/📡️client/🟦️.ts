@@ -2,7 +2,7 @@ import {createHash} from "node:crypto";
 import {mkdirSync,readFileSync,statSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {GRAPH_STATE_POLICY_V1 as policy} from "../../🟦️.ts";
-import {graphRefusalOfV1,type GraphRefusalV1} from "../🧯️refusal/🟦️.ts";
+import {graphRefusalOfV1,type GraphRefusalV1,type GraphAnswerV1,type GraphRefusalCodeV1} from "../🧯️refusal/🟦️.ts";
 
 const EMPTY=createHash("sha256").digest("hex");
 /** ⚙️ Where the fleet cache is and what this machine may do there; `stateDirectory` holds the markers of the unreachable-or-denied breaker shared by the processes of one machine. */
@@ -81,15 +81,19 @@ async function readBlobBytesV1(response:Response,size:number,signal:AbortSignal)
 
 /** 📡️ Creates the client of one process. A lookup whose timeout fired `breaker.lateMilliseconds` or more after its deadline says the event loop of this process was stalled, not that the server was silent (the answer may have arrived unread): it is asked once more with `breaker.confirmMilliseconds` before the unreachable marker is written; a silent server and a refused connection mark at once.
  * @see ./🧪️tests/🚦️confirm/🟦️.ts */
-export function createGraphFleetClientV1(settings:GraphFleetSettingsV1,world:Readonly<{fetch?:typeof fetch}>={}):GraphFleetClientV1{
+export function createGraphFleetClientV1(settings:GraphFleetSettingsV1,world:Readonly<{fetch?:typeof fetch;onBreakerOpen?:(cause:Readonly<{code:GraphRefusalCodeV1;status:number|null}>)=>void}>={}):GraphFleetClientV1{
  const request=world.fetch??fetch,base=`${settings.endpoint}/${settings.instance}`,t=policy.timeouts,b=policy.breaker,headers=(extra:Record<string,string>={}):Record<string,string>=>({...(settings.token?{authorization:"Bearer "+settings.token}:{}),...extra});
  const faultOf=(status:number):GraphFleetFaultV1=>status===401||status===403?"denied":status===404||status===405?"unsupported":"down";
- const mark=(fault:GraphFleetFaultV1)=>stamp(settings.stateDirectory,fault==="denied"?"denied":fault==="unsupported"?"noclaims":"down");
+ const mark=(fault:GraphFleetFaultV1,cause?:GraphAnswerV1)=>{
+  const opening=fault!=="unsupported"&&!isOpen();
+  stamp(settings.stateDirectory,fault==="denied"?"denied":fault==="unsupported"?"noclaims":"down");
+  if(opening&&cause!==undefined)try{const {code,status}=graphRefusalOfV1(cause),event=Object.freeze({code,status});if(world.onBreakerOpen)world.onBreakerOpen(event);else process.stderr.write("[graph-cache-breaker] "+JSON.stringify(event)+"\n");}catch{}
+ };
  async function call(method:string,url:string,timeout:number,init:{body?:BodyInit;headers?:Record<string,string>;confirm?:boolean}={},signal?:AbortSignal):Promise<GraphResponseV1|GraphFleetFaultV1>{
   let answer=await attempt(method,url,timeout,init,signal);
   if("error" in answer&&answer.error==="open")return "down";
   if("error" in answer&&answer.error==="timeout"&&init.confirm===true&&answer.late>=b.lateMilliseconds)answer=await attempt(method,url,Math.max(timeout,b.confirmMilliseconds),init,signal);
-  if("error" in answer){mark("down");return "down";}
+  if("error" in answer){mark("down",answer.error);return "down";}
   return answer;
  }
  const waiting:(()=>void)[]=[];let flying=0;
@@ -118,7 +122,7 @@ export function createGraphFleetClientV1(settings:GraphFleetSettingsV1,world:Rea
   const answer=await attempt("PUT",url,deadlineMilliseconds,init,signal);
   if("error" in answer&&answer.error==="open")return{stored:false,refusal:graphRefusalOfV1("network")};
   if("error" in answer){
-   mark("down");
+   mark("down",answer.error);
    return{stored:false,refusal:graphRefusalOfV1(answer.error),...(answer.error==="timeout"?{timeout:{request,deadlineMilliseconds}}:{})};
   }
   if(answer.status===200)return{stored:true};
@@ -138,7 +142,7 @@ export function createGraphFleetClientV1(settings:GraphFleetSettingsV1,world:Rea
    if(typeof answer==="string")return answer;
    if(answer.status!==200||signal?.aborted){await answer.response.body?.cancel().catch(()=>undefined);signal?.throwIfAborted();}
    if(answer.status===404)return "miss";
-   if(answer.status!==200){const fault=faultOf(answer.status);mark(fault==="unsupported"?"down":fault);return fault==="unsupported"?"down":fault;}
+   if(answer.status!==200){const fault=faultOf(answer.status);mark(fault==="unsupported"?"down":fault,answer.status);return fault==="unsupported"?"down":fault;}
    try{const bytes=new Uint8Array(await answer.response.arrayBuffer());signal?.throwIfAborted();return bytes;}catch{signal?.throwIfAborted();mark("down");return "down";}
   },
   async getBlob(hash,size,signal,onFault){
@@ -177,7 +181,7 @@ export function createGraphFleetClientV1(settings:GraphFleetSettingsV1,world:Rea
    if(answer.status===200&&body?.state==="stored")return{state:"stored"};
    if(answer.status===409&&body?.state==="held")return{state:"held",by:String(body.by),untilMilliseconds:Number(body.untilMilliseconds),...(body.expectedMilliseconds===undefined?{}:{expectedMilliseconds:Number(body.expectedMilliseconds)})};
    if(answer.status===503&&body?.state==="full")return{state:"full"};
-   const fault=faultOf(answer.status);mark(fault);
+   const fault=faultOf(answer.status);mark(fault,answer.status);
    return{state:"unavailable",fault};
   },
   async renew(key,owner,ttlMilliseconds){

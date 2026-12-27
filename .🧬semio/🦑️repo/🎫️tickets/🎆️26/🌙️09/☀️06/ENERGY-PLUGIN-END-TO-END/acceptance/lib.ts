@@ -192,13 +192,15 @@ export const COMPLETE = /Finalized|Abgeschlossen/u;
 export const ABORTED = /Aborted, nothing was changed|Abgebrochen, nichts wurde geändert/u;
 export const RUNNING = /(Running|Läuft|Wird ausgeführt) · |Run timesteps: [1-9]|Finalized|Abgeschlossen/u;
 
-/** 🧠️ Resident memory of the browser processes and the page's script heap, in MiB. */
+/** 🧠️ Measures Chromium's resident memory and the page's script heap in MiB. */
 export async function memory(context: Context, label: string): Promise<void> {
-  const session = await context.page.context().newCDPSession(context.page);
+  const profile = context.page.context(), chromium = profile.browser();
+  if (chromium?.browserType().name() !== "chromium") return;
+  const session = await profile.newCDPSession(context.page);
   await session.send("Performance.enable");
   const heap = (await session.send("Performance.getMetrics")).metrics.find((metric: {name: string}) => metric.name === "JSHeapUsedSize")?.value ?? 0;
   context.measure(label + " page script heap", heap / 1048576, "MiB");
-  const browser = await context.page.context().browser().newBrowserCDPSession();
+  const browser = await chromium.newBrowserCDPSession();
   const {processInfo} = await browser.send("SystemInfo.getProcessInfo");
   if (process.platform !== "win32") {
     const pids = processInfo.map((info: {id: number}) => info.id).join(",");

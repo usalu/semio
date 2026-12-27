@@ -21,8 +21,10 @@ export type IntersectionFailure = "triangle-limit" | "work-limit" | "segment-lim
 
 /** 🚧 Refusal of input or work beyond the configured limits. */
 export class IntersectionError extends Error {
-  constructor(readonly reason: IntersectionFailure) {
+  readonly reason: IntersectionFailure;
+  constructor(reason: IntersectionFailure) {
     super(`surface intersection: ${reason}`);
+    this.reason = reason;
   }
 }
 

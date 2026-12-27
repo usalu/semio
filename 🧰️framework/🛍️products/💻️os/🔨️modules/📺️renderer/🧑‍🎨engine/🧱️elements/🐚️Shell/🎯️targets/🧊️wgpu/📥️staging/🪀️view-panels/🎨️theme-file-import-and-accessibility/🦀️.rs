@@ -190,6 +190,9 @@ impl<'ctx> PanelsViewCtx<'ctx> {
             if let Some(notice) = self.transient_notice_accessibility_node(nodes.iter().map(|node| node.node_id).max().unwrap_or(0) + 1) {
                 nodes.push(notice);
             }
+            if let Some(progress) = self.plugin_progress_accessibility_node(nodes.iter().map(|node| node.node_id).max().unwrap_or(0) + 1) {
+                nodes.push(progress);
+            }
             for mut band in self.as_overlays_view().band_accessibility_nodes(nodes.iter().map(|node| node.node_id).max().unwrap_or(0) + 1) {
                 band.focusable = false;
                 band.focused = false;
@@ -365,6 +368,9 @@ impl<'ctx> PanelsViewCtx<'ctx> {
             if let Some(notice) = self.transient_notice_accessibility_node(nodes.len() as u64 + 1).filter(|_| nodes.len() < SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY) {
                 nodes.push(notice);
             }
+            if let Some(progress) = self.plugin_progress_accessibility_node(nodes.len() as u64 + 1).filter(|_| nodes.len() < SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY) {
+                nodes.push(progress);
+            }
             if let Some(text) = self.shell_announcement_text().filter(|_| nodes.len() < SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY) {
                 nodes.push(chrome_status_accessibility_node(nodes.len() as u64 + 1, "shell.announcement", text));
             }
@@ -416,6 +422,23 @@ impl<'ctx> PanelsViewCtx<'ctx> {
             Spoken::Utility(id) => self.docs.session.as_ref()?.app.utilities.iter().find(|utility| utility.id == id)?.label.resolve(terminology, locale).to_string(),
         };
         Some(if repeated { format!("{text}\u{a0}") } else { text })
+    }
+
+    /// 📣️ Announces the update phase and exposes measurable plugin progress to the accessibility mirror.
+    fn plugin_progress_accessibility_node(&self, node_id: u64) -> Option<ui_contract::AccessibilityProjectionNode> {
+        use semio_renderer_wgpu_shell_plugins::ShellPluginInstallPhase;
+        let install = self.plugins.plugin_install.as_ref()?;
+        let label = semio_renderer_wgpu_shell_view_paint::plugin_install_banner_text(install, self.prefs.locale_id == "de");
+        let mut node = chrome_status_accessibility_node(node_id, "shell.plugin-install.progress", label);
+        node.busy = matches!(install.phase, ShellPluginInstallPhase::Resolving | ShellPluginInstallPhase::Loading);
+        if let Some((completed, total)) = install.progress.filter(|(_, total)| node.busy && *total > 0) {
+            node.role = "progressbar".into();
+            node.value_min = Some(0.0);
+            node.value_max = Some(total as f64);
+            node.value_now = Some(completed.min(total) as f64);
+            node.value_text = node.label.clone();
+        }
+        Some(node)
     }
 
     /// 🧯️ The showing transient notice as the polite status React renders it (`role=status`, `aria-live=polite`,

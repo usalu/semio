@@ -380,9 +380,9 @@ describe("host effect dispatch (D2 DispatchAction, D3 RequestFileOpen.multiple, 
     ]);
   });
 
-  it("sampleMediaFrameTimestampsMs (D5): steps by sampleStride/fpsHint seconds, spread over the whole clip at maxFrames", () => {
-    const stepAt5_30 = (5 / 30) * 1000;
-    expect(sampleMediaFrameTimestampsMs(1000, 5, 0, 30)).toEqual([0, 1, 2, 3, 4, 5].map((k) => (k * 5 * 1000) / 30));
+  it("sampleMediaFrameTimestampsMs (D5): steps by sampleStride/fpsHint seconds, finer on a clip too short for the minimum frame count, spread over the whole clip at maxFrames", () => {
+    expect(sampleMediaFrameTimestampsMs(8000, 5, 0, 30)).toEqual(Array.from({ length: 48 }, (_, k) => (k * 5 * 1000) / 30));
+    expect(sampleMediaFrameTimestampsMs(1000, 5, 0, 30)).toEqual(Array.from({ length: 30 }, (_, k) => (k * 1000) / 30));
     expect(sampleMediaFrameTimestampsMs(1000, 5, 2, 30)).toEqual([0, (29 * 1000) / 30]);
     const stepAt1_30 = (1 / 30) * 1000;
     expect(sampleMediaFrameTimestampsMs(100, 0, 0, 0)).toEqual([0, 1, 2].map((k) => k * stepAt1_30));

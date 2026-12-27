@@ -12,11 +12,15 @@ pub const ID: &str = "s.stdio.gltf.mutation.bind-node-skin.v1";
 pub struct GltfBindNodeSkinPayload {
     pub node: usize,
     pub skin: usize,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfBindNodeSkinPayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
     checked_index(payload.node, base.document.nodes.len(), "document/nodes")?;
-    checked_index(payload.skin, base.document.skins.len(), "document/skins")?;
+    if !payload.restoring {
+        checked_index(payload.skin, base.document.skins.len(), "document/skins")?;
+    }
     Ok(())
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -35,7 +39,7 @@ where
     }
     match base.document.nodes[p.node].skin {
         Some(current) if current == p.skin => Vec::new(),
-        Some(current) => vec![mutation(GltfBindNodeSkinPayload { node: p.node, skin: current })],
+        Some(current) => vec![mutation(GltfBindNodeSkinPayload { restoring: current >= base.document.skins.len(), node: p.node, skin: current })],
         None => vec![crate::standards::v2_0::subsets::any::schema::mutations::unbind_node_skin::mutation(crate::standards::v2_0::subsets::any::schema::mutations::unbind_node_skin::GltfUnbindNodeSkinPayload { node: p.node })],
     }
 }

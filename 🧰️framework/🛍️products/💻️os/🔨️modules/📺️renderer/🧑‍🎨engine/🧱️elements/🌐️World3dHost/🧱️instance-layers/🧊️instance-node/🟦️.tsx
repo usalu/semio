@@ -6,6 +6,9 @@ import { world3dGlbHitFaceId, type World3dSubElementPaint } from "../../📏️m
 import { runtimeDiagnosticsEnabled } from "../../../🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
 import { worldShadingOpacityV1, type WorldEnvironmentMaterialRecord, type WorldHoverComponent, type WorldInstanceRecord, type WorldMeshData, type WorldMeshRecord, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
 import { PaintTexturedMesh } from "../../🎨️mesh-render/🟦️.tsx";
+import { worldSurfaceRaycast } from "../../🎨️mesh-render/🌲️surface-raycast/🟦️.ts";
+import { type WorldViewOptions } from "../../🌤️view-environment/🟦️.ts";
+import { bindWorldInstanceRootMatrix } from "../🔢️instance-matrix/🟦️.ts";
 import { type MeshStylePalette, resolveMeshSelectionPreviewStyle, semanticColorsFromPalette, worldInstanceHighlighted, worldMeshMaterialRevision } from "../../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
 import { useCelebratingWorldInstanceIds } from "../../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
 import { buildEdgeOverlayGeometry, buildFaceOverlayGeometry, buildVertexOverlayGeometry, faceExtentFromMesh, isCurveOnlyWorldMesh, type VertexPickData, type WorldMeshAppearance } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
@@ -32,7 +35,7 @@ export function world3dSegmentPoints(positions: ArrayLike<number>): [number, num
 /** 🖍️ Marked edges at their width in screen pixels, over every surface; the graphics line of `lineSegments` is one pixel whatever it is asked. */
 function WorldWideEdges({ geometry, color, width, renderOrder }: { readonly geometry: BufferGeometry; readonly color: string; readonly width: number; readonly renderOrder: number }) {
   const points = useMemo(() => world3dSegmentPoints(geometry.getAttribute("position").array), [geometry]);
-  return <Line segments points={points} color={color} lineWidth={width} depthTest={false} renderOrder={renderOrder} raycast={() => null} />;
+  return <Line segments points={points} color={color} lineWidth={width} depthTest={false} renderOrder={renderOrder} raycast={() => null} userData={{ worldComponentLineSource: geometry }} />;
 }
 
 export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
@@ -58,6 +61,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   hoveredComponent,
   showEdges,
   shading,
+  viewShading,
   pickEnabled,
   onPaintAt,
   paintFromHit,
@@ -99,6 +103,8 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   readonly hoveredComponent?: WorldHoverComponent;
   readonly showEdges?: boolean;
   readonly shading?: string;
+  /** 🌗️ The environment's shading; the selection lane's `shading` word wins over it. */
+  readonly viewShading?: WorldViewOptions["shading"];
   readonly pickEnabled: boolean;
   readonly onPaintAt?: (objectId: string, u: number, v: number, origin: WorldPaintOrigin) => void;
   readonly onPaintHover: WorldBrushOutlineHandle["show"];
@@ -141,10 +147,12 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   }, [instance.id, instance.meshId, geometry]);
   const rootRef = useCallback(
     (group: Group | null) => {
+      if (group) bindWorldInstanceRootMatrix(group, instance.matrix);
       onRootRef?.(instance.id, group);
     },
-    [instance.id, onRootRef],
+    [instance.id, instance.matrix, onRootRef],
   );
+  const rootUserData = useMemo(() => ({ ...WORLD_INSTANCE_ROOT_USER_DATA, world3dInstanceId: instance.id }), [instance.id]);
   const chrome = useWorldInstanceChrome(instance.id, instance.objectKind);
   const componentPickable = instance.componentPickable !== false;
   const isActiveObject = componentPickable && (instance.id === activeObjectId || (instance.interactionId != null && instance.interactionId === activeObjectId));
@@ -190,16 +198,44 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
 
   const hasShadedMesh = Boolean(meshData && geometry && meshData.indices.length > 0);
   const isCurveOnly = Boolean(meshData && isCurveOnlyWorldMesh(meshData));
-  const isPointOnly = Boolean(meshData && geometry && !hasShadedMesh && !edgeGeometry && meshData.positions.length > 0);
+  const isPointOnly = Boolean(meshData && geometry && !meshData.mode && !hasShadedMesh && !edgeGeometry && meshData.positions.length > 0);
   const pointGeometry = targets.vertex && vertexPick ? vertexPick.geometry : isPointOnly ? geometry : undefined;
   const curveLineWidth = styleKind === "neutral" ? 2 : 4;
+  const strokeMode = meshData?.mode === "lines" || meshData?.mode === "points" ? meshData.mode : null;
+  const strokeMaterial = strokeMode ? appearance?.materials[0] : undefined;
+  const strokeHandlers = strokeMode
+    ? {
+        onClick: (event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; stopPropagation: () => void }) => {
+          if (!instancePickEnabled && !lockedClickClears) return;
+          event.stopPropagation();
+          onInstancePointerDown(instance.id, index, event);
+        },
+        onPointerMove: (event: { stopPropagation: () => void }) => {
+          if (!instancePickEnabled) return;
+          event.stopPropagation();
+          onInstancePointerMove(instance.id);
+        },
+        onPointerOut: () => onInstancePointerMove(null),
+      }
+    : {};
+  const strokeColor = styleKind === "neutral" ? undefined : style.lineColor;
   const haloGeometry = styleKind === "selected" ? edgeGeometry ?? borderGeometry : undefined;
 
   return (
-    <group ref={rootRef} position={position as [number, number, number]} scale={scale as [number, number, number]} quaternion={quaternion} userData={WORLD_INSTANCE_ROOT_USER_DATA}>
+    <group ref={rootRef} name={instance.id} position={position as [number, number, number]} scale={scale as [number, number, number]} quaternion={quaternion} userData={rootUserData}>
       {meshData ? (
         <>
-          {hasShadedMesh && geometry ? (
+          {strokeMode === "lines" && geometry ? (
+            <lineSegments geometry={geometry} material={strokeColor ? undefined : strokeMaterial} raycast={worldInstanceMeshRaycast(instancePickEnabled, sceneHostPort.three.LineSegments.prototype.raycast)} onAfterRender={reportDraw} {...strokeHandlers}>
+              {strokeColor || !strokeMaterial ? <lineBasicMaterial color={style.lineColor} /> : null}
+            </lineSegments>
+          ) : null}
+          {strokeMode === "points" && geometry ? (
+            <points geometry={geometry} material={strokeColor ? undefined : strokeMaterial} raycast={worldInstanceMeshRaycast(instancePickEnabled, sceneHostPort.three.Points.prototype.raycast)} onAfterRender={reportDraw} {...strokeHandlers}>
+              {strokeColor || !strokeMaterial ? <pointsMaterial color={style.lineColor} size={4} sizeAttenuation={false} /> : null}
+            </points>
+          ) : null}
+          {hasShadedMesh && !strokeMode && geometry ? (
             <PaintTexturedMesh
             onAfterRender={reportDraw}
             geometry={geometry}
@@ -209,9 +245,11 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
             seeThrough={opacityFactor < 1}
             orientation={shading === "orientation"}
             styleKind={styleKind}
+            viewShading={shading ? undefined : viewShading}
+            name={`world3d-surface:${instance.id}`}
             textureBase64={paintTextureBase64}
             flatShading={flatShading}
-            raycast={worldInstanceMeshRaycast(surfaceAnswers, sceneHostPort.three.Mesh.prototype.raycast)}
+            raycast={worldInstanceMeshRaycast(surfaceAnswers, worldSurfaceRaycast)}
             onPointerDown={(event) => {
               if (onPaintAt) {
                 event.stopPropagation();

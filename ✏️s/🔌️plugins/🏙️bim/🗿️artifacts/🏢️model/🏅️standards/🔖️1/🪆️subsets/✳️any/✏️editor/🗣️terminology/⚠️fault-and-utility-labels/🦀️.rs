@@ -377,7 +377,7 @@ macro_rules! bim_label_rows_faults {
     action_remove_property: "Remove property {name}", "Eigenschaft {name} entfernen";
 
     entry_label: "Typed entry", "Eingabe";
-    entry_placeholder: "Type x, y · @dx, dy · length<angle · length", "Eingabe: x, y · @dx, dy · Länge<Winkel · Länge";
+    entry_placeholder: "Type x, y · @dx, dy · length<angle · length", "Eingabe: x; y · @dx; dy · Länge<Winkel · Länge";
     entry_describe: "Type a point, an offset or a length and press Enter instead of clicking; Escape cancels.", "Tippen Sie einen Punkt, einen Versatz oder eine Länge und drücken Sie Enter statt zu klicken; Escape bricht ab.";
     status_typing: "Typed: {name}", "Eingabe: {name}";
     surface_plan_describe: "Plan drawing surface of one storey. Arm a tool with its key, then click or type a point such as 3, 4 or @2<90 into the entry field and press Enter. Or move a cursor with Ctrl or Cmd and the arrow keys (add Shift for one metre steps) and press Ctrl or Cmd and Enter to click there.", "Grundrissfläche eines Geschosses. Aktivieren Sie ein Werkzeug mit seiner Taste, dann klicken Sie oder tippen Sie einen Punkt wie 3, 4 oder @2<90 in das Eingabefeld und drücken Sie Enter. Oder bewegen Sie einen Cursor mit Strg oder Cmd und den Pfeiltasten (mit Umschalt in Schritten von einem Meter) und klicken Sie dort mit Strg oder Cmd und Enter.";

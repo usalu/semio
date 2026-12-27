@@ -161,8 +161,10 @@
       "prefix": ""
     }
   ],
+  "runtimeHost": "stdio-image",
   "nativeFactories": [
     {
+      "owner": "stdio-image",
       "factoryId": "stdio.native.svg.v1",
       "definitionPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/📜️artifact-definition.json",
       "protocolPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio"

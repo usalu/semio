@@ -350,7 +350,7 @@ export default (kit: Kit): Record<string, Journey> => {
 
   async function gumball(seat: Seat) {
     const run = await cube(seat);
-    await kit.utility(seat, "move", "transform");
+    await kit.utility(seat, "move");
     await granularity(seat, "mesh");
     const chosen = await kit.pickObject(seat);
     await kit.settled(seat);
@@ -421,6 +421,96 @@ export default (kit: Kit): Record<string, Journey> => {
     await history(seat, run.base, signature(moved));
   };
 
+  const transformComponent = (kind: "face" | "edge" | "vertex", mode: "move" | "rotate" | "scale" = "move"): Journey => async seat => {
+    const run = await cube(seat);
+    await kit.utility(seat, mode);
+    await granularity(seat, kind);
+    await kit.settled(seat);
+    const triangle = await kit.visibleTriangle(seat);
+    const instance = triangle.instance;
+    const before = await kit.scene(seat);
+    const mesh = before.meshes.get(instance.meshId)!;
+    const world = kit.worldPoints(instance, mesh.positions);
+    const same = (left: Vector, right: Vector) => length(sub(left, right)) < 1e-3;
+    const distinct = (vectors: Vector[]) => vectors.filter((point, index) => !vectors.slice(0, index).some(other => same(point, other)));
+    const faceCorners = mesh.indices.filter((_, index) => mesh.faceIds?.[Math.floor(index / 3)] === triangle.face).map(index => world[index]!);
+    const selected = kind === "face" ? distinct(faceCorners) : kind === "edge" ? [triangle.vertex, sub(kit.times(triangle.edge, 2), triangle.vertex)] : [triangle.vertex];
+    const original = distinct(world);
+    assert.equal(original.length, 8, "eight reference cube corners");
+    assert.equal(selected.length, { face: 4, edge: 2, vertex: 1 }[kind], "reference selection size");
+    const untouched = original.filter(point => !selected.some(other => same(point, other)));
+    const spans = [0, 1, 2].map(axis => Math.max(...selected.map(point => point[axis]!)) - Math.min(...selected.map(point => point[axis]!)));
+    const axisIndex = mode === "move" ? 1 : spans.indexOf(mode === "scale" ? Math.max(...spans) : Math.min(...spans));
+    const axisName = "xyz"[axisIndex]!;
+    const gauge: Vector = [0, 0, 0];
+    gauge[axisIndex] = 1;
+    const value = { move: 0.5, rotate: 35, scale: 1.4 }[mode];
+    const expectedPoint = (point: Vector, pivot: Vector): Vector => {
+      if (mode === "move") return add(point, kit.times(gauge, value));
+      const offset = sub(point, pivot);
+      if (mode === "scale") {
+        offset[axisIndex] = offset[axisIndex]! * value;
+        return add(pivot, offset);
+      }
+      const radians = value * Math.PI / 180;
+      return add(pivot, add(kit.times(offset, Math.cos(radians)), add(kit.times(cross(gauge, offset), Math.sin(radians)),
+        kit.times(gauge, kit.dot(gauge, offset) * (1 - Math.cos(radians))))));
+    };
+    const pick = async () => {
+      await kit.clickWorld(seat, { face: triangle.centre, edge: triangle.edge, vertex: triangle.vertex }[kind]);
+      const choice = await until(`one ${kind} with a gumball`, async () => {
+        const state = await kit.selection(seat);
+        return state.componentIds.length === 1 && state.gumballTarget && state;
+      });
+      if (kind === "face") assert.equal(choice.componentIds[0], triangle.face, "picked the reference face");
+      return choice.gumballTarget!;
+    };
+    const drag = async () => {
+      const shown = await kit.settled(seat);
+      const { from, axis } = await kit.grip(seat, mode);
+      const to = mode === "rotate" ? { x: from.x, y: from.y + 80 } : { x: from.x + axis.x, y: from.y + axis.y };
+      await seat.page.mouse.down();
+      await seat.page.mouse.move(to.x, to.y, { steps: 12 });
+      for (const press of [axisName, ...String(value)]) await seat.page.keyboard.press(press);
+      const amount = new Intl.NumberFormat(seat.lang).format(value);
+      const name = resolve(readoutWords, mode === "move" ? "translate" : mode, seat.lang);
+      const qualifier = resolve(readoutWords, mode === "rotate" ? "about" : "along", seat.lang);
+      const text = `${name} ${qualifier} ${axisName.toUpperCase()}: ${amount}${mode === "rotate" ? "°" : ""}`;
+      await until(`component drag readout ${text}`, async () => (await readout(seat)) === text);
+      await kit.repainted(seat, shown, 30);
+      return kit.settled(seat);
+    };
+    const pivot = await pick();
+    const expected = [...untouched, ...selected.map(point => expectedPoint(point, pivot))];
+    await drag();
+    await seat.page.keyboard.press("Escape");
+    await seat.page.mouse.up();
+    await shows(seat, run.base, `the ${kind} drag canceled without editing the cube`);
+    assert.equal((await kit.selection(seat)).componentIds.length, 1, "cancel keeps the component selection");
+    const preview = await drag();
+    await seat.page.keyboard.press("Enter");
+    await seat.page.mouse.up();
+    const moved = await model(seat, `only the selected ${kind} corners changed by the typed ${mode}`, state => {
+      const actual = distinct(points(state));
+      const object = state.instances[0];
+      return state.instances.length === 1 && kit.triangleCount(state) === 12 &&
+        actual.length === expected.length && expected.every(point => actual.some(other => same(point, other))) &&
+        object?.id === instance.id && same(object.position, instance.position) && same(object.scale, instance.scale) &&
+        object.rotation.every((part, axis) => Math.abs(part - instance.rotation[axis]!) < 1e-6);
+    });
+    const committed = await kit.settled(seat);
+    const previewDifference = (await kit.pixels(seat, preview, committed)).changed;
+    await history(seat, run.base, signature(moved));
+    await key(seat, `${mod}+z`);
+    await shows(seat, run.base, "exact cube before the gesture");
+    const restored = await kit.settled(seat);
+    const deformation = (await kit.pixels(seat, committed, restored)).changed;
+    assert(deformation >= 30 && previewDifference < deformation * 0.65,
+      `the live ${kind} preview should match the committed deformation (${previewDifference} versus ${deformation} changed pixels)`);
+    await key(seat, `${mod}+z`);
+    await shows(seat, run.boot, "the previous undo step is cube import");
+  };
+
   const direction = (now: View) => unit(sub(now.position, now.target));
   const cameraIs = (seat: Seat, what: string, probe: (now: View) => boolean) => until(what, async () => {
     const now = await view(seat);
@@ -478,8 +568,6 @@ export default (kit: Kit): Record<string, Journey> => {
     const run = await cube(seat);
     await pickComponent(seat, "face");
     const face = (await kit.visibleTriangle(seat)).centre;
-    const start = await view(seat);
-    const half = Math.sin(((start.fov ?? 45) * Math.PI) / 360);
     const disturb = async () => {
       for (const chord of ["-", "-", "Shift+ArrowLeft", "Shift+ArrowUp"]) await key(seat, chord);
       await cameraIs(seat, "a panned camera", now => length(now.target) > 1);
@@ -490,7 +578,11 @@ export default (kit: Kit): Record<string, Journey> => {
       const before = await view(seat);
       const shown = await kit.settled(seat);
       await key(seat, chord);
-      const now = await cameraIs(seat, `framing by ${chord}`, next => length(sub(next.target, centre)) < 0.01 && Math.abs(length(sub(next.position, next.target)) - (radius / half) * 1.1) < 0.02);
+      const expectedDistance = (radius / Math.sin(((before.fov ?? 45) * Math.PI) / 360)) * 1.1;
+      const now = await cameraIs(seat, `framing by ${chord}`, next => length(sub(next.target, centre)) < 0.01 && Math.abs(length(sub(next.position, next.target)) - expectedDistance) < 0.02).catch(async error => {
+        seat.notes.push(`framing ${chord}: ${JSON.stringify({ before, after: await view(seat), expectedCentre: centre, expectedDistance, selection: await published(seat), activeElement: await seat.page.evaluate(() => document.activeElement?.outerHTML.slice(0, 300)) })}`);
+        throw error;
+      });
       nearVector(direction(now), direction(before), 0.01, `${chord} keeps the viewing direction`);
       await kit.repainted(seat, shown, 150);
     };
@@ -647,6 +739,13 @@ export default (kit: Kit): Record<string, Journey> => {
     "snap-gumball-grid": snapGumball,
     "snap-gumball-shift": snapShift,
     "axis-lock-typed": axisLock,
+    "transform-face": transformComponent("face"),
+    "transform-edge": transformComponent("edge"),
+    "transform-vertex": transformComponent("vertex"),
+    "rotate-face": transformComponent("face", "rotate"),
+    "rotate-edge": transformComponent("edge", "rotate"),
+    "scale-face": transformComponent("face", "scale"),
+    "scale-edge": transformComponent("edge", "scale"),
     "view-standard": standardViews,
     "view-projection-list": projectionList,
     "view-framing": framing,

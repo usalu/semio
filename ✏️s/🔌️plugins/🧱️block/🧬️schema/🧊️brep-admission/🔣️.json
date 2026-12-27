@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Block BRep source metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sourceId",
+    "unit",
+    "frame"
+  ],
+  "properties": {
+    "sourceId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "unit": {
+      "enum": [
+        "m",
+        "mm"
+      ]
+    },
+    "frame": {
+      "enum": [
+        "right-handed-y-up",
+        "right-handed-z-up"
+      ]
+    }
+  }
+}

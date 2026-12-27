@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent }
 import { announceV1 } from "../../📢️announce/🟦️.ts";
 import type { CanvasCamera, ObservedCameraRefV1 } from "../📷️camera-math/🟦️.ts";
 import { yieldCanvasSpaceV1 } from "../🧭️navigation/🟦️.ts";
+import { canvasMetaV1 } from "../🧾️meta/🟦️.ts";
 
 export type CanvasKeyboardCursorTargetV1 = { readonly id: string; readonly x: number; readonly y: number };
 
@@ -46,27 +47,21 @@ const DIRECTIONS: Readonly<Record<string, readonly [number, number]>> = { ArrowL
 
 /** 🔎️ What the meta layer asks for, `null` when the active tool wants no keyboard cursor. */
 export function canvasKeyboardCursorRecordV1(layersJson: string | undefined): CanvasKeyboardCursorRecordV1 | null {
-  if (!layersJson?.includes('"keyboardCursor"')) return null;
-  try {
-    const records = JSON.parse(layersJson) as readonly { readonly role?: string; readonly utility?: string; readonly gesture?: boolean; readonly gestureCycle?: boolean; readonly keyboardCursor?: CanvasKeyboardCursorMetaV1 }[];
-    const meta = records.find((record) => record.role === "meta" && record.keyboardCursor);
-    const declared = meta?.keyboardCursor;
-    if (declared?.mode !== "click" && declared?.mode !== "drag") return null;
-    return {
-      mode: declared.mode,
-      finish: declared.finish ?? null,
-      ...(declared.step && declared.step.minimum > 0 ? { step: declared.step } : {}),
-      space: declared.space ?? "press",
-      escape: declared.escape ?? "finish",
-      targets: (declared.targets ?? []).filter((target) => Number.isFinite(target.x) && Number.isFinite(target.y)),
-      ...(typeof declared.announcement === "string" ? { announcement: declared.announcement } : {}),
-      drafting: meta!.gesture === true,
-      cycles: meta!.gestureCycle === true,
-      utility: meta!.utility ?? "",
-    };
-  } catch {
-    return null;
-  }
+  const meta = canvasMetaV1(layersJson).find((record) => record.keyboardCursor) as { readonly utility?: string; readonly gesture?: boolean; readonly gestureCycle?: boolean; readonly keyboardCursor?: CanvasKeyboardCursorMetaV1 } | undefined;
+  const declared = meta?.keyboardCursor;
+  if (declared?.mode !== "click" && declared?.mode !== "drag") return null;
+  return {
+    mode: declared.mode,
+    finish: declared.finish ?? null,
+    ...(declared.step && declared.step.minimum > 0 ? { step: declared.step } : {}),
+    space: declared.space ?? "press",
+    escape: declared.escape ?? "finish",
+    targets: (declared.targets ?? []).filter((target) => Number.isFinite(target.x) && Number.isFinite(target.y)),
+    ...(typeof declared.announcement === "string" ? { announcement: declared.announcement } : {}),
+    drafting: meta!.gesture === true,
+    cycles: meta!.gestureCycle === true,
+    utility: meta!.utility ?? "",
+  };
 }
 
 type Stride = readonly [digit: number, power: number];

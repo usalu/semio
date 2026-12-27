@@ -47,3 +47,10 @@ The GIS component depends on the GIS composition, which uses the Stdio catalog-d
 `repo tools exec --light bun -- --bun <ticket>/site/catalog.ts --check` renders the catalog and both GIS sessions in memory. It accepts a missing baseline catalog so a first render can proceed. It reports both components’ admission diagnostics and uses the registry's dependency expansion without filtering out Stdio. The frozen checkout passed with both plugins present in both session plans. The live checkout currently rejects both source descriptors at channel 25 because the browser host expects channel 27.
 
 The previously packaged Pages release uses the frozen, matching channel 27 host and GIS artifact. Its GIS manifest declares the Stdio dependency at version 0.1.0, but its staged application session excludes that dependency and the release has no standalone Stdio product. The HTTP smoke test verified its three routes, 19 assets and GIS channel 27. The stricter Stdio release check correctly rejected the missing product. The new site requires both live descriptor pairs and browser products.
+
+
+### Renderer and runtime assets
+
+The current React GIS host selects surface, editor and node-graph Wasm packages. Run their declared `wasm` targets through repository orchestration. Launching the surface owner script without its parent invocation failed before compilation. The repository MCP renderer request timed out after five minutes, and the equivalent CLI request captured its source snapshot and entered the host capacity queue. The asset prerequisites are `semio-os-infinite:fonts` and `semio-framework-canvas:stage-runtime-assets`. See [renderer audit](LIVE-RENDERER-AUDIT.md).
+
+The strict HTTP smoke gate accepted a two-component fixture and rejected the same fixture after changing the Stdio version. The browser offline harness can require a cached descriptor and main compressed core for both GIS and Stdio with `SEMIO_VERIFY_STDIO=1` before it disables networking. Its syntax passed Node’s check. Its fresh browser run stayed in the capacity queue and was cancelled to make room for the release targets. Earlier offline results apply to the existing Pages checkout.

@@ -142,7 +142,8 @@ impl FolderEndpoint {
         }
     }
 
-    /// 🗃️ Persists one exact versioned recursive-document archive and its root text mirrors; answers the archive the folder now reads.
+    /// 🗃️ Persists one exact versioned recursive-document archive and its root text mirrors, and answers the archive a later read of this
+    /// folder gives: the event log may lay the same history out in other bytes than the ones handed in.
     pub async fn write_archive(&self, archive_bytes: &[u8]) -> Result<Vec<u8>, String> {
         let archive = semio_os_spr::decode_document_archive_bytes(archive_bytes).await.map_err(|error| error.to_string())?;
         match self {
@@ -254,6 +255,8 @@ pub struct ArtifactActor {
     pub(super) folder_diverged: bool,
     /// 📏️ Set while the log holds an edit no archive can frame.
     pub(super) folder_overflow: bool,
+    /// 🚧️ The most causal identities a received batch may bring the folder file to.
+    pub(super) history_limit: usize,
     #[cfg(any(test, feature = "testing"))]
     pub(super) folder_writes: usize,
     pub remote_state: RemoteState,

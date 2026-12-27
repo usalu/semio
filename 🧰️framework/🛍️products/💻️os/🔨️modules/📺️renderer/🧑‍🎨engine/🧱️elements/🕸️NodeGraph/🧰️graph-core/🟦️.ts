@@ -403,7 +403,7 @@ export type GraphPinchWheelCall = { readonly sx: number; readonly sy: number; re
  * non-zoom wheel, which both engines apply as `camera -= delta / zoom` so the graph stays under the
  * fingers — horizontally too: the dag `GraphHost::plan_wheel` pans by `deltaX / zoom` like the flow engine.
  */
-export function graphPinchWheelPlan(step: PinchStep, pendingLogScale: number): { readonly calls: readonly GraphPinchWheelCall[]; readonly pendingLogScale: number } {
+export function graphPinchWheelPlan(step: Pick<PinchStep, "centroidX" | "centroidY" | "scale" | "panX" | "panY">, pendingLogScale: number): { readonly calls: readonly GraphPinchWheelCall[]; readonly pendingLogScale: number } {
   const zoom = pinchZoomNotches(pendingLogScale, step.scale, GRAPH_WHEEL_ZOOM_NOTCH);
   const calls: GraphPinchWheelCall[] = Array.from({ length: Math.abs(zoom.notches) }, () => ({ sx: step.centroidX, sy: step.centroidY, deltaX: 0, deltaY: zoom.notches > 0 ? -1 : 1, zoomGesture: true }));
   if (step.panX !== 0 || step.panY !== 0) calls.push({ sx: step.centroidX, sy: step.centroidY, deltaX: step.panX, deltaY: step.panY, zoomGesture: false });

@@ -9,6 +9,7 @@ include!("📜️history-replay-and-staging-laws/🦀️.rs");
 include!("✍️submit-materialize-dedupe-conflict-and-undo-laws/🦀️.rs");
 include!("↩️preview-query-and-actor-laws/🦀️.rs");
 include!("📬️batch-resubmit-laws/🦀️.rs");
+include!("../../../../../🏪️store/🧪️tests/🚧️history-room/🌎️hub/🦀️.rs");
 #[path = "📬️atomic-media-replay/🦀️.rs"]
 mod atomic_media_replay;
 

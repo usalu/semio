@@ -1,0 +1,23 @@
+{
+  "example": "hexagonal-cut-concrete-forest-left",
+  "camera": {
+    "x": 230.7,
+    "y": 93.5,
+    "zoom": 2
+  },
+  "pickWorld": [
+    0,
+    -5
+  ],
+  "panPixels": [
+    461.4,
+    187
+  ],
+  "expected": {
+    "domainId": "handle",
+    "granularity": "handle",
+    "id": "handle:h0",
+    "rowKey": "handle:h0",
+    "handleCount": 11
+  }
+}

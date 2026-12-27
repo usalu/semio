@@ -4,11 +4,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } fro
 import { Box3, BufferAttribute, BufferGeometry, DoubleSide, InstancedBufferAttribute, InstancedMesh, LineBasicMaterial, LineSegments, MeshStandardMaterial } from "@semio-tech/ui-react";
 import { useFrame, useThree } from "../../🎨️mesh-render/🟦️.tsx";
 import { type MeshStylePalette, resolveMeshSelectionPreviewStyle, worldInstanceHighlighted } from "../../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
-import { type MeshVisuals } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
+import { type MeshVisuals, syncWorldSurfaceMaps, worldAppearanceRedraw } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { worldFaceOrientationMaterialV1 } from "../../🎨️mesh-render/🧭️face-orientation/🟦️.ts";
 import { WORLD_SOLID_MESH_USER_DATA } from "../../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 import { applyWorldSurfaceTint, WORLD_BLENDED_SHADOW_HOOKS, WORLD_SURFACE_DEPTH_OFFSET, worldGroupMaterials, worldShadowCastsV1, worldInstanceTintV1, worldSurfaceCopy, type WorldSurfaceTint } from "../../🎨️mesh-render/🪟️surface-look/🟦️.ts";
 import { useCelebratingWorldInstanceIds } from "../../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
+import { worldInstancedOverlay } from "../🧩️instance-batches/🕸️overlay/🟦️.ts";
+import { worldInstancedRaycast } from "../../🎨️mesh-render/🌲️surface-raycast/🟦️.ts";
+import { worldShadingMaterial, worldWireOverlayMaterial } from "../../🎨️mesh-render/🌓️shading-materials/🟦️.ts";
+import { type WorldViewOptions } from "../../🌤️view-environment/🟦️.ts";
 import { worldShadingOpacityV1, worldShadingShowsHiddenEdgesV1, type WorldInstanceRecord, type WorldMeshData, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
 import { WORLD_INSTANCE_UNIT_SCALE, worldInstancePosition } from "../🧊️instance-node/🟦️.tsx";
 import { type createWorldInstanceChromeStore } from "../🪟️instance-chrome-store/🟦️.ts";
@@ -37,6 +41,7 @@ type BatchProps = BatchHandlers & {
   readonly pickEnabled: boolean;
   readonly outlines: number;
   readonly shading?: string;
+  readonly viewShading?: WorldViewOptions["shading"];
   readonly onDrawn: (key: string, drawn: number) => void;
   readonly fills: Set<BatchFill>;
 };
@@ -61,8 +66,9 @@ function worldBatchGeometry(source: BufferGeometry, capacity: number): BufferGeo
 }
 
 /** 📦️ One instanced draw with its merged outline: refilled when its records change, repainted on chrome changes, picked by draw slot; selected slots are outlined again over everything. Instances needing a node of their own (textures, component picking, provisional, gumball preview) never reach it. */
-function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, chrome, celebrating, targets, pickEnabled, outlines, shading, onDrawn, fills, onInstancePointerDown, onInstancePointerMove, onWorldPick, onComponentHover, mergeMode }: BatchProps) {
+function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, chrome, celebrating, targets, pickEnabled, outlines, shading, viewShading, onDrawn, fills, onInstancePointerDown, onInstancePointerMove, onWorldPick, onComponentHover, mergeMode }: BatchProps) {
   const invalidate = useThree((state) => state.invalidate);
+  const renderer = useThree((state) => state.gl);
   const capacity = worldBatchCapacity(batch.indexes.length);
   const geometry = useMemo(() => worldBatchGeometry(visuals.geometry!, capacity), [capacity, visuals]);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -70,31 +76,43 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
   const heatmap = geometry.userData.world3dHeatmap === true;
   const oriented = shading === "orientation";
   const factor = worldShadingOpacityV1(shading);
-  const authored = !oriented && factor === 1 && visuals.appearance && !visuals.appearance.closed ? visuals.appearance.materials : null;
+  const override = !oriented && factor === 1 && viewShading && viewShading !== "material" && viewShading !== "overlay" ? worldShadingMaterial(renderer, viewShading, batch.flatShading || geometry.userData.world3dFlat === true) : null;
+  const authored = !override && !oriented && factor === 1 && visuals.appearance && !visuals.appearance.closed ? visuals.appearance.materials : null;
   const opacity = (batch.disabled ? palette.disabled.opacity : 1) * factor;
   const mesh = useMemo(() => {
     const material = oriented
       ? worldFaceOrientationMaterialV1()
-      : authored?.map((source) => applyWorldSurfaceTint(worldSurfaceCopy(source), "instance"))
-        ?? worldGroupMaterials(geometry, applyWorldSurfaceTint(new MeshStandardMaterial({ ...WORLD_SURFACE_DEPTH_OFFSET, vertexColors, side: DoubleSide, flatShading: batch.flatShading, metalness: 0, roughness: 1, transparent: opacity < 1, opacity, depthWrite: factor === 1 }), "instance"));
+      : override
+        ? applyWorldSurfaceTint(worldSurfaceCopy(override as MeshStandardMaterial), "instance")
+        : authored?.map((source) => applyWorldSurfaceTint(worldSurfaceCopy(source as MeshStandardMaterial), "instance"))
+        ?? worldGroupMaterials(geometry, applyWorldSurfaceTint(new MeshStandardMaterial({ ...WORLD_SURFACE_DEPTH_OFFSET, vertexColors, side: DoubleSide, flatShading: batch.flatShading || geometry.userData.world3dFlat === true, metalness: 0, roughness: 1, transparent: opacity < 1, opacity, depthWrite: factor === 1 }), "instance"));
     const next = new InstancedMesh(geometry, material, capacity);
     next.count = 0;
     next.frustumCulled = false;
+    next.raycast = worldInstancedRaycast;
     next.userData = { ...WORLD_SOLID_MESH_USER_DATA };
     next.castShadow = factor === 1 && worldShadowCastsV1(geometry);
     next.receiveShadow = true;
     if (geometry.userData.world3dBlended === true) Object.assign(next, WORLD_BLENDED_SHADOW_HOOKS);
     return next;
-  }, [authored, batch.flatShading, capacity, factor, geometry, opacity, oriented, vertexColors]);
+  }, [authored, batch.flatShading, capacity, factor, geometry, opacity, oriented, override, vertexColors]);
   useEffect(() => () => {
     for (const material of [mesh.material].flat()) material.dispose();
     mesh.dispose();
   }, [mesh]);
   useEffect(() => {
-    if (oriented || authored) return;
+    if (oriented || override || authored) return;
     for (const material of [mesh.material].flat()) (material as MeshStandardMaterial).color.set(vertexColors ? "#ffffff" : palette[batch.disabled ? "disabled" : "neutral"].meshColor);
     invalidate();
-  }, [authored, batch.disabled, invalidate, mesh, oriented, palette, vertexColors]);
+  }, [authored, batch.disabled, invalidate, mesh, oriented, override, palette, vertexColors]);
+  const wired = viewShading === "overlay" && !oriented;
+  const wire = useMemo(() => (wired ? worldInstancedOverlay(mesh, worldWireOverlayMaterial(renderer)) : null), [mesh, renderer, wired]);
+  const appearance = visuals.appearance;
+  useEffect(() => worldAppearanceRedraw(appearance, () => {
+    if (authored) syncWorldSurfaceMaps(authored as readonly MeshStandardMaterial[], [mesh.material].flat() as MeshStandardMaterial[]);
+    invalidate();
+  }), [appearance, authored, invalidate, mesh]);
+  useLayoutEffect(() => invalidate(), [invalidate, wire]);
   const source = outlines > 0 ? outlineVertices(visuals) : null;
   const outlined = source ? Math.min(outlines, capacity) : 0;
   const lines = useMemo(() => {
@@ -241,7 +259,8 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
     const next = advanceWorldBatchFill(start, total, (slot) => {
       const index = batch.indexes[slot]!;
       const instance = instances[index]!;
-      writeWorldInstanceMatrix(matrices, slot * 16, worldInstancePosition(instance, index), instance.rotation, instance.scale ?? WORLD_INSTANCE_UNIT_SCALE);
+      if (instance.matrix) matrices.set(instance.matrix, slot * 16);
+      else writeWorldInstanceMatrix(matrices, slot * 16, worldInstancePosition(instance, index), instance.rotation, instance.scale ?? WORLD_INSTANCE_UNIT_SCALE);
       paintRef.current(slot);
       if (positions && source && slot < outlined) writeWorldInstanceOutline(positions.array as Float32Array, slot, source, matrices, slot * 16);
     }, () => performance.now(), deadline - performance.now());
@@ -308,6 +327,7 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
       />
       {lines ? <primitive object={lines} dispose={null} /> : null}
       {halo ? <primitive object={halo} dispose={null} /> : null}
+      {wire ? <primitive object={wire} dispose={null} /> : null}
     </>
   );
 }
@@ -324,6 +344,7 @@ export function WorldInstanceBatchLayer({ batches, instances, meshVisuals, meshD
   readonly pickEnabled: boolean;
   readonly showEdges: boolean;
   readonly shading?: string;
+  readonly viewShading?: WorldViewOptions["shading"];
   readonly onStatus?: (status: WorldBatchStatus | null) => void;
 }) {
   const celebrating = useCelebratingWorldInstanceIds();

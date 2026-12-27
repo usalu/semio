@@ -1,8 +1,31 @@
 /** 🔎️ Owns the tree row alignment contexts and detail-panel row metrics shared by Label and the tree. */
 import * as React from "react";
+import { useSharedBorderFrameRef } from "../../🗂️WindowChrome/shared-border.ts";
 import { STYLING_DOM, domSizePx, sizeVar, uiSpacingLen } from "@semio-tech/ui-styling";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import { cn } from "../../../🔨️modules/🏷️class-name-composition/🟦️.ts";
+
+/** 📏️ One shared seam per property row, with the full width available to a group without a control. */
+export function TreeValueRow({ slot, left, right, className, loading, waiting }: {
+  readonly slot: "control-tree-row" | "window-measure-tree-row";
+  readonly left: React.ReactNode;
+  readonly right?: React.ReactNode;
+  readonly className?: string;
+  readonly loading?: boolean;
+  readonly waiting?: boolean;
+}) {
+  const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
+  const width = slot === "control-tree-row" ? STYLING_DOM.controlValueColumnUiSpacing : STYLING_DOM.windowMeasureValueColumnUiSpacing;
+  const gridTemplateColumns = right == null ? "minmax(0, 1fr)" : `minmax(0, 1fr) ${uiSpacingLen(width)}`;
+  return (
+    <div ref={frameRef} data-dim data-slot={slot} data-shared-border-frame="" data-shared-border-edges="bottom" data-shared-border-cells="" data-orientation="horizontal"
+      data-loading={loading ? "true" : undefined} data-waiting={waiting ? "true" : undefined}
+      className={cn("relative grid w-full min-w-0 items-stretch", className)} style={{ gridTemplateColumns }}>
+      <div data-slot={`${slot}-left`} data-shared-border-cell="" className="relative grid min-w-0 items-center">{left}</div>
+      {right == null ? null : <div data-slot={`${slot}-right`} data-shared-border-cell="" className="grid min-w-0 items-center">{right}</div>}
+    </div>
+  );
+}
 
 /** 🧭️ Vertical unfold direction for a tree's foldable groups — `"up"` mirrors the {@link Ribbon} `"up"` pattern: a group's children render above its own header row, in reverse order, so the tree grows toward a fixed anchor (e.g. a bottom corner panel's pinned chrome) instead of away from it. */
 export type TreeDirection = "down" | "up";

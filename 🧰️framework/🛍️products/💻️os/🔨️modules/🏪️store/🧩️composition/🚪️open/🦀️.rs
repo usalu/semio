@@ -144,6 +144,8 @@ pub trait MemberOpenOperation {
     fn next_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError>;
     fn next_depth_demand(&self) -> Result<usize, semio_framework_value::ValueError>;
     fn terminal_drop_byte_demand(&self) -> Option<usize>;
+    /// 📏️ Quotes the next opening action, whose owner may differ from the first cancellation owner.
+    fn next_open_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { self.next_demand(body) }
     fn next_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
         Ok(semio_framework_value::RetirementDemand { copy_bytes: self.next_copy_byte_demand()?, capacity_bytes: self.next_capacity_byte_demand(body)?, release_bytes: self.next_release_byte_demand()?, depth: self.next_depth_demand()? })
     }
@@ -157,6 +159,7 @@ pub struct MemberOpenRequest {
     pub expires_at_us: u64,
     pub expected: ManuallyDrop<Option<ArtifactRef>>,
     pub owner: ManuallyDrop<Option<OwnerRef>>,
+    pub archived_parent_id: ManuallyDrop<Option<String>>,
     pub pages: ManuallyDrop<Option<OwnedSchemaDecodePages>>,
     closing_identity_field: u8,
     last_close_work:u64,
@@ -200,6 +203,7 @@ impl MemberOpenRequest {
             expires_at_us,
             expected: ManuallyDrop::new(Some(expected)),
             owner: ManuallyDrop::new(owner),
+            archived_parent_id: ManuallyDrop::new(None),
             pages: ManuallyDrop::new(Some(pages)),
             closing_identity_field: 0,
             last_close_work:0,
@@ -231,6 +235,13 @@ impl MemberOpenRequest {
     pub fn owner(&self) -> Option<&OwnerRef> {
         self.owner.as_ref()
     }
+    /// 🪢️ Names the source parent of a direct member being copied to the requested owner.
+    pub fn with_archived_parent_id(mut self, parent: String) -> Self {
+        *self.archived_parent_id = Some(parent);
+        self
+    }
+    /// 📦️ The source parent ID, when the request admits a direct member copy.
+    pub fn archived_parent_id(&self) -> Option<&str> { self.archived_parent_id.as_deref() }
     /// 🧷️ Binds the request to the replacement slot identity it was admitted under; staleness is judged against the store's current slot, never against the stepping caller.
     pub fn with_replacement(mut self, replacement: semio_framework_job::ReplacementIdentity) -> Self {
         self.replacement = Some(replacement);
@@ -263,7 +274,7 @@ impl MemberOpenRequest {
             Some(MemberOpenDiagnostic::Expired)
         } else if !reference(self.expected()) || !text(&self.actor().0) {
             Some(MemberOpenDiagnostic::Identity)
-        } else if self.owner().is_some_and(|owner| !reference(&owner.parent) || !text(&owner.slot) || !text(&owner.child_id)) {
+        } else if self.owner().is_some_and(|owner| !reference(&owner.parent) || !text(&owner.slot) || !text(&owner.child_id)) || self.archived_parent_id().is_some_and(|id| !text(id) || self.owner().is_none_or(|owner| owner.parent.artifact_id == id)) {
             Some(MemberOpenDiagnostic::Owner)
         } else {
             None
@@ -402,7 +413,7 @@ impl MemberOpenRequest {
             self.last_close_work=1;drop(self.closing_actor.take());self.closing_identity_field=1;
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes,..empty}));
         }
-        if self.closing_identity_field < 11 {
+        if self.closing_identity_field < 12 {
             let field = self.identity_string_mut();
             let released_bytes = field.as_ref().map_or(0, |field| field.capacity());
             if released_bytes > grant.maximum_release_bytes { return Ok(RetainedCloneStep::Progress(empty)); }
@@ -412,6 +423,7 @@ impl MemberOpenRequest {
         }
         self.last_close_work=1;drop(self.expected.take());
         drop(self.owner.take());
+        drop(self.archived_parent_id.take());
         self.detached = true;
         Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, ..empty }))
     }
@@ -420,7 +432,7 @@ impl MemberOpenRequest {
     pub fn last_turn_work(&self)->u64{self.last_close_work}
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.detached && !self.actor.0.has_owner() && self.closing_actor.is_none() && self.expected.is_none() && self.owner.is_none() && self.pages.is_none()
+        self.detached && !self.actor.0.has_owner() && self.closing_actor.is_none() && self.expected.is_none() && self.owner.is_none() && self.archived_parent_id.is_none() && self.pages.is_none()
     }
 
     pub fn identity_string_mut(&mut self) -> Option<&mut String> {
@@ -436,6 +448,7 @@ impl MemberOpenRequest {
             8 => self.owner.as_mut().map(|value| &mut value.parent.dialect.subset),
             9 => self.owner.as_mut().map(|value| &mut value.slot),
             10 => self.owner.as_mut().map(|value| &mut value.child_id),
+            11 => self.archived_parent_id.as_mut(),
             _ => None,
         }
     }
@@ -459,6 +472,7 @@ impl MemberOpenRequest {
             8 => owner.map(|value| &value.parent.dialect.subset),
             9 => owner.map(|value| &value.slot),
             10 => owner.map(|value| &value.child_id),
+            11 => self.archived_parent_id.as_ref(),
             _ => None,
         };
         Ok(field.map_or(0, String::capacity))

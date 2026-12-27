@@ -41,7 +41,7 @@ export function argumentsV1(args) {
       values.houseSheetsBcf = value === "all";
     }
     else {
-      assert.ok(["--source-root", "--source-cut", "--publication", "--provenance", "--component-sha256", "--url", "--ifc-reader", "--house-isolated", "--gbxml-diagnostics", "--surface-probe"].includes(key), `Unknown option ${key}`);
+      assert.ok(["--source-root", "--source-cut", "--publication", "--provenance", "--component-sha256", "--url", "--site", "--ifc-reader", "--house-isolated", "--gbxml-diagnostics", "--surface-probe"].includes(key), `Unknown option ${key}`);
       assert.equal(values[key], undefined, `Duplicate option ${key}`);
       values[key] = value;
     }
@@ -51,8 +51,11 @@ export function argumentsV1(args) {
   assert.match(values["--component-sha256"] || "", /^[a-f0-9]{64}$/u);
   if (values["--source-cut"] !== undefined) assert.match(values["--source-cut"], /^[a-f0-9]{64}$/u);
   if (values["--publication"] !== undefined) {
-    assert.equal(values["--publication"], "source-cut", "Unknown publication scope");
-    assert.ok(values["--source-cut"], "A cut-scoped publication requires an exact source cut");
+    assert.ok(["source-cut", "release"].includes(values["--publication"]), "Unknown publication scope");
+    if (values["--publication"] === "source-cut") assert.ok(values["--source-cut"], "A cut-scoped publication requires an exact source cut");
+  }
+  if (values["--site"] !== undefined) {
+    assert.ok(isAbsolute(values["--site"]) && values["--publication"] === "release" && values["--url"] === undefined, "An absolute static site requires release publication and no URL");
   }
   if (values["--ifc-reader"] !== undefined) assert.equal(values["--ifc-reader"], "installed", "Unknown IFC reader");
   if (values["--surface-probe"] !== undefined) assert.equal(values["--surface-probe"], "on", "Unknown surface probe mode");
@@ -86,7 +89,7 @@ export async function publicationModuleV1(workspace, options) {
   const api = resolve(process.cwd(), "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📂️paths/🟦️.ts");
   const { browserProductRootsV1 } = await import(pathToFileURL(api).href);
   const scope = options["--publication"] === "source-cut" ? { version: 1, sourceDigest: options["--source-cut"] } : undefined;
-  return join(browserProductRootsV1(workspace, "prototype", scope).modules, "🏬️bim");
+  return join(browserProductRootsV1(workspace, options["--publication"] === "release" ? "release" : "prototype", scope).modules, "🏬️bim");
 }
 
 export function validateManifestV1(manifest) {
@@ -245,6 +248,7 @@ async function run(command, args, env, log) {
     await new Promise((resolve, reject) => stream.end(error => error ? reject(error) : resolve()));
     assert.equal(status.code, 0, `${command} failed: ${JSON.stringify(status)}`);
   } finally {
+    if (site) await site.close(site.server);
     process.removeListener("SIGINT", interrupt);
     process.removeListener("SIGTERM", interrupt);
     stream.destroy();
@@ -275,7 +279,14 @@ export async function main(args) {
   const interrupt = () => controller.abort(new Error("Acceptance interrupted"));
   process.once("SIGINT", interrupt);
   process.once("SIGTERM", interrupt);
+  let site;
   try {
+    if (options["--site"]) {
+      const host = await import(pathToFileURL(resolve(process.cwd(), "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts")).href);
+      assert.ok((await stat(options["--site"])).isDirectory(), "Static site directory required");
+      site = { ...await host.serveStaticSite(options["--site"]), close: host.closeStaticSite };
+      options.home = site.origin;
+    }
     if (!options["--source-cut"]) return await runAcceptanceV1(options, controller.signal);
     const workspace = process.cwd();
     const module = await import(pathToFileURL(resolve(workspace, "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts")).href);
@@ -302,7 +313,7 @@ async function runAcceptanceV1(options, signal) {
   await mkdir(generated, { recursive: true });
   await mkdir(folder, { recursive: false });
   const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("BIM_")));
-  const env = { ...cleanEnv, BIM_SMOKE_URL: home, BIM_SOURCE_ROOT: sourceRoot, BIM_NATIVE_PROVENANCE: provenance, BIM_PUBLICATION_MODULE: publicationModule, BIM_VERIFY_CORES: "1", BIM_REQUIRE_CURRENT: "1", PYTHONDONTWRITEBYTECODE: "1" };
+  const env = { ...cleanEnv, BIM_SMOKE_URL: home, BIM_SOURCE_ROOT: sourceRoot, BIM_NATIVE_PROVENANCE: provenance, BIM_PUBLICATION_MODULE: publicationModule, BIM_VERIFY_CORES: "1", BIM_STATIC_CORES: options["--publication"] === "release" ? "1" : "0", BIM_REQUIRE_CURRENT: "1", PYTHONDONTWRITEBYTECODE: "1" };
   const verify = name => run("repo", ["tools", "exec", "--light", "bun", "--", join(ticket, "verify-bim-publication.ts"), ...options.sources], env, join(folder, name + ".log"));
   signal.throwIfAborted();
   await verify("publication-before");

@@ -118,6 +118,12 @@
       "optional": true
     },
     {
+      "lane": "rig",
+      "field": "rigJson",
+      "bodyKey": "framework.scene.world3d.rig",
+      "optional": true
+    },
+    {
       "lane": "frame",
       "field": "frameJson",
       "bodyKey": "framework.scene.world3d.frame",

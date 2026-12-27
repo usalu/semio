@@ -13,7 +13,7 @@ use semio_plugin_decl_media::{ARTIFACT_SEGMENTED_DOWNLOAD_TOTAL_BYTES, ArtifactD
 use semio_plugin_decl_media::original_media::{RawMediaPicker, issue::pending_picker_effect, runtime::RawLiveDocument};
 use semio_framework::{ActionKind, AppRole, Fault, FaultCode, FaultFrom, FaultOrigin, Media, MediaClass, MediaError, MediaFingerprint, MediaForm, MediaPayload, MediaType, MediaWireFormat, ViewModel};
 use semio_plugin_decl_emission::{ActionMeta, ChildEmit, Emit};
-use semio_plugin_document_media::{ActiveDocumentArchiveLoad, ActiveDocumentArchiveLoadState, MediaArtifact, copy_media_text_parts, document_archive_history_decoder, whole_document_media};
+use semio_plugin_document_media::{ActiveDocumentArchiveLoad, ActiveDocumentArchiveLoadState, MediaArtifact, copy_media_text_parts, structured_media_artifact, document_archive_history_decoder, whole_document_media};
 use semio_framework::kernel::{AppEvent, Effect, FRAMEWORK_RESERVED_JOB_KIND, FixedCommandPage, HistoryPatch, InvocationResult, UiDirtyScope};
 use semio_plugin_decl_app::{ArtifactApp,DOCUMENT_LOAD_BUSY_CODE,DOCUMENT_LOAD_FAILED_CODE,DOCUMENT_LOAD_HISTORY_INVALID_CODE,DOCUMENT_LOAD_INCOMPLETE_CODE,DOCUMENT_LOAD_MEMBER_INVALID_CODE,DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE,DOCUMENT_LOAD_TOO_LARGE_CODE,DOCUMENT_LOAD_TOO_MANY_MEMBERS_CODE,MediaArtifactDescriptor,MediaArtifactError,MediaConsumption,NATURAL_FILE_PORT,document_load_fault,media_projection_error,natural_file_input_media,whole_document_archive};
 use semio_plugin_decl_viewer_actions::{EphemeralSnapshot,TransactionPrepareOutcome};

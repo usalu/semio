@@ -1,3 +1,5 @@
+import { RECOVERY_REVISION_ATTRIBUTE, REQUIRED_PRELOAD_FAILED_EVENT, SPECULATION_FAILED_EVENT } from "../../🎯️targets/⚛️react/🔨️modules/⚡️intent-preload/🟦️.ts";
+
 /** 🔑️ Session storage key holding the last recovery navigation and its original pathname. */
 export const STALE_CHUNK_RELOAD_KEY = "staffage.stale-chunk-reload";
 
@@ -15,6 +17,8 @@ export const STALE_CHUNK_RECOVERY_PATH_PREFIX = "/__staffage_recovery-";
 export const STALE_CHUNK_BOOT_SCRIPT = `(() => {
   const key = "${STALE_CHUNK_RELOAD_KEY}";
   const prefix = "${STALE_CHUNK_RECOVERY_PATH_PREFIX}";
+  const initialPath = new URL(window.location.href).pathname;
+  if (initialPath.startsWith(prefix)) window.document.documentElement.setAttribute("${RECOVERY_REVISION_ATTRIBUTE}", initialPath.slice(prefix.length));
   function read(storage) {
     const raw = storage.getItem(key);
     try {
@@ -44,7 +48,19 @@ export const STALE_CHUNK_BOOT_SCRIPT = `(() => {
     const script = event.target;
     if (script?.id === "${STALE_CHUNK_ENTRY_ID}" && script.tagName === "SCRIPT" && script.type === "module") recover(event);
   }, true);
-  window.addEventListener("vite:preloadError", recover);
+  const speculative = new WeakSet();
+  const required = new WeakSet();
+  window.addEventListener("${SPECULATION_FAILED_EVENT}", (event) => {
+    if (event.detail && typeof event.detail === "object") speculative.add(event.detail);
+  });
+  window.addEventListener("${REQUIRED_PRELOAD_FAILED_EVENT}", (event) => {
+    if (event.detail && typeof event.detail === "object") required.add(event.detail);
+  });
+  window.addEventListener("vite:preloadError", (event) => {
+    const error = event.payload;
+    if (!error || typeof error !== "object") return recover(event);
+    setTimeout(() => { if (required.has(error) || !speculative.has(error)) recover(event); }, 0);
+  });
   window.addEventListener("${STALE_CHUNK_MOUNTED_EVENT}", () => {
     try {
       const url = new URL(window.location.href);

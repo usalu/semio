@@ -1,8 +1,11 @@
+import { checkedCutSessionV1 } from "./📸️cut-check.ts";
+import { readSourceCutViteChannelV1 } from "../../../../../🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🌐️channel/🟦️.ts";
+import type { ViteRuntimeChannelV1 } from "@semio-tech/repo-lib/dev";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import { withRepositoryCacheStoreV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { withRepositoryArtifactV1, withRepositoryArtifactTaskV1, readNativeCallerAuthorityV1,sameCallerCheckoutV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import {scriptCompilerAdmissionControlV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import type {ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {parseDeployedRegistryEntryV1} from "../../../🔎️discovery/🧬️schema/🟦️.ts";
 import {parseProjectedPlaygroundV1,registryModuleDirectories,type GeneratedCatalogProjection} from "../../../📖️catalog-view/🟦️.ts";
@@ -20,17 +23,48 @@ async function textAt(path:string,maximum:number,control:ResourceLeaseControl):P
 export async function withPlaygroundSessionV1<T>(workspace:string,invocation:ScriptInvocation,variant:string,body:(session:PlaygroundSession,projection:GeneratedCatalogProjection,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
  return await withSessionV1(workspace,invocation,variant,false,body) as T;
 }
+/** 🏠️ Requires the live release Original before opening a local-site publication. */
+export function requireLiveLocalSiteOriginalV1(authority:Readonly<{repositoryRoot:string;originalRoot:string;sourceRoot:string;mode:string}>,workspace:string):void{
+ if(authority.mode!=="release"||authority.repositoryRoot!==workspace||authority.originalRoot!==workspace||authority.sourceRoot!==workspace)throw Error("Live release local-site Original required");
+}
+/** 🌐️ Holds and rechecks the selected local-site publication throughout its consumer. */
+export async function withLocalSiteSessionV1<T>(workspace:string,invocation:ScriptInvocation,variant:string,body:(session:PlaygroundSession,projection:GeneratedCatalogProjection,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+ return await withSessionV1(workspace,invocation,variant,false,body,undefined,undefined,true) as T;
+}
+/** 📬️ Returns copied verified session data after releasing the stable publication reader. */
+export async function readPlaygroundSessionV1(workspace:string,invocation:ScriptInvocation,variant:string,phase?:ResourceLeaseControl):Promise<Readonly<{session:PlaygroundSession;projection:GeneratedCatalogProjection}>>{
+ return await withSessionV1(workspace,invocation,variant,false,async(session,projection)=>Object.freeze({session,projection}),phase) as Readonly<{session:PlaygroundSession;projection:GeneratedCatalogProjection}>;
+}
+/** 📸️ Reads a cut-qualified session while the same parent-issued cut remains live. */
+export async function readCutPlaygroundSessionV1(invocation: ScriptInvocation, variant: string, channel: ViteRuntimeChannelV1, executionRoot: string, expected: Readonly<{sourceRoot:string;sourceDigest:string}>, phase: ResourceLeaseControl): Promise<Readonly<{session:PlaygroundSession;projection:GeneratedCatalogProjection;sourceCutDigest:string}>> {
+  requireIssuedResourceControlInvocationV1(phase, invocation);
+  const checked = await checkedCutSessionV1(
+    () => readSourceCutViteChannelV1(channel, executionRoot, fetch, phase.signal),
+    async cut => {
+      const result = await withSessionV1(cut.workspaceRoot, invocation, variant, false, async (session, projection) => Object.freeze({ session, projection }), phase, { version: 1, sourceDigest: cut.sourceDigest });
+      if (!result) throw Error("cut session unavailable");
+      return result;
+    },
+    expected,
+    () => checkResourceLeaseControl(phase),
+  );
+  return Object.freeze({ ...checked.value, sourceCutDigest: checked.sourceCutDigest });
+}
 /** ♻️ Returns the retained projection only while its Source is exactly what the current renderer emits for it, else undefined so the owner republishes. */
 export async function retainedPlaygroundSessionProjectionV1(workspace:string,invocation:ScriptInvocation,variant:string):Promise<GeneratedCatalogProjection|undefined>{
  return withSessionV1(workspace,invocation,variant,true,async(_session,projection)=>projection);
 }
-async function withSessionV1<T>(workspace:string,invocation:ScriptInvocation,variant:string,tolerateStale:boolean,body:(session:PlaygroundSession,projection:GeneratedCatalogProjection,control:ResourceLeaseControl)=>Promise<T>):Promise<T|undefined>{
- const authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode,phase=scriptCompilerAdmissionControlV1(invocation,"browser:session-reader",0),policy=publicationSchema.definitions.Protocol.const;
+async function withSessionV1<T>(workspace:string,invocation:ScriptInvocation,variant:string,tolerateStale:boolean,body:(session:PlaygroundSession,projection:GeneratedCatalogProjection,control:ResourceLeaseControl)=>Promise<T>,suppliedPhase?:ResourceLeaseControl,sourceCut?:Readonly<{version:1;sourceDigest:string}>,local=false):Promise<T|undefined>{
+ const authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode,phase=suppliedPhase??scriptCompilerAdmissionControlV1(invocation,"browser:session-reader",0),policy=publicationSchema.definitions.Protocol.const;
+ requireIssuedResourceControlInvocationV1(phase,invocation);
+ if(local)requireLiveLocalSiteOriginalV1({...authority,mode},workspace);
  if(!sameCallerCheckoutV1(authority.original,workspace)||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(variant)||variant.length>64||typeof body!=="function")throw Error("Actual finite session consumer required");
- return withRepositoryCacheStoreV1(workspace,"products",invocation,phase,(store,storePhase)=>withRepositoryArtifactV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,path:join(playgroundSessionsRootV1(workspace,mode),variant),owner:"playground-session:"+variant,maximumBytes:(schema.definitions.Protocol.const.files.length+1)*policy.maximumManifestBytes,maximumFiles:schema.definitions.Protocol.const.files.length}},reader=>withRepositoryArtifactTaskV1(reader,invocation,async artifact=>{
+ if(local&&sourceCut!==undefined)throw Error("Live release local-site session required");
+ const root=playgroundSessionsRootV1(workspace,mode,sourceCut),path=local?join(root,"..","static-sites",variant,"session"):join(root,variant);
+ return withRepositoryCacheStoreV1(workspace,"products",invocation,phase,(store,storePhase)=>withRepositoryArtifactV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,path,owner:(local?"local-site-session:":"playground-session:")+variant,maximumBytes:(schema.definitions.Protocol.const.files.length+1)*policy.maximumManifestBytes,maximumFiles:schema.definitions.Protocol.const.files.length}},reader=>withRepositoryArtifactTaskV1(reader,invocation,async artifact=>{
   const names=[...schema.definitions.Protocol.const.files].sort();if(JSON.stringify([...artifact.files].sort())!==JSON.stringify(names))throw Error("Exact session publication roster required");
   const decode=async(name:string):Promise<unknown[]>=>{const value:unknown=JSON.parse(await textAt(join(artifact.path,name),policy.maximumManifestBytes,artifact.control));if(!Array.isArray(value))throw Error("Projected session rows required");return value;};
   const entries=(await decode("🔌️plugins.json")).map(parseDeployedRegistryEntryV1),playgrounds=(await decode("🎠️playgrounds.json")).map(parseProjectedPlaygroundV1);registryModuleDirectories(entries);const projection={entries,playgrounds},session=buildPlaygroundSession(variant,projection);
-  if(await textAt(join(artifact.path,PLAYGROUND_SESSION_ARTIFACT_KEY),policy.maximumManifestBytes,artifact.control)!==renderPlaygroundSessionTypeScript(variant,projection)){if(tolerateStale)return undefined;throw Error("Session Source differs from its exact copied projection");}await artifact.recheck();return body(session,projection,artifact.control);
+  if(await textAt(join(artifact.path,PLAYGROUND_SESSION_ARTIFACT_KEY),policy.maximumManifestBytes,artifact.control)!==renderPlaygroundSessionTypeScript(variant,projection)){if(tolerateStale)return undefined;throw Error("Session Source differs from its exact copied projection");}await artifact.recheck();const result=await body(session,projection,artifact.control);await artifact.recheck();return result;
  })));
 }

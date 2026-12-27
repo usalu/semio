@@ -6,7 +6,7 @@
   "selections": ["full"],
   "apps": [
     {
-      "owner": "stdio-text",
+      "owner": "stdio-office",
       "order": 4,
       "variant": "CsvEditor",
       "role": "editor",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "owner": "stdio-text",
+      "owner": "stdio-office",
       "order": 5,
       "variant": "CsvViewer",
       "role": "viewer",
@@ -34,7 +34,7 @@
   "symbolPackages": [],
   "playgrounds": [
     {
-      "owner": "stdio-text",
+      "owner": "stdio-office",
       "variant": "stdio-csv",
       "app": "s.stdio.csv@rfc4180/*#editor",
       "aliases": [
@@ -63,8 +63,10 @@
       "prefix": ""
     }
   ],
+  "runtimeHost": "stdio-office",
   "nativeFactories": [
     {
+      "owner": "stdio-office",
       "factoryId": "stdio.native.csv.v1",
       "definitionPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/📜️artifact-definition.json",
       "protocolPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/🏅️standards/🔖️rfc4180/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio"

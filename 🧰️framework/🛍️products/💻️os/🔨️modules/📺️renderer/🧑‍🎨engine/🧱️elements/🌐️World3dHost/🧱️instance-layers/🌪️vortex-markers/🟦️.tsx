@@ -57,6 +57,7 @@ function worldVortexArrowLayout(
 
 export function WorldVortexMarkers({
   vortices,
+  interactive,
   palette,
   brushMode,
   selectionMode,
@@ -71,6 +72,7 @@ export function WorldVortexMarkers({
   onConnectDragDrop,
 }: {
   readonly vortices: readonly WorldVortexRecord[];
+  readonly interactive: boolean;
   readonly palette: MeshStylePalette;
   readonly brushMode: boolean;
   readonly selectionMode?: string;
@@ -157,7 +159,7 @@ export function WorldVortexMarkers({
         };
         return (
           <group key={vortex.fullId}>
-            <mesh position={vortex.position as [number, number, number]} visible={worldVortexHitProxy(radius).visible} {...pointerHandlers}>
+            <mesh position={vortex.position as [number, number, number]} visible={worldVortexHitProxy(radius).visible} {...(interactive ? pointerHandlers : {})}>
               <sphereGeometry args={[worldVortexHitProxy(radius).radius, 16, 16]} />
               <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} />
             </mesh>

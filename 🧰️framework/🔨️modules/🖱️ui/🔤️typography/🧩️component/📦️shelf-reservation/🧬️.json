@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["cases"],
+  "properties": { "cases": { "type": "array", "items": {
+    "type": "object", "required": ["name", "page", "cursor", "glyph", "accepted"],
+    "properties": {
+      "name": { "type": "string" },
+      "page": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "integer", "minimum": 0 } },
+      "cursor": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "integer", "minimum": 0 } },
+      "glyph": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 } },
+      "accepted": { "type": "boolean" },
+      "origin": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 } },
+      "next": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "integer", "minimum": 0 } }
+    }
+  } } }
+}

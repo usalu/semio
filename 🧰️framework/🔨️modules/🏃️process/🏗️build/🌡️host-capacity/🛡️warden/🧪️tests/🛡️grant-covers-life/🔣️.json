@@ -65,6 +65,7 @@
     "residentMegabytes": 350,
     "wholeMegabytes": 3531
   },
+  "holdCustody": {"reservedMegabytes": 512, "largerMegabytes": 1024, "concurrentAttempts": 2, "outcomes": ["granted", "refused", true, false]},
   "coverage": [
     {
       "name": "same birth and boot",

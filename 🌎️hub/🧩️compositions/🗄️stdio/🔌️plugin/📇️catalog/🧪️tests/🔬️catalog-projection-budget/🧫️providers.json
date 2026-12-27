@@ -1,0 +1,9 @@
+[
+  { "name": "stdio owner", "expectedPluginId": "stdio", "expectedPackageId": "semio:stdio", "providerId": "stdio/native-codecs/v1", "pluginId": "stdio", "packageId": "semio:stdio", "accepted": true },
+  { "name": "video owner", "expectedPluginId": "stdio-video", "expectedPackageId": "semio:stdio-video", "providerId": "stdio-video/native-codecs/v1", "pluginId": "stdio-video", "packageId": "semio:stdio-video", "accepted": true },
+  { "name": "wrong provider owner", "expectedPluginId": "stdio-video", "expectedPackageId": "semio:stdio-video", "providerId": "stdio/native-codecs/v1", "pluginId": "stdio-video", "packageId": "semio:stdio-video", "accepted": false },
+  { "name": "wrong plugin", "expectedPluginId": "stdio-video", "expectedPackageId": "semio:stdio-video", "providerId": "stdio-video/native-codecs/v1", "pluginId": "stdio", "packageId": "semio:stdio-video", "accepted": false },
+  { "name": "wrong package", "expectedPluginId": "stdio-video", "expectedPackageId": "semio:stdio-video", "providerId": "stdio-video/native-codecs/v1", "pluginId": "stdio-video", "packageId": "semio:stdio", "accepted": false },
+  { "name": "noncanonical owner", "expectedPluginId": "Stdio-video", "expectedPackageId": "semio:Stdio-video", "providerId": "Stdio-video/native-codecs/v1", "pluginId": "Stdio-video", "packageId": "semio:Stdio-video", "accepted": false },
+  { "name": "bad package binding", "expectedPluginId": "stdio-video", "expectedPackageId": "semio:stdio", "providerId": "stdio-video/native-codecs/v1", "pluginId": "stdio-video", "packageId": "semio:stdio", "accepted": false }
+]

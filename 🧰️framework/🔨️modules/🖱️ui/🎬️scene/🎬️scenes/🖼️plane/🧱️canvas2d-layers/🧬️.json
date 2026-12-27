@@ -18,6 +18,9 @@
       "rotation": {
         "type": "number"
       },
+      "secondaryPresses": {
+        "type": "boolean"
+      },
       "kind": {
         "type": "string"
       },

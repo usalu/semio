@@ -6,6 +6,7 @@ members = [
     "🏅️standards/🔖️2.0/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/✏️editor/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🔨️modules/💡️inference-measures/📦️packages/🦀️rust",
+    "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🐉️draco/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/📸️snapshot/🧮️decoded-accessors/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/📸️snapshot/🧮️decoded-accessors/🧪️tests/🧮️decoded-accessor/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/🔺️diff/🧵️wire/📦️packages/🦀️rust",
@@ -151,6 +152,9 @@ path = "../../../../../🧰️framework/🔨️modules/🧬️schema/📇️regi
 [workspace.dependencies.semio-framework-schema-state]
 path = "../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-ui-contract]
+path = "../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-ui-locale]
 path = "../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust"
 
@@ -159,6 +163,9 @@ path = "../../../../../🧰️framework/🔨️modules/🌱️value/📦️packa
 
 [workspace.dependencies.semio-framework-value-native-owned]
 path = "../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-gltf-draco]
+path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🐉️draco/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-gltf-editor]
 path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/✏️editor/📦️packages/🦀️rust"

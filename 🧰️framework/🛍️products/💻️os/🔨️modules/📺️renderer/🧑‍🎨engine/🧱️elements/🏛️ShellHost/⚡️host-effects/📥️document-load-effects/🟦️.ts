@@ -2,11 +2,14 @@
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: each function is one effect arm of the `applyHostEffects` pass, moved verbatim. */
 import { encodePackValue } from "@semio-tech/framework/packs";
+import { encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { createHostedNaturalSourceSenderV1 } from "../../../🔌️PluginRuntime/📚️natural-source/🌐️hosted/🟦️.ts";
 import { yieldPluginUiContinuation } from "../../../🔌️PluginRuntime/⏩️continuation-yield/🟦️.ts";
+import { currentShellLocaleV1 } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { guestRefusalFaultV1, settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { naturalFileActionV1, sendNaturalFilesToActionV1 } from "./📚️natural-file-action/🟦️.ts";
 import { SemioFaultError, type Effect } from "@semio-tech/framework";
+import { takeDroppedPickV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
 import { preselectedFilesV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
 import { programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
@@ -14,7 +17,7 @@ import { documentTransferNoticeCodeV1, documentLoadCancelledV1 } from "../../../
 import { fileChooserAllowedV1, FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileOpen, requestFileSelectionV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { ownedEffectInvocationV1, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
 import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
-import { importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+import { exceedsCommandWireV1, importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { browserPictureCodec, PICTURE_INLINE_LOCAL, PICTURE_PREVIEW, picturePortV1, readImportedFilesV1, type ImportedFileV1 } from "../../../🛠️ShellHelpers/📷️picture-import/🟦️.ts";
 import { localDocumentOriginals } from "../../../🛠️ShellHelpers/🗄️document-originals/🟦️.ts";
 import { hubDocumentOriginalKeeper } from "../../🧵️backbone-worker/📤️original-upload/🟦️.ts";
@@ -29,6 +32,7 @@ import { parseSignedOriginalMediaLoan } from "@semio-tech/framework/browser-bund
 import { coerceWireBytes } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
+import { documentSwitchesV1 } from "../../🔀️document-switch/🟦️.ts";
 import { exampleRestoredAfterUnappliedLoadV1, noteReplacedExampleV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { backgroundWorkOvertakenV1, startedTypedOperationV1, typedOperationCancellationActionV1, type DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { beginDispatchedOperationTaskV1 } from "../../🏁️operation-settle/🧵️tasks/🟦️.ts";
@@ -149,9 +153,12 @@ export async function applyLoadDocumentEffect(request: Pick<ShellCoreAfterSpawne
     const task = core.documentTransferRef.current.trackDocumentTransfer(file, baseSession.pluginId);
     const ownedLoad = operation === undefined ? undefined : core.operationDocumentLoads.begin(baseSession.pluginId, operation, current);
     if (operation !== undefined && ownedLoad === undefined) { task.finish(); return false; }
-    const signal = ownedLoad === undefined ? task.signal : AbortSignal.any([task.signal, ownedLoad.signal]);
+    const switching = documentSwitchesV1.current();
+    const signal = AbortSignal.any([task.signal, ...(ownedLoad === undefined ? [] : [ownedLoad.signal]), ...(switching === null ? [] : [switching.signal])]);
     signal.addEventListener("abort", () => core.documentLoadGateRef.current.markCancelling(baseSession.pluginId, baseSession.instanceId), { once: true });
     const exampleKey = programHistoryKeyV1(baseSession);
+    const reportSwitch = switching?.track();
+    let switched = false;
     const committed = core.committedExamplesByProgramRef.current.get(exampleKey);
     const replacedExample = (committed !== undefined && committed.inputSeq === effectOwner.inputSeq ? core.exampleBeforePickByProgramRef.current.get(exampleKey) : committed?.exampleId) ?? "";
     let restored = false;
@@ -186,8 +193,10 @@ export async function applyLoadDocumentEffect(request: Pick<ShellCoreAfterSpawne
         try { await entry.persistence.published(); } catch (error) { persistenceFailure = { error }; }
       }, progress: (status) => { task.progress(status.completed, status.total > 0 ? status.total : null); const stopping = core.documentLoadGateRef.current.cancelling(baseSession.pluginId, baseSession.instanceId) || status.state === "cancelled"; showLoad(documentLoadRunningV1(status.state) && !stopping ? status : null); if (stopping) restoreExample(); } });
       ownedLoad?.finish(loaded);
+      switched = loaded;
       if (persistenceFailure !== undefined && selected !== undefined) core.failDocumentBackbone(selected.key, selected.entry, persistenceFailure.error);
       if (loaded && sprBytes.length > 0) noteReplacedExampleV1(core.committedExamplesByProgramRef, exampleKey, replacedExample);
+      if (loaded && selected === undefined) await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId);
       if (loaded) { core.exampleBeforePickByProgramRef.current.delete(exampleKey); await refreshHistorySnapshot(baseSession); }
       return loaded;
     } catch (error) {
@@ -197,6 +206,7 @@ export async function applyLoadDocumentEffect(request: Pick<ShellCoreAfterSpawne
       if (!cancelled) restoreExample();
     } finally {
       ownedLoad?.finish(false);
+      reportSwitch?.(switched);
       showLoad(null);
       task.finish();
     }
@@ -204,6 +214,12 @@ export async function applyLoadDocumentEffect(request: Pick<ShellCoreAfterSpawne
     console.error("[os-shell] loadDocument: program has no archive loader", baseSession.pluginId, Object.keys(payload));
   }
   return false;
+}
+
+/** 💾️ Writes every stored document of one program instance from its present state: a whole-document replacement publishes
+ * no batch of its own, so nothing else would. */
+export async function keepReplacedDocumentV1(sessions: ReadonlyMap<string, OpenDocumentSession>, handle: OpenDocumentSession["plugin"] | undefined, instanceId: number): Promise<void> {
+  for (const entry of sessions.values()) if (entry.plugin === handle && entry.session.instanceId === instanceId) await entry.persistence.published();
 }
 
 /** 🚫️ The refusal the program itself gave for a file, `null` for a transfer fault (file unreadable, connection lost). */
@@ -295,8 +311,10 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
       for (const file of files) transfers.notifyDocumentTransfer("action-file-failed", file.name, "error");
       return;
     }
+    const release = await local?.commitHold?.(baseSession.instanceId, false);
+    try {
     await sendNaturalFilesToActionV1({
-      spec: fileAction, actionId: importAction || "importSnapshot", args: encodePackValue(args ?? {}), instanceId: baseSession.instanceId,
+      spec: fileAction, actionId: importAction || "importSnapshot", args: encodePackValue(args ?? {}), namedArgs: (fileName) => encodePackValue({ ...(args as Readonly<Record<string, unknown>> | undefined), fileName, language: currentShellLocaleV1() }), batchArgs: (files) => encodePackValue({ ...(args as Readonly<Record<string, unknown>> | undefined), files }), instanceId: baseSession.instanceId,
       send, files, word: (told) => settledFaultNoticeV1(told, baseSession.app, uiTerminologyRef.current), show: (words) => showTransientNoticeRef.current(words.text, words.kind, words.code),
       notify: (notice, name, options) => transfers.notifyDocumentTransfer(notice, name, notice === "import-cancelled" ? "info" : "error", options),
       track: (name) => transfers.trackDocumentTransfer(name, baseSession.pluginId),
@@ -304,6 +322,10 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
         ? effectOwner.plugin === local && effectOwner.session.instanceId === baseSession.instanceId
         : effectOwner.browserActor?.current() === true),
     });
+    await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, local, baseSession.instanceId);
+    } finally {
+      release?.();
+    }
     return;
   }
   const selected = preselectedFilesV1(effect) ?? (maxFileBytes === undefined ? undefined : await requestFileSelectionV1(filter, multiple));
@@ -356,8 +378,15 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
         const result = await core.dispatchDirectBrowserActorCommand(actor, invocation, viewState, effectOwner.inputSeq);
         if (result.outcome === "rejected") throw new Error(result.reason);
       };
-    const status = await importOpenedFilesV1(baseSession.app, opened, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), (localPicture === undefined ? args : undefined) as Readonly<Record<string, unknown>> | undefined);
+    const fitting = opened.filter((file) => !exceedsCommandWireV1(baseSession.pluginId, file.contents, importAction));
+    for (const file of opened) if (!fitting.includes(file)) transfers.notifyDocumentTransfer("import-command-limit", file.name, "error", { detail: `(${Math.ceil(file.contents.length * 3 / 4 / 1024)} KB)` });
+    if (fitting.length === 0) return;
+    const presentBytes = async () => actor === null && pluginEntry.handle.readAppDocumentArchive ? encodeDocumentArchiveBytes(await pluginEntry.handle.readAppDocumentArchive(baseSession.instanceId)).join() : undefined;
+    const before = await presentBytes();
+    const status = await importOpenedFilesV1(baseSession.app, fitting, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), (localPicture === undefined ? args : undefined) as Readonly<Record<string, unknown>> | undefined);
     if (status === "cancelled") transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
+    else if (before !== undefined && before === await presentBytes()) transfers.notifyDocumentTransfer("import-failed", picked[0]!.name, "error");
+    else await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId);
   } catch (error) {
     const refusal = documentLoadCancelledV1(error, task.signal) ? null : programRefusalV1(error);
     if (refusal !== null) {

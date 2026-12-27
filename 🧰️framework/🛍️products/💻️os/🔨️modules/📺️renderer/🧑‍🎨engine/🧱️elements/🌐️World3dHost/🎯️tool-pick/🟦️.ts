@@ -3,7 +3,7 @@
  * `🧪️tests/🧫️fixtures/🎯️tool-pick.json`. */
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { isCurveOnlyWorldMesh } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
-import type { WorldEngagementPreviewItem, WorldInstanceRecord, WorldMeshData, WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
+import { worldInstancePoint, type WorldEngagementPreviewItem, type WorldInstanceRecord, type WorldMeshData, type WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
 
 export type World3dToolPickRequest = { readonly accept: readonly string[]; readonly picked?: readonly string[] };
 export type World3dPoint = readonly [number, number, number];
@@ -22,13 +22,8 @@ type ObjectHits = { readonly instance: WorldInstanceRecord; readonly kind: strin
 
 const WHOLE_OBJECT_ACCEPTS: Readonly<Record<string, readonly string[]>> = { wire: ["wire", "edge"], edge: ["wire", "edge"], face: ["face", "shell"], shell: ["shell"], solid: ["solid", "shell"] };
 
-function placed(instance: WorldInstanceRecord, data: readonly number[], at: number): World3dPoint {
-  const scale = instance.scale ?? [1, 1, 1];
-  const [qx, qy, qz, qw] = instance.rotation ?? [0, 0, 0, 1];
-  const position = instance.position ?? [instance.x ?? 0, instance.y ?? 0, instance.z ?? 0];
-  const x = data[at]! * scale[0], y = data[at + 1]! * scale[1], z = data[at + 2]! * scale[2];
-  const tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
-  return [x + qw * tx + (qy * tz - qz * ty) + position[0], y + qw * ty + (qz * tx - qx * tz) + position[1], z + qw * tz + (qx * ty - qy * tx) + position[2]];
+function placed(instance: WorldInstanceRecord, data: ArrayLike<number>, at: number): World3dPoint {
+  return worldInstancePoint(instance, data[at]!, data[at + 1]!, data[at + 2]!);
 }
 
 const mix = (a: World3dPoint, b: World3dPoint, t: number): World3dPoint => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];

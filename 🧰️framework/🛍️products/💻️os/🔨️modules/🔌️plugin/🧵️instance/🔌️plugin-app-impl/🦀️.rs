@@ -933,6 +933,11 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let refused = |detail: String| Fault::from(detail);
         let query: DslValue = std::str::from_utf8(query).map_err(|error| refused(error.to_string())).and_then(|text| semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| refused(error.to_string())))?;
         let part = query.get("part").and_then(DslValue::as_str).unwrap_or("document");
+        if part == "archive-byte-references-v1" {
+            if !archive_byte_reference_query(&query) { return Err(refused("archive-byte-references.invalid-query".to_string())); }
+            let revision = u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().map_err(|_| refused("archive-byte-references.revision".to_string()))?);
+            return archive_byte_reference_dispatch(|capability, payload, output, admit| A::document_query(self.stores.store.snapshot_ref(), revision, capability, payload, output, admit)).ok_or_else(|| refused("archive-byte-references.unavailable".to_string()));
+        }
         let at = query.get("at");
         let warm = query.get("warm").is_some();
         let offset = query.get("offset").and_then(DslValue::as_u64);
@@ -1097,9 +1102,12 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         Ok(true)
     }
 
-    fn begin_command_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,pages:&mut protocol::channel::archive_ingress::DocumentArchiveParentPages,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,Some(pages),admission,false,cx)}
-    fn begin_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,None,admission,false,cx)}
-    fn begin_document_archive_merge(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,None,admission,true,cx)}
+    fn begin_command_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,pages:&mut protocol::channel::archive_ingress::DocumentArchiveParentPages,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,Some(pages),admission,semio_plugin_document_media::ArchiveLoadIntent::Restore,cx)}
+    fn begin_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,None,admission,semio_plugin_document_media::ArchiveLoadIntent::Restore,cx)}
+    fn begin_document_archive_copy(&mut self, operation: u64, archive: &mut protocol::DocumentArchivePack, pages: Option<&mut protocol::channel::archive_ingress::DocumentArchiveParentPages>, admission: &mut semio_plugin_document_media::OriginalDocumentArchiveAdmission, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        self.members_ctx().begin_document_archive_load(operation, archive, pages, admission, semio_plugin_document_media::ArchiveLoadIntent::Copy, cx)
+    }
+    fn begin_document_archive_merge(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,None,admission,semio_plugin_document_media::ArchiveLoadIntent::Merge,cx)}
 
     fn document_archive_maintenance_is_runnable(&self, stock: RetainedCloneGrant) -> Result<bool, ValueError> {
         self.ladder_ref().document_archive_maintenance_is_runnable(stock)
@@ -1119,7 +1127,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         }
         self.maintenance.archive_stall.clear_poll();
         if matches!(seen.state, protocol::DocumentArchiveLoadState::Ready)
-            && self.ingest.document_archive_loads.get(operation).is_some_and(|load| !load.merge)
+            && self.ingest.document_archive_loads.get(operation).is_some_and(|load| !load.is_merge())
         {
             self.render_ctx().initialize_document_interaction(identity, true).await?;
         }
@@ -1432,3 +1440,26 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn media_fingerprint(&mut self, port: &str) -> Result<MediaFingerprint, MediaError> { self.media_fingerprint(port).await }
 }
+
+
+fn archive_byte_reference_query(query: &DslValue) -> bool {
+    matches!(query, DslValue::Object(fields) if fields.len() == 1 && fields[0].0 == "part" && fields[0].1.as_str() == Some("archive-byte-references-v1"))
+}
+
+fn archive_byte_reference_dispatch(mut query: impl FnMut(&str, &[u8], &mut [u8], &mut dyn FnMut(u64) -> bool) -> Option<usize>) -> Option<Vec<u8>> {
+    let mut output = vec![0; 65_536];
+    let mut work = 0u64;
+    let mut refused = false;
+    let mut admit = |amount: u64| {
+        work = work.saturating_add(amount);
+        if work > 10_000_000 { refused = true; false } else { true }
+    };
+    let length = query("archive-byte-references-v1", &[], &mut output, &mut admit)?;
+    if refused || length == 0 || length > output.len() { return None; }
+    output.truncate(length);
+    Some(output)
+}
+
+#[cfg(test)]
+#[path = "🧪️archive-byte-references.rs"]
+mod archive_byte_reference_tests;

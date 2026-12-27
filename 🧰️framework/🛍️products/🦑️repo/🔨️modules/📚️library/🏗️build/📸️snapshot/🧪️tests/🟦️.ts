@@ -1,3 +1,4 @@
+import {snapshotRefreshV1} from "../📌️read/🟦️.ts";
 import {snapshotTestRepoV1} from "./🚪️gate/🟦️.ts";
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
@@ -323,6 +324,7 @@ test("root mode runs the whole command in a child on the snapshot while a peer e
  expect(outcome.kind).toBe("spawned");
  if(outcome.kind!=="spawned")return;
  expect(outcome.code).toBe(7);
+ expect(await snapshotRefreshV1(environment)).toBeUndefined();
  const seen=JSON.parse(readFileSync(probe,"utf8"));
  expect(seen.gate).toBe(outcome.receipt.snapshotRoot);
  expect(seen.first).toBe("export const x=1;\n");
@@ -735,3 +737,54 @@ test("remote light operation admission includes the same snapshot preparation fl
   expect(Number(oracle.stdout.trim())).toBe(row.expected);
  }
 });
+
+
+test("an automatic planning refresh captures a new held lane once",scratch(async directory=>{
+ const root=live(directory),environment:NodeJS.ProcessEnv={SEMIO_LANGUAGE:"en",SEMIO_SOURCE_SNAPSHOT_FRESH:"1"},options=ports(directory,{notice:()=>{}});
+ const run=await snapshotRunV1({root,cwd:root,operation:["run","fixture:build"],mode:"digest",entry:join(root,"repo.mjs"),arguments:[],environment,lane:"refresh"},options);
+ if(run.kind!=="inline"||!run.finish||!run.receipt)throw Error("expected held planning snapshot");
+ try{
+  const before=run.receipt,oldReceipt=environment.SEMIO_SOURCE_SNAPSHOT_RECEIPT;
+  write(root,"🧰️framework/a/new.ts","export const added=1;\n");
+  const next=await snapshotRefreshV1(environment);
+  expect(next).toBeDefined();expect(next!.digest).not.toBe(before.digest);expect(next!.root).not.toBe(before.snapshotRoot);
+  expect(existsSync(join(before.snapshotRoot,"🧰️framework/a/new.ts"))).toBe(false);
+  expect(read(next!.root,"🧰️framework/a/new.ts")).toBe("export const added=1;\n");
+  expect(environment.SEMIO_SOURCE_SNAPSHOT).toBe(next!.digest);expect(environment.SEMIO_SOURCE_SNAPSHOT_RECEIPT).not.toBe(oldReceipt);
+  expect(await snapshotRefreshV1(environment)).toBeUndefined();
+  const nextLock=next!.root+".lock";expect(existsSync(nextLock)).toBe(true);
+  await run.finish();expect(existsSync(nextLock)).toBe(false);expect(existsSync(before.snapshotRoot+".lock")).toBe(false);
+ }finally{await run.finish();}
+}));
+
+
+test("cancelled automatic planning refresh keeps the original lane and receipt",scratch(async directory=>{
+ const root=live(directory),environment:NodeJS.ProcessEnv={SEMIO_LANGUAGE:"en",SEMIO_SOURCE_SNAPSHOT_FRESH:"1"},options=ports(directory,{notice:()=>{}});
+ const run=await snapshotRunV1({root,cwd:root,operation:["run","fixture:build"],mode:"digest",entry:join(root,"repo.mjs"),arguments:[],environment,lane:"cancel-refresh"},options);
+ if(run.kind!=="inline"||!run.finish||!run.receipt)throw Error("expected held planning snapshot");
+ try{
+  const before=environment.SEMIO_SOURCE_SNAPSHOT_RECEIPT,reason=Error("cancelled refresh");
+  await expect(snapshotRefreshV1(environment,AbortSignal.abort(reason))).rejects.toBe(reason);
+  expect(environment.SEMIO_SOURCE_SNAPSHOT_RECEIPT).toBe(before);
+  expect(environment.SEMIO_SOURCE_SNAPSHOT).toBe(run.receipt.digest);
+  expect(existsSync(run.receipt.snapshotRoot+".lock")).toBe(true);
+ }finally{await run.finish();}
+ expect(existsSync(run.receipt.snapshotRoot+".lock")).toBe(false);
+}));
+
+
+test("finishing during a refresh discards the replacement without changing the receipt",scratch(async directory=>{
+ const root=live(directory),environment:NodeJS.ProcessEnv={SEMIO_LANGUAGE:"en",SEMIO_SOURCE_SNAPSHOT_FRESH:"1"};
+ let pause=false,enter!:()=>void,release!:()=>void;
+ const entered=new Promise<void>(resolve=>{enter=resolve;}),gate=new Promise<void>(resolve=>{release=resolve;});
+ const options=ports(directory,{notice:()=>{},link:async()=>{if(pause){enter();await gate;}}});
+ const run=await snapshotRunV1({root,cwd:root,operation:["run","fixture:build"],mode:"digest",entry:join(root,"repo.mjs"),arguments:[],environment,lane:"race-refresh"},options);
+ if(run.kind!=="inline"||!run.finish||!run.receipt)throw Error("expected held planning snapshot");
+ const original=environment.SEMIO_SOURCE_SNAPSHOT_RECEIPT;pause=true;
+ const pending=snapshotRefreshV1(environment);
+ try{
+  await entered;await run.finish();release();
+  expect(await pending).toBeUndefined();expect(environment.SEMIO_SOURCE_SNAPSHOT_RECEIPT).toBe(original);
+  expect(readdirSync(join(directory,"base")).filter(name=>name.endsWith(".lock"))).toEqual([]);
+ }finally{release();await run.finish();}
+}));

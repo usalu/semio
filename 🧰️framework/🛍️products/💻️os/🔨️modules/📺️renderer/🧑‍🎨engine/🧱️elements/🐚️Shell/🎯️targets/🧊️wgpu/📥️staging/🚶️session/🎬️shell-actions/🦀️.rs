@@ -38,6 +38,9 @@ impl<'ctx> SessionCtx<'ctx> {
                 fold_history_patch(&mut self.history.history_entries, &mut self.history.history_cursor, &patch, true);
                 self.observe_history_time_travel(patch.time_travel.as_ref());
                 self.history.observe_history_reprojection(patch.reprojection.as_ref());
+                self.observe_history_room(patch.history_full_percent);
+                self.observe_history_peers(patch.history_peers_refused);
+                self.observe_history_read_only(patch.history_read_only);
                 self.history.history_current_checkpoint_id = patch.current_checkpoint_id;
             }
             Err(error) => { let detail = self.prefs.note_refused_open(error, &mut self.chrome); debug_log(&format!("[TRACE] wgpu shell read_history failed: {detail}")); },

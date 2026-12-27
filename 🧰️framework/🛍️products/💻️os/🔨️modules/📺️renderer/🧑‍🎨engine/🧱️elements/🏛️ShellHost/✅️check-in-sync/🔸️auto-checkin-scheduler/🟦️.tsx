@@ -16,7 +16,7 @@ import { SPACE_INDEX_DOCUMENT_ID } from "../../🧾️space-artifact-creation/�
 import type { useHostModeState } from "../🔶️host-mode/🟦️.tsx";
 
 /** 🔹 Builds autoCheckinSchedulerRef, uncommittedEditCountRef, closingSpaceId, historyDomElementRef of useCheckInAndSync. */
-export function useAutoCheckinSchedulerState({ setPayloadTransferPaused, previousCheckpointIdRef, historyCheckpointId, checkpointDispatchedRef, currentDocumentRuntimeKey, requestHubCheckIn, openSpaceIdRef, currentDocumentId, touchSpaceIndexArtifact, isEditorSession, dispatchCheckpoint, focusedHistoryV1, historyStore, session, dispatchCheckpointRef, uiTerminology, uiLocale, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, treeWindowGeneration, shellState, syncBackboneUri, syncStatusByDocumentId, syncPillState, syncCardKind, syncDraftPath, dispatch, attachSyncTarget, detachSyncBackbone, browseSyncBackbonePath, setBlobUploadPaused }: Pick<ReturnType<typeof useHostModeState>, "setPayloadTransferPaused" | "previousCheckpointIdRef" | "historyCheckpointId" | "checkpointDispatchedRef" | "currentDocumentRuntimeKey" | "requestHubCheckIn" | "openSpaceIdRef" | "currentDocumentId" | "touchSpaceIndexArtifact" | "isEditorSession" | "dispatchCheckpoint" | "focusedHistoryV1" | "historyStore" | "session" | "dispatchCheckpointRef" | "uiTerminology" | "uiLocale" | "focusedApp" | "focusedPanelBodyStores" | "onAction" | "appLabelsOverlay" | "treeWindowHost" | "panelTreeConfigCacheRef" | "focusedBrowserActorPanels" | "treeWindowGeneration" | "shellState" | "syncBackboneUri" | "syncStatusByDocumentId" | "syncPillState" | "syncCardKind" | "syncDraftPath" | "dispatch" | "attachSyncTarget" | "detachSyncBackbone" | "browseSyncBackbonePath" | "setBlobUploadPaused">) {
+export function useAutoCheckinSchedulerState({ hubSessionPresence, setPayloadTransferPaused, previousCheckpointIdRef, historyCheckpointId, checkpointDispatchedRef, currentDocumentRuntimeKey, requestHubCheckIn, openSpaceIdRef, currentDocumentId, touchSpaceIndexArtifact, isEditorSession, dispatchCheckpoint, focusedHistoryV1, historyStore, session, dispatchCheckpointRef, uiTerminology, uiLocale, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, treeWindowGeneration, shellState, syncBackboneUri, syncStatusByDocumentId, syncPillState, syncCardKind, syncDraftPath, dispatch, attachSyncTarget, detachSyncBackbone, browseSyncBackbonePath, setBlobUploadPaused }: Pick<ReturnType<typeof useHostModeState>, "hubSessionPresence" | "setPayloadTransferPaused" | "previousCheckpointIdRef" | "historyCheckpointId" | "checkpointDispatchedRef" | "currentDocumentRuntimeKey" | "requestHubCheckIn" | "openSpaceIdRef" | "currentDocumentId" | "touchSpaceIndexArtifact" | "isEditorSession" | "dispatchCheckpoint" | "focusedHistoryV1" | "historyStore" | "session" | "dispatchCheckpointRef" | "uiTerminology" | "uiLocale" | "focusedApp" | "focusedPanelBodyStores" | "onAction" | "appLabelsOverlay" | "treeWindowHost" | "panelTreeConfigCacheRef" | "focusedBrowserActorPanels" | "treeWindowGeneration" | "shellState" | "syncBackboneUri" | "syncStatusByDocumentId" | "syncPillState" | "syncCardKind" | "syncDraftPath" | "dispatch" | "attachSyncTarget" | "detachSyncBackbone" | "browseSyncBackbonePath" | "setBlobUploadPaused">) {
   useEffect(() => {
     const previous = previousCheckpointIdRef.current;
     const next = historyCheckpointId;
@@ -92,14 +92,16 @@ export function useAutoCheckinSchedulerState({ setPayloadTransferPaused, previou
   const quarantinedConflicts = useMemo(() => selectQuarantinedConflicts(shellState), [shellState]);
   const site = useShellSite();
   const frameworkSyncTab = useMemo((): PanelTabNode | null => {
+    if (import.meta.env?.VITE_S_SYNC_TAB === "hidden") return null;
     if (site && !(syncPillState.kind === "unsaved" && syncPillState.failure !== null)) return null;
-    const syncUtilities = buildFrameworkSyncUtilities(syncBackboneUri);
+    const hub = hubSessionPresence !== "none";
+    const syncUtilities = buildFrameworkSyncUtilities(syncBackboneUri).filter((utility) => hub || utility.pressed || utility.id !== "framework.sync.remote");
     if (!syncUtilities.length) return null;
     const syncStatus = syncBackboneUri ? (syncStatusByDocumentId[syncBackboneUri.replace(/^actor:\/\//, "")] ?? null) : null;
     return singleTreeLeaf({
       id: "s-sync-status",
       icon: shellTabIcon(UTILITY_CATEGORY_ICON_ID.sync),
-      name: notSharedTextV1(syncStatus, uiLocale) ?? syncPillText(syncPillState, uiLocale),
+      name: notSharedTextV1(syncStatus, uiLocale) ?? syncPillText(syncPillState, uiLocale, hub),
       order: 0,
       tree: {
         sections: [
@@ -135,6 +137,6 @@ export function useAutoCheckinSchedulerState({ setPayloadTransferPaused, previou
         ],
       },
     });
-  }, [site, attachSyncTarget, browseSyncBackbonePath, detachSyncBackbone, setBlobUploadPaused, onAction, syncBackboneUri, syncCardKind, syncDraftPath, syncStatusByDocumentId, syncPillState, quarantinedConflicts, uiLocale]);
+  }, [site, attachSyncTarget, browseSyncBackbonePath, detachSyncBackbone, setBlobUploadPaused, onAction, syncBackboneUri, syncCardKind, syncDraftPath, syncStatusByDocumentId, syncPillState, hubSessionPresence, quarantinedConflicts, uiLocale]);
   return { historyDomRef, frameworkHistoryTab, frameworkSyncTab };
 }

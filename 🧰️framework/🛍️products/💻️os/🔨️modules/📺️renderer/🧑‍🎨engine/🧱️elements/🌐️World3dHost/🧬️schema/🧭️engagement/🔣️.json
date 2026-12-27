@@ -7,6 +7,7 @@
   "properties": {
     "engagementSessionActive": { "type": "boolean" },
     "engagementPlane": { "$ref": "#/$defs/plane" },
+    "engagementSurface": { "type": "boolean" },
     "engagementDrag": { "type": "boolean" },
     "engagementOnSelection": { "type": "boolean" },
     "engagementGesture": { "type": "boolean", "description": "A gesture is in progress: Escape, Backspace and Tab belong to it." },

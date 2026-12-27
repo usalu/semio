@@ -27,7 +27,7 @@ async function enter(context: Context, field: string, value: string): Promise<bo
 }
 
 export const scenario: Scenario = {id: "results", title: "Results window: sections, series, comparison, prices, factors and exports", async run(context) {
-  await fresh(context);
+  if (!context.check("editor reopens in English", await fresh(context))) return;
   if (!context.check("600 loaded", await resultsExample(context, "600"))) return;
   if (!context.check("results tab", await results(context))) return;
   context.check("empty state", await shows(context, /No results yet: start the energy simulation/u));

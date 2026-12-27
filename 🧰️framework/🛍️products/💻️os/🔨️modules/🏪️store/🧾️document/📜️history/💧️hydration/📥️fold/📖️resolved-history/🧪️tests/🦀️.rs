@@ -1,5 +1,9 @@
 //! 🧪️ Actual caller and paid lifecycle laws for the document history fold.
-use super::*;
+use semio_os_store_document::persisted_document_hydration::OriginalDocumentHistoryFold;
+use semio_framework_job::{close_original_effect_step, OriginalNativeRetirement};
+use semio_framework_value::{RetainedCloneGrant, RetainedCloneStep};
+use semio_os_spr::HistoryLog;
+use std::sync::Arc;
 use semio_framework_job::{allocate_operation_id, Generation, OriginalJobDecodeOwner, OriginalJobFixtureCaller};
 use semio_os_spr::{ActorId, ArtifactId, HistoryEdit, HistoryOpMeta, HistoryTransition, HistoryTransitionRecord, HybridLogicalTimestamp, MutationId, OpPayload, history_transition_envelope};
 
@@ -88,11 +92,7 @@ fn foreign_source_cannot_drive_or_read_and_original_cancellation_closes() {
     let mut original = caller(operation);
     let mut decoder = original.receipted_decoder(grant());
     let mut owner = OriginalDocumentHistoryFold::default();
-    for _ in 0..1000 {
-        original.turn_with_decoder(grant(), &mut decoder, |cx| owner.advance(&source, cx)).expect("original fold admission");
-        if owner.source.is_some() { break; }
-    }
-    assert!(owner.source.is_some());
+    original.turn_with_decoder(grant(), &mut decoder, |cx| owner.advance(&source, cx)).expect("original fold admission");
     let different = history(&[("other", 100)], vec![]);
     assert!(original.turn_with_decoder(grant(), &mut decoder, |cx| owner.advance(&different, cx)).is_err());
     let mut foreign = caller(operation);

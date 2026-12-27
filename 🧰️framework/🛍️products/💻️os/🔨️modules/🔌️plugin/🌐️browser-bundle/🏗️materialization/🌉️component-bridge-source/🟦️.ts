@@ -145,6 +145,19 @@ function nativeRefusalError(failure, detail) {
   return failure instanceof Error ? failure : undefined;
 }
 
+function refusedKind(refusal) {
+  const value = optionValue(refusal);
+  return typeof value === "string" ? value : value?.tag;
+}
+
+function refusedTurnError(error, kind) {
+  if (kind === undefined || kind === "invariant-violated" || typeof error !== "object" || error === null) return error;
+  const code = kind === "work-limit" || kind === "ownership-limit" || kind === "depth-limit" ? "turn.demand-exceeds-turn" : kind === "allocation-failed" ? "turn.out-of-memory" : "turn.operation-refused";
+  error.refusedTurn = true;
+  error.fault = { origin: "framework", code, severity: "error", message: String(error.message), scope: {}, retryable: true };
+  return error;
+}
+
 const COMPONENT_BASES = new Map(${JSON.stringify(Object.entries(components))});
 const COMPONENT_RECEIPTS = new Map(${JSON.stringify(receipts)});
 
@@ -240,7 +253,7 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
     try { call = await reactor.admitActorInput(wireBytes, originalContextBudgetWit(turn)); }
     catch (failure) { originalSource.holdNativeRefusal(failure); originalReturn.hold(failure); throw failure; }
     receiveOriginal(call, call.workUnitsSpent);
-    if (optionValue(call.refusal) !== undefined || !call.ready || call.disposition === "returned") throw Object.assign(new Error("original-turn.input-refused: refusal=" + JSON.stringify(optionValue(call.refusal) ?? null) + " ready=" + call.ready + " disposition=" + call.disposition + " wireBytes=" + (wireBytes?.length ?? 0) + " grant=" + JSON.stringify(turn.input.grant, (k, v) => typeof v === "bigint" ? v.toString() : v)), { originalCall: call });
+    if (optionValue(call.refusal) !== undefined || !call.ready || call.disposition === "returned") throw refusedTurnError(Object.assign(new Error("original-turn.input-refused: refusal=" + JSON.stringify(optionValue(call.refusal) ?? null) + " ready=" + call.ready + " disposition=" + call.disposition + " wireBytes=" + (wireBytes?.length ?? 0) + " grant=" + JSON.stringify(turn.input.grant, (k, v) => typeof v === "bigint" ? v.toString() : v)), { originalCall: call }), refusedKind(call.refusal));
   }
   const unreceipted = (wire, call) => exclusive(async () => {
     if (wire !== undefined) await admitWire(wire);
@@ -259,7 +272,7 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
     const turn = originalSource.issue();
     const call = await reactor[method](originalContextBudgetWit(turn));
     receiveOriginal(call, call.workUnitsSpent);
-    if (optionValue(call.refusal) !== undefined) throw Object.assign(new Error("original-turn.context-refused"), { originalCall: call });
+    if (optionValue(call.refusal) !== undefined) throw refusedTurnError(Object.assign(new Error("original-turn.context-refused"), { originalCall: call }), refusedKind(call.refusal));
     return call;
   }
   async function admitContext() {
@@ -314,13 +327,14 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
         if (typeof budget.fuel === "number" && budget.fuel > 0 && BigInt(budget.fuel) < slice.fuel) slice.fuel = BigInt(budget.fuel);
         result = await reactor.poll(slice);
       } catch (failure) {
-        let semantic = false;
+        let semantic = false, unmet = false;
         try {
           const receipt = failure?.payload ?? failure;
           const accounted = !!(receipt && receipt.input && receipt.spent && typeof receipt.workUnitsSpent === "bigint");
           if (accounted) receiveOriginal(receipt, receipt.workUnitsSpent);
           const refusal = receipt?.failure;
           semantic = accounted && refusal?.tag === "semantic";
+          unmet = accounted && refusal?.tag === "authority" && refusal.val === "work-limit";
           const typed = accounted && ((refusal?.tag === "authority" && refusal.val === "work-limit") || refusal?.tag === "semantic");
           if (!typed && originalSource.nativeRefusal === undefined) { originalSource.holdNativeRefusal(failure); originalReturn.hold(failure); }
         } finally {
@@ -331,7 +345,7 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
         if (originalSource.nativeRefusal === undefined) {
           const error = nativeRefusalError(failure, detail) ?? failure;
           if (semantic && typeof error === "object" && error !== null) terminalPollErrors.add(error);
-          throw error;
+          throw unmet ? refusedTurnError(error, "work-limit") : error;
         }
         refusalDetail ??= detail;
         throw nativeRefusalError(failure, refusalDetail) ?? failure;

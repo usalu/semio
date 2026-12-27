@@ -15,12 +15,14 @@ pub struct GltfCreatePrimitivePayload {
     pub position: usize,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub primitive: Option<Box<GltfPrimitive>>,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfCreatePrimitivePayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
     checked_index(payload.mesh, base.document.meshes.len(), "document/meshes")?;
     checked_position(payload.position, base.document.meshes[payload.mesh].primitives.len(), "document/meshes/primitives")?;
-    if let Some(record) = &payload.primitive {
+    if let Some(record) = payload.primitive.as_ref().filter(|_| !payload.restoring) {
         check_primitive(record, &GltfLengths::of(base))?;
     }
     Ok(())

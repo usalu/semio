@@ -8,7 +8,7 @@
   ],
   "apps": [
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 0,
       "variant": "DocxEditor",
       "role": "editor",
@@ -21,7 +21,7 @@
       }
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 1,
       "variant": "DocxViewer",
       "role": "viewer",
@@ -31,7 +31,7 @@
       "laws": null
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 2,
       "variant": "DocxStrictEditor",
       "role": "editor",
@@ -44,7 +44,7 @@
       }
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 3,
       "variant": "DocxStrictViewer",
       "role": "viewer",
@@ -54,7 +54,7 @@
       "laws": null
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 4,
       "variant": "DocxTransitionalEditor",
       "role": "editor",
@@ -67,7 +67,7 @@
       }
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 5,
       "variant": "DocxTransitionalViewer",
       "role": "viewer",
@@ -89,7 +89,7 @@
   ],
   "playgrounds": [
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "variant": "stdio-docx",
       "app": "s.stdio.docx@ecma-376/*#editor",
       "aliases": [
@@ -101,7 +101,7 @@
       }
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "variant": "stdio-docx-strict",
       "app": "s.stdio.docx@ecma-376/strict#editor",
       "aliases": [
@@ -113,7 +113,7 @@
       }
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "variant": "stdio-docx-transitional",
       "app": "s.stdio.docx@ecma-376/transitional#editor",
       "aliases": [
@@ -168,8 +168,10 @@
       "prefix": ""
     }
   ],
+  "runtimeHost": "stdio-documents",
   "nativeFactories": [
     {
+      "owner": "stdio-documents",
       "factoryId": "stdio.native.docx.v1",
       "definitionPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/📜️artifact-definition.json",
       "protocolPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio"

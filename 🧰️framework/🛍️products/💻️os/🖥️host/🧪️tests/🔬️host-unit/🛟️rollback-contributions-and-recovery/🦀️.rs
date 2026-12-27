@@ -56,6 +56,7 @@
         host.load_plugin(LoadedProgram {
             plugin_id: "draw".into(),
             manifest: PluginManifest {
+                tags: Vec::new(),
                 child_slots: Vec::new(),
                 plugin_id: "draw".into(),
                 label: LocalizedLabel::data("Draw"),
@@ -77,6 +78,7 @@
         let event = host.hot_swap_plugin(LoadedProgram {
             plugin_id: "draw".into(),
             manifest: PluginManifest {
+                tags: Vec::new(),
                 child_slots: Vec::new(),
                 plugin_id: "draw".into(),
                 label: LocalizedLabel::data("Draw"),
@@ -119,6 +121,7 @@
         host.load_plugin(LoadedProgram {
             plugin_id: "playbook-module-procedural".into(),
             manifest: PluginManifest {
+                tags: Vec::new(),
                 child_slots: Vec::new(),
                 plugin_id: "playbook-module-procedural".into(),
                 label: LocalizedLabel::data("Playbook Module Procedural"),
@@ -140,6 +143,7 @@
         host.hot_swap_plugin(LoadedProgram {
             plugin_id: "playbook-module-procedural".into(),
             manifest: PluginManifest {
+                tags: Vec::new(),
                 child_slots: Vec::new(),
                 plugin_id: "playbook-module-procedural".into(),
                 label: LocalizedLabel::data("Playbook Module Procedural"),

@@ -23,4 +23,10 @@ export function testCadWorldWindowConfigContract(): void {
   assert.equal(patched.camera.zoom, fixture.patchedZoom);
   assert(validate(patched), JSON.stringify(validate.errors));
   assert.deepEqual(parseCadWorldWindowConfig(patched), patched);
+  const reopened = applyPatch(structuredClone(fixture.valid[0]), fixture.nativeReopen.patch as Operation[], true).newDocument;
+  assert(validate(reopened), JSON.stringify(validate.errors));
+  assert.deepEqual(parseCadWorldWindowConfig(reopened), reopened);
+  const projection = fixture.valid[0]!.camera.projection;
+  const labelBytes = Object.values(projection).reduce((sum, value) => sum + (typeof value === "string" ? new TextEncoder().encode(value).length : 0), 0);
+  assert.equal(labelBytes, fixture.nativeReopen.defaultProjectionLabelBytes);
 }

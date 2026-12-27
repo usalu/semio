@@ -83,6 +83,11 @@
         "id": "text",
         "interactionId": "flow-play-document.widget.beta"
       }
+    ],
+    "targets": [
+      "flow-play-document.widget.alpha",
+      "flow-play-document.widget.alpha",
+      "flow-play-document.widget.beta"
     ]
   }
 }

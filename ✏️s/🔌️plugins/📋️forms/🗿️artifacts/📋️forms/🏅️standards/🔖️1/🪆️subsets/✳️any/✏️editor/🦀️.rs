@@ -233,12 +233,11 @@ pub use manifest::*;
 /// 🧪️ Shared test scaffolding for every taxonomy node's own `🧪️Tests` region — a component file must be
 /// able to drive the whole app without re-deriving the harness.
 #[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-pub mod unit_tests;
-
-#[cfg(test)]
-#[path = "🧪️tests/🧪️field-transactions/🦀️.rs"]
-mod field_transaction_tests;
+#[path = "."]
+pub mod unit_tests {
+    #[path = "🧪️tests/🧰️context/🦀️.rs"]
+    pub mod context;
+}
 //#endregion 🧪️UnitTests
 
 //#region 🪢️TaxonomyMounts

@@ -7,6 +7,7 @@ import type { ConflictResolution, MergePolicy, PluginDispatchHintV1 } from "@sem
 import type { ArtifactPresencePeer, LocalInteractionIdentity, LocalInteractionPage, MutationEnvelope } from "@semio-tech/framework-replication";
 import type { AppDocumentIdentity, AppFrameValue, ChildHeadPackEntry, DocumentArchiveLoadStatus, DocumentArchivePack, MediaExportHandle, OperationCompletionV1, WindowConfigPackEntry } from "../🪢️wire-contracts/🟦️.ts";
 import type { DocumentArchiveMergeV1 } from "./🗃️archive-load-host/🟦️.ts";
+export { DocumentArchiveStalledError } from "./🗃️archive-load-host/🟦️.ts";
 import { ChannelLifecycle } from "./🔌️channel-lifecycle/🟦️.ts";
 import { DocumentPackCache } from "./📦️document-pack-cache/🟦️.ts";
 import { ReplyLedger } from "./📮️reply-ledger/🟦️.ts";
@@ -219,6 +220,11 @@ export class AppChannelClient {
   /** 🗃️ Restores a document archive atomically; see {@link ArchiveTransfer.load}. */
   loadDocumentArchive(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<void> {
     return this.archives.load(archive, signal, progress);
+  }
+
+  /** 📋️ Copies an archive into a new document; see {@link ArchiveTransfer.copy}. */
+  copyDocumentArchive(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<void> {
+    return this.archives.copy(archive, signal, progress);
   }
 
   /** 🔀️ Merges a read-back archive into the shown document; see {@link ArchiveTransfer.merge}. */

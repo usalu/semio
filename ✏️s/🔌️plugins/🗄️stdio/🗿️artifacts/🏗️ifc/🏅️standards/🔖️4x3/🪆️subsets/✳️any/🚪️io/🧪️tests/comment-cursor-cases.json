@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "body": "*/x",
+      "offset": 2,
+      "refused": false
+    },
+    {
+      "body": "a*\n/b",
+      "offset": 4,
+      "refused": false
+    },
+    {
+      "body": "a**/b",
+      "offset": 4,
+      "refused": false
+    },
+    {
+      "body": "*\r\n/;",
+      "offset": 4,
+      "refused": false
+    },
+    {
+      "body": "text*",
+      "offset": 5,
+      "refused": true
+    },
+    {
+      "body": "",
+      "offset": 0,
+      "refused": true
+    },
+    {
+      "body": "* /x",
+      "offset": 4,
+      "refused": true
+    },
+    {
+      "body": " \t*\n/next",
+      "offset": 5,
+      "refused": false
+    },
+    {
+      "body": "*\n\t /",
+      "offset": 5,
+      "refused": true
+    }
+  ]
+}

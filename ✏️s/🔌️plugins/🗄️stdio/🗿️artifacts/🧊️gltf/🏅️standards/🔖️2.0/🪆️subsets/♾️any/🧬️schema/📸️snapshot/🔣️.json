@@ -455,7 +455,8 @@
         "translation",
         "rotation",
         "scale",
-        "weights"
+        "weights",
+        "pointer"
       ],
       "x-semio-ui": {
         "options": {
@@ -474,6 +475,10 @@
           "weights": {
             "en": "Morph weights",
             "de": "Morph-Gewichte"
+          },
+          "pointer": {
+            "en": "Pointer",
+            "de": "Zeiger"
           }
         }
       },

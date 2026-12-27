@@ -34,6 +34,17 @@ fn window(crop:Option<[f64;4]>,[width,height]:[u32;2])->[u32;4]{
  let((left,across),(top,down))=(axis(x,across,width),axis(y,down,height));
  [left,top,across,down]
 }
+/// 🖼️ The proxy of one embedded picture and the matrix that stands it upright in its unit square for a reader of stored rows: an uncropped picture travels as its imported file; a crop is cut from freshly decoded, upright pixels.
+pub fn picture_proxy(media_type:&str,file:&[u8],extent:[u32;2],crop:Option<[f64;4]>)->Result<(String,[f64;6]),&'static str>{
+ if crop.is_none(){return Ok((format!("data:{media_type};base64,{}",crate::scene::canvas_layers::base64_encode(file)),semio_framework_pixels::encoded_orientation(file).unit_square()));}
+ let limits=semio_framework_pixels::image_decoding::EncodedDecodeLimits{max_source_bytes:file.len(),max_pixels:extent[0] as usize*extent[1] as usize};
+ let image=semio_framework_pixels::image_decoding::decode_encoded_blocking(file.to_vec(),limits,&||false).map_err(|_|"layout-drawing-image-decoding")?.upright();
+ if[image.width,image.height]!=extent{return Err("layout-drawing-image-extent");}
+ let[left,top,across,down]=window(crop,extent);
+ let pixels=(top..top+down).flat_map(|row|{let from=(row as usize*image.width as usize+left as usize)*4;image.pixels[from..from+across as usize*4].iter().copied()}).collect();
+ let png=semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage{width:across,height:down,pixels}).map_err(|_|"layout-drawing-image-encoding")?;
+ Ok((format!("data:image/png;base64,{}",crate::scene::canvas_layers::base64_encode(&png)),[1.0,0.0,0.0,1.0,0.0,0.0]))
+}
 struct PlanOwner(DrawingPlanCursor);
 struct PlanRetirement{owner:Option<PlanOwner>}
 impl RetireOwned for PlanOwner{type RetirementCursor=PlanRetirement;fn retirement_seed(self)->PlanRetirement{PlanRetirement{owner:Some(self)}}fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<PlanRetirement>())}fn controlled_retirement_supported()->bool{true}}
@@ -65,7 +76,7 @@ semio_framework_value::artifact_retire_leaf!(DrawingPathInfo,LabelInfo);
 #[derive(semio_framework_value::RetireOwned)]
 pub struct Owners{active:Option<PlanOwner>,plans:List<PlanOwner>,paths:List<DrawingComposedPath>,labels:List<Label>,text:LayoutParagraphState,buffer:String,pending_segment:Option<PathSegment>}
 /// 🖼️ Image ownership moves once into the existing encoded-image decoder and publication pipeline.
-pub enum DrawingCompositionTurn{Progress,Path{index:usize},Glyph{label:usize,glyph:usize,paint:DrawingPaint,affine:[f64;6]},Image{x:f64,y:f64,width:f64,height:f64,affine:[f64;6],proxy:String},Done}
+pub enum DrawingCompositionTurn{Progress,Path{index:usize},Glyph{label:usize,glyph:usize,paint:DrawingPaint,affine:[f64;6]},Image{x:f64,y:f64,width:f64,height:f64,affine:[f64;6],turn:[f64;6],proxy:String},Done}
 pub struct DrawingCompositionState{owners:Owners,phase:u8,last:VectorSceneReceipt,label_base:usize,label_at:usize,original:usize,source_pointer:usize,source_length:usize,source_at:usize,source_chunk:usize,source_chunk_at:usize,label_font_size:f64,label_weight:u32,label_leading:f64,label_tracking:f64,label_paint:DrawingPaint,ink:DrawingPathBounds,glyph_source:usize,glyph_index:usize,glyph_segment:usize,path:Option<usize>,normalizer:Option<DrawingSegmentCursor>,emit_affine:[f64;6],emit_paint:DrawingPaint,emit_glyph:usize}
 impl RetireOwned for DrawingCompositionState{type RetirementCursor=<Owners as RetireOwned>::RetirementCursor;fn retirement_seed(self)->Self::RetirementCursor{self.owners.retirement_seed()}fn retirement_birth_bytes(&self)->Option<usize>{self.owners.retirement_birth_bytes()}fn controlled_retirement_supported()->bool{true}}
 fn text_bytes<'a>(text:&'a(dyn Utf8Text+Sync))->impl Iterator<Item=u8>+'a{(0..text.text_chunk_count()).filter_map(move|index|text.text_chunk(index)).flat_map(str::bytes)}
@@ -87,22 +98,16 @@ impl DrawingCompositionState{
  /// 🪙️ Work units the next composition action needs within one turn.
  pub fn next_work_demand(&self,read:&ChildAdmissionRead<'_>,body:usize)->Result<u64,ValueError>{match self.owners.active.as_ref(){Some(active)=>active.0.next_work_demand(read,body),None=>Ok(1)}}
  pub fn advance(&mut self,snapshot:&LayoutSnapshot,read:&ChildAdmissionRead<'_>,effect:&mut RetainedAllocationEffect<'_>)->Result<DrawingCompositionTurn,ValueError>{let grant=scene_grant(effect.grant());self.last=Default::default();let demand=self.next_demand(snapshot,read,grant.maximum_copy_bytes)?;let items=if self.phase==2{self.owners.active.as_ref().map_or(0,|active|active.0.next_source_item_demand()).saturating_add(4.min(self.source_length-self.source_at).max(1))}else{1};if grant.maximum_source_items<items||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(DrawingCompositionTurn::Progress);}let mut budget=Budget{effect,grant,used:Default::default()};let result=self.step(snapshot,read,&mut budget);self.last=budget.used;result}
- /// 🧿️ Moves one embedded raster asset into its inline PNG data URL proxy; booleans and tracings still require raster resolution.
+ /// 🧿️ Moves one embedded picture into its inline data URL proxy; booleans and tracings still require raster resolution.
  fn resolve_image(buffer:&mut String,node:VectorNodeRef<'_>,graph:&dyn VectorGraphSourceV1,affine:DrawingAffine,budget:&mut Budget<'_,'_>)->Result<DrawingCompositionTurn,ValueError>{
   let VectorContentRef::Image{key,width,height,crop}=node.content else{return Err(invalid("layout-drawing-boolean-trace-raster-resolution-required"))};
   if !(width.is_finite()&&height.is_finite()&&width>0.0&&height>0.0){return Err(failure())}
   let asset=(0..graph.asset_count()).filter_map(|index|graph.asset(index)).find(|asset|text_bytes(asset.key).eq(text_bytes(key))).ok_or_else(||invalid("layout-drawing-image-asset-missing"))?;
-  let samples=asset.samples;let count=samples.sample_count();
-  if count==0||count!=(samples.width() as usize).checked_mul(samples.height() as usize).ok_or_else(failure)?{return Err(invalid("layout-drawing-image-samples"))}
-  let[left,top,across,down]=window(crop,[samples.width(),samples.height()]);
-  let shown=(across as usize).checked_mul(down as usize).ok_or_else(failure)?;
-  budget.copy(shown,shown.checked_mul(4).ok_or_else(failure)?)?;
-  let mut pixels=Vec::with_capacity(shown*4);
-  for row in top..top+down{for column in left..left+across{pixels.extend_from_slice(&samples.sample(row as usize*samples.width() as usize+column as usize).ok_or_else(||invalid("layout-drawing-image-samples"))?)}}
-  let png=semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage{width:across,height:down,pixels}).map_err(|_|invalid("layout-drawing-image-encoding"))?;
-  let source=format!("data:image/png;base64,{}",crate::scene::canvas_layers::base64_encode(&png));
+  let picture=asset.picture;let file=picture.original();
+  budget.copy(1,file.len())?;
+  let(source,turn)=picture_proxy(picture.media_type(),&file,[picture.width(),picture.height()],crop).map_err(invalid)?;
   budget.buffer(buffer,source.len())?;buffer.push_str(&source);
-  Ok(DrawingCompositionTurn::Image{x:0.0,y:0.0,width,height,affine:six(affine),proxy:std::mem::take(buffer)})
+  Ok(DrawingCompositionTurn::Image{x:0.0,y:0.0,width,height,affine:six(affine),turn,proxy:std::mem::take(buffer)})
  }
  fn step(&mut self,snapshot:&LayoutSnapshot,read:&ChildAdmissionRead<'_>,budget:&mut Budget<'_,'_>)->Result<DrawingCompositionTurn,ValueError>{
   if self.owners.active.is_none(){return Ok(DrawingCompositionTurn::Done)}
@@ -122,6 +127,10 @@ impl DrawingCompositionState{
 
 
 #[path="📤️canvas/🦀️.rs"]pub mod canvas;
+
+#[cfg(test)]
+#[path="🧪️tests/🖼️picture/🦀️.rs"]
+mod picture_laws;
 
 #[cfg(feature="testkit")]
 impl DrawingCompositionState {

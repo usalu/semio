@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
 import { documentActivationLabel } from "@semio-tech/framework";
 import { useScopeState } from "../🟦️.tsx";
+import roleCases from "./🔣️.json";
 
 afterEach(cleanup);
 
@@ -73,4 +74,39 @@ describe("⏳️ the opening notice of an example", () => {
     await first.settled(() => host.loads[0]!.reject(new Error("superseded")));
     expect(host.shown).toEqual([]);
   });
+});
+
+describe("👁️ the role switcher's accessible names", () => {
+  for (const row of roleCases) for (const mobile of [false, true]) {
+    it(`names the ${mobile ? "compact" : "desktop"} controls in ${row.locale}`, () => {
+      const dialect = { artifactKind: "fixture.shape", standard: "1", subset: "*" };
+      const label = (en: string, de: string) => ({ native: { en, de }, reuse: { en, de } });
+      const base = { controllerId: "fixture", dialect, modes: [], windowKinds: [], commands: [], actions: [] };
+      const editor = { ...base, id: "editor", role: "editor", label: label("Editor", "Bearbeiten") };
+      const viewer = { ...base, id: "viewer", role: "viewer", label: label("Viewer", "Betrachter") };
+      const core = {
+        mobile, uiLocale: row.locale, uiTerminology: "native", session: { app: viewer, viewState: {} }, focusedApp: viewer,
+        focusedProgram: { pluginId: "fixture", instanceId: 1, appId: "viewer", spawnedId: null },
+        loadedPlugins: [{ handle: { pluginId: "fixture" }, manifest: { apps: [editor, viewer], examples: [] } }],
+        localPrograms: [], osCommands: [], controlKeybindings: new Map(), locks: {}, extraWindowInstances: [],
+        exampleOptionsRef: { current: [] }, committedExamplesByProgramRef: { current: new Map() }, openDocumentSessionsRef: { current: new Map() },
+        sharedSpaceAccessRef: { current: new Map() }, artifactCreationChoiceRevisionRef: { current: undefined },
+        switchToSessionRole: vi.fn(async () => {}),
+      };
+      function Probe() { return useScopeState({ core } as unknown as Parameters<typeof useScopeState>[0]).roleSwitcherElement; }
+      const view = render(<Probe />);
+      expect(view.getByRole("group", { name: row.group })).toBeTruthy();
+      for (const [role, name] of [["editor", row.editor], ["viewer", row.viewer]] as const) {
+        const button = view.getByRole("button", { name });
+        expect(button.getAttribute("data-role")).toBe(role);
+        expect(button.getAttribute("aria-pressed")).toBe(String(role === "viewer"));
+        expect(button.querySelector("[data-slot=inline-label]")?.textContent?.trim() ?? "").toBe(mobile ? "" : name);
+        expect(button.getAttribute("aria-label")).toBe(mobile ? name : null);
+        if (role === "editor") expect(button.getAttribute("title")).toBe(mobile ? name : null);
+      }
+      const active = view.getByRole("button", { name: row.viewer });
+      expect(active.getAttribute("aria-description")).toBe(row.hint);
+      expect(active.getAttribute("title")).toBe(row.hint);
+    });
+  }
 });

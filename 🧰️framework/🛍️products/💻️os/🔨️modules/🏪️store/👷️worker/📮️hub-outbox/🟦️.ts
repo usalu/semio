@@ -12,7 +12,7 @@ import { nextHubBatch, type HubBatchRow } from "./✂️batch-cut/🟦️.ts";
 import { atomicHubBarrier, atomicHubRows, flushPendingAtomicHubGroup, madeOrder, type AtomicEdit } from "../📦️atomic-hub-group/🚿️queue/🟦️.ts";
 import { hubImagesHeld } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
 import { submitHubBatch } from "../🫥️payload-transfer/🚚️document/🟦️.ts";
-import { folderBinding, setStatus } from "../🚦️document-status/🟦️.ts";
+import { archiveBinding, setStatus } from "../🚦️document-status/🟦️.ts";
 import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 
 const durableWriters = new WeakMap<ArtifactState, DurableWriter>();
@@ -232,7 +232,7 @@ export function withholdUnshareable(state: ArtifactState, envelopes: readonly Mu
   if (held.length === 0) return envelopes;
   const writer = durableWriters.get(state);
   writer?.append(stored.map((exact) => ({ id: exact.mutation_id, dependencies: exact.dependencies, payload: { exact, localOnly: true } })));
-  if (writer !== undefined && folderBinding(state.config) === null) {
+  if (writer !== undefined && archiveBinding(state.config) === null) {
     const stays = new Set(held);
     state.pendingMutations = state.pendingMutations.filter((envelope) => !stays.has(envelope));
   }

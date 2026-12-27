@@ -1,4 +1,5 @@
 import {afterAll,expect,test} from "bun:test";
+import {declarePackedReaderV1} from "../../../🗜️packed/🎓️reader/🧪️tests/🧰️declared.ts";
 import {createHash} from "node:crypto";
 import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,truncateSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -8,6 +9,8 @@ import vectors from "./🔣️.json" with {type:"json"};
 import {casObjectPathV1} from "../../🟦️.ts";
 import {casPackedPathV1,packCasBytesSyncV1,readCasPackedSyncV1} from "../../../🗜️packed/🟦️.ts";
 import {hasCasObjectSyncV1,putCasFileSyncV1,putCasObjectSyncV1,readCasObjectSyncV1,restoreCasObjectSyncV1} from "../🟦️.ts";
+
+declarePackedReaderV1(join(tmpdir(),"semio-declared-reader-"+process.pid));
 
 /** 🗜️ Contract: a file put into a store on another volume is kept packed when that pays, a file on the same volume stays a clone, and every synchronous reader sees the same content whichever form an object has; a damaged packed object is a miss, never wrong bytes.
  * @see ../../../🗜️packed/🧪️tests/🐍️.py */

@@ -17,6 +17,7 @@ fn folder_artifact_open_projects_kind_and_reuses_only_the_current_binding() {
     let identity = &fixture["reopenIdentity"];
     let plugin_id = identity["pluginId"].as_str().expect("editor owner");
     install_native_catalog_v1(NativeCatalogV1 { plugins: vec![NativePluginV1 {
+        tags: Vec::new(), depends_on: Vec::new(),
         plugin_id: plugin_id.into(),
         crate_path: "🌎️hub/🧩️compositions/🗒️note/🧩️component/📦️packages/🦀️rust".into(),
         wasm_out: "note.wasm".into(),

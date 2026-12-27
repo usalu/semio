@@ -76,6 +76,16 @@ pub fn encode_document(spec: &RecordSpec, record: &RecordValue, options: &Encode
     ::semio_framework_async::poll::resolve_ready(writer.finish(&manifest))
 }
 
+impl DecodeReport {
+    /// 🆕️ Refuses a pack with fields this build does not declare, so newer content is never dropped and written back.
+    pub fn refuse_newer(&self) -> Result<(), PackRefusal> {
+        if self.unknown_field_ids.is_empty() {
+            return Ok(());
+        }
+        Err(PackRefusal::from(ValueError::new(ValueRefusalKind::InvalidValue, format!("format.newer: record fields {:?}", self.unknown_field_ids))))
+    }
+}
+
 /// 📍️ The single entry point every other `pack_*`/`vcs`/`dsl_derive` crate decodes a
 /// `RecordValue` through. Opens the pack file at manifest level, reads and concatenates the
 /// `Document` frame(s), then decodes the top-level record body against `spec` — self-describing

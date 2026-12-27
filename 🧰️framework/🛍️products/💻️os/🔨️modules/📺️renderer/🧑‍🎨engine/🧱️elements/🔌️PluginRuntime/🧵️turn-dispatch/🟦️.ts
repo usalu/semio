@@ -129,6 +129,7 @@ export function serializeCommandIngressForActor<T>(actorId: string, run: () => P
         const holders = ingressHolds.get(actorId) ?? 1;
         if (holders === 1) ingressHolds.delete(actorId);
         else ingressHolds.set(actorId, holders - 1);
+        for (const listener of [...ingressReleases]) listener();
       }
     }
   }, lane, order);
@@ -140,6 +141,16 @@ export function serializeUiRefreshForActor<T>(actorId: string, run: () => Promis
 
 /** 🛑️ Calls that hold an actor's command-ingress lane right now. */
 const ingressHolds = new Map<string, number>();
+const ingressReleases = new Set<() => void>();
+
+/** 🚥️ Whether a call holds or waits for an actor's command-ingress lane. */
+export const commandIngressBusyV1 = (actorId: string): boolean => (ingressHolds.get(actorId) ?? 0) > 0 || commandIngressQueuedV1(actorId) > 0;
+
+/** 🔔️ Calls `listener` each time any actor's command-ingress lane is let go. */
+export function subscribeCommandIngressReleaseV1(listener: () => void): () => void {
+  ingressReleases.add(listener);
+  return () => { ingressReleases.delete(listener); };
+}
 const ingressBoundaryRuns = new Map<string, (() => Promise<void>)[]>();
 const ingressContinuationWakeups = new Map<string, () => void>();
 

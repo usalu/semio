@@ -1,5 +1,6 @@
 import { canvasTextFramingV1 } from "../📷️text-framing/🟦️.ts";
 /** 🗂️ Canvas2dHost JSON layers session: the class that interprets a `layersJson` scene into the retained canvas, its hit testing, selection and drawing. */
+import { toolChoiceV1 } from "../../🏛️ShellHost/🧰️tool-choice/🟦️.ts";
 import { CANVAS_WHEEL_SCROLL_HOLD_MS, canvasContentBoundsV1, canvasSelectedIdsV1, canvasSpaceHeldV1, canvasWheelIntentV1, type CanvasWheelInputV1 } from "../🧭️navigation/🟦️.ts";
 import { canvasImageSource, drawCanvasOriginalV1, drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️paint/🟦️.ts";
 import { CanvasEffectCache } from "../🎨️paint/✨️effects/🟦️.ts";
@@ -12,12 +13,15 @@ import { canvasLayerDisplayLabel, type Canvas2dGumballGhostShape, type CanvasLay
 import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, createFrameCoalescer, localDragPath, modifiersForSelectionMode, pointerSample } from "../👆️pointer-lane/🟦️.ts";
 import { canvasRulerAtV1, drawCanvasGridGuideV1, drawCanvasRulersV1 } from "../📏️guides/🟦️.ts";
 import { hitLayersAt, drawPendingSelection, hitLayerAt, LOCAL_PICK_TOLERANCE_PX, layersInPolygon, pendingSelectionShapes, pickSelectArgs, picksOnClick, type LocalPoint, type PendingSelectionShape } from "../🎯️local-select/🟦️.ts";
+import { drawsOnDragV1, lostGesturesV1 } from "../🫥️lost-gesture/🟦️.ts";
 import { registerGestureLaneV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { canvasForcedRecordV1, canvasRgbaCssV1, readCanvasSystemColorsV1 } from "../🌓️forced-colors/🟦️.ts";
 import { countRuntime } from "../../../../../../../../🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts";
 
 //#region 🔖️Canvas2dHost
 //#region JsonLayersCanvasSession
+const shownDrawings = new Map<string, string>();
+
 /** 🖱️ Pixels a primary press may move before it becomes a pan rather than a pick. */
 const CANVAS_PAN_DRAG_THRESHOLD_PX = 4;
 const MAX_ACTIVE_IMAGE_DECODES = 4;
@@ -41,9 +45,10 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private detached = false;
   private logicalWidth = 0;
   private logicalHeight = 0;
-  /** 🖼️ The last framing this session applied; it follows the canvas size until the camera moves off it. */
-  private framed: { readonly request: Canvas2dFraming; readonly camera: CanvasCamera } | null = null;
+  /** 🖼️ The last framing this session applied; it follows the canvas size, and only that, until the camera moves off it: window chrome that changes over an unchanged canvas never moves the view under the pointer. */
+  private framed: { readonly request: Canvas2dFraming; readonly camera: CanvasCamera; readonly width: number; readonly height: number } | null = null;
   private dpr = 1;
+  private viewKey: string | null = null;
   private readonly imageCache = new Map<string, HTMLImageElement>();
   private readonly imageLoads = new Map<string, { image: HTMLImageElement | null }>();
   private activeImageDecodes = 0;
@@ -117,7 +122,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.camera = camera;
     this.onCameraChange = onCameraChange;
     this.onPointer = onPointer;
-    this.lane = onPointer ? createCanvasPointerGestureLane(onPointer, () => ({ width: this.logicalWidth, height: this.logicalHeight })) : null;
+    this.lane = onPointer ? createCanvasPointerGestureLane(onPointer, () => ({ width: this.logicalWidth, height: this.logicalHeight }), () => this.activeUtility === "pencil" || this.activeUtility === "brush" || this.activeUtility === "eraser") : null;
     if (this.lane) registerGestureLaneV1(this.lane);
   }
 
@@ -235,6 +240,23 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.syncFraming();
   }
 
+  /** 📂️ Names the window this session draws, which remembers the drawing it showed last, also across a new session. */
+  followDrawings(viewKey: string): void {
+    this.viewKey = viewKey;
+  }
+
+  /** 📂️ Frames the artboard and content of a drawing other than the one this window showed last. The layers name their drawing themselves, so it does not matter when they arrive. */
+  private openedFraming(revision: number): Canvas2dFraming | null {
+    if (this.viewKey === null || !this.logicalWidth || !this.logicalHeight) return null;
+    const layers = this.parseLayers();
+    const drawing = (layers.find((layer) => layer.id === "meta:utility") as { readonly document?: string } | undefined)?.document;
+    if (drawing === undefined) return null;
+    const last = shownDrawings.get(this.viewKey);
+    shownDrawings.set(this.viewKey, drawing);
+    const bounds = last === undefined || last === drawing ? null : canvasContentBoundsV1(layers);
+    return bounds && { revision, bounds: [...bounds], padding: CANVAS_FIT_PADDING_PX };
+  }
+
   private syncFraming(): void {
     const live = this.readFraming?.();
     let fresh = live && live.revision !== this.framed?.request.revision ? live : null;
@@ -259,11 +281,13 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
         fresh = { ...fresh, bounds: canvasTextFramingV1(layers, this.ctx, fresh.bounds) };
       }
     }
-    const request = fresh ?? (this.framed && sameCanvasCamera(this.camera, this.framed.camera) ? this.framed.request : null);
+    const resized = this.framed !== null && (this.framed.width !== this.logicalWidth || this.framed.height !== this.logicalHeight);
+    const opened = this.openedFraming(live?.revision ?? this.framed?.request.revision ?? 0);
+    const request = fresh ?? opened ?? (resized && sameCanvasCamera(this.camera, this.framed!.camera) ? this.framed!.request : null);
     const camera = request && fitCanvasFrame(request, this.logicalWidth, this.logicalHeight, this.readInsets?.());
     if (!request || !camera) return;
     const publish = this.framed === null || !sameCanvasCamera(camera, this.camera);
-    this.framed = { request, camera };
+    this.framed = { request, camera, width: this.logicalWidth, height: this.logicalHeight };
     if (!publish) return;
     this.camera = camera;
     this.onCameraChange(camera, "tick");
@@ -674,7 +698,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   /** 🧭️ One sample at `(x, y)`, its world position read under the camera the session holds now. */
   private sample(x: number, y: number, modifiers?: CanvasInputModifiers): CanvasPointerSample {
-    return pointerSample(x,y,modifiersForSelectionMode(modifiers,this.readSelectionMode?.()),screenToWorldLogical(x,y,this.camera,this.logicalWidth,this.logicalHeight));
+    return pointerSample(x,y,{ ...modifiersForSelectionMode(modifiers,this.readSelectionMode?.()), space: canvasSpaceHeldV1() },screenToWorldLogical(x,y,this.camera,this.logicalWidth,this.logicalHeight));
   }
 
   /** 🖱️ Whether a right drag panned since the last call — the context menu that trails it is swallowed, a plain right click still opens it. */
@@ -793,7 +817,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       this.panning = false;
       return;
     }
-    if (this.cancelledGestureAwaitingDown) return;
+    if (this.cancelledGestureAwaitingDown || (this.lane && this.lane.activeGesture() == null)) return;
     this.lastSample = this.sample(x,y,modifiers);
     const extra: CanvasPointerExtra = {
       shift: this.lastSample[2].shift ?? false,
@@ -810,7 +834,8 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
         return;
       }
       const path = this.endLocalDrag([x, y]);
-      this.lane.end(this.lastSample, path ? { ...extra, local: true, path } : extra);
+      const watch = this.travelled && (drawsOnDragV1(this.activeUtility) || drawsOnDragV1(toolChoiceV1.meant())) ? lostGesturesV1.watch() : undefined;
+      this.lane.end(this.lastSample, { ...extra, release: toolChoiceV1.released(), ...(path ? { local: true, path } : {}), ...(watch ? { watch } : {}) });
       return;
     }
     void this.onPointer?.("canvasPointerUp", { x, y, ...extra, cancelled: false });

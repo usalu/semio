@@ -37,7 +37,7 @@ fn admin_removal_revokes_visible_plan_presence_and_target_after_sqlite_reopen() 
         }
         seed_genesis_for_document_for_test(&state, &removed.token, &scope.space_id, &scope.document_id, "admin-presence-recovery").await;
         let descriptor = state.directory.get_document_descriptor(&scope).await.unwrap().unwrap();
-        state.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor));
+        state.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor)));
         state.readiness = Arc::new(hub_readiness(HubMode::Development, "loopback", "00112233445566778899aabbccddeeff".into(), true, true, true, true, true, true, false, false, "trusted-catalog-never-published-in-this-data-root"));
         let (plan_b, grant_b) = issue_and_exchange_document_open_plan_for_test(&state, &removed.token, &scope, "client:removed").await;
         let (plan_c, grant_c) = issue_and_exchange_document_open_plan_for_test(&state, &observer.token, &scope, "client:observer").await;
@@ -124,7 +124,7 @@ fn admin_removal_revokes_visible_plan_presence_and_target_after_sqlite_reopen() 
         assert_eq!(expected["sqliteReopen"], true);
         let directory = SqliteDirectory::connect(path.to_str().unwrap()).await.expect("reopen exact file directory");
         let mut state = test_state_with_directory(dir.join("db"), directory, 1024, 256).await;
-        state.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor));
+        state.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor)));
         state.readiness = Arc::new(hub_readiness(HubMode::Development, "loopback", "00112233445566778899aabbccddeeff".into(), true, true, true, true, true, true, false, false, "trusted-catalog-never-published-in-this-data-root"));
         assert!(state.presence_snapshot(&document_scope_key_v1(&scope)).peers.is_empty());
         assert!(state.socket_grants.inner.lock().unwrap().records.is_empty());

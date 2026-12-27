@@ -21,6 +21,7 @@ import signatureLabels from "../../../../../../../../../✏️s/🔌️plugins/�
 
 const formulaNames = Object.keys(catalog);
 
+import { HexColourField } from "../🎨️hex-field/🟦️.tsx";
 import { INPUT_COMMIT_CAPACITY_V1, inputCommitLaneV1 } from "../🎯️commit-lane/🟦️.ts";
 import { inputCommitReceiptMatchesPublicationV1, type InputOutcomeV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import {
@@ -80,6 +81,14 @@ const DRAFT_NO_LIFETIME: object = {};
 /** ⌛️ How long an applied commit may wait to be shown; one an undo or a later edit has overtaken is never shown and must not hold the field. */
 const DRAFT_OVERTAKEN_AFTER_MS = 2500;
 const draftOwners = new WeakMap<object, Map<string, DraftState>>();
+
+/** 🔢️ What an unfocused number field shows in place of `value`: at most three decimals, `null` when the value already is that short. The full value returns with the focus, so nothing rounded is ever written back. */
+export function uiIdleNumberTextV1(value: string): string | null {
+  const number = Number(value);
+  if (value.trim() === "" || !Number.isFinite(number)) return null;
+  const rounded = String(Math.round(number * 1000) / 1000);
+  return rounded === value ? null : rounded;
+}
 
 /** 🧷️ A draft is owned by its document lifetime and authored target, never by the element that happens to show it, so a node the host replaces (a window re-centred, a body re-minted) keeps the typed value and its queued commit. */
 function draftStateOf(lifetime: object, scope: string, create: () => DraftState): DraftState {
@@ -219,10 +228,10 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
   }, () => { state.queue = []; if (state.awaiting?.settled && state.conflicted) state.awaiting = null; else if (state.awaiting) state.awaiting.cancelled = true; state.draft = state.published; state.committed = state.published; state.conflicted = false; for (const listener of state.listeners) listener(); update(); }, state.conflicted];
 }
 
-/** 🪪️ Authored semantic identity separates a control target from changing command guards. */
+/** 🪪️ Authored semantic identity separates a control target from changing command guards. A swatch shares its field's command but never its draft. */
 function inputDraftScope(record: UiNodeRecord): string {
   const input = record.component as Extract<Component, { type: "input" }>;
-  return input.draftTarget ?? JSON.stringify(record.bindings);
+  return input.draftTarget ?? JSON.stringify(input.commit === "swatch" ? [record.bindings, input.value] : record.bindings);
 }
 
 /** 🎨️ The release of a colour field's picker: the native `change` it fires when it commits (React's `onChange` is the
@@ -452,7 +461,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     return false;
   };
   const draftConflictId = `${controlDomId(context, record)}-draft-conflict`;
-  const idlePresentation = !focused && (!commitOnBlur || draft === published) ? component.presentation : null;
+  const idlePresentation = !focused && (!commitOnBlur || draft === published) ? component.presentation ?? (component.kind === "number" && factor == null && component.precision == null ? uiIdleNumberTextV1(published) : null) : null;
   const recovery = draftConflict ? <>
     <span id={draftConflictId} role="alert" className="sr-only">{draftConflictLabel}</span>
     <Popover>
@@ -551,7 +560,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   );
   const field = (
     <span className="relative flex w-full min-w-0">
-      {component.kind === "color" ? <span className="flex w-full min-w-0 flex-col">{input}<RecentSwatches label={recentColorLabel} disabled={context.controls.disabled(record)} onPick={commitValue} /></span> : input}
+      {component.kind === "color" ? <span className="flex w-full min-w-0 flex-col"><span className="flex w-full min-w-0 items-center gap-single">{input}<HexColourField key={draftScope} id={`${controlDomId(context, record)}-hex`} value={published} label={record.accessibility.label ?? undefined} disabled={context.controls.disabled(record)} onCommit={commitValue} /></span><RecentSwatches label={recentColorLabel} disabled={context.controls.disabled(record)} onPick={commitValue} /></span> : input}
       {completion ? <ul id={completionListId} role="listbox" aria-label={provider === "xlsx-formula-de" ? "Funktionsvorschläge" : "Function suggestions"} className="absolute left-0 top-full z-50 max-h-48 overflow-auto bg-background text-foreground shadow-md">
         {completion.candidates.map((name, index) => <li id={`${completionListId}-${index}`} key={name} role="option" aria-selected={index === Math.min(completionIndex, completion.candidates.length - 1)} className={index === Math.min(completionIndex, completion.candidates.length - 1) ? "bg-accent" : undefined} onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); const field = document.getElementById(controlDomId(context, record)); if (field instanceof HTMLInputElement) acceptCompletion(field, name); }}>{name}</li>)}
       </ul> : null}
@@ -626,7 +635,7 @@ export function ToggleView({ record, context }: { readonly record: UiNodeRecord;
   const describedBy = [field?.describedBy, field?.required ? requiredId : undefined].filter(Boolean).join(" ") || undefined;
   return (
     <>
-      <Toggle className="h-auto max-w-full shrink text-start [&_[data-slot=inline-label]]:whitespace-normal [&>button]:h-auto [&>button]:min-w-0 [&>button]:shrink [&>button]:whitespace-normal [&>button]:text-start" id={controlDomId(context, record)} data-ui-node-id={record.id} data-ui-node-key={record.key} pressed={component.on} text={component.text ?? undefined} icon={resolveControlIconNode(component.icon)} disabled={context.controls.disabled(record)} aria-label={record.accessibility.label ?? component.text ?? undefined} aria-labelledby={field?.label} aria-describedby={describedBy} aria-invalid={field?.invalid || undefined} aria-errormessage={errorMessage} onPressedChange={(pressed) => dispatchTrigger(context, record, "change", toUiValue(pressed))} />
+      <Toggle className="h-auto max-w-full shrink text-start [&_[data-slot=inline-label]]:whitespace-normal [&>button]:h-auto [&>button]:min-w-0 [&>button]:shrink [&>button]:whitespace-normal [&>button]:text-start" id={controlDomId(context, record)} data-ui-node-id={record.id} data-ui-node-key={record.key} pressed={component.on} text={component.text ?? undefined} icon={component.icon ? resolveControlIconNode(component.icon) : undefined} disabled={context.controls.disabled(record)} aria-label={record.accessibility.label ?? component.text ?? undefined} aria-labelledby={field?.label} aria-describedby={describedBy} aria-invalid={field?.invalid || undefined} aria-errormessage={errorMessage} onPressedChange={(pressed) => dispatchTrigger(context, record, "change", toUiValue(pressed))} />
       {field?.required ? <span id={requiredId} className="sr-only">{requiredLabel}</span> : null}
     </>
   );

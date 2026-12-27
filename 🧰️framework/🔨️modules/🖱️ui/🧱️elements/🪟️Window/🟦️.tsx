@@ -28,7 +28,7 @@ import { windowMeasuresDefaultWidthPx, windowMeasuresMinWidthPx, windowMeasuresM
 import { useChromePanelSafeArea, chromePanelSafeAreaStyle, useShellChromePanelBoxes } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { windowMeasuresBodyClass, windowEngagementBodyClass, utilityBarBodyClass } from "../../🔨️modules/🎨️chrome-class-names/🟦️.ts";
 import { useUiMobile } from "../../🔨️modules/📱️ui-mobile-context/🟦️.tsx";
-import { type WindowPaneId, type WindowPaneOpen, resolveWindowPaneExpansion, windowPanesExclusive, windowPanePriority, windowQuickActionsCovered, windowBottomDockReservePx, registerEscapeSurfaceV1, ESCAPE_RANK_PANE_V1 } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
+import { type WindowPaneId, type WindowPaneOpen, resolveWindowPaneExpansion, windowPanesExclusive, windowUtilityBarOpensAtStartV1, windowPanePriority, windowQuickActionsCovered, windowBottomDockReservePx, registerEscapeSurfaceV1, ESCAPE_RANK_PANE_V1 } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
 import { GhostRegionShell } from "../👻️PanelGhost/🟦️.tsx";
 import { WindowFrameHostContext, sharedBorderlessBoxProps } from "../🗂️WindowChrome/🟦️.tsx";
 // #endregion 🔌️Adapters
@@ -252,6 +252,7 @@ const Window: React.FC<WindowProps> = ({
   const shellScope = useShellScopeOptional();
   const windowRef = reactHostPort.useRef<HTMLDivElement>(null);
   const windowBodyRef = reactHostPort.useRef<HTMLDivElement>(null);
+  const [searchPane, setSearchPane] = reactHostPort.useState<HTMLDivElement | null>(null);
   const measuresOverlayRef = reactHostPort.useRef<HTMLDivElement>(null);
   const [controlsWidthPx, setControlsWidthPx] = reactHostPort.useState(0);
   const controlsRef = reactHostPort.useCallback((node: HTMLDivElement | null) => {
@@ -266,8 +267,9 @@ const Window: React.FC<WindowProps> = ({
     onMeasuresFoldedChange?.(folded);
     if (measuresFoldedProp === undefined) setMeasuresFoldedInternal(folded);
   };
-  const [utilityBarFoldedInternal, setUtilityBarFoldedInternal] = reactHostPort.useState(true);
-  const utilityBarFolded = utilityBarFoldedProp ?? utilityBarFoldedInternal;
+  const [bodyWidthPx, setBodyWidthPx] = reactHostPort.useState(0);
+  const [utilityBarFoldedInternal, setUtilityBarFoldedInternal] = reactHostPort.useState<boolean | null>(null);
+  const utilityBarFolded = utilityBarFoldedProp ?? utilityBarFoldedInternal ?? !windowUtilityBarOpensAtStartV1(bodyWidthPx, windowMeasuresDefaultWidthPx, mobile);
   const setUtilityBarFolded = (folded: boolean) => {
     onUtilityBarFoldedChange?.(folded);
     if (utilityBarFoldedProp === undefined) setUtilityBarFoldedInternal(folded);
@@ -279,7 +281,6 @@ const Window: React.FC<WindowProps> = ({
     if (actionsFoldedProp === undefined) setActionsFoldedInternal(folded);
   };
   const [searchFolded, setSearchFolded] = reactHostPort.useState(true);
-  const [bodyWidthPx, setBodyWidthPx] = reactHostPort.useState(0);
   const [measuresWidthPx, setMeasuresWidthPx] = reactHostPort.useState(windowMeasuresDefaultWidthPx);
   const [measuresResizeLeftActive, setMeasuresResizeLeftActive] = reactHostPort.useState(false);
   const readMeasuresMaxWidthPx = reactHostPort.useCallback(() => {
@@ -366,7 +367,6 @@ const Window: React.FC<WindowProps> = ({
         event.stopPropagation();
       }
     },
-    [active, search, searchExpanded],
   );
 
   const revealSearchRef = reactHostPort.useRef<() => void>(() => {});
@@ -457,23 +457,30 @@ const Window: React.FC<WindowProps> = ({
     });
   }, [active, expanded.engagement, expanded.search, expanded.measures, expanded.utility]);
 
+  /** ⌨️ What was typed into the window before the search line could take it. The line takes the focus as soon as it unfolds, so it unfolds only after the first of those keys has landed and no letter lands twice. */
+  const typedAheadRef = reactHostPort.useRef("");
   useShellKeydown(
     shellScope?.rootRef ?? NULL_SHELL_ROOT_REF,
     (event) => {
-      if (!active || !search?.input || searchExpanded) return;
-      const text = `${search.input.value ?? ""}${event.key}`;
-      if (!routeWindowSearchKeydown(search, event)) return;
+      const pending = typedAheadRef.current;
+      if (!active || !search?.input || (searchExpanded && !pending)) return;
+      if (!routeWindowSearchKeydown(pending ? { ...search, input: { ...search.input, value: pending } } : search, event)) return;
       event.preventDefault();
       event.stopPropagation();
-      togglePane("search", false, setSearchFolded);
-      queueMicrotask(() => {
-        focusActiveSearchInput();
-        adoptSearchDraft(text);
-      });
+      typedAheadRef.current = `${pending || (search.input.value ?? "")}${event.key}`;
+      if (pending) return;
+      setTimeout(() => togglePane("search", false, setSearchFolded));
     },
-    [active, search, searchExpanded],
     "typing",
   );
+
+  reactHostPort.useEffect(() => {
+    const text = typedAheadRef.current;
+    if (!searchExpanded || !text) return;
+    typedAheadRef.current = "";
+    focusActiveSearchInput();
+    adoptSearchDraft(text);
+  }, [searchExpanded]);
 
   reactHostPort.useLayoutEffect(() => {
     const body = windowBodyRef.current;
@@ -599,6 +606,7 @@ const Window: React.FC<WindowProps> = ({
               id={childElementId("framework.window", id, "engagement")}
               overlaySlot="window-engagement-overlay"
               hostRef={windowBodyRef}
+              priorityPane={!searchExpanded ? searchPane ?? undefined : undefined}
               anchor="top-left"
               blockEndReserve={paneBlockEndReserve}
               icon={WINDOW_PANE_ACTIONS_ICON}
@@ -622,6 +630,7 @@ const Window: React.FC<WindowProps> = ({
             <Pane
               id={childElementId("framework.window", id, "search")}
               overlaySlot="window-search-overlay"
+              overlayRef={setSearchPane}
               hostRef={windowBodyRef}
               anchor="top-middle"
               blockEndReserve={paneBlockEndReserve}

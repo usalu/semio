@@ -1,5 +1,5 @@
 import { fetchPackageDescriptor, type PluginPackageDescriptor } from "@semio-tech/framework-kernel/descriptor-admission";
-import { resolvePluginLoadOrder } from "@semio-tech/framework-kernel/plugin-graph";
+import { resolvePluginLoadOrder, versionSatisfies } from "@semio-tech/framework-kernel/plugin-graph";
 import { type PluginCatalog, type PluginCatalogTarget } from "@semio-tech/framework-kernel/plugin-catalog";
 import { createOnDemandActivator, expandPluginRegistry, onDemandPluginEntries, requiredDependencies, resolvePluginHostConfig, resolvePluginRegistryId, type OnDemandActivator, type OnDemandStatus } from "@semio-tech/framework";
 import { dependsOnToPluginDependencies, type PluginDependency, type PluginRegistryEntry } from "@semio-tech/framework-kernel/plugin-registry";
@@ -73,7 +73,7 @@ export async function prepareWgpuPluginModules(catalog: PluginCatalog, modules: 
     : undefined;
   const queue = primary ? [...expandPluginRegistry(modules.map(row => {
     const metadata = known.get(row.pluginId);
-    return { ...row, contributes: metadata?.contributes, consumes: metadata?.consumes, activationEvents: metadata?.activationEvents, dependencies: dependsOnToPluginDependencies(metadata?.dependsOn) };
+    return { ...row, ...(metadata?.tags === undefined ? {} : { tags: metadata.tags }), contributes: metadata?.contributes, consumes: metadata?.consumes, activationEvents: metadata?.activationEvents, dependencies: dependsOnToPluginDependencies(metadata?.dependsOn) };
   }), primary)] : [...modules];
   const queued = new Set(queue.map(row => row.pluginId));
   for (let index = 0; index < queue.length; index++) {
@@ -95,12 +95,13 @@ export async function prepareWgpuPluginModules(catalog: PluginCatalog, modules: 
     const joined = [...edges, ...declared];
     packages.set(row.pluginId, descriptor);
     dependencies.set(row.pluginId, joined);
-    targets.push({ pluginId: row.pluginId, wasmOut: row.moduleUrl, role: metadata?.role ?? "plugin", contributes: metadata?.contributes ?? [], consumes: metadata?.consumes ?? [], dependsOn: requiredDependencies({ dependencies: joined }).map(edge => edge.pluginId), activationEvents: metadata?.activationEvents, capabilities: metadata?.capabilities, extends: metadata?.extends, ...(descriptor.assets ? { assets: descriptor.assets } : {}) });
+    const tags = descriptor.manifest.tags ?? metadata?.tags;
+    targets.push({ pluginId: row.pluginId, wasmOut: row.moduleUrl, role: metadata?.role ?? "plugin", contributes: metadata?.contributes ?? [], consumes: metadata?.consumes ?? [], dependsOn: requiredDependencies({ dependencies: joined }).map(edge => edge.pluginId), activationEvents: metadata?.activationEvents, capabilities: metadata?.capabilities, extends: metadata?.extends, ...(tags === undefined ? {} : { tags }), ...(descriptor.assets ? { assets: descriptor.assets } : {}) });
   }
   const moduleUrl = (id: string) => modulesById.get(id)?.moduleUrl ?? refused(`module ${id} is absent`);
   const candidates = modules.map(row => {
     const metadata = known.get(row.pluginId);
-    return { ...row, contributes: metadata?.contributes, consumes: metadata?.consumes, activationEvents: metadata?.activationEvents, dependencies: dependsOnToPluginDependencies(metadata?.dependsOn) };
+    return { ...row, ...(metadata?.tags === undefined ? {} : { tags: metadata.tags }), contributes: metadata?.contributes, consumes: metadata?.consumes, activationEvents: metadata?.activationEvents, dependencies: dependsOnToPluginDependencies(metadata?.dependsOn) };
   });
   const deferred = primary ? onDemandPluginEntries(candidates, targets.map(row => ({ pluginId: row.pluginId, consumes: row.consumes, dependencies: dependencies.get(row.pluginId) }))).filter(entry => (entry.activationEvents ?? []).length > 0) : [];
   return { packages, dependencies, deferred, installed: candidates, catalog: { plugins: targets.filter(row => row.role === "plugin"), extensions: targets.filter(row => row.role === "extension"), hosts: catalog.hosts, playgrounds: catalog.playgrounds, moduleUrl, extensionModuleUrl: moduleUrl } };
@@ -115,8 +116,20 @@ export function assertWgpuPluginPlan(plan: PlaygroundBoot, prepared: WgpuPrepare
 }
 
 /** ⏳️ What starting one deferred module needs from its host: `mount` loads the module and starts its actor (the frame Worker passes its lazy-install door), `descriptor` is the one just admitted. */
+export type WgpuAdmittedPluginModule = {
+  readonly moduleUrl: string;
+  readonly version: string;
+  readonly dependencies: readonly PluginDependency[];
+};
+
+/** 🧷️ Retains the immutable module and dependency edges of a verified replacement. */
+export function admittedWgpuPluginModule(moduleUrl: string, descriptor: PluginPackageDescriptor): WgpuAdmittedPluginModule {
+  return { moduleUrl, version: descriptor.manifest.version, dependencies: descriptorDependencies(descriptor) };
+}
+
 export type WgpuOnDemandOptions = {
-  readonly mount: (pluginId: string, moduleUrl: string, descriptor: PluginPackageDescriptor) => Promise<void>;
+  readonly mount: (pluginId: string, moduleUrl: string, descriptor: PluginPackageDescriptor, signal: AbortSignal) => Promise<void>;
+  readonly admittedModule?: (pluginId: string) => WgpuAdmittedPluginModule | undefined;
   readonly onStatus?: (status: OnDemandStatus) => void;
   readonly readDescriptor?: typeof fetchPackageDescriptor;
   readonly deadlineMs?: number;
@@ -128,20 +141,31 @@ export function createWgpuOnDemandActivator(prepared: WgpuPreparedPluginModules,
   const now = options.now ?? (() => performance.now());
   const packages = prepared.packages as Map<string, PluginPackageDescriptor>;
   const dependencies = prepared.dependencies as Map<string, readonly PluginDependency[]>;
+  const admittedOwners = new Set<string>();
   return createOnDemandActivator({
     candidates: () => prepared.deferred,
-    installed: () => prepared.installed,
-    active: () => new Set(packages.keys()),
+    installed: () => prepared.installed.map(entry => {
+      const admitted = options.admittedModule?.(entry.pluginId);
+      return admitted ? { ...entry, moduleUrl: admitted.moduleUrl, dependencies: admitted.dependencies } : entry;
+    }),
+    active: () => new Set([...packages.keys(), ...admittedOwners]),
+    onRetire: (pluginId) => { packages.delete(pluginId); dependencies.delete(pluginId); admittedOwners.delete(pluginId); },
+    onAdmitted: (pluginId) => { admittedOwners.add(pluginId); },
     ...(options.onStatus ? { onStatus: options.onStatus } : {}),
     activate: async (entry, context) => {
       const deadline = options.deadlineMs ?? now() + 30000;
       const check = () => { context.signal.throwIfAborted(); if (!Number.isFinite(now()) || now() >= deadline) return refused("descriptor deadline"); };
       check();
-      const descriptor = await readAdmittedDescriptor({ pluginId: entry.pluginId, moduleUrl: entry.moduleUrl }, receiptSource, { deadline, now, signal: context.signal, check, readDescriptor: options.readDescriptor }, () => context.progress(0, 2));
+      const moduleUrl = entry.moduleUrl;
+      const descriptor = await readAdmittedDescriptor({ pluginId: entry.pluginId, moduleUrl }, receiptSource, { deadline, now, signal: context.signal, check, readDescriptor: options.readDescriptor }, () => context.progress(0, 2));
       const edges = descriptorDependencies(descriptor);
-      for (const { pluginId } of requiredDependencies({ dependencies: edges })) if (!packages.has(pluginId)) return refused(`required dependency ${pluginId} is not active`);
+      for (const { pluginId, version } of requiredDependencies({ dependencies: edges })) {
+        if (!packages.has(pluginId) && !admittedOwners.has(pluginId)) return refused(`required dependency ${pluginId} is not active`);
+        const activeVersion = options.admittedModule?.(pluginId)?.version ?? packages.get(pluginId)?.manifest.version;
+        if (version !== undefined && (activeVersion === undefined || !versionSatisfies(activeVersion, version))) return refused(`required dependency ${pluginId} does not match ${version}`);
+      }
       context.progress(1, 2);
-      await options.mount(entry.pluginId, entry.moduleUrl, descriptor);
+      await options.mount(entry.pluginId, moduleUrl, descriptor, context.signal);
       check();
       packages.set(entry.pluginId, descriptor);
       dependencies.set(entry.pluginId, edges);

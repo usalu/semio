@@ -46,17 +46,17 @@
     {
       "action": "setActiveTab",
       "kind": "view",
-      "expect": "pass"
+      "expect": "defer"
     },
     {
       "action": "hover",
       "kind": "interaction",
-      "expect": "pass"
+      "expect": "drop"
     },
     {
       "action": "undo",
       "kind": "history",
-      "expect": "pass"
+      "expect": "defer"
     },
     {
       "action": "historyEditCancelReplay",
@@ -66,7 +66,28 @@
     {
       "action": "unknown",
       "kind": null,
-      "expect": "pass"
+      "expect": "defer"
+    },
+    {
+      "action": "commitCheckpoint",
+      "kind": "history",
+      "expect": "defer"
+    },
+    {
+      "action": "commitCheckpoint",
+      "kind": null,
+      "expect": "defer"
+    },
+    {
+      "action": "setCamera",
+      "kind": "view",
+      "expect": "defer"
+    },
+    {
+      "action": "setCamera",
+      "kind": "view",
+      "origin": "tick",
+      "expect": "defer"
     }
   ],
   "capacity": 2,
@@ -97,116 +118,6 @@
       "cancelled": null,
       "documentLoad": null,
       "refusal": null
-    }
-  ],
-  "passiveFrameCancellation": [
-    {
-      "name": "same active load",
-      "origin": "tick",
-      "verb": "setCamera",
-      "kind": "view",
-      "fault": "interactive-job.cancelled",
-      "transition": "none",
-      "debug": true
-    },
-    {
-      "name": "gesture",
-      "origin": "gesture",
-      "verb": "setCamera",
-      "kind": "view",
-      "fault": "interactive-job.cancelled",
-      "transition": "none",
-      "debug": false
-    },
-    {
-      "name": "user",
-      "origin": "user",
-      "verb": "setCamera",
-      "kind": "view",
-      "fault": "interactive-job.cancelled",
-      "transition": "none",
-      "debug": false
-    },
-    {
-      "name": "mutation",
-      "origin": "tick",
-      "verb": "setCamera",
-      "kind": "mutation",
-      "fault": "interactive-job.cancelled",
-      "transition": "none",
-      "debug": false
-    },
-    {
-      "name": "other view",
-      "origin": "tick",
-      "verb": "otherView",
-      "kind": "view",
-      "fault": "interactive-job.cancelled",
-      "transition": "none",
-      "debug": false
-    },
-    {
-      "name": "other fault",
-      "origin": "tick",
-      "verb": "setCamera",
-      "kind": "view",
-      "fault": "interactive-job.failed",
-      "transition": "none",
-      "debug": false
-    },
-    {
-      "name": "load settled",
-      "origin": "tick",
-      "verb": "setCamera",
-      "kind": "view",
-      "fault": "interactive-job.cancelled",
-      "transition": "settled",
-      "debug": false
-    },
-    {
-      "name": "load cancelled",
-      "origin": "tick",
-      "verb": "setCamera",
-      "kind": "view",
-      "fault": "interactive-job.cancelled",
-      "transition": "cancelled",
-      "debug": false
-    },
-    {
-      "name": "new overlapping load",
-      "origin": "tick",
-      "verb": "setCamera",
-      "kind": "view",
-      "fault": "interactive-job.cancelled",
-      "transition": "overlap",
-      "debug": false
-    },
-    {
-      "name": "different instance",
-      "origin": "tick",
-      "verb": "setCamera",
-      "kind": "view",
-      "fault": "interactive-job.cancelled",
-      "transition": "different",
-      "debug": false
-    },
-    {
-      "name": "replacement load",
-      "origin": "tick",
-      "verb": "setCamera",
-      "kind": "view",
-      "fault": "interactive-job.cancelled",
-      "debug": false,
-      "transition": "replaced"
-    },
-    {
-      "name": "overlap settled",
-      "origin": "tick",
-      "verb": "setCamera",
-      "kind": "view",
-      "fault": "interactive-job.cancelled",
-      "debug": false,
-      "transition": "overlap-ended"
     }
   ]
 }

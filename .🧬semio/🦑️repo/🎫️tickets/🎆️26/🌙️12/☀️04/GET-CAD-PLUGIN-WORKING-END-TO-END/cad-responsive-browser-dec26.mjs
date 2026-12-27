@@ -6,8 +6,9 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { serveStaticSite } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts";
 
-const [stage, expectedRelease] = process.argv.slice(2);
+const [stage, expectedRelease, profile] = process.argv.slice(2);
 assert.ok(stage && /^[a-f0-9]{12}$/u.test(expectedRelease), "Pass the packed stage and its 12-character release ID");
+assert.ok(profile === undefined || profile === "--desktop-only", "Use --desktop-only to run only the desktop profile");
 const index = await readFile(join(stage, "index.html"), "utf8");
 const release = /\/r\/([a-f0-9]{12})\//u.exec(index)?.[1];
 assert.equal(release, expectedRelease, "The stage selects a different release");
@@ -18,7 +19,7 @@ const evidence = { release, indexSha256, origin, cases: [] };
 const cases = [
   { name: "desktop", viewport: { width: 1400, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
   { name: "phone portrait", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
-];
+].filter(scenario => profile === undefined || !scenario.isMobile);
 const controlPoint = [[0.5, 0.5], [0.35, 0.5], [0.65, 0.5]];
 const drawingPoint = [[0.52, 0.65], [0.63, 0.68], [0.45, 0.70], [0.55, 0.52]];
 
@@ -31,6 +32,7 @@ async function press(page, target, touch, candidates = controlPoint) {
       const x = Math.round(box.x + horizontal * box.width), y = Math.round(box.y + vertical * box.height);
       const top = document.elementFromPoint(x, y);
       if (!top || !node.contains(top)) continue;
+      if (top.closest('[data-slot="drag-handle"]')) continue;
       window.__cadResponsivePointer = null;
       document.addEventListener("pointerdown", event => {
         window.__cadResponsivePointer = { type: event.pointerType, trusted: event.isTrusted, hit: event.composedPath().includes(node) };
@@ -48,6 +50,15 @@ async function press(page, target, touch, candidates = controlPoint) {
 }
 
 const objectIds = viewport => viewport.evaluate(host => JSON.parse(host.dataset.instancesJson).map(row => row.id).sort());
+
+async function paneToggle(shape, slot, label, evidence) {
+  const toggle = shape.locator(`[data-slot="${slot}"] button[data-slot="window-pane-chrome-toggle"][aria-controls]`);
+  await toggle.waitFor();
+  const snapshot = await toggle.ariaSnapshot();
+  evidence[label] = snapshot;
+  assert.match(snapshot, new RegExp(`^\\s*- button "[^"\\n]*\\b${label}\\b`, "u"), `The ${label} pane control needs an accessible button name`);
+  return toggle;
+}
 
 async function smoke(browser, { name, ...emulation }) {
   const context = await browser.newContext({ ...emulation, locale: "en-US" });
@@ -94,7 +105,8 @@ async function smoke(browser, { name, ...emulation }) {
     row.objects = original.length;
 
     phase = "open accessible window controls";
-    const utilities = shape.locator('[data-slot="utility-bar-overlay"]').getByRole("button", { name: "Utilities", exact: true });
+    row.paneNames = {};
+    const utilities = await paneToggle(shape, "utility-bar-overlay", "Utilities", row.paneNames);
     if (await utilities.getAttribute("aria-expanded") === "true") await press(page, utilities, emulation.hasTouch);
     row.utilities = await press(page, utilities, emulation.hasTouch);
     await utilities.and(page.locator('[aria-expanded="true"]')).waitFor();
@@ -102,7 +114,7 @@ async function smoke(browser, { name, ...emulation }) {
     await utilities.and(page.locator('[aria-expanded="false"]')).waitFor();
 
     phase = "find and open Line through command search";
-    const search = shape.locator('[data-slot="window-search-overlay"]').getByRole("button", { name: "Search", exact: true });
+    const search = await paneToggle(shape, "window-search-overlay", "Search", row.paneNames);
     if (await search.getAttribute("aria-expanded") !== "true") row.search = await press(page, search, emulation.hasTouch);
     const query = shape.locator('[data-slot="window-search-body"]').getByRole("textbox", { name: /Key, value or command/iu });
     await query.fill("line");

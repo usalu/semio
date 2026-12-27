@@ -1,7 +1,7 @@
 import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{requireNativeStorageRootCapabilityV1}from"../../🛂️root-capability/🟦️.ts";
 import{createHash}from"node:crypto";
-import{appendFileSync,closeSync,fsyncSync,lstatSync,mkdirSync,openSync,readdirSync,readFileSync,rmSync,rmdirSync,writeFileSync}from"node:fs";
+import{appendFileSync,closeSync,existsSync,fsyncSync,lstatSync,mkdirSync,openSync,readdirSync,readFileSync,rmSync,rmdirSync,writeFileSync}from"node:fs";
 import {nativeStatfsSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
 import{basename,dirname,join,posix,win32}from"node:path";
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
@@ -10,7 +10,7 @@ import{kickNativeImageV1,nativeImageKickDueV1,type NativeImageKickHooksV1,type N
 import type{NativeImageReclaimRuleV1}from"../♻️reclaim/🟦️.ts";
 import{nativeImageVolumeUsedBytesSyncV1}from"../⚖️availability/📏️usage/🟦️.ts";
 import{applyNativeImageVolumeSilenceV1}from"../🤫️silence/🟦️.ts";
-import{attachNativeImageV1}from"../🔗️attach/🟦️.ts";
+import{attachNativeImageV1,detachStrandedNativeImageV1}from"../🔗️attach/🟦️.ts";
 import{nativeImageProgramV1}from"../🛠️hdiutil/🟦️.ts";
 import{nativeImageGrowRetryV1,nativeImageSparseInitialBytesV1}from"../🪶️sparse/🟦️.ts";
 import{detachNativeImageWithRetryV1,createNativeImageDetachPortV1,nativeImageDetachSleepV1,nativeImageDetachBusyV1,createNativeImageBackingProbeV1,waitNativeImageBackingFreeV1}from"../🔁️detach/🟦️.ts";
@@ -112,7 +112,7 @@ export function nativeImageShardCapacityV1(platform:string,rule:Pick<NativeImage
  return host<want?{refused:"commitment"}:{capacityBytes:Math.min(cap,room,budget,host)};
 }
 /** 🎯️ The decision for one logical path: the home image, an existing shard, a shard to birth at a capacity, or a refusal (`id-collision`, `shard-limit`, `cap`, `host-free`, `budget`). */
-export type NativeImageShardDecisionV1=Readonly<{kind:"home"}|{kind:"existing";id:string;key:string;root:number;capacityBytes:number}|{kind:"birth";id:string;key:string;root:number;capacityBytes:number}|{kind:"refused";id:string;key:string;root:number;reason:"id-collision"|"shard-limit"|"cap"|"host-free"|"budget"|"commitment"}>;
+export type NativeImageShardDecisionV1=Readonly<{kind:"home"}|{kind:"existing";id:string;key:string;root:number;capacityBytes:number}|{kind:"birth";id:string;key:string;root:number;capacityBytes:number}|{kind:"refused";id:string;key:string;root:number;reason:"id-collision"|"shard-limit"|"cap"|"host-free"|"budget"|"commitment";hostFree?:Readonly<{hostFreeBytes:number;reserveBytes:number;requiredBytes:number;desiredBytes:number;fittedBytes:number}>}>;
 /** 🎯️ Decides which image holds a logical path. Disabled rules and unsupported platforms always answer home, so the layout before the switchover is the layout of a disabled rule. A `budgetBytes` bounds the declared capacities of the shards of the path's root: a birth that would exceed it is refused (`budget`); a `hostRoomBytes` is the room the host-wide commitment budget leaves over all images of all roots, a birth above it is refused (`commitment`). Pure and language-agnostic. */
 export function nativeImageShardSelectV1(input:Readonly<{rule:NativeImageShardRuleV1;platform:string;live:NativeImageShardStateV1;path:string;hostFreeBytes:number;budgetBytes?:number;hostRoomBytes?:number}>):NativeImageShardDecisionV1{
  if(!input.rule.enabled||!nativeImageShardSupportedV1(input.platform))return{kind:"home"};
@@ -121,7 +121,10 @@ export function nativeImageShardSelectV1(input:Readonly<{rule:NativeImageShardRu
  if(record!==undefined)return record.key===found.key?{kind:"existing",...shard,capacityBytes:record.capacityBytes}:{kind:"refused",...shard,reason:"id-collision"};
  if(input.live.size>=protocol.maximumShards)return{kind:"refused",...shard,reason:"shard-limit"};
  const made=nativeImageShardCapacityV1(input.platform,input.rule,{needBytes:input.rule.roots[found.root]!.needBytes,hostFreeBytes:input.hostFreeBytes,...input.budgetBytes===undefined?{}:{budgetRoomBytes:input.budgetBytes-nativeImageShardCommittedBytesV1(input.live,found.root)},...input.hostRoomBytes===undefined?{}:{hostRoomBytes:input.hostRoomBytes}});
- return"refused"in made?{kind:"refused",...shard,reason:made.refused}:{kind:"birth",...shard,capacityBytes:made.capacityBytes};
+ if(!("refused"in made))return{kind:"birth",...shard,capacityBytes:made.capacityBytes};
+ if(made.refused!=="host-free")return{kind:"refused",...shard,reason:made.refused};
+ const want=nativeImageShardWantBytesV1(input.rule,input.rule.roots[found.root]!.needBytes),reserveBytes=nativeImageHostFloorBytesV1(input.rule.volumeBytes);
+ return{kind:"refused",...shard,reason:made.refused,hostFree:{hostFreeBytes:input.hostFreeBytes,reserveBytes,requiredBytes:want,desiredBytes:want,fittedBytes:alignDown(Math.max(0,input.hostFreeBytes-reserveBytes),protocol.alignBytes)}};
 }
 /** 🗂️ Where one image lives: its directory (`<partition>/s/<id>`), backing, receipt, the logical mount point inside the home mount and the lease resource that guards it alone. The home image is the partition directory itself, mounted at `<directory>/m`. */
 export type NativeImageShardLayoutV1=Readonly<{id:string;key:string|null;directory:string;image:string;receipt:string;mountPoint:string;leaseResource:string}>;
@@ -144,13 +147,13 @@ export function nativeImageShardLiveLayoutsV1(directory:string,flavor?:FlavorV1)
 export function nativeImageShardMountPointV1(directory:string,path:string):boolean{return nativeImageShardLiveLayoutsV1(directory).some(layout=>layout.mountPoint===path);}
 /** 🪪️ Tells whether an attached image is exactly the image of one live shard of the partition at its logical mount point. */
 /** 🧯️ Reclaims the shards a crash or a cancelled birth leaked: a logged shard that is not mounted and that `guard` does not hold is retired whole and logged, and a shard directory the ledger does not list live (never logged, or retired but left behind) is removed without a ledger line. `guard` answers a release function when nobody holds the shard, `undefined` while its owner is alive or a process holds it; a mounted shard is never touched. Runs inside `lock`, so no birth is half done beside it. Answers the ids retired and the directories removed. */
-export async function reclaimLeakedNativeImageShardsV1(given:Readonly<{directory:string;now:()=>number;lifecycle:NativeImageShardLifecycleV1;lock:LockV1;pathOf:(id:string)=>string;mounted?:(mountPoint:string)=>boolean;guard:(layout:NativeImageShardLayoutV1)=>Promise<(()=>void)|undefined>|(()=>void)|undefined;check?:()=>void}>):Promise<Readonly<{retired:readonly string[];removed:readonly string[]}>>{
+export async function reclaimLeakedNativeImageShardsV1(given:Readonly<{directory:string;now:()=>number;lifecycle:NativeImageShardLifecycleV1;lock:LockV1;pathOf:(id:string)=>string;mounted?:(mountPoint:string)=>boolean;dryRun?:boolean;guard:(layout:NativeImageShardLayoutV1)=>Promise<(()=>void)|undefined>|(()=>void)|undefined;check?:()=>void}>):Promise<Readonly<{retired:readonly string[];removed:readonly string[]}>>{
  requireNativeStorageRootCapabilityV1(given.directory,"retire-shard");return given.lock(async()=>{
   const retired:string[]=[],removed:string[]=[],live=nativeImageShardFoldV1(readNativeImageShardLedgerV1(given.directory));
   const sweep=async(layout:NativeImageShardLayoutV1,after:()=>void):Promise<boolean>=>{
    given.check?.();if((given.mounted??nativeImageShardMountedV1)(layout.mountPoint))return false;
    const release=await given.guard(layout);if(release===undefined)return false;
-   try{await given.lifecycle.retire(layout);after();return true;}catch{return false;}finally{release();}
+   try{if(given.dryRun!==true){await given.lifecycle.retire(layout);after();}return true;}catch{return false;}finally{release();}
   };
   for(const record of[...live.values()].sort((a,b)=>a.id<b.id?-1:1))if(await sweep(nativeImageShardLayoutV1(given.directory,record),()=>appendNativeImageShardEventV1(given.directory,{type:"retired",id:record.id,atMs:given.now()})))retired.push(record.id);
   let names:string[];try{names=readdirSync(join(given.directory,protocol.directory));}catch{names=[];}
@@ -329,7 +332,7 @@ export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:Comm
    finally{await attach(layout,home);}
   },
   async retire(layout:NativeImageShardLayoutV1):Promise<void>{
-   await detach(layout);rmSync(layout.directory,{recursive:true,force:true});
+   await detach(layout);if(existsSync(layout.image)){if(given.backingHeld===undefined)await detachStrandedNativeImageV1(given.run,layout.image);await unheld(layout);}rmSync(layout.directory,{recursive:true,force:true});
    try{rmdirSync(layout.mountPoint);}catch(error){const code=(error as NodeJS.ErrnoException).code;if(code!=="ENOENT"&&code!=="ENOTEMPTY"&&code!=="EEXIST")throw error;}
   }
  });
@@ -338,18 +341,18 @@ export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:Comm
 export type NativeImageShardLifecycleV1=ReturnType<typeof createNativeImageShardDarwinLifecycleV1>;
 type LockV1=<T>(body:()=>Promise<T>)=>Promise<T>;
 /** 🌱️ Makes the image of one logical path exist and be mounted, born lazily: `home` for a path no root claims, the existing shard (mounted again when it is not), or a new one created at its capacity, mounted and logged, all inside `lock` so two commands never birth the same key. The order is log, create, mount: the birth is logged before its first file exists, so a crash leaves a logged shard that `repairNativeImageShardsV1` and `reclaimLeakedNativeImageShardsV1` retire, and a failed or cancelled birth detaches, removes and retires its shard before it rethrows. */
-export async function ensureNativeImageShardV1(given:Readonly<{directory:string;rule:NativeImageShardRuleV1;platform:string;path:string;hostFreeBytes:()=>number;budgetBytes?:()=>number|undefined;hostRoomBytes?:()=>number|undefined;measuredNeedBytes?:()=>number|undefined;now:()=>number;lifecycle:NativeImageShardLifecycleV1;lock:LockV1;check?:()=>void}>):Promise<Readonly<{kind:"home"}|{kind:"existing"|"birth";layout:NativeImageShardLayoutV1;capacityBytes:number}|{kind:"refused";reason:string;key:string}>>{
+export async function ensureNativeImageShardV1(given:Readonly<{directory:string;rule:NativeImageShardRuleV1;platform:string;path:string;hostFreeBytes:()=>number;budgetBytes?:()=>number|undefined;hostRoomBytes?:()=>number|undefined;measuredNeedBytes?:()=>number|undefined;now:()=>number;lifecycle:NativeImageShardLifecycleV1;lock:LockV1;check?:()=>void}>):Promise<Readonly<{kind:"home"}|{kind:"existing"|"birth";layout:NativeImageShardLayoutV1;capacityBytes:number}|{kind:"refused";reason:string;key:string;hostFree?:Extract<NativeImageShardDecisionV1,{kind:"refused"}>["hostFree"]}>>{
  const check=given.check??(()=>{}),home=nativeImageShardHomeLayoutV1(given.directory),budget=given.budgetBytes?.();
  const hostRoom=()=>given.hostRoomBytes?.();
  const choose=()=>nativeImageShardSelectV1({rule:given.rule,platform:given.platform,live:nativeImageShardFoldV1(readNativeImageShardLedgerV1(given.directory)),path:given.path,hostFreeBytes:given.hostFreeBytes(),...budget===undefined?{}:{budgetBytes:budget},...hostRoom()===undefined?{}:{hostRoomBytes:hostRoom()!}});
  const first=choose();check();
  if(first.kind==="home")return{kind:"home"};
- if(first.kind==="refused")return{kind:"refused",reason:first.reason,key:first.key};
+ if(first.kind==="refused")return{kind:"refused",reason:first.reason,key:first.key,...first.hostFree===undefined?{}:{hostFree:first.hostFree}};
  if(first.kind==="existing"){const layout=nativeImageShardLayoutV1(given.directory,{...first,path:nativeImageShardPathV1(given.rule,first.root,first.key)});if(nativeImageShardImagePresentV1(layout)){await given.lifecycle.attach(layout,home);return{kind:"existing",layout,capacityBytes:first.capacityBytes};}}
  return given.lock(async()=>{
   const again=choose();check();
   if(again.kind==="home")return{kind:"home"}as const;
-  if(again.kind==="refused")return{kind:"refused",reason:again.reason,key:again.key}as const;
+  if(again.kind==="refused")return{kind:"refused",reason:again.reason,key:again.key,...again.hostFree===undefined?{}:{hostFree:again.hostFree}}as const;
   const layout=nativeImageShardLayoutV1(given.directory,{...again,path:nativeImageShardPathV1(given.rule,again.root,again.key)});
   if(again.kind==="existing"){await given.lifecycle.attach(layout,home);return{kind:"existing",layout,capacityBytes:again.capacityBytes}as const;}
   const capacityBytes=Math.min(again.capacityBytes,nativeImageShardSizedBytesV1(given.platform,given.rule,{needBytes:given.rule.roots[again.root]!.needBytes,...given.measuredNeedBytes?.()===undefined?{}:{measuredBytes:given.measuredNeedBytes()!}}));

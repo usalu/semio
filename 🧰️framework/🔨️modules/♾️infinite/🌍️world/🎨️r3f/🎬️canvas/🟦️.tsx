@@ -546,7 +546,7 @@ export function WorldOrbitGated(props: WorldOrbitGatedProps): ReactElement | nul
     props.onCamera({
       position: threeVec3ToCad(camera.position),
       target: threeVec3ToCad(tgt),
-      zoom: props.zoom ?? 1,
+      zoom: worldCameraReceiptZoomV1(camera, props.zoom),
       up: threeVec3ToCad(camera.up),
       projection,
     });
@@ -794,3 +794,4 @@ export function WorldCanvas(props: WorldCanvasProps): ReactElement {
   );
 }
 // #endregion 🎬️WorldCanvas
+import { worldCameraReceiptZoomV1 } from "./camera-receipt.ts";

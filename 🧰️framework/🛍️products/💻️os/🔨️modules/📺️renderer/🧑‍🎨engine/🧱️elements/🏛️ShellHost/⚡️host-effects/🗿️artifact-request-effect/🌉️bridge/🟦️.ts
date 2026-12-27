@@ -4,6 +4,10 @@
  *
  * 🧱️ Child module of {@link ../🟦️.ts | applyArtifactRequestEffect}. */
 import { decodePackValue } from "@semio-tech/framework/packs";
+import { readViteSEnv } from "../../../🔐️identity-binding/🟦️.ts";
+import { browserBindingV1, keepInBrowserV1, shellBrowserDocumentsV1 } from "../../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
+import { documentSwitchesV1 } from "../../../🔀️document-switch/🟦️.ts";
+import type { PersistenceBinding } from "@semio-tech/framework/backbone";
 import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { creatableArtifactKinds, parseSurfaceAppId } from "@semio-tech/framework";
 import { awaitDemandInstallV1 } from "../../../🚀️plugin-lifecycle/⏳️on-demand-activation/🔀️install/🟦️.ts";
@@ -98,10 +102,10 @@ export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spaw
     await documentAttachmentLane(handleOf(instance), instance.instanceId).drain().catch(() => {});
     await handleOf(instance).destroyApp(instance.instanceId).catch((error: unknown) => console.error("[os-shell] background artifact instance retirement failed", error));
   };
-  const attach = async (instance: ShellArtifactInstanceV1, documentId: string, schema: string, binding: ReturnType<typeof localCatalogBindingV1>) => {
+  const attach = async (instance: ShellArtifactInstanceV1, documentId: string, schema: string, binding: PersistenceBinding) => {
     const session = sessionOf(instance);
     if (session === null) return null;
-    return openDocumentRef.current({ documentId, schema }, [binding], { plugin: handleOf(instance), background: true, session: { pluginId: instance.pluginId, app: session.app, instanceId: instance.instanceId, viewState: spawnedProgramViewStateV1(session.viewState, session.app) } });
+    return openDocumentRef.current({ documentId, schema }, [binding], { plugin: handleOf(instance), background: true, programHoldsDocument: binding.kind === "browser", session: { pluginId: instance.pluginId, app: session.app, instanceId: instance.instanceId, viewState: spawnedProgramViewStateV1(session.viewState, session.app) } });
   };
   const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
   const archiveOf = async (instance: ShellArtifactInstanceV1) => {
@@ -180,23 +184,32 @@ export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spaw
       const loaded = new Set(loadedPluginsRef.current.map((entry) => entry.handle.pluginId));
       const unloaded = [...creatableArtifactKinds(catalog)].flatMap(([kind, pluginId]) => (loaded.has(pluginId) ? [] : [kind]));
       const resident = loadedPluginsRef.current.flatMap((entry) => entry.manifest.apps.flatMap((app) => app.dialect?.artifactKind ?? [])).filter((kind) => editorOf(kind) !== undefined);
-      return localDataDir ? [...new Set([...unloaded, ...resident])].sort() : [];
+      return localDataDir || shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")) ? [...new Set([...unloaded, ...resident])].sort() : [];
     },
     async spawn(kind, name) {
-      if (!localDataDir) return "no-data-folder";
+      if (!localDataDir && !shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"))) return "no-data-folder";
       const owner = creatableArtifactKinds(catalog).get(kind);
       if (editorOf(kind) === undefined && owner !== undefined) await load(owner);
       const editor = editorOf(kind);
       if (editor !== undefined) return start(editor.pluginId, editor.appId, name);
       return owner === undefined ? "kind" : "program";
     },
-    async keep(instance, signal) {
+    switching(name) {
+      return shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")) ? documentSwitchesV1.begin(name).end : () => {};
+    },
+    async keep(instance, signal, progress) {
       const session = sessionOf(instance);
       const schema = session?.app.io?.artifactSchema;
       if (session === null || schema === undefined) throw new Error("natural-file.persistence-owner-unavailable");
+      if (shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"))) return await keepInBrowserV1({
+        handle: handleOf(instance), instanceId: instance.instanceId, name: instance.name, schema, signal,
+        identity: async () => (await handleOf(instance).readAppDocumentIdentity(instance.instanceId)).parent_document_id,
+        archive: async () => encodeDocumentArchiveBytes(await handleOf(instance).readAppDocumentArchive!(instance.instanceId, signal)),
+        attach: (documentId, key) => attach(instance, documentId, schema, browserBindingV1(key)),
+      });
       await keepArtifactOpeningV1({
         name: instance.name, schema, surface: { pluginId: instance.pluginId, appId: session.app.id }, dataDir: localDataDir, nowMs: Date.now(),
-        signal, current: () => sessionOf(instance) !== null, progress: () => {},
+        signal, current: () => sessionOf(instance) !== null, progress,
         identity: () => handleOf(instance).readAppDocumentIdentity(instance.instanceId),
         archive: () => archiveOf(instance),
         write: (admission) => writeLocalDocumentRef.current(admission),

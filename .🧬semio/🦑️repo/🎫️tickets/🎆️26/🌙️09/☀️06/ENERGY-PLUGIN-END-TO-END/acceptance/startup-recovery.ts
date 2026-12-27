@@ -54,6 +54,7 @@ try {
     throw error;
   });
   const retry = alert.getByRole("button", {name: scenario.retryButton});
+  assert.equal(await page.locator("html").getAttribute("lang"), scenario.languageTag);
   assert.equal(await retry.evaluate(element => element === document.activeElement), true);
   await page.keyboard.press("Enter");
   await page.locator("[data-semio-os-ready]").waitFor({state: "attached", timeout: 7000});
@@ -109,6 +110,17 @@ try {
   assert.equal(entries, delivered);
   assert.equal(preloads, 2);
   console.log("PASS unsupported browsers see the missing feature before downloading the engine");
+  await unsupported.context().close();
+
+  const other = await browser.newPage({locale: scenario.otherLocale});
+  await other.addInitScript(() => Object.defineProperty(WebAssembly, "Suspending", {value: undefined}));
+  await other.goto(new URL("/preload", server.url).href);
+  const translated = other.getByRole("alert").filter({hasText: scenario.unsupportedText});
+  await translated.waitFor({timeout: 7000});
+  assert.equal(await other.locator("html").getAttribute("lang"), null);
+  assert.deepEqual(await translated.locator("p[lang]").evaluateAll(paragraphs => paragraphs.map(node => node.getAttribute("lang"))), ["en", "de"]);
+  assert.equal(preloads, 2);
+  console.log("PASS an unlisted browser language receives both marked translations without a document default");
 } finally {
   await browser.close();
   await server.stop(true);

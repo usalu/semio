@@ -1,0 +1,6 @@
+{
+  "receipt": "plugin/receipt.json",
+  "core": "plugin/component.core.wasm",
+  "compressed": "plugin/component.core.wasm.gz.bin",
+  "stable": "assets/catalog.json"
+}

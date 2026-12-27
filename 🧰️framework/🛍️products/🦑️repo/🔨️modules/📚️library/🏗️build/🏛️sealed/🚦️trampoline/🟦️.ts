@@ -1,3 +1,4 @@
+import {snapshotOriginOfRootV1} from "../../📸️snapshot/🧷️origin/🟨️.mjs";
 import type{SealedStagedV1}from"../📤️promotion/🟦️.ts";
 import recoveryV1 from"./🧬️recovery.json"with{type:"json"};
 import{stageParallelOnHostV1}from"../🔁️promoter/🎟️capacity/⚡️parallel/🟦️.ts";
@@ -191,7 +192,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
   }catch(error){say(sealedTextV1(languages,"promoter",{reason:sealedErrorTextV1(error,languages).replace(/\s+/gu," ").slice(0,200)},policy)+"\n");}
  };
 
- const currentCommand=sealedCurrentCommandV1(argv,policy),stageCommand=!currentCommand&&sealedStageCommandV1(environment,policy),commandLabel=argv.filter(token=>!token.startsWith("-")).join(" "),stop=new AbortController();
+ const currentCommand=sealedCurrentCommandV1(argv,policy)||snapshotOriginOfRootV1(root)!==undefined,stageCommand=!currentCommand&&sealedStageCommandV1(environment,policy),commandLabel=argv.filter(token=>!token.startsWith("-")).join(" "),stop=new AbortController();
  const startedAtMs=Date.now();let promotionAccepted=true,stageReason:string|undefined,driftedServed=false,failedEntry:string|undefined,failedStatus="error",failedReason:string|undefined;const promoted=new Set<string>();
  const promoteGroup=async(paths:readonly string[],doorFirst=false):Promise<readonly(Readonly<{value:TrampolinePromotionV1}>|Readonly<{error:unknown}>)[]>=>{
   if(paths.length===0)return[];

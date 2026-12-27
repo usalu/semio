@@ -5,6 +5,8 @@ import {isAbsolute,relative,resolve} from "node:path";
 import {journalMachineV1,journalSettleV1} from "../../📜️change-journal/🟦️.ts";
 import {limitsAllRootsV1,limitsFormatV1,limitsRunV1,type LimitsRunPortsV1} from "../🟦️.ts";
 import {limitsTextV1} from "../📖️texts/🟦️.ts";
+import {limitsBaseOfFolderV1,limitsBaseOfJournalV1,type LimitsBaseV1} from "../⚖️judge/🟦️.ts";
+import policy from "../🔣️.json" with {type:"json"};
 import {limitsWatchV1,type LimitsWatchPortsV1} from "../👁️watch/🟦️.ts";
 import {limitsRelativeV1} from "../📁️inventory/🟦️.ts";
 import {nativeLimitsInventoryV1} from "../📁️inventory/📡️worker/🟦️.ts";
@@ -20,7 +22,9 @@ export async function runLimitsCliV1(root:string,args:readonly string[],environm
  const json=args.includes("--json"),notice=json ? ports.notice??(line=>process.stderr.write(line+"\n")) : write;
  const rest=args.filter((argument,at,all)=>argument!=="--language"&&!argument.startsWith("--language=")&&all[at-1]!=="--language"&&argument!=="--page"&&all[at-1]!=="--page"),pageAt=args.indexOf("--page"),page=pageAt<0?1:Number(args[pageAt+1]);
  if(pageAt>=0&&!(Number.isInteger(page)&&page>=1)){notice(limitsTextV1(language,"usage"));return 2;}
- const flags=rest.filter(argument=>argument.startsWith("--")),paths=rest.filter(argument=>!argument.startsWith("--")),known=["--all","--strict","--json","--watch"];
+ const valued=(name:string):string|undefined=>rest.find(argument=>argument.startsWith(name+"="))?.slice(name.length+1);
+ const folder=valued("--base"),since=valued("--since"),sinceMs=since===undefined?Date.now()-policy.gate.sinceMinutes*60000:/^\d+$/u.test(since)?Number(since):Date.parse(since);
+ const flags=rest.filter(argument=>argument.startsWith("--")&&!argument.startsWith("--base=")&&!argument.startsWith("--since=")),paths=rest.filter(argument=>!argument.startsWith("--")),known=["--all","--strict","--json","--watch","--gate"];
  const settle=async():Promise<void>=>{const skipped=await journalSettleV1(root,environment);if(skipped!==undefined)notice(skipped[language]);};
  if(flags.includes("--watch")){
   await settle();
@@ -31,23 +35,35 @@ export async function runLimitsCliV1(root:string,args:readonly string[],environm
   return 0;
  }
  if(flags.some(flag=>!known.includes(flag))||flags.includes("--all")===(paths.length>0)){notice(limitsTextV1(language,"usage"));return 2;}
- const directory=ports.directory??process.cwd(),relatives:string[]=[];
+ const gate=flags.includes("--gate"),directory=ports.directory??process.cwd(),relatives:string[]=[],removed:string[]=[];
+ if(gate&&flags.includes("--all")||!gate&&(folder!==undefined||since!==undefined)||Number.isNaN(sinceMs)){notice(limitsTextV1(language,"usage"));return 2;}
  for(const path of paths){
   const absolute=isAbsolute(path)?path:existsSync(resolve(directory,path))?resolve(directory,path):resolve(root,path);
   const selected=limitsRelativeV1(relative(root,absolute));
   if(selected===undefined){notice(limitsTextV1(language,"path.outside",{path}));return 2;}
-  if(!existsSync(absolute)){notice(limitsTextV1(language,"path.missing",{path}));return 2;}
+  if(!existsSync(absolute)){if(gate){removed.push(selected);continue;}notice(limitsTextV1(language,"path.missing",{path}));return 2;}
   relatives.push(selected);
  }
  await settle();
  const machine=journalMachineV1(root,environment);
  if(machine===undefined&&ports.check?.store===undefined&&ports.check?.peaks===undefined)notice(limitsTextV1(language,"machine.missing"));
+ let base:LimitsBaseV1|undefined;
+ if(gate){
+  const named=[...relatives,...removed];
+  if(folder!==undefined)base=limitsBaseOfFolderV1(resolve(directory,folder),named);
+  else if(machine===undefined)notice(limitsTextV1(language,"base.missing"));
+  else{
+   const found=await limitsBaseOfJournalV1(root,machine,named,sinceMs);
+   base=found.base;
+   if(found.unknown.length)notice(limitsTextV1(language,"base.unknown",{paths:found.unknown.join(", ")}));
+  }
+ }
  const control=new AbortController(),signal=ports.check?.signal??ports.watch?.signal??control.signal,stop=()=>control.abort();
  const selected=flags.includes("--all")?limitsAllRootsV1(root):relatives;
  const check=(inventory?:LimitsRunPortsV1["inventory"], ownedSignal=signal)=>limitsRunV1(root,selected,{
   page,progress:(measured,total)=>{if(total>=50&&measured%50===0&&measured>0)notice(limitsTextV1(language,"progress",{measured,total}));},
   inventoryProgress:(phase,visited)=>{if(visited%1024===0)notice(limitsTextV1(language,phase==="listing"?"inventory.listing":"inventory.checking",{visited}));},
-  ...machine===undefined?{}:{store:machine.store},...ports.check,signal:ownedSignal,...inventory===undefined?{}:{inventory},
+  ...machine===undefined?{}:{store:machine.store},...gate?{references:true,removed,...base===undefined?{}:{base}}:{},...ports.check,signal:ownedSignal,...inventory===undefined?{}:{inventory},
  });
  if(ports.production){process.once("SIGINT",stop);process.once("SIGTERM",stop);}
  try{

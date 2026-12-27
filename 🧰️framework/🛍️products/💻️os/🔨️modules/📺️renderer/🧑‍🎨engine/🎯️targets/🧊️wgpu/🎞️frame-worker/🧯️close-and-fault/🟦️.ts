@@ -1,6 +1,8 @@
 import { assetAbort, bootAbort, closed, closeOwner, closing, frameTurns, frameTurnTasks, interactiveJobs, jobsCloseComplete, lifecycle, mediaRegistry, mediaRetirement, originalFrameSource, pendingFault, runtime, runtimeCloseComplete, scope, setAssetAbort, setClosed, setCloseOwner, setClosing, setFailed, setFrameTurnTasks, setJobsCloseComplete, setMediaRetirement, setPendingFault, setRuntimeCloseComplete } from "../🧵️state/🟦️.ts";
 import { ownedStep, post } from "../⏱️steps-and-reporting/🟦️.ts";
 import { cancelPageImageDecode } from "../🖼️page-image-decode/🟦️.ts";
+import { retireWgpuLinkedArtifacts } from "../🔗️linked-artifacts/🟦️.ts";
+import { pendingHostIo } from "../🧵️state/🟦️.ts";
 
 function reportFault(failure: NonNullable<typeof pendingFault>, closeFailed?: true): void {
   const { code, detail, originalFailure } = failure;
@@ -36,7 +38,13 @@ async function closeRuntime(): Promise<void> {
 export function beginClose(): void {
   if (closed || closing) return;
   setClosing(true);
+  retireWgpuLinkedArtifacts();
   bootAbort.abort();
+  for (const [requestId, pending] of pendingHostIo) {
+    pendingHostIo.delete(requestId);
+    try { scope.postMessage({ kind: "host-io-cancel", lifecycle, requestId }); } catch {}
+    pending.reject(new Error("wgpu-host-io: the frame Worker is closing"));
+  }
   setMediaRetirement(mediaRegistry.close());
   setFailed(pendingFault !== undefined);
   setRuntimeCloseComplete(runtime === undefined);

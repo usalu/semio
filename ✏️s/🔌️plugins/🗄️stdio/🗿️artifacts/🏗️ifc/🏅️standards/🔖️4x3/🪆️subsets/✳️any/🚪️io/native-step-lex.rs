@@ -1,6 +1,6 @@
 //! 🔤️ Funded lexical scans borrow original TXT spans and decode directly into retained token storage.
 use super::{MAX_RECORD_BYTES, Port, TxtSnapshot, invalid, limit};
-use semio_framework_value::{RetireOwned, ValueError};
+use semio_framework_value::{RetainedCloneGrant, RetireOwned, ValueError};
 const MAX_NUMBER_BYTES: usize = 65_536;
 #[derive(Clone, Copy, Default, RetireOwned)]
 pub(super) struct Position {
@@ -21,8 +21,51 @@ pub(super) struct Token {
     pub real: bool,
 }
 impl Token {
+    fn number_byte(&mut self) -> Result<(), ValueError> {
+        self.length += 1;
+        if self.length > MAX_NUMBER_BYTES { return Err(limit("STEP numeric conversion exceeds bounded token admission")); }
+        Ok(())
+    }
     pub fn is(&self, word: &str) -> bool {
         self.kind == b'K' && self.word_len == word.len() && self.word.get(..self.word_len) == Some(word.as_bytes())
+    }
+}
+#[derive(Default)]
+pub(super) struct DigitCursor { count: usize, done: bool }
+impl DigitCursor {
+    pub(super) fn complete(&self) -> bool { self.done }
+    pub(super) fn count(&self) -> usize { self.count }
+    pub(super) fn advance(&mut self, lexer: &mut Lexer, source: &TxtSnapshot, token: &mut Token, port: &mut Port<'_, '_, '_>, maximum_bytes: usize) -> Result<(), ValueError> {
+        if self.done { return Ok(()); }
+        if !lexer.raw(source).is_some_and(|byte| byte < 32 || byte == 127 || byte.is_ascii_digit()) { self.done = true; return Ok(()); }
+        let grant = port.body.remaining_grant();
+        let maximum_bytes = if grant.maximum_depth < 2 { 0 } else { maximum_bytes.min(grant.maximum_items).min(grant.maximum_copy_bytes) };
+        for _ in 0..maximum_bytes {
+            match lexer.raw(source) {
+                Some(byte) if byte < 32 || byte == 127 => { lexer.byte(source, port)?; }
+                Some(byte) if byte.is_ascii_digit() => { lexer.byte(source, port)?; token.number_byte()?; self.count += 1; }
+                _ => { self.done = true; break; }
+            }
+        }
+        Ok(())
+    }
+}
+#[derive(Default)]
+pub(super) struct CommentCursor { star: bool, done: bool }
+impl CommentCursor {
+    pub(super) fn complete(&self) -> bool { self.done }
+    pub(super) fn advance(&mut self, lexer: &mut Lexer, source: &TxtSnapshot, port: &mut Port<'_, '_, '_>, maximum_bytes: usize) -> Result<(), ValueError> {
+        if self.done { return Ok(()); }
+        if lexer.raw(source).is_none() { return Err(invalid("unterminated STEP comment")); }
+        let grant = port.body.remaining_grant();
+        let maximum_bytes = if grant.maximum_depth < 2 { 0 } else { maximum_bytes.min(grant.maximum_items).min(grant.maximum_copy_bytes) };
+        for _ in 0..maximum_bytes {
+            let byte = lexer.byte(source, port)?.ok_or_else(|| invalid("unterminated STEP comment"))?;
+            if byte < 32 || byte == 127 { continue; }
+            if self.star && byte == b'/' { self.done = true; break; }
+            self.star = byte == b'*';
+        }
+        Ok(())
     }
 }
 #[derive(Clone, Copy, Default)]
@@ -100,12 +143,12 @@ impl Lexer {
                 self.bump(source, port)?;
             } else if self.consume(source, b"\\N\\", port)? || self.consume(source, b"\\F\\", port)? {
             } else if self.consume(source, b"/*", port)? {
-                loop {
-                    if self.consume(source, b"*/", port)? {
-                        break;
-                    }
-                    if self.bump(source, port)?.is_none() {
-                        return Err(invalid("unterminated STEP comment"));
+                let mut cursor = CommentCursor::default();
+                while !cursor.complete() {
+                    let before = self.position.offset;
+                    cursor.advance(self, source, port, 256)?;
+                    if !cursor.complete() && self.position.offset == before {
+                        port.body.admit_frontier(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1, maximum_depth: 2, ..Default::default() })?;
                     }
                 }
             } else {
@@ -246,6 +289,17 @@ impl Lexer {
         }
         Ok(length)
     }
+    fn digits(&mut self, source: &TxtSnapshot, token: &mut Token, port: &mut Port<'_, '_, '_>) -> Result<usize, ValueError> {
+        let mut cursor = DigitCursor::default();
+        while !cursor.complete() {
+            let before = self.position.offset;
+            cursor.advance(self, source, token, port, 256)?;
+            if !cursor.complete() && self.position.offset == before {
+                port.body.admit_frontier(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1, maximum_depth: 2, ..Default::default() })?;
+            }
+        }
+        Ok(cursor.count())
+    }
     pub(super) fn token(&mut self, source: &TxtSnapshot, port: &mut Port<'_, '_, '_>) -> Result<Token, ValueError> {
         self.trivia(source, port)?;
         let start = self.position;
@@ -317,48 +371,32 @@ impl Lexer {
                 token.kind = b'N';
                 if matches!(byte, b'+' | b'-') {
                     self.bump(source, port)?;
-                    token.length += 1;
+                    token.number_byte()?;
                 }
-                let mut digits = 0;
-                while self.peek(source, port)?.is_some_and(|b| b.is_ascii_digit()) {
-                    self.bump(source, port)?;
-                    digits += 1;
-                    token.length += 1;
-                }
+                let digits = self.digits(source, &mut token, port)?;
                 if digits == 0 {
                     return Err(invalid("STEP number requires a decimal mantissa"));
                 }
                 if self.peek(source, port)? == Some(b'.') {
                     token.real = true;
                     self.bump(source, port)?;
-                    token.length += 1;
-                    while self.peek(source, port)?.is_some_and(|b| b.is_ascii_digit()) {
-                        self.bump(source, port)?;
-                        token.length += 1;
-                    }
+                    token.number_byte()?;
+                    self.digits(source, &mut token, port)?;
                 }
                 if self.peek(source, port)? == Some(b'E') {
                     if !token.real {
                         return Err(invalid("STEP real exponent requires a decimal mantissa"));
                     }
                     self.bump(source, port)?;
-                    token.length += 1;
+                    token.number_byte()?;
                     if matches!(self.peek(source, port)?, Some(b'+' | b'-')) {
                         self.bump(source, port)?;
-                        token.length += 1;
+                        token.number_byte()?;
                     }
-                    let mut digits = 0;
-                    while self.peek(source, port)?.is_some_and(|b| b.is_ascii_digit()) {
-                        self.bump(source, port)?;
-                        digits += 1;
-                        token.length += 1;
-                    }
+                    let digits = self.digits(source, &mut token, port)?;
                     if digits == 0 {
                         return Err(invalid("STEP real exponent requires digits"));
                     }
-                }
-                if token.length > MAX_NUMBER_BYTES {
-                    return Err(limit("STEP numeric conversion exceeds bounded token admission"));
                 }
             }
             b'A'..=b'Z' | b'_' => {

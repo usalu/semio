@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "pluginId": "stdio-video",
+  "packageId": "semio:stdio-video",
+  "version": "0.1.0",
+  "nativeCodecs": [
+    {
+      "artifactKind": "s.stdio.avi",
+      "artifactSchema": "stdio.avi",
+      "packSchemaHash": "9cf1539f213640bf8dadec0ecea48e514389221e3c2bd94ce22784d0f6f0b640",
+      "factoryId": "stdio.native.avi.v1",
+      "extension": "semio",
+      "protocolSourceSha256": "eefb4af45d9e8b52391906c37aa22f4b96569ed277167233a7be4d0806c0bcc4"
+    },
+    {
+      "artifactKind": "s.stdio.mp4",
+      "artifactSchema": "stdio.mp4",
+      "packSchemaHash": "9dad46e23ba09d65169082c99bb33dfccf19ea9047d383ebf7b8f9242e25028d",
+      "factoryId": "stdio.native.mp4.v1",
+      "extension": "semio",
+      "protocolSourceSha256": "abb0d207fb6351f6a77ea1ca6ba7ecbb8cfce88d449ab4ba5dfd9a23ba4f8c9c"
+    }
+  ],
+  "openTargets": [],
+  "publication": "committed",
+  "hubBundle": "withheld",
+  "componentAdmission": {
+    "status": "absent",
+    "limitBytes": 1073741824
+  }
+}

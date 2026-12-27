@@ -51,8 +51,9 @@ export function piped(definition: ReportDefinition, anchor: PipeAnchor, template
 }
 
 /** 👓️ `template` for a reader without answers: every reference shows the referenced question's label in brackets. */
-export function preview(definition: ReportDefinition, template: string): string {
+export function preview(definition: ReportDefinition, template: string, labels?: ReadonlyMap<string, string>): string {
   return substituted(template, id => {
+    if (labels) { const label = labels.get(id); return label !== undefined ? `[${label}]` : id ? "[?]" : undefined; }
     const question = definition.steps.flatMap(step => step.blocks).find(question => question.id === id);
     return question ? `[${question.label}]` : id ? "[?]" : undefined;
   });

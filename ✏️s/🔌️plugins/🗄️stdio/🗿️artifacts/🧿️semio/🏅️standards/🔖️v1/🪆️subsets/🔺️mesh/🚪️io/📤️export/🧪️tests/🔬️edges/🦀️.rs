@@ -1,6 +1,7 @@
 use semio_framework_value::{native_encoding::NativeEncodeControl, retained_clone::RetainedCloneGrant};
 use semio_os_kernel::io::io_mechanism::{IoEntry, IoRunControl};
 use semio_plugin::io::IoPayload;
+use semio_plugin::io::{ComposerEntry, ErasedComposeSource};
 use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint3, SemioRgba};
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMaterial, SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology};
 use pack::snapshot::ArtifactPack;
@@ -26,7 +27,14 @@ fn run(entry: &IoEntry, bytes: Vec<u8>) -> (Vec<u8>, Vec<String>) {
     let mut control = IoRunControl::encoding(&mut encode, grant);
     let outcome = (entry.run)(&IoPayload::Binary(bytes), &mut control).expect("edge runs");
     let IoPayload::Binary(bytes) = outcome.value else { panic!("a hop yields a binary pack") };
-    (bytes, outcome.diagnostics.into_iter().map(|diagnostic| diagnostic.code.to_string()).collect())
+    (bytes, outcome.diagnostics.into_iter().map(|diagnostic| diagnostic.code.as_str().to_string()).collect())
+}
+
+async fn run_composer(entry: &ComposerEntry, bytes: Vec<u8>) -> (Vec<u8>, Vec<String>) {
+    let source = ErasedComposeSource { dialect: entry.reads[0], payload: IoPayload::Binary(bytes) };
+    let result = (entry.compose)(&[source]).await.expect("composer edge runs");
+    let IoPayload::Binary(bytes) = result.payload else { panic!("a hop yields a binary pack") };
+    (bytes, result.diagnostics.into_iter().map(|diagnostic| diagnostic.code.as_str().to_string()).collect())
 }
 
 fn through(format: &str) -> (SemioMeshSnapshot, Vec<String>) {
@@ -109,13 +117,21 @@ fn edge<'a>(edges: &'a [IoEntry], kind: &str, subset: &str) -> &'a IoEntry {
     edges.iter().find(|entry| entry.into.artifact_kind == kind && entry.into.subset.0 == subset).expect("hub edge")
 }
 
-#[test]
-fn a_closed_mesh_becomes_a_solid_that_tessellates_back_to_the_same_volume() {
+fn composer_edge<'a>(edges: &'a [ComposerEntry], kind: &str, subset: &str) -> &'a ComposerEntry {
+    edges.iter().find(|entry| entry.writes.artifact_kind == kind && entry.writes.subset.0 == subset).expect("composer edge")
+}
+
+fn composer_reads<'a>(edges: &'a [ComposerEntry], kind: &str) -> &'a ComposerEntry {
+    edges.iter().find(|entry| entry.reads.iter().any(|dialect| dialect.artifact_kind == kind)).expect("composer edge")
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_closed_mesh_becomes_a_solid_that_tessellates_back_to_the_same_volume() {
     let (brep, codes) = run(edge(crate::entries(), "s.stdio.semio", "brep"), tetrahedron().encode_pack());
     let solid = SemioBrepSnapshot::decode_pack(&brep).expect("brep pack");
     assert_eq!((solid.vertices.len(), solid.edges.len(), solid.faces.len(), solid.solids.len()), (4, 6, 4, 1));
     assert!(codes.iter().any(|code| code == "semio.mesh-brep.faceted") && !codes.iter().any(|code| code == "semio.mesh-brep.open"), "{codes:?}");
-    let (mesh, codes) = run(edge(semio_s_artifact_stdio_semio_brep_export::entries(), "s.stdio.semio", "mesh"), brep);
+    let (mesh, codes) = run_composer(composer_edge(semio_s_artifact_stdio_semio_brep_export::entries(), "s.stdio.semio", "mesh"), brep).await;
     let mesh = SemioMeshSnapshot::decode_pack(&mesh).expect("mesh pack");
     assert_eq!(points(&mesh), points(&tetrahedron()));
     assert!((signed_volume(&mesh) - 1.0).abs() < 1e-6, "volume {}", signed_volume(&mesh));
@@ -132,12 +148,12 @@ fn an_open_mesh_becomes_a_shell_and_says_so() {
     assert!(codes.iter().any(|code| code == "semio.mesh-brep.open"), "{codes:?}");
 }
 
-#[test]
-fn a_faceted_solid_survives_the_step_round_trip() {
+#[semio_framework_async_macros::async_test]
+async fn a_faceted_solid_survives_the_step_round_trip() {
     let (brep, _) = run(edge(crate::entries(), "s.stdio.semio", "brep"), tetrahedron().encode_pack());
-    let (step, _) = run(semio_s_artifact_stdio_semio_brep_export::entries().iter().find(|entry| entry.into.artifact_kind == "s.stdio.step").expect("step export"), brep);
-    let (back, _) = run(semio_s_artifact_stdio_semio_brep_import::entries().iter().find(|entry| entry.from.artifact_kind == "s.stdio.step").expect("step import"), step);
-    let (mesh, _) = run(edge(semio_s_artifact_stdio_semio_brep_export::entries(), "s.stdio.semio", "mesh"), back);
+    let (step, _) = run_composer(composer_reads(semio_s_artifact_stdio_semio_brep_export::entries(), "s.stdio.semio"), brep).await;
+    let (back, _) = run_composer(composer_reads(semio_s_artifact_stdio_semio_brep_import::entries(), "s.stdio.step"), step).await;
+    let (mesh, _) = run_composer(composer_edge(semio_s_artifact_stdio_semio_brep_export::entries(), "s.stdio.semio", "mesh"), back).await;
     let mesh = SemioMeshSnapshot::decode_pack(&mesh).expect("mesh pack");
     assert_eq!(points(&mesh), points(&tetrahedron()));
     assert!((signed_volume(&mesh) - 1.0).abs() < 1e-6, "volume {}", signed_volume(&mesh));

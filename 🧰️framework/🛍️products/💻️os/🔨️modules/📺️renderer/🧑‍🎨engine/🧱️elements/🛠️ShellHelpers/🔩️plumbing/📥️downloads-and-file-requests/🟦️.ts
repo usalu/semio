@@ -29,7 +29,7 @@ export function downloadMediaExportBytes(filename: string, mimeType: string, byt
 }
 
 /** 🧾️ Keeps the anchored Blob alive through a complete browser download handoff. */
-function downloadMediaExportBlob(filename: string, blob: Blob): void {
+export function downloadMediaExportBlob(filename: string, blob: Blob): void {
   if (typeof document === "undefined") return;
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");

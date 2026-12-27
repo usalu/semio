@@ -844,10 +844,12 @@
 
 /* 📏️ A tool option or window option keeps its name when its pane gets narrow (beside an open panel): the control moves below the
    name instead of taking the room from it. */
+[data-slot="control-tree"],
 [data-slot="window-measures-tree"] {
   container-type: inline-size;
 }
 @container (max-width: 13rem) {
+  [data-slot="control-tree-row"],
   [data-slot="window-measure-tree-row"] {
     grid-template-columns: minmax(0, 1fr) !important;
     row-gap: 0;

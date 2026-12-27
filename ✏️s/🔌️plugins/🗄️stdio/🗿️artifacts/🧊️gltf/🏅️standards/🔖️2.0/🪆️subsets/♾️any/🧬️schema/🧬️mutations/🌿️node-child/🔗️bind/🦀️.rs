@@ -13,13 +13,18 @@ pub struct GltfBindNodeChildPayload {
     pub parent: usize,
     pub child: usize,
     pub position: usize,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfBindNodeChildPayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
     checked_index(payload.parent, base.document.nodes.len(), "document/nodes")?;
-    checked_index(payload.child, base.document.nodes.len(), "document/nodes")?;
     checked_position(payload.position, base.document.nodes[payload.parent].children.len(), "document/nodes/children")?;
+    if payload.restoring {
+        return Ok(());
+    }
+    checked_index(payload.child, base.document.nodes.len(), "document/nodes")?;
     if payload.parent == payload.child || base.document.nodes[payload.parent].children.contains(&payload.child) {
         return Err(reject("gltf.mutation.invalid-child-link", format!("document/nodes/{}/children", payload.parent), "self and duplicate child links are forbidden"));
     }

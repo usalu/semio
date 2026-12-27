@@ -1,4 +1,5 @@
 import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
+import { browserStoreTextV1, type BrowserStoreNoticeV1 } from "../../../../../🏪️store/🌐️browser-store/🟦️.ts";
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 
 /** 💾️ The ONE saved state every surface (pill, popover, tab marker, close guard, page unload guard) reads. It follows the acknowledged write, never a text draft and never the remote link. */
@@ -10,6 +11,7 @@ export type SavedStateV1 =
 /** 💾️ Saved only when the store acknowledged everything admitted: `persisted` and nothing pending. */
 export function deriveSavedStateV1(status: ArtifactSyncStatus | null): SavedStateV1 {
   if (status === null) return { kind: "unknown" };
+  if (status.writeFailure?.code === "browser-follower" && status.pendingMutations === 0) return { kind: "saved" };
   if (status.persisted && status.pendingMutations === 0 && status.writeFailure === undefined) return { kind: "saved" };
   return { kind: "unsaved", pending: status.pendingMutations, failure: status.writeFailure ?? null };
 }
@@ -31,8 +33,10 @@ export function notSharedTextV1(status: ArtifactSyncStatus | null, locale: strin
   return (status?.localOnly ?? 0) > 0 ? localizedLabelTextV1(NOT_SHARED_V1, locale) : null;
 }
 
-export const SAVE_FAILURE_CODES_V1 = ["folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded", "edit-not-stored", "document-too-large", "open-elsewhere"] as const;
+export const SAVE_FAILURE_CODES_V1 = ["browser-conflict", "browser-follower", "browser-quota", "browser-unavailable", "browser-newer", "browser-outdated", "browser-failed", "folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded", "edit-not-stored", "document-too-large", "open-elsewhere"] as const;
 export type SaveFailureCodeV1 = (typeof SAVE_FAILURE_CODES_V1)[number];
+
+const browserWords = (notice: BrowserStoreNoticeV1): Readonly<Record<"en" | "de", string>> => ({ en: browserStoreTextV1("en", notice), de: browserStoreTextV1("de", notice) });
 
 export const SAVE_FAILURE_LABELS_V1: Readonly<Record<SaveFailureCodeV1, Readonly<Record<"en" | "de", string>>>> = {
   "folder-write-failed": { en: "The folder refused the write.", de: "Der Ordner hat das Schreiben abgelehnt." },
@@ -41,6 +45,13 @@ export const SAVE_FAILURE_LABELS_V1: Readonly<Record<SaveFailureCodeV1, Readonly
   "hub-rejected": { en: "The hub rejected the change.", de: "Der Hub hat die Änderung abgelehnt." },
   "quota-exceeded": { en: "The storage quota is exhausted.", de: "Das Speicherkontingent ist erschöpft." },
   "edit-not-stored": { en: "Your change is not safely stored on this device. Keep this page open until it is saved.", de: "Ihre Änderung ist auf diesem Gerät nicht sicher gespeichert. Lassen Sie diese Seite geöffnet, bis sie gespeichert ist." },
+  "browser-conflict": browserWords("conflict"),
+  "browser-follower": browserWords("follower"),
+  "browser-quota": browserWords("quota"),
+  "browser-unavailable": browserWords("unavailable"),
+  "browser-newer": browserWords("newer"),
+  "browser-outdated": browserWords("outdated"),
+  "browser-failed": browserWords("failed"),
   "document-too-large": { en: "The document and its history are too large to save; the last saved state is kept. Keep this page open, export the content and go on in a new document.", de: "Das Dokument und sein Verlauf sind zu groß zum Speichern; der zuletzt gespeicherte Stand bleibt erhalten. Lassen Sie diese Seite geöffnet, exportieren Sie den Inhalt und arbeiten Sie in einem neuen Dokument weiter." },
   "open-elsewhere": { en: "Another tab saves this document. Changes made here are not saved.", de: "Ein anderer Tab speichert dieses Dokument. Hier vorgenommene Änderungen werden nicht gespeichert." },
 };

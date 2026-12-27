@@ -343,7 +343,7 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
         match self.stage {
             NaturalFileImportStage::Account => {
                 cx.set_stage("natural-file-import-account");
-                let units = self.byte_length.saturating_sub(self.byte_cursor).min(self.contract.max_work_units_per_step as usize).min(cx.fuel_remaining() as usize);
+                let units = self.byte_length.saturating_sub(self.byte_cursor).min(self.contract.max_work_units_per_step as usize).min(usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX));
                 self.byte_cursor = self.byte_cursor.saturating_add(units);
                 cx.consume_fuel(units as u64);
                 if self.byte_cursor >= self.byte_length {
@@ -416,7 +416,7 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
                     self.fail("natural-file codec requires a controlled decoder for this input size");
                     return Ok(None);
                 }
-                if units > cx.fuel_remaining() as usize {
+                if units > usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX) {
                     return semio_framework_job::JobOutcomeBorrow::admit_yield(cx).map_err(semio_framework_job::OriginalTurnFailure::from);
                 }
                 match self.decode_synchronous() {

@@ -97,7 +97,7 @@ pub fn tree_item_with_action_draggable<I: AsRef<str>, L: TryInto<Label>>(id: I, 
             let key = ui_text(key.to_string(), "draggable-tree-item.drag-key")?;
             let value = ui_text(value.as_str().map_or_else(|| value.to_string(), str::to_string), "draggable-tree-item.drag-value")?;
             last = key.clone();
-            fixed.try_push(key, value).map_err(|_| ui_assembly_error("draggable-tree-item.drag-data"))?;
+            fixed.try_push(key, value).map_err(|refusal| PluginAssemblyError::new("ui.fixed-capacity", format!("fixed UI admission failed at draggable-tree-item.drag-data: {refusal}")))?;
         }
         if fixed.len() != entries.len() {
             return Err(ui_assembly_error("draggable-tree-item.drag-data"));
@@ -433,6 +433,7 @@ pub struct TreeWindows<'a> {
     items: std::cell::Cell<usize>,
     row_items: std::cell::Cell<Option<usize>>,
     reserved: std::cell::Cell<usize>,
+    floors: std::cell::RefCell<Vec<(String, usize)>>,
     held: std::cell::Cell<usize>,
     dues: std::cell::RefCell<Vec<(String, usize)>>,
     claimed: std::cell::RefCell<Vec<String>>,
@@ -504,12 +505,33 @@ impl<'a> TreeWindows<'a> {
             items: std::cell::Cell::new(TREE_WINDOW_BODY_ITEM_BUDGET),
             row_items: std::cell::Cell::new(None),
             reserved: std::cell::Cell::new(reserved),
+            floors: std::cell::RefCell::new(Vec::new()),
             held: std::cell::Cell::new(0),
             dues: std::cell::RefCell::new(Vec::new()),
             claimed: std::cell::RefCell::new(Vec::new()),
             path: std::cell::RefCell::new(Vec::new()),
             resource_scope: None,
         }
+    }
+
+    /// 🧱️ Declares the windows a body is going to build, each with the records one of its rows really costs, so that the windows before a window cannot spend what its first row needs: every declared open window materialises at least that row, and the rows of a host request are held at their real price. Rows beyond the grant stay reachable, because the window reports its full extent and the host asks for them as they scroll into view.
+    pub fn hold_first_rows(&self, windows: &[(&str, usize)]) {
+        for (node_key, records) in windows {
+            let path = self.path_of(node_key);
+            let want = self.request(&path).map_or(*records, |request| (request.rows as usize).max(1).min(UI_BUILT_CHILDREN_MAX) * records.saturating_sub(1));
+            let held = want.min(self.nodes_remaining().saturating_sub(self.reserved.get()));
+            self.reserved.set(self.reserved.get() + held);
+            self.floors.borrow_mut().push((path, held));
+        }
+    }
+
+    /// 🧱️ Releases what [`Self::hold_first_rows`] kept for `path`, `true` when the body declared it.
+    fn release_floor(&self, path: &str) -> bool {
+        let mut floors = self.floors.borrow_mut();
+        let Some(at) = floors.iter().position(|(held, _)| held == path) else { return false };
+        let (_, held) = floors.swap_remove(at);
+        self.reserved.set(self.reserved.get().saturating_sub(held));
+        true
     }
 
     /// 🔑️ The **window path** `node_key` is addressed by from where the render currently stands:
@@ -805,17 +827,19 @@ impl<'a> TreeWindows<'a> {
             self.reserved.set(self.reserved.get().saturating_sub(reservation.replace(0)));
         }
         let request = seat.map(|(request, _)| *request);
+        let floor = usize::from(self.release_floor(path));
         if !request.and_then(|request| request.open).unwrap_or(default_open) {
             return TreeSlice { open: false, offset: 0, len: 0, total };
         }
         let Some(request) = request else {
-            let len = self.grant_unreserved(total.min(maximum).min(UI_BUILT_CHILDREN_MAX).min(self.budget.get() as usize));
-            self.budget.set(self.budget.get() - len as u32);
+            let len = self.grant_unreserved(total.min(maximum).min(UI_BUILT_CHILDREN_MAX).min((self.budget.get() as usize).max(floor)));
+            self.budget.set(self.budget.get().saturating_sub(len as u32));
             return TreeSlice { open: true, offset: 0, len, total };
         };
-        let rows = (request.rows as usize).min(maximum).min(UI_BUILT_CHILDREN_MAX);
+        let rows = (request.rows as usize).max(floor).min(maximum).min(UI_BUILT_CHILDREN_MAX);
         let offset = (request.offset as usize).min(total.saturating_sub(rows.max(1)));
-        let len = self.grant(rows.min(total - offset));
+        let kept: usize = self.floors.borrow().iter().map(|(_, held)| held).sum();
+        let len = self.grant(rows.min(total - offset).min(self.nodes_remaining().saturating_sub(kept).max(floor)));
         TreeSlice { open: true, offset, len, total }
     }
 

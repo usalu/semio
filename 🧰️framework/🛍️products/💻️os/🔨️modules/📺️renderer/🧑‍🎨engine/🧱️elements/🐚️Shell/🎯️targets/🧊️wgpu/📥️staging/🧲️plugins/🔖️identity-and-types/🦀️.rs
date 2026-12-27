@@ -52,9 +52,23 @@ pub enum ShellPluginInstallPhase {
 /// call once it settles; `cancel` is the token every step of the install checks, so a cancel that
 /// arrives mid-read stops the install at the next step boundary rather than after it has committed.
 pub struct ShellPluginInstall {
+    operation_id: u64,
     pub plugin_id: String,
     pub phase: ShellPluginInstallPhase,
+    pub progress: Option<(usize, usize)>,
     pub cancel: CancelToken,
+}
+
+impl ShellPluginInstall {
+    /// 🪪️ Creates one progress record with a never-reused operation target within the process.
+    pub fn new(plugin_id: String, phase: ShellPluginInstallPhase, progress: Option<(usize, usize)>, cancel: CancelToken) -> Self {
+        static NEXT_OPERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let operation_id = NEXT_OPERATION.fetch_update(std::sync::atomic::Ordering::Relaxed, std::sync::atomic::Ordering::Relaxed, |id| id.checked_add(1)).expect("plugin operation identity exhausted");
+        Self { operation_id, plugin_id, phase, progress, cancel }
+    }
+
+    /// 🎯️ The operation target carried by a retained Cancel or Close activation.
+    pub fn operation_id(&self) -> u64 { self.operation_id }
 }
 
 /// 📁️ The plugin-modules root every resident program's artifact path sits two levels under —

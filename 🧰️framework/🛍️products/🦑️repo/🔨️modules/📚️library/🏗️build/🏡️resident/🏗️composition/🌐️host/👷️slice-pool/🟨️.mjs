@@ -57,6 +57,8 @@ export function sliceWorkerEnvironmentV1(base,request){
  return environment;
 }
 
+export const predecessorWorkAdvancedV1=(before,after)=>Number.isSafeInteger(before?.pid)&&before.pid>1&&Number.isSafeInteger(before.startMs)&&before.startMs>0&&typeof before.instance==="string"&&/^[0-9a-f]{16}$/u.test(before.instance)&&Number.isSafeInteger(before.workSequence)&&before.workSequence>=0&&after?.pid===before.pid&&after.startMs===before.startMs&&after.instance===before.instance&&Number.isSafeInteger(after.workSequence)&&after.workSequence>before.workSequence;
+
 export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchdog,alive=worker=>typeof worker.alive==="function"?worker.alive():true,maximum=2,silence=HOST_POLICY_V1.sliceSilence,heartbeatMilliseconds=2000,admits=undefined,budgetMegabytes=Infinity,marginMegabytes=0,elasticity={},headroom=()=>({limitBytes:Infinity,currentBytes:process.memoryUsage().rss}),sampleMilliseconds=1000,note=()=>undefined,captured=undefined,createWorker=(url,data,env)=>createProcessWorkerV1(url,data,env,{...graceMilliseconds===undefined?{}:{graceMilliseconds},...captured===undefined?{}:{captured}}),pressure=()=>createPressureWatchV1(),limiter,learned={read:()=>0,write:()=>undefined},predecessor=()=>undefined,predecessorBoundMilliseconds=Infinity,reserve,observe,unlearnedMegabytes=0,hostMegabytes=hostProfileV1().totalMegabytes,graceMilliseconds,claimRefreshMilliseconds=60000,listProcesses=listProcessesV1,reaper=createReaperV1(graceMilliseconds===undefined?{}:{graceMilliseconds}),planGuard=HOST_POLICY_V1.slicePlanGuard,restartPolicy={backoffMilliseconds:HOST_POLICY_V1.sliceRestartBackoffMilliseconds,settleMilliseconds:HOST_POLICY_V1.sliceRestartSettleMilliseconds,progressMilliseconds:HOST_POLICY_V1.sliceRestartProgressMilliseconds,totalMaximum:HOST_POLICY_V1.sliceRestartTotalMaximum,sameCauseMaximum:HOST_POLICY_V1.sliceRestartSameCauseMaximum},quietPolicy={milliseconds:HOST_POLICY_V1.sliceRestartQuietMilliseconds,maximumMilliseconds:HOST_POLICY_V1.sliceRestartQuietMaximumMilliseconds,totalMaximumMilliseconds:HOST_POLICY_V1.sliceRestartQuietTotalMaximumMilliseconds,floorMilliseconds:HOST_POLICY_V1.sliceRestartQuietFloorMilliseconds},implementationStamps=implementationStampsV1,missingImportWait=awaitMissingImportV1,lastChange=lastChangeOfV1,wallNow=()=>Date.now(),cutPolicy=GRAPH_CUT_POLICY_V1,growth=HOST_POLICY_V1.sliceGrantGrowth,runAlone=HOST_POLICY_V1.sliceRunAlone,coalesce=HOST_POLICY_V1.sliceCoalesce,claims={claim:claimHostWardenSubjectV1,release:releaseHostWardenClaimV1},wardenHolds=pid=>hostWardenHoldsProcessV1(pid),recycle=SLICE_RECYCLE_POLICY_V1,retention=RETENTION_POLICY_V1,wardenHold=()=>{if(reserve===undefined)return undefined;try{const state=readHostWardenStateV1();return state?.hold===true?{level:state.level,trigger:state.trigger}:undefined;}catch{return undefined;}},hostPressure=()=>hostPressureLevelV1(),report=line=>{try{process.stderr.write(line+"\n");}catch{}},now=()=>performance.now(),awaitCalm=(signal,line)=>reserve===undefined?Promise.resolve(0):awaitHostWardenCalmV1({operation:"restart",...signal===undefined?{}:{signal},report:line}),planLimitMegabytes=hostMegabytes>0&&hostMegabytes<GRAPH_MEMORY_POLICY_V1.serveHostMegabytes&&process.env.SEMIO_GRAPH_PLAN_LIMIT_MB!=="off"?sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,maximumMegabytes:elasticity.maximumMegabytes}):Infinity}){
  const maximumNow=typeof maximum==="function"?()=>{let largestMegabytes=0,heldMegabytes=0;for(const row of running.values()){largestMegabytes=Math.max(largestMegabytes,Number(row.grantedMegabytes)||0);heldMegabytes+=Number(row.treePeakMegabytes)||0;}return Math.max(1,Math.floor(Number(maximum({largestMegabytes,heldMegabytes}))||1));}:()=>maximum;
  if(typeof maximum!=="function"&&(!Number.isSafeInteger(maximum)||maximum<1))throw refuseBuildV1("invalid","resident.positive-worker-maximum-required");
@@ -221,6 +223,7 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
     return;
    }
    if(message?.type==="inference-status"){const keys=["active","longestSeconds","listed","looks","present","fetched","stale","incomplete","miss","fault","inferredListed"],value=message.inference;if(value===null){inference=undefined;return;}if(value&&keys.every(key=>Number.isSafeInteger(value[key])&&value[key]>=0))inference=Object.fromEntries(keys.map(key=>[key,value[key]]));return;}
+   if(message?.type==="semantic-progress"){if(!settled)onProgress?.(Math.round(performance.now()-started),{...(detail??{phase:"worker",done:0,total:0}),workerPid:worker.pid,semantic:true},true);return;}
    if(message?.type==="recycle"){note();finish(reject,Object.assign(refuseBuildV1("failed","resident.slice-worker-recycled-at-a-pass-boundary"),{code:"slice-recycle",recycle:message.state}));return;}
    note();if(message?.type==="child"&&Number.isSafeInteger(message.pid)){load.pids.add(message.pid);return;}
    if(message?.type==="progress"&&message.decision?.key==="round"){workerObserved=true;onProgress?.(0,{phase:message.phase,done:message.done,total:message.total,running:[],decision:message.decision},true);return;}
@@ -264,8 +267,10 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
    try{for(let restarts=0;;restarts++){
    signal?.throwIfAborted();
    if(handing!==undefined)throw handing;
-   for(let older=predecessor(),waitedSince=Date.now();older!==undefined&&handing===undefined&&Date.now()-waitedSince<predecessorBoundMilliseconds;older=predecessor()){
-    note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"predecessor",used:older.pid,budget:older.busy,kind:String(older.pid),limit:older.busy}},false);
+   for(let older=predecessor(),previous,waitedSince=Date.now();older!==undefined&&handing===undefined&&Date.now()-waitedSince<predecessorBoundMilliseconds;older=predecessor()){
+    const observed=predecessorWorkAdvancedV1(previous,older);
+    if(previous?.pid!==older.pid||previous?.startMs!==older.startMs||previous?.instance!==older.instance||observed||previous?.workSequence===undefined)previous=older;
+    note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"predecessor",used:older.pid,budget:older.busy,kind:String(older.pid),limit:older.busy}},observed);
     await new Promise(done=>{const finish=()=>{clearTimeout(timer);signal?.removeEventListener("abort",finish);done();},timer=setTimeout(finish,heartbeatMilliseconds);signal?.addEventListener("abort",finish,{once:true});});
     signal?.throwIfAborted();
    }
@@ -292,7 +297,7 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
     const{wantedMegabytes:booked,minimumMegabytes:uncutMinimum}=sliceBookingV1({declaredMegabytes:policy?.memoryMegabytes,learnedMegabytes:measuredPeak>0?Math.ceil(measuredPeak*(elasticity.measuredBookingBasisPoints??11500)/10000):elasticity.unmeasuredMegabytes!==undefined?sliceUnmeasuredBookingV1({unmeasuredMegabytes:sliceClosureMegabytesV1({projects:request.closureProjects??closureSizes.get(scope),baseMegabytes:elasticity.closureBaseMegabytes,megabytesPerProject:elasticity.megabytesPerProject,floorMegabytes:elasticity.hostFloorMegabytes,fallbackMegabytes:elasticity.unmeasuredMegabytes}),availableMegabytes:room.availableBytes===undefined?undefined:room.availableBytes/1048576,floorMegabytes:elasticity.hostFloorMegabytes,reserveMegabytes:planGuard.reserveMegabytes,shareBasisPoints:elasticity.hostShareBasisPoints}):hostMegabytes>0?Math.floor(hostMegabytes*planGuard.ceilingBasisPoints/10000):0,unlearnedMegabytes,maximumMegabytes:elasticity.maximumMegabytes,hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,minimumMegabytes:elasticity.minimumMegabytes,serviceLeftMegabytes:policy===undefined&&Number.isFinite(room.limitBytes)?Math.floor((room.limitBytes-room.currentBytes)/1048576)-marginMegabytes:Infinity,measuredMegabytes:alone===undefined?peakSeen:0,measuredBasisPoints:elasticity.measuredBookingBasisPoints??11500});
     const minimumMegabytes=sliceCutBookingV1({megabytes:uncutMinimum,level:fitCut?level:startLevel,from:startLevel,floorMegabytes:elasticity.oneOwnerMegabytes??0});
     const available=headroom().availableBytes,admission=minimumMegabytes>0||elasticity.hostShareBasisPoints===undefined?{megabytes:booked,reduced:false,waveBasisPoints:10000}:sliceAdmissionV1({requestedMegabytes:booked,availableMegabytes:available===undefined?undefined:available/1048576,floorMegabytes:elasticity.hostFloorMegabytes,shareBasisPoints:elasticity.hostShareBasisPoints});
-    const demanded=Math.min(readmitMegabytes,Math.max(sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,maximumMegabytes:elasticity.maximumMegabytes}),0)||readmitMegabytes),askedMegabytes=Math.max(admission.megabytes,demanded);
+    const demanded=Math.min(readmitMegabytes,Math.max(sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,maximumMegabytes:elasticity.maximumMegabytes}),0)||readmitMegabytes),askedMegabytes=Math.max(admission.megabytes,demanded,alone?.wantedMegabytes??0);
     const lean=sliceLeanMegabytesV1({bookedMegabytes:admission.megabytes,floorMegabytes:elasticity.minimumMegabytes??0,leanBasisPoints:elasticity.leanBasisPoints});
     const retryFloor=alone===undefined?Math.min(askedMegabytes,reachableMegabytes,Math.max(demanded,floorOf(peakSeen),booking.floorMegabytes)):0;
     const reserveBooking=async(initialLean=false)=>{
@@ -363,9 +368,13 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
     reservation?.release();
     await error?.gone;
     releaseSlot();
-    if(error?.code==="plan-grant-unfundable"&&!signal?.aborted&&level<cutPolicy.levels){cutDeeper(error);restarts--;continue;}
-    if(error?.code==="plan-grant-unfundable"&&goAlone()){restarts--;continue;}
-    if(error?.code==="plan-grant-unfundable"&&!signal?.aborted&&alone===undefined&&runAlone!==undefined)throw refused(error);
+    if(error?.code==="plan-grant-unfundable"&&!signal?.aborted){
+     if(level<cutPolicy.levels){cutDeeper(error);restarts--;continue;}
+     const measured=Math.ceil(Number(error.currentMegabytes)||0);
+     if(measured>0){peakSeen=Math.max(peakSeen,measured);capSeen=Math.round(Number(error.limitMegabytes)||capSeen);}
+     if(goAlone()){restarts--;continue;}
+     if(alone===undefined&&runAlone!==undefined)throw refused(error);
+    }
     if(error?.code==="plan-grant"&&!signal?.aborted){regrants++;peakSeen=Math.max(peakSeen,Math.ceil(Number(error.currentMegabytes)||0));capSeen=Math.round(Number(error.limitMegabytes)||0);if(regrants>maximumReadmissions||needed(peakSeen)>sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,maximumMegabytes:elasticity.maximumMegabytes})){const failure=unfundable(regrants>maximumReadmissions?"admitted "+regrants+" times":"above the host cap");if(level<cutPolicy.levels&&Number(failure.currentMegabytes)>0){cutDeeper(failure);restarts--;continue;}if(goAlone()){restarts--;continue;}throw refused(failure);}readmitMegabytes=Math.max(readmitMegabytes,Math.ceil(Number(error.currentMegabytes||0)*growth.headroomBasisPoints/10000));restarts--;note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"readmitted",used:regrants,budget:maximumReadmissions,kind:String(error.currentMegabytes),limit:error.limitMegabytes}});continue;}
     if(error?.code==="plan-cut"&&!signal?.aborted){cuts++;if(cuts>=growth.cutsBeforeReadmit)readmitMegabytes=Math.max(readmitMegabytes,Math.ceil(Number(error.currentMegabytes||0)*growth.headroomBasisPoints/10000));level=error.cutTo;restarts--;note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"cut",used:level,budget:cutPolicy.levels,kind:String(error.currentMegabytes),limit:error.limitMegabytes}});continue;}
     if(error?.code==="slice-recycle"&&recycle!==null&&!signal?.aborted&&recycles<recycle.maximumRecycles){recycles++;carried=error.recycle;carriedLevel=level;restarts--;note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"recycled",used:recycles,budget:recycle.maximumRecycles,kind:String(carried?.heapMegabytes??""),limit:carried?.limitMegabytes||sliceRecycleHeapMegabytesV1(hostMegabytes,recycle)}});continue;}
@@ -382,7 +391,12 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
     if(squeezed!==undefined){
      const killedWithinGrant=error.code==="slice-killed"&&Number(error.limitMegabytes)>0&&Number(error.currentMegabytes)<=Number(error.limitMegabytes);
      cuts++;if(!killedWithinGrant&&cuts>=growth.cutsBeforeReadmit)readmitMegabytes=Math.max(readmitMegabytes,Math.ceil(Number(error.currentMegabytes||0)*growth.headroomBasisPoints/10000));
-     level=squeezed;restarts--;note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:error.code==="slice-killed"&&!(Number(error.currentMegabytes)>Number(error.limitMegabytes))?"killed":"cut",used:level,budget:cutPolicy.levels,kind:String(error.currentMegabytes??""),limit:error.limitMegabytes??0}});continue;}
+     level=squeezed;
+     const evidence=sliceCutProgressV1(error,level,cutPolicy.levels);
+     const decision=error.code==="slice-killed"&&!(Number(error.currentMegabytes)>Number(error.limitMegabytes))
+      ?{...evidence,key:"killed",kind:String(error.currentMegabytes??""),limit:error.limitMegabytes??0}
+      :evidence.key==="cut-grant"?{...evidence,key:"cut"}:evidence;
+     restarts--;note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision});continue;}
     if(error?.restart!==true||signal?.aborted)throw error;
     totalRestarts++;
     const lasted=error.ranMilliseconds>=restartPolicy.progressMilliseconds;

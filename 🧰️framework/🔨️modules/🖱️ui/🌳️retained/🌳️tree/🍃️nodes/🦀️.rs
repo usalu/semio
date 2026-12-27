@@ -7,11 +7,7 @@ use semio_ui_arena::{Arena, NodeId};
 use semio_ui_declaration::ui::{UiNode, UiTreeItemNode, UiTreeSectionNode};
 use ui_contract::{SurfaceId, UiDocumentLeaseHeader, UiNodeId, UiNodeRecord, UiNodeTable, UiRevision, UI_DOCUMENT_NODES};
 
-#[path = "🧊️canvas-content/🦀️.rs"]
-pub mod canvas_content;
-
-#[path = "🎨️paint-content/🦀️.rs"]
-pub mod paint_content;
+pub use semio_ui_retained_tree_content::{canvas_content, paint_content};
 
 #[path = "🔖️retained-document-tree/🦀️.rs"]
 mod retained_document_tree;

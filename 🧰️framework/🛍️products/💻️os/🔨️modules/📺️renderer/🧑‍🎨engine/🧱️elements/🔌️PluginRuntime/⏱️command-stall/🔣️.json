@@ -1,6 +1,8 @@
 {
   "schema": "semio.os.command-stall/v1",
   "stallBoundMs": 5000,
+  "idleBoundMs": 60000,
+  "expendableCommands": ["noteShellCommand"],
   "cancelledFault": "plugin.command-cancelled",
   "stalledFaultCode": "plugin.command-stalled",
   "noProgressBoundMs": 300000,

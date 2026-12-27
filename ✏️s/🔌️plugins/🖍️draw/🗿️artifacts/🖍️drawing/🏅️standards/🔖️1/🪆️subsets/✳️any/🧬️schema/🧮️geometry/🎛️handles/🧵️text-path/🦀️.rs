@@ -1,6 +1,7 @@
 //! 🧵️ The start-offset handle of a text on a path: the sampled baseline, the point the offset names and the drag along it.
 use semio_s_artifact_draw_drawing_model::affine::drawing_transform_to_matrix;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
+use semio_s_artifact_draw_drawing_model::typography::MAX_TEXT_EXTENT;
 use semio_s_artifact_draw_drawing_model::text_path::{measure_vertex, point_at, DrawingTextPath, DrawingTextPathSide};
 use semio_s_artifact_draw_drawing_model::{DrawingLayerNode, PathSegment};
 
@@ -84,7 +85,7 @@ pub fn drag_offset(line: &[[f64; 5]], path: &DrawingTextPath, start: [f64; 2], c
     let travel = nearest_arc(line, cursor)? - nearest_arc(line, start)?;
     let travel = match path.side { DrawingTextPathSide::Left => travel, DrawingTextPathSide::Right => -travel };
     let mut path = path.clone();
-    path.start_offset = (path.start_offset + travel).clamp(-1e9, 1e9);
+    path.start_offset = (path.start_offset + travel).clamp(-MAX_TEXT_EXTENT, MAX_TEXT_EXTENT);
     Some(path)
 }
 

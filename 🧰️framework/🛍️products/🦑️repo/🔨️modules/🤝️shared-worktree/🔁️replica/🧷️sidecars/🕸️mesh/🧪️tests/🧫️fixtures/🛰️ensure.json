@@ -45,19 +45,20 @@
     "machine": true,
     "listening": true,
     "roster": true,
-    "installedVersion": 31,
+    "installedVersion": 39,
     "nowMs": 1797366000000,
     "stamp": null
    },
    "expected": "ready"
   },
+  {"name": "older gate than the binary knows", "facts": {"machine": true, "listening": true, "roster": true, "installedVersion": 38, "nowMs": 1797366000000, "stamp": null}, "expected": "run"},
   {
    "name": "newer gate than the binary knows",
    "facts": {
     "machine": true,
     "listening": true,
     "roster": true,
-    "installedVersion": 32,
+    "installedVersion": 40,
     "nowMs": 1797366000000,
     "stamp": null
    },
@@ -212,7 +213,7 @@
     "machine": true,
     "listening": true,
     "roster": true,
-    "installedVersion": 31,
+    "installedVersion": 39,
     "nowMs": 1797366000000,
     "stamp": {
      "atMs": 1797365999000,

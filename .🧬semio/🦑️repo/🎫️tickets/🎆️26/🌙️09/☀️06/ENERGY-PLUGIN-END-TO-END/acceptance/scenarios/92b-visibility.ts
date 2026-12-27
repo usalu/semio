@@ -1,5 +1,7 @@
 /** 👁️ Wave A row 14: hiding, isolating and showing zones in the 3d window by key and palette. */
-import {panel, rows, select, shows, until, boot, MOD, type Context, type Scenario, ARTIFACT} from "../lib.ts";
+import {panel, select, shows, until, boot, MOD, type Context, type Scenario} from "../lib.ts";
+import {command as drawCommand, families, listed, pick} from "../model.ts";
+import fixture from "../../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🧪️tests/🧫️fixtures/🔣️.json";
 import {changes, command, german, load, scene, ZONE} from "./90-weather.ts";
 
 const HIDE = {en: /^hide selected zones$/iu, de: /^ausgewählte zonen ausblenden$/iu};
@@ -14,6 +16,29 @@ const key = async (context: Context, chord: string) => {
 };
 const noticed = async (context: Context, locale: "en" | "de") => shows(context, NOTICE[locale], 10_000);
 const gone = async (context: Context) => Boolean(await until(async () => !NOTICE.en.test(await context.page.locator("body").innerText()), 10_000, 200));
+const keptModelWindows = async (context: Context): Promise<string> => context.page.evaluate(async () => {
+  if (!(await indexedDB.databases()).some(database => database.name === "semio-window-configs")) return "[]";
+  return new Promise<string>((resolve, reject) => {
+    const opening = indexedDB.open("semio-window-configs");
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const database = opening.result;
+      const transaction = database.transaction("configs", "readonly");
+      const cursor = transaction.objectStore("configs").openCursor();
+      const rows: unknown[] = [];
+      cursor.onsuccess = () => {
+        const row = cursor.result;
+        if (!row) return;
+        if (typeof row.key === "string" && row.key.startsWith("document/") && Array.isArray(row.value)) {
+          for (const entry of row.value) if (entry.window_kind_id === "energy.model.3d") rows.push([row.key, entry.window_id, Array.from(entry.envelope_pack)]);
+        }
+        row.continue();
+      };
+      transaction.oncomplete = () => {database.close(); resolve(JSON.stringify(rows));};
+      transaction.onabort = () => {database.close(); reject(transaction.error);};
+    };
+  });
+});
 const offered = async (context: Context, label: RegExp) => {
   await context.page.keyboard.press(MOD + "+p");
   await context.page.getByRole("option").first().waitFor({timeout: 5000}).catch(() => {});
@@ -36,22 +61,29 @@ export const scenario: Scenario = {id: "visibility", title: "Hide, isolate and s
   await context.shot("hidden");
   await key(context, "Shift+H");
   context.pending("shift+h shows all zones", hid && await until(async () => await drawn(context) === all, 10_000, 200) && await gone(context));
-  const before = new Set((await panel(context, "artifact")).map(row => row.id));
-  await context.page.keyboard.press(MOD + "+Shift+n");
-  await context.page.keyboard.press("Enter");
-  const added = await until(async () => (await rows(context, ARTIFACT)).find(row => !before.has(row.id)), 15_000, 200);
-  if (context.check("second zone created", added, added?.value?.text ?? "no new row")) {
-    await context.page.locator(`[id="${added!.value!.id}"]`).first().focus();
-    await context.page.keyboard.press("Enter");
-    await context.page.waitForTimeout(1000);
-    const whole = await drawn(context);
+  const family = families().find(family => family.family === "zones")!, zone = fixture.offlineReload.zone;
+  const before = new Set((await listed(context, family)).map(row => row.id));
+  const created = await drawCommand(context, "draw-zone", zone);
+  const added = created && await until(async () => (await listed(context, family)).find(row => !before.has(row.id) && row.text.includes(zone.name)), 15_000, 200);
+  if (context.check("second zone created", added, added ? added.value!.text : "no matching new zone") && added) {
+    if (!context.check("the second zone is selected", await pick(context, added.value!.key))) return;
+    const whole = (await until(async () => {const instances = await drawn(context); return instances.length > all.length ? instances : null;}, 10_000, 200))?.value;
+    if (!context.check("both zones have geometry before isolation", whole)) return;
+    const beforeIsolation = await keptModelWindows(context);
     await key(context, "i");
-    const isolated = await changes(() => drawn(context), whole);
+    const isolated = await until(async () => (await drawn(context)).length < whole!.length, 10_000, 200);
     context.pending("i isolates the selected zone", isolated && await noticed(context, "en"));
+    const configKept = await until(async () => {
+      const current = await keptModelWindows(context);
+      return current !== "[]" && current !== beforeIsolation ? current : null;
+    }, 6_000, 200);
+    context.pending("isolation updates a kept 3d window config", configKept);
     await context.shot("isolated");
     const kept = await drawn(context);
     await boot(context);
-    context.pending("hidden zones survive a reload", isolated && await noticed(context, "en"), `drawn before ${kept.length} characters`);
+    const reloaded = await until(async () => (await listed(context, family)).some(row => row.text.includes(zone.name)), 12_000, 200);
+    context.pending("the second zone survives a reload", reloaded);
+    context.pending("hidden zones survive a reload", isolated && reloaded && await noticed(context, "en") && await until(async () => await drawn(context) === kept, 10_000, 200));
     context.pending("show all by palette", isolated && await command(context, SHOW.en) && await gone(context));
   }
   context.pending("visibility commands in the palette", await offered(context, HIDE.en) && await offered(context, ISOLATE.en) && await offered(context, SHOW.en));

@@ -40,7 +40,8 @@
         "letterSpacing": { "type": "number" },
         "color": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number", "minimum": 0, "maximum": 1 } },
         "align": { "enum": ["start", "center", "end"] },
-        "italic": { "type": "boolean" }
+        "italic": { "type": "boolean" },
+        "bold": { "type": "boolean" }
       }
     },
     "actions": {

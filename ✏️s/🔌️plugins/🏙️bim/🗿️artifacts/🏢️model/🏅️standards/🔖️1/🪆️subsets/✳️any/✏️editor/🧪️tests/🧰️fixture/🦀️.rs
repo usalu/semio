@@ -123,6 +123,7 @@ pub struct Rig {
     pub entered: String,
     pub eye: Option<semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Eye>,
     pub preview: Preview,
+    pub decimal_comma: bool,
     operations: usize,
 }
 
@@ -140,7 +141,7 @@ impl Rig {
             Surface::Section { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID,
             Surface::Sheet { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::WINDOW_KIND_ID,
         };
-        Self { snapshot, session: ToolSession::new(utility, kind), surface, selected: Vec::new(), library: Vec::new(), hidden: Vec::new(), isolated: Vec::new(), on_view: None, entered: String::new(), eye: None, preview: Preview::default(), operations: 0 }
+        Self { snapshot, session: ToolSession::new(utility, kind), surface, selected: Vec::new(), library: Vec::new(), hidden: Vec::new(), isolated: Vec::new(), on_view: None, entered: String::new(), eye: None, preview: Preview::default(), decimal_comma: false, operations: 0 }
     }
 
     pub fn pointer(&self, x: f64, y: f64, modifiers: Modifiers) -> Pointer {
@@ -183,6 +184,7 @@ impl Rig {
         let inference = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, &self.snapshot, |inference| inference.clone());
         let snapshot = self.snapshot.clone();
         let mut context = ToolContext::new(&snapshot, &inference, self.surface.clone(), &format!("op{}", self.operations));
+        context.decimal_comma = self.decimal_comma;
         context.selected = &self.selected;
         context.library = &self.library;
         context.hidden = &self.hidden;

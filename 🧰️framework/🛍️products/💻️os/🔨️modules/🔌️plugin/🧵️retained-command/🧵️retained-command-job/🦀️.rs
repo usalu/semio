@@ -499,6 +499,15 @@ pub fn published_reducer_fault(fault: &Fault) -> Fault {
 impl<A:ArtifactApp> ArtifactRetainedCommandJob<A>{
     pub fn advance_original<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         if cx.is_cancelled() && !self.fault_delivered { return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into); }
+        if semio_framework_trace::runtime_diagnostics_enabled() {
+            static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+            let calls = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed).saturating_add(1);
+            if calls.is_power_of_two() {
+                let grant = cx.retained_grant();
+                let publication = match self.pending_publication.filter(|_| !self.publication_delivered) { Some(ArtifactCommandPublication::Static { kind, bytes }) => Some(self.publication.advance_demands(kind, bytes, cx)), _ => None };
+                eprintln!("[TRACE] retained-command advance calls={calls} publication_delivered={} publication_sealed={} publication_demand={publication:?} capacity={} release={} phase={:?} delivered={} pending={} fault={} checkpoint={} command={} context={} cancelled={} should_yield={} fuel={} items={} copy={} depth={}", self.publication.is_delivered(), self.publication.published().is_some(), grant.maximum_capacity_bytes, grant.maximum_release_bytes, self.phase, self.publication_delivered, self.pending_publication.is_some(), self.fault.is_some(), self.checkpoint_pending, self.command_received, self.context_received, cx.is_cancelled(), cx.should_yield(), cx.fuel_remaining(), grant.maximum_items, grant.maximum_copy_bytes, grant.maximum_depth);
+            }
+        }
         if cx.should_yield() || cx.retained_grant().maximum_items == 0 || cx.retained_grant().maximum_depth == 0 { return Ok(None); }
         if self.publication_delivered { self.retire_publication(cx)?; return Ok(None); }
         if self.pending_publication.is_some() || self.fault.is_some() { return self.advance_publication(cx); }

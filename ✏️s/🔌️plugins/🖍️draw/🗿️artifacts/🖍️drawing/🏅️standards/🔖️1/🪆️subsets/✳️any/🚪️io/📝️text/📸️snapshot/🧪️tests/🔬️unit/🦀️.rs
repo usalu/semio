@@ -8,7 +8,7 @@ use pack::snapshot::ArtifactDsl;
 
 fn representative_drawing_document() -> DrawingSnapshot {
     let mut assets = semio_framework_value::paged::PagedMap::default();
-    assets.insert("src-1", DrawingImageAsset { width: 8, height: 8, samples: vec![[0,0,0,0];64].into() });
+    assets.insert("src-1", semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(8,8,vec![[0,0,0,0];64]).unwrap());
 
     let mut rect_shape = create_drawing_shape_layer_rect(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Rect")).to_string().into()).expect("nonempty authored identity"), "Rect");
     if let DrawingLayerNode::Shape(shape) = &mut rect_shape {

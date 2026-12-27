@@ -226,6 +226,7 @@
     {
       "owner": "stdio-bim",
       "variant": "stdio-ifc-4x3",
+      "devContribution": "✏️s/🧑‍💻dev/🎭️variants/🏗️stdio-ifc/🧬️schema/🔣️.json",
       "app": "s.stdio.ifc@4x3/*#editor",
       "aliases": [
         "stdio ifc 4x3"

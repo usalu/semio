@@ -1,5 +1,6 @@
 /** 🧪️ The media clipboard port against real PNG bytes: publication, paste capture, routing, the import path and its limit, with `sharp` as the independent decoder. */
 import sharp from "sharp";
+import limits from "./media-refusal-limits.json";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDefinition } from "@semio-tech/framework";
 import {
@@ -86,6 +87,13 @@ describe("🖼️ media clipboard port", () => {
     expect(await decoded(await bytesOf(routed.groups[0]!.files[0]!))).toEqual(Array.from(PIXELS));
     expect(routed.unrouted).toEqual([other]);
     expect(routed.refused).toEqual([{ file: large, maximumBytes: port.maximumBytes }]);
+  });
+
+  it("reports the exact MIME-specific limit applied to each refused import", async () => {
+    const selected = [new File([limits.svg], "drawing.svg", { type: "image/svg+xml" }), new File([await png()], "photo.png", { type: "image/png" })];
+    const routed = await routeMediaFilesV1([limits.port], selected);
+    expect(routed.groups).toEqual([]);
+    expect(routed.refused.map(({ file, maximumBytes }) => [file.type, maximumBytes])).toEqual(limits.refused);
   });
 
   it("imports a pasted PNG through the bounded file path without losing a pixel", async () => {

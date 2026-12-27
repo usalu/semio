@@ -1,4 +1,5 @@
 /** 🔸️ The apply named layout phase of useDirectoryLaneAndLayout. */
+import { activeToolForModeV1 } from "./mode-tools.ts";
 import { useCallback, useEffect } from "../../../⚛️react-port/🟦️.ts";
 import { declaredAppFindV1, shellOverridesForAppV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
 import { installAppFindEscapeV1 } from "../../🔎️app-find/🟦️.ts";
@@ -97,18 +98,21 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
           if (projection) registerPendingWorldProjection(spawnedWindowInstanceIdV1(binding.id, pending.windowId), projection);
         }
         if (!focused) return;
-        core.writeToolRegister(null, null);
+        if (activeToolForModeV1(app.modes, modeId, core.activeToolIdRef.current) === null && core.activeToolIdRef.current !== null) core.writeToolRegister(null, null);
         dispatch({ type: "SET_SHELL_LAYOUT", value: shellLayout });
         dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: guestActive === null ? null : spawnedWindowInstanceIdV1(binding.id, guestActive) });
         return;
       }
-      if (focused) dispatch({ type: "SET_ACTIVE_TOOL", toolId: null });
+      const current = sessionRef.current;
+      const activeTool = focused ? core.activeToolIdRef.current : current?.viewState.activeToolId ?? null;
+      const nextTool = current ? activeToolForModeV1(current.app.modes, modeId, activeTool) : null;
+      if (focused && nextTool !== activeTool) core.writeToolRegister(nextTool, null);
       dispatch({
         type: "SET_SESSION",
         value: (current) => {
           if (!current) return current;
           const layout = resolveLayoutForMode(current.app, modeId);
-          const nextSession: ActiveSession = { ...current, viewState: { ...current.viewState, activeModeId: modeId, activeToolId: undefined } };
+          const nextSession: ActiveSession = { ...current, viewState: { ...current.viewState, activeModeId: modeId, activeToolId: nextTool ?? undefined } };
           if (layout) {
             const seeded = applyFrameworkLayoutSeed(layout, withLocalizedWindowKindLabels(current.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale);
             extraWindowInstancesRef.current = seeded.extraInstances;

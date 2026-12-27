@@ -63,7 +63,7 @@ pub(super) fn plan(snapshot: &XlsxSnapshot, command: &XlsxEditorCommand, locale:
     });
     let valid_name = |name: &str, except: Option<usize>| {
         if name.trim().is_empty() || name.encode_utf16().count() > 31 || name.starts_with('\'') || name.ends_with('\'')
-            || name.chars().any(|c| c.is_control() || matches!(c, ':' | '\\' | '/' | '?' | '*' | '[' | ']'))
+            || name.chars().any(|c| c.is_control() || matches!(c, ':' | '\\' | '/' | '?' | '*' | '[' | ']' | '\u{fffe}' | '\u{ffff}'))
         {
             return Err(fault(INVALID_NAME));
         }

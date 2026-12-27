@@ -15,6 +15,7 @@
     { "kind": "torus", "radius": 0.5, "innerRadius": 0.15, "segments": 24, "rings": 8 },
     { "kind": "torus", "radius": 1.2, "innerRadius": 0.35, "segments": 9, "rings": 5 },
     { "kind": "torus", "radius": 1.0, "innerRadius": 0.2, "segments": 6, "rings": 4 },
+    { "kind": "torus", "radius": 3.0, "innerRadius": 0.15, "segments": 6, "rings": 8 },
     { "kind": "tube", "radius": 0.5, "innerRadius": 0.35, "height": 1.0, "segments": 12 },
     { "kind": "wedge", "width": 1.4, "height": 0.6, "depth": 2.0 },
     { "kind": "stairs", "width": 1.0, "height": 1.5, "depth": 2.0, "segments": 4 }

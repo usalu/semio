@@ -7,7 +7,7 @@
  * @see ./🚦️live/🟦️.ts — which previews are live
  */
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ErrorInfo, type ReactElement, type ReactNode } from "react";
-import type { Asset, EvaluationQuery, Issue, Language, View, PlanarViewpoint } from "@teaching/staffage";
+import type { Asset, EvaluationQuery, Issue, Language, View, Viewpoint } from "@teaching/staffage";
 import { defaultQuery, depictionOptions, queryAt } from "../🧮️pipeline/🟦️.ts";
 import type { Drawing } from "../🧮️pipeline/🏁️drawing/🟦️.ts";
 import { writeSvgMarkup } from "../🧮️pipeline/🧬️svg/🟦️.ts";
@@ -18,7 +18,8 @@ import { type StaffageClock } from "../⏱️clock/🟦️.ts";
 import { Button, Notice, cn } from "../🪟️chrome/🟦️.tsx";
 import { useCatalog } from "../📚️catalog/🟦️.ts";
 import type { Row } from "../🔎️search/🟦️.ts";
-import { VIEWPOINT_PHRASES, resolveViewpoint, viewpointWord } from "../🔭️viewpoints/🟦️.ts";
+import { VIEWPOINT_PHRASES, resolveSpatial, resolveViewpoint, viewpointWord } from "../🔭️viewpoints/🟦️.ts";
+import { ViewpointGate } from "../🧮️pipeline/🦥️lazy/⚛️hook/🟦️.tsx";
 
 /** 🌑️ Whether the surface is dark now, following the theme switch and the device. */
 export function useDarkSurface(): boolean {
@@ -120,7 +121,7 @@ export function FindingsNotice({ findings }: { readonly findings: readonly Issue
 
 const QUIET = { dimensions: false, scaleBar: false, legend: false, labels: false, ground: true } as const;
 
-type PreviewDrawingProps = { readonly asset: Asset; readonly clock: StaffageClock; readonly query?: EvaluationQuery; readonly view: View; readonly viewpoint: PlanarViewpoint; readonly scale: number; readonly language: Language };
+type PreviewDrawingProps = { readonly asset: Asset; readonly clock: StaffageClock; readonly query?: EvaluationQuery; readonly view: View; readonly viewpoint: Viewpoint; readonly scale: number; readonly language: Language };
 
 /** 🖌️ Updates the ink of an inert archive preview. Its card names the asset; the drawing needs no per-frame layout or accessibility attributes. A clip follows the clock while the live set seats the preview, a pose is drawn once. */
 function PreviewDrawing({ asset, clock, query, view, viewpoint, scale, language }: PreviewDrawingProps): ReactElement {
@@ -166,23 +167,25 @@ function PreviewDrawing({ asset, clock, query, view, viewpoint, scale, language 
   );
 }
 
-function ReadyPreview(props: { readonly asset: Asset; readonly viewpoint: PlanarViewpoint; readonly solid?: boolean; readonly scale: number; readonly query?: EvaluationQuery; readonly className?: string; readonly compact?: boolean; readonly view?: View }): ReactElement {
+function ReadyPreview(props: { readonly asset: Asset; readonly viewpoint: Viewpoint; readonly solid?: boolean; readonly scale: number; readonly query?: EvaluationQuery; readonly className?: string; readonly compact?: boolean; readonly view?: View }): ReactElement {
   const { asset, viewpoint, solid, scale, query, className, compact, view } = props;
   const { language, ambient } = useArchive();
   const dark = useDarkSurface();
-  const resolution = useMemo(() => resolveViewpoint(asset, viewpoint, scale, language), [asset, viewpoint, scale, language]);
+  const resolution = useMemo(() => viewpoint === "axonometric" ? resolveSpatial(asset).axonometric : resolveViewpoint(asset, viewpoint, scale, language), [asset, viewpoint, scale, language]);
   if (!resolution.available) return <Notice kind="unavailable" compact plain className={cn("h-full overflow-hidden", className)} title={viewpointWord("viewpoints.unavailable", language, { view: VIEWPOINT_PHRASES[viewpoint][language] })}>{compact ? null : resolution.message[language]}</Notice>;
   return (
     <div aria-hidden="true" inert className={cn("relative h-full min-h-0 w-full overflow-hidden", className)} data-preview={asset.id}>
       <FigureBoundary resetKey={asset} fallback={(message) => <Notice kind="error" compact plain title={asset.title[language]}>{compact ? null : message}</Notice>}>
-        <PreviewDrawing asset={asset} {...(query === undefined ? {} : { query })} clock={ambient} view={view ?? surfaceView(dark, solid)} viewpoint={viewpoint} scale={scale} language={language} />
+        <ViewpointGate viewpoint={viewpoint} language={language} passive>
+          <PreviewDrawing asset={asset} {...(query === undefined ? {} : { query })} clock={ambient} view={view ?? surfaceView(dark, solid)} viewpoint={viewpoint} scale={scale} language={language} />
+        </ViewpointGate>
       </FigureBoundary>
     </div>
   );
 }
 
 /** 👁️ The live preview of a row, fitted to its box. */
-export function RowPreview(props: { readonly row: Row; readonly viewpoint: PlanarViewpoint; readonly solid?: boolean; readonly scale?: number; readonly query?: EvaluationQuery; readonly className?: string; readonly compact?: boolean; readonly view?: View }): ReactElement {
+export function RowPreview(props: { readonly row: Row; readonly viewpoint: Viewpoint; readonly solid?: boolean; readonly scale?: number; readonly query?: EvaluationQuery; readonly className?: string; readonly compact?: boolean; readonly view?: View }): ReactElement {
   const { row, viewpoint, solid, scale = 100, query, className, compact, view } = props;
   const { language } = useArchive();
   if (row.status !== "ready" || row.asset === undefined) return row.status === "pending" ? <div role="status" aria-busy="true" aria-label={row.entry.title[language]} className={cn("h-full min-h-12 w-full animate-pulse bg-muted/60 motion-reduce:animate-none", className)} /> : <UnavailableNotice row={row} compact className={cn("h-full", className)} />;

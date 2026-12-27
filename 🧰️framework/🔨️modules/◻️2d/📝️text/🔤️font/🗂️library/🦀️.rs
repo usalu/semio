@@ -20,6 +20,7 @@ pub fn font_refusal(code: &str) -> FontMessage {
         "font.format" => ("Only single TrueType and OpenType files (TTF, OTF) can be added.", "Nur einzelne TrueType- und OpenType-Dateien (TTF, OTF) können hinzugefügt werden."),
         "font.restricted" => ("The licence of this font does not allow adding it to a document.", "Die Lizenz dieser Schrift erlaubt nicht, sie in ein Dokument aufzunehmen."),
         "font.preview-only" => ("The licence of this font allows viewing and printing only, not editing.", "Die Lizenz dieser Schrift erlaubt nur Ansehen und Drucken, nicht Bearbeiten."),
+        "font.bitmap-only" => ("The licence of this font allows embedding its bitmaps only, not its outlines.", "Die Lizenz dieser Schrift erlaubt nur das Einbetten ihrer Bitmaps, nicht ihrer Umrisse."),
         "font.duplicate" => ("This document already has this font style.", "Dieses Dokument enthält diesen Schriftschnitt bereits."),
         _ => ("The font file is damaged or incomplete.", "Die Schriftdatei ist beschädigt oder unvollständig."),
     };
@@ -36,7 +37,21 @@ fn tables_are_bounded(bytes: &[u8], outlines: FontOutlines) -> Result<(), &'stat
         tags.push([record[0], record[1], record[2], record[3]]);
     }
     let required: &[&[u8; 4]] = match outlines { FontOutlines::TrueType => &[b"cmap", b"hhea", b"hmtx", b"glyf", b"loca"], FontOutlines::Cff => &[b"cmap", b"hhea", b"hmtx", b"CFF "] };
-    required.iter().all(|tag| tags.contains(*tag)).then_some(()).ok_or("font.tables")
+    if !required.iter().all(|tag| tags.contains(*tag)) { return Err("font.tables"); }
+    let metrics = tags.iter().position(|tag| tag == b"OS/2").and_then(|index| bytes.get(20 + index * 16..24 + index * 16));
+    let at = metrics.map(|offset| u32::from_be_bytes([offset[0], offset[1], offset[2], offset[3]]) as usize);
+    if at.and_then(|at| bytes.get(at + 8..at + 10)).is_some_and(|permission| u16::from_be_bytes([permission[0], permission[1]]) & 0x200 != 0) { return Err("font.bitmap-only"); }
+    Ok(())
+}
+
+/// 📜️ What the licence bits of a font let a document do with it.
+pub fn permission_notice(embedding: FontEmbedding) -> FontMessage {
+    let (en, de) = match embedding {
+        FontEmbedding::Installable | FontEmbedding::Editable => ("This font travels with the document: collaborators can edit with it and exports may contain it.", "Diese Schrift reist mit dem Dokument: Mitwirkende können damit arbeiten und Exporte dürfen sie enthalten."),
+        FontEmbedding::PreviewAndPrint => ("This font is not added: its licence allows viewing and printing only, and a document is edited.", "Diese Schrift wird nicht hinzugefügt: Ihre Lizenz erlaubt nur Ansehen und Drucken, ein Dokument wird aber bearbeitet."),
+        FontEmbedding::Restricted => ("This font is not added: its licence forbids embedding.", "Diese Schrift wird nicht hinzugefügt: Ihre Lizenz verbietet das Einbetten."),
+    };
+    FontMessage { en: en.to_string(), de: de.to_string() }
 }
 
 /// 🛂️ Admits an untrusted font file into a document that already carries `held` faces weighing `held_bytes`.

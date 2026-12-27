@@ -49,6 +49,7 @@ fn arguments(args:&[String])->Option<Request<'_>> {
             "--language=en"|"--language=de"=>{},
             "limits" if !seen=>seen=true,
             "--watch"=>result.watch+=1,
+            "--gate"=>return None,
             value if matches!(value.split('=').next(),Some("--tool"|"--workers"|"--graph-policy"))=>return None,
             "--all"=>result.all=true,
             "--json"=>result.json=true,

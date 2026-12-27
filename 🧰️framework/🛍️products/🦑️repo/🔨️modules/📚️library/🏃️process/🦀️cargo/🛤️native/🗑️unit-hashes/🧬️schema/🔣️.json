@@ -375,7 +375,10 @@
           "runsDirectory": "r",
           "temporaryDirectory": "w",
           "placementSuffix": ".tmp",
-          "deadPlacementMilliseconds": 3600000
+          "deadPlacementMilliseconds": 3600000,
+          "lookupsDirectory": "y",
+          "lossesFile": "losses.jsonl",
+          "historyMaximumFileBytes": 8388608
         },
         "lease": {
           "operation": "cargo-unit-hashes-lease",

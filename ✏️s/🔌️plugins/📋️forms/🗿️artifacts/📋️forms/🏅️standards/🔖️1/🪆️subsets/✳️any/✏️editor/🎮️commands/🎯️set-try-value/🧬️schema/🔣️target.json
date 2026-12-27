@@ -44,6 +44,18 @@
         "null"
       ],
       "maxLength": 512
+    },
+    "facet": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "filter",
+        "offset",
+        "columnOffset",
+        null
+      ]
     }
   },
   "additionalProperties": true

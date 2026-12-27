@@ -28,7 +28,9 @@ export const EMPTY_MAP_DRAFT: MapDraft = { vertices: [], finished: false };
 export type MapDraftAction =
   | ({ readonly type: "click"; readonly at: MapLonLat } & MapDraftClick)
   | { readonly type: "place"; readonly at: MapLonLat }
-  | { readonly type: "finish" | "back" | "cancel" };
+  | { readonly type: "finish" }
+  | { readonly type: "back" }
+  | { readonly type: "cancel" };
 export type MapDraftStep = { readonly draft: MapDraft; readonly commit?: { readonly collection: string; readonly coordinates: readonly MapLonLat[] } };
 
 /** 🔢️ Whether the draft holds enough distinct vertices to finish. */

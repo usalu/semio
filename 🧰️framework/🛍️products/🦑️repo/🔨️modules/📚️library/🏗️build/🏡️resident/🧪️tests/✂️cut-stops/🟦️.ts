@@ -21,7 +21,7 @@ const harness=(options:{short?:boolean;hostMegabytes?:number;grantMegabytes?:num
   observe:options.observe??(async()=>1000),
   createWorker:(_url:unknown,_data:unknown,env:Record<string,string|undefined>)=>{const listeners:Record<string,(value:unknown,extra?:unknown)=>void>={},fake:Fake={emit:(event,value,extra)=>listeners[event]?.(value,extra),env};workers.push(fake);current=fake;
    return{pid:4242,on:(event:string,listener:(value:unknown,extra?:unknown)=>void)=>{listeners[event]=listener;},send:()=>true,terminate:async()=>0};}});
- const start=(name:string,signal?:AbortSignal)=>pool.run({root:"/tmp/"+name},{signal,onProgress:(_ms:number,detail:any)=>{if(detail?.decision&&["cut","killed","handoff","restarted-resource"].includes(detail.decision.key))decisions.push(detail.decision);}});
+ const start=(name:string,signal?:AbortSignal)=>pool.run({root:"/tmp/"+name},{signal,onProgress:(_ms:number,detail:any)=>{if(detail?.decision&&["cut","cut-unmeasured","killed","handoff","restarted-resource"].includes(detail.decision.key))decisions.push(detail.decision);}});
  const next=async(count:number)=>{for(let tries=0;workers.length<count&&tries<300;tries++)await wait(10);return workers[count-1]!;};
  return{pool,workers,decisions,start,next};
 };
@@ -31,7 +31,7 @@ const heavy=(named:string)=>({type:"error",message:"graph.owner-too-heavy",stack
 test("a memory-pressure stall cuts the load one level and the second worker finishes; at the last level the stall is still the typed refusal",async()=>{
  const stalled=harness({tripped:env=>env.SEMIO_GRAPH_CUT_CONCURRENCY==="4"}),run=stalled.start("pressure");
  await stalled.next(1);const second=await stalled.next(2);expect(cap(second)).toBe("2");second.emit("message",{type:"done",graph:{}});await run;
- expect(stalled.decisions).toEqual([expect.objectContaining({key:"cut",used:2,budget:6})]);await stalled.pool.close();
+ expect(stalled.decisions).toEqual([{key:"cut-unmeasured",used:2,budget:6}]);await stalled.pool.close();
  const always=harness({tripped:()=>true}),error:any=await always.start("always").then(()=>undefined,reason=>reason);
  expect(error?.code).toBe("memory-pressure");expect(always.workers.length).toBe(GRAPH_CUT_POLICY_V1.levels);await always.pool.close();
 });
@@ -98,5 +98,5 @@ test("a worker killed at the last cut level is started again as a restart with i
  expect(await run).toEqual({graph:{ok:2}});expect(workers.length).toBe(GRAPH_CUT_POLICY_V1.levels+2);await pool.close();
  expect(decisions.at(-1)).toMatchObject({key:"restarted-resource",kind:"SIGKILL"});
  const plain=harness({}),failing=plain.start("plain");(await plain.next(1)).emit("exit",1);
- const error:any=await failing.then(()=>undefined,reason=>reason);expect(error?.message).toBe("Slice worker exited with code 1");await plain.pool.close();
+ const error:any=await failing.then(()=>undefined,reason=>reason);expect(error?.key).toBe("build.resident.slice-worker-exited-with-code");expect(error?.values).toEqual({code:"1",value:""});await plain.pool.close();
 });

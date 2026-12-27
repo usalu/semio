@@ -13,6 +13,8 @@ pub struct GltfCreateAnimationPayload {
     pub position: usize,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub animation: Option<Box<GltfAnimation>>,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfCreateAnimationPayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
@@ -20,7 +22,7 @@ pub fn validate(payload: &GltfCreateAnimationPayload, base: &GltfSnapshot) -> Re
         return Err(reject("gltf.mutation.insert-out-of-range", "document/animations", "position must be within the collection"));
     }
     let lengths = GltfLengths::after_insert(base, GltfTopLevelFamily::Animations);
-    if let Some(record) = &payload.animation {
+    if let Some(record) = payload.animation.as_ref().filter(|_| !payload.restoring) {
         check_animation(record, &lengths)?;
     }
     Ok(())

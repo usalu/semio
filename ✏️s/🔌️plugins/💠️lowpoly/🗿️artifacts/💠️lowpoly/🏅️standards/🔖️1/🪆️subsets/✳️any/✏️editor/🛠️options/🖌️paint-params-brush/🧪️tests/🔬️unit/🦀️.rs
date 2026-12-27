@@ -4,7 +4,7 @@ use super::*;
 async fn measure_is_tagged_for_the_brush_utility() {
     let m = measure(&LowpolyConfig::default(), semio_plugin::resolve_labels::<LowpolyLabels>(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)));
     match m {
-        WindowMeasure::Group { active_utility_id, .. } => assert_eq!(active_utility_id, Some("brush".to_string())),
+        WindowMeasure::Group { active_utility_id, .. } => assert_eq!(active_utility_id, None),
         other => panic!("expected Group, got {other:?}"),
     }
 }

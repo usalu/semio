@@ -110,6 +110,7 @@ impl ArtifactActor {
             folder_unread: false,
             folder_diverged: false,
             folder_overflow: false,
+            history_limit: semio_os_spr::causal::MUTATION_DAG_CAPACITY,
             #[cfg(any(test, feature = "testing"))]
             folder_writes: 0,
             remote_state: RemoteState::Detached,

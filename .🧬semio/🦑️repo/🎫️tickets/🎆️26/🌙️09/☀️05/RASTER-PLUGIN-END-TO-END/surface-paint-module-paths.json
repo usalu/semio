@@ -1,0 +1,41 @@
+{
+  "owner": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧬️model/🦀️.rs",
+  "modules": [
+    {
+      "name": "held_previews",
+      "path": "../✍️gesture/📌️held-previews/🦀️.rs",
+      "public": [
+        "HeldPreviews",
+        "LayerPicture",
+        "published_presses"
+      ]
+    },
+    {
+      "name": "resend",
+      "path": "../✍️gesture/📮️resend/🦀️.rs",
+      "public": [
+        "Resends",
+        "Style"
+      ]
+    },
+    {
+      "name": "compaction",
+      "path": "../✍️gesture/🪢️compaction/🦀️.rs",
+      "public": [
+        "fits",
+        "simplified"
+      ]
+    }
+  ],
+  "nested": {
+    "owner": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs",
+    "name": "patch",
+    "path": "🩹️patch/🦀️.rs",
+    "public": [
+      "Patch",
+      "PatchBlend",
+      "PatchPixels",
+      "Gradient"
+    ]
+  }
+}

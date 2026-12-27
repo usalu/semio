@@ -311,8 +311,8 @@ export type WorldGumballLivePose = {
   readonly scale: readonly [number, number, number];
 };
 
-/** ⚡️ Applies a local gumball preview delta onto a drag-start instance pose (matches puzzle/lowpoly/CAD scratch translate/rotate/scale semantics). */
-export function applyGumballLivePreviewDeltaToPose(base: WorldGumballLivePose, delta: WorldGumballLivePreviewDelta): WorldGumballLivePose {
+/** ⚡️ Applies a drag-start instance pose around its authored selection pivot when the app provides one. */
+export function applyGumballLivePreviewDeltaToPose(base: WorldGumballLivePose, delta: WorldGumballLivePreviewDelta, pivot?: readonly [number, number, number]): WorldGumballLivePose {
   if (delta.kind === "translate") {
     return {
       position: [base.position[0] + delta.dx, base.position[1] + delta.dy, base.position[2] + delta.dz],
@@ -321,17 +321,22 @@ export function applyGumballLivePreviewDeltaToPose(base: WorldGumballLivePose, d
     };
   }
   if (delta.kind === "rotate") {
-    const next = new Quaternion(delta.qx, delta.qy, delta.qz, delta.qw).multiply(
-      new Quaternion(base.quaternion[0], base.quaternion[1], base.quaternion[2], base.quaternion[3]),
-    );
+    const turn = new Quaternion(delta.qx, delta.qy, delta.qz, delta.qw);
+    const origin = pivot ? new Vector3(...pivot) : null;
+    const position = origin ? new Vector3(...base.position).sub(origin).applyQuaternion(turn).add(origin) : null;
+    const next = turn.multiply(new Quaternion(...base.quaternion));
     return {
-      position: base.position,
+      position: position ? [position.x, position.y, position.z] : base.position,
       quaternion: [next.x, next.y, next.z, next.w],
       scale: base.scale,
     };
   }
   return {
-    position: base.position,
+    position: pivot ? [
+      pivot[0] + (base.position[0] - pivot[0]) * delta.sx,
+      pivot[1] + (base.position[1] - pivot[1]) * delta.sy,
+      pivot[2] + (base.position[2] - pivot[2]) * delta.sz,
+    ] : base.position,
     quaternion: base.quaternion,
     scale: [base.scale[0] * delta.sx, base.scale[1] * delta.sy, base.scale[2] * delta.sz],
   };
@@ -478,6 +483,7 @@ export type WorldGumballTransformPreview = {
   readonly after: GumballPose;
   readonly instanceIds: readonly string[];
   readonly pivot: readonly [number, number, number];
+  readonly useSelectionPivot?: boolean;
 };
 
 /** 🧲️ Live gumball transform previews keyed by controller so every sibling World3d pane paints the same in-progress move/rotate before the plugin round-trip commits it. */
@@ -494,7 +500,7 @@ function gumballPosesEqual(a: GumballPose, b: GumballPose): boolean {
 
 function worldGumballTransformPreviewsEqual(a: WorldGumballTransformPreview | null | undefined, b: WorldGumballTransformPreview | null | undefined): boolean {
   if (a === b) return true;
-  if (!a || !b || a.sourceId !== b.sourceId || a.transformMode !== b.transformMode || a.handleKind !== b.handleKind) return false;
+  if (!a || !b || a.sourceId !== b.sourceId || a.transformMode !== b.transformMode || a.handleKind !== b.handleKind || a.useSelectionPivot !== b.useSelectionPivot) return false;
   if (a.instanceIds.length !== b.instanceIds.length || a.instanceIds.some((id, index) => id !== b.instanceIds[index])) return false;
   if (a.pivot.some((value, index) => Math.abs(value - b.pivot[index]!) > GUMBALL_TRANSFORM_EPSILON)) return false;
   return gumballPosesEqual(a.before, b.before) && gumballPosesEqual(a.after, b.after);

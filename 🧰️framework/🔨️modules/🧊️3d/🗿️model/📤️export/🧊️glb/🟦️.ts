@@ -208,8 +208,8 @@ function animationJson(animation: Animation, known: ReadonlySet<string>, instanc
     if (target.path === "rotation") values = Array.from({ length: keyTimes.length }, (_, k) => unit(channel.values.slice(k * 4, k * 4 + 4))).flat();
     const sampler = samplers.length;
     samplers.push({
-      input: buffer.add(keyTimes, ComponentType.Float, "SCALAR", { bounds: true }),
-      output: buffer.add(values, ComponentType.Float, type),
+      input: buffer.add(keyTimes, ComponentType.Float, "SCALAR", { bounds: true, usage: "animation" }),
+      output: buffer.add(values, ComponentType.Float, type, { usage: "animation" }),
       interpolation: channel.interpolation === "step" ? "STEP" : "LINEAR",
     });
     if ("node" in target) for (const node of targets) channels.push({ sampler, target: { node, path: target.path } });
@@ -281,20 +281,37 @@ export function encodeGlb(whole: ModelDocument, options: GlbOptions, operation: 
     const local = new Map(nodes.map((node, i) => [node.id, i]));
     const children = new Map<number, number[]>();
     const roots: number[] = [];
+    const parents = new Set(nodes.flatMap((node) => node.parent === null ? [] : [node.parent]));
+    const splitSkins = nodes.filter((node) => node.skin !== undefined && node.mesh !== undefined && parents.has(node.id));
+    const splitIds = new Set(splitSkins.map((node) => node.id));
     nodes.forEach((node, i) => {
       pace.tick();
-      if (node.parent === null || (node.skin !== undefined && node.mesh !== undefined)) roots.push(first + i);
+      if (node.parent === null || (node.skin !== undefined && node.mesh !== undefined && !splitIds.has(node.id))) roots.push(first + i);
       else children.set(lookup(local, node.parent, "parent node"), [...(children.get(lookup(local, node.parent, "parent node")) ?? []), first + i]);
     });
     const skinsHere = new Map<string, number>();
     for (const skin of instance.document.skins) {
       step(0.72);
       if (skin.inverseBind.length !== skin.joints.length) throw new Error(`skin ${skin.id}: ${skin.joints.length} joints need as many inverse bind matrices, got ${skin.inverseBind.length}`);
-      if (!inverseBind.has(skin.id)) inverseBind.set(skin.id, buffer.add(skin.inverseBind.flat(), ComponentType.Float, "MAT4"));
+      if (!inverseBind.has(skin.id)) inverseBind.set(skin.id, buffer.add(skin.inverseBind.flat(), ComponentType.Float, "MAT4", { usage: "inverse-bind" }));
       skinsHere.set(skin.id, gltfSkins.length);
       gltfSkins.push({ name: skin.id, joints: skin.joints.map((joint) => lookup(ids, joint, "joint node")), inverseBindMatrices: inverseBind.get(skin.id)! });
     }
-    nodes.forEach((node, i) => gltfNodes.push(nodeJson(node, posed?.local[node.id] ?? node, meshIndex, skinsHere, children.get(i), options.compact === true)));
+    nodes.forEach((node, i) => {
+      if (splitIds.has(node.id)) {
+        const { mesh: _mesh, skin: _skin, ...skeleton } = node;
+        gltfNodes.push(nodeJson(skeleton, posed?.local[node.id] ?? node, meshIndex, skinsHere, children.get(i), options.compact === true));
+      } else gltfNodes.push(nodeJson(node, posed?.local[node.id] ?? node, meshIndex, skinsHere, children.get(i), options.compact === true));
+    });
+    const names = new Set(nodes.map((node) => node.id));
+    splitSkins.forEach((node, i) => {
+      let id = `${node.id}-skin-mesh`;
+      while (names.has(id)) id += "-mesh";
+      names.add(id);
+      const skinNode = { id, parent: null, translation: [0, 0, 0] as const, rotation: [0, 0, 0, 1] as const, scale: [1, 1, 1] as const, mesh: node.mesh!, skin: node.skin! };
+      roots.push(first + nodes.length + i);
+      gltfNodes.push(nodeJson(skinNode, skinNode, meshIndex, skinsHere, undefined, options.compact === true));
+    });
     instanceNodes.push(ids);
     sceneRoots.push(roots);
   }

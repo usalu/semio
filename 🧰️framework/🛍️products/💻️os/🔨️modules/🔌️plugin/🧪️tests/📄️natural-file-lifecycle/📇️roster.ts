@@ -7,7 +7,7 @@ const fixtures = join(process.cwd(), "🧰️framework/🛍️products/💻️os
 const roster = JSON.parse(readFileSync(join(fixtures, "📇️surfaces.json"), "utf8")) as { surfaces: { owner: string; editorApp: string; viewerApp: string; naturalFile: string }[] };
 const lifecycle = JSON.parse(readFileSync(join(fixtures, "🔣️.json"), "utf8")) as { formats: { appId: string; formatKind: string; extension: string; mediaType: string; binary: boolean }[]; capabilityGaps?: { appId: string; reason: string }[] };
 const authored = () => {
-  const result: string[] = [];
+  const result = new Map<string, string>();
   const artifacts = join(process.cwd(), "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts");
   for (const name of readdirSync(artifacts)) {
     const file = join(artifacts, name, "🧩️composition/🔣️.json");
@@ -17,24 +17,28 @@ const authored = () => {
     const viewers = source.apps.filter((app: { role: string }) => app.role === "viewer");
     expect(editors.length).toBe(viewers.length);
     expect(source.playgrounds.length).toBe(editors.length);
-    for (const entry of source.playgrounds) result.push(entry.app);
+    for (const entry of source.playgrounds) result.set(entry.app, entry.owner);
   }
-  result.push("s.energy.model@1/*#editor");
-  return result.sort();
+  result.set("s.energy.model@1/*#editor", "energy");
+  return result;
 };
 test("validates language-neutral source surfaces using independent Ajv", () => {
   expect(new Ajv().validate(JSON.parse(readFileSync(join(fixtures, "📇️surfaces.schema.json"), "utf8")), roster)).toBe(true);
   expect(new Ajv().validate(JSON.parse(readFileSync(join(fixtures, "📄️lifecycle.schema.json"), "utf8")), lifecycle)).toBe(true);
 });
 test("matches every authored source editor and paired viewer exactly once", () => {
-  expect(roster.surfaces.map(row => row.editorApp).sort()).toEqual(authored());
+  const owners = authored();
+  expect(roster.surfaces.map(row => row.editorApp).sort()).toEqual([...owners.keys()].sort());
   expect(new Set(roster.surfaces.map(row => row.editorApp)).size).toBe(roster.surfaces.length);
-  for (const row of roster.surfaces) expect(row.viewerApp).toBe(row.editorApp.replace(/#editor$/u, "#viewer"));
+  for (const row of roster.surfaces) {
+    expect(row.owner).toBe(owners.get(row.editorApp));
+    expect(row.viewerApp).toBe(row.editorApp.replace(/#editor$/u, "#viewer"));
+  }
 });
 test("partitions source surfaces into exact native codec declarations or explicit required gaps", () => {
   const formats = lifecycle.formats.map(row => row.appId), gaps = (lifecycle.capabilityGaps ?? []).map(row => row.appId);
   expect(new Set([...formats, ...gaps]).size).toBe(formats.length + gaps.length);
-  expect([...formats, ...gaps].sort()).toEqual(authored());
+  expect([...formats, ...gaps].sort()).toEqual([...authored().keys()].sort());
   expect(gaps.sort()).toEqual(roster.surfaces.filter(row => row.naturalFile === "missing").map(row => row.editorApp).sort());
 });
 test("requires natural file capability on every supported source editor", () => {

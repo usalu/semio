@@ -183,9 +183,9 @@ pub fn checkerboard_rgba(width: u32, height: u32, light_cell: u8, dark_cell: u8)
 }
 
 
-#[path = "📌️held-previews/🦀️.rs"]
+#[path = "../✍️gesture/📌️held-previews/🦀️.rs"]
 pub mod held_previews;
-#[path = "📮️resend/🦀️.rs"]
+#[path = "../✍️gesture/📮️resend/🦀️.rs"]
 pub mod resend;
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -238,5 +238,5 @@ pub fn gradient_color(stops: &[(u32, [u8; 4])], position: f64) -> [u8; 4] {
 
 /// ✉️ Maximum encoded retouch path bytes in one edit.
 pub const RETOUCH_PATH_BYTES:usize=15*1024;
-#[path = "🪢️compaction/🦀️.rs"]
+#[path = "../✍️gesture/🪢️compaction/🦀️.rs"]
 pub mod compaction;

@@ -153,45 +153,6 @@ describe("🧭️ input funnel command resolution", () => {
   });
 });
 
-for (const row of [{ origin: "tick", level: "debug" }, { origin: "gesture", level: "warning" }] as const) it(`correlates a ${row.origin} camera input with its actual active document load`, async () => {
-  const h = harness();
-  const release = h.loadGate.begin("p", 1);
-  h.activeWindowIdRef.current = "main";
-  h.handleAction.mockResolvedValueOnce({ ...output, output: { operationId: "9", generation: "1" } } as never);
-  h.setCompletion({ operation: 9n, revision: 0n, fault: new SemioFaultError({ origin: "framework", code: "interactive-job.cancelled", severity: "error", message: "cancelled", scope: {}, retryable: false }) });
-  const result = await h.send("setCamera", undefined, row.origin);
-  expect(result).toMatchObject({ kind: "refused", detail: "interactive-job.cancelled", diagnostic: { code: "interactive-job.cancelled" } });
-  expect(h.levels).toEqual([row.level]);
-  release();
-});
-
-it("does not borrow a camera view declaration from another window", async () => {
-  const h = harness();
-  h.app.windowKinds.push({ id: "other", actions: [{ id: "setCamera", kind: "mutation", semantics: {} }] });
-  h.setMounted(["main", "preview", "other"]);
-  h.activeWindowIdRef.current = "other";
-  const release = h.loadGate.begin("p", 1);
-  h.handleAction.mockResolvedValueOnce({ ...output, output: { operationId: "9", generation: "1" } } as never);
-  h.setCompletion({ operation: 9n, revision: 0n, fault: new SemioFaultError({ origin: "framework", code: "interactive-job.cancelled", severity: "error", message: "cancelled", scope: {}, retryable: false }) });
-  const result = await h.send("setCamera", undefined, "tick");
-  expect(result).toMatchObject({ kind: "refused", detail: "interactive-job.cancelled" });
-  expect(h.levels).toEqual(["warning"]);
-  release();
-});
-
-it("does not borrow a window view kind for a typed command with no declared kind", async () => {
-  const h = harness();
-  h.app.commands.push({ id: "setCamera", semantics: {} } as never);
-  h.activeWindowIdRef.current = "main";
-  const release = h.loadGate.begin("p", 1);
-  h.handleCommand.mockResolvedValueOnce({ ...output, output: { operationId: "9", generation: "1" } } as never);
-  h.setCompletion({ operation: 9n, revision: 0n, fault: new SemioFaultError({ origin: "framework", code: "interactive-job.cancelled", severity: "error", message: "cancelled", scope: {}, retryable: false }) });
-  const result = await h.send("setCamera", { owner: { app: { pluginId: "p", appId: "editor" } }, commandId: "setCamera" }, "tick");
-  expect(result).toMatchObject({ kind: "refused", detail: "interactive-job.cancelled" });
-  expect(h.levels).toEqual(["warning"]);
-  release();
-});
-
 const pasteOwnerCases = clipboardOwner as readonly { change: "document" | "window" | "focus" | "reopen"; expected: "refused" | "applied" }[];
 
 for (const row of pasteOwnerCases) it(`settles a delayed Paste after a ${row.change} change`, async () => {

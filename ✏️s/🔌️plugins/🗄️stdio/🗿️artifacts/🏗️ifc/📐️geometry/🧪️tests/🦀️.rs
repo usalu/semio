@@ -13,3 +13,18 @@ fn arc_sampling_obeys_original_caller_control(){let mut calls=0;let mut progress
 
 #[test]
 fn geometry_defaults_match_canonical_schema(){let value=semio_framework_pack_json::parse(&fixture!("📜️limits.json"),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();let defaults=GeometryLimits::default();assert_eq!(defaults.work as u64,value["default"]["work"].as_u64().unwrap());assert_eq!(defaults.vertices as u64,value["default"]["vertices"].as_u64().unwrap());assert_eq!(defaults.triangles as u64,value["default"]["triangles"].as_u64().unwrap());assert_eq!(defaults.depth as u64,value["default"]["depth"].as_u64().unwrap());}
+
+#[test]
+fn camera_frames_models_at_their_actual_scale() {
+    let cases = semio_framework_pack_json::parse(include_str!("camera-cases.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for case in cases.as_array().unwrap() {
+        let point = |name: &str| std::array::from_fn(|i| case[name][i].as_f64().unwrap());
+        let (position, target) = payload_camera([point("min"), point("max")]).unwrap();
+        let expected_position: Point = point("position");
+        let expected_target: Point = point("target");
+        for i in 0..3 {
+            assert!((position[i] - expected_position[i]).abs() <= 1e-12 * expected_position[i].abs().max(1e-12));
+            assert!((target[i] - expected_target[i]).abs() <= 1e-12 * expected_target[i].abs().max(1e-12));
+        }
+    }
+}

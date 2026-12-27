@@ -1,6 +1,9 @@
 /** 🔸️ The document transfer ref phase of useDocumentTransferAndTabs. */
+import { lostGesturesV1 } from "../../../📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts";
+import { KEY_SELECTS_V1, toolChoiceV1 } from "../../🧰️tool-choice/🟦️.ts";
 import { keptWindowConfigsV1 } from "../../../💾️kept-view/🪟️window-configs/🟦️.ts";
 import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
+import { whenTransfersEndV1 } from "../../🗃️browser-documents/🟦️.ts";
 import { resolveRuntimeKeyV1 } from "../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
 import { FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, type LocalizedLabel, panelTabKindId, resolveModeTools, resolveProgramCommandAddressV1, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID } from "@semio-tech/framework";
@@ -20,11 +23,13 @@ import type { BrowserActorPanelHostV1 } from "../../../🛠️ShellHelpers/🌳�
 import { uiIntentToActionDescriptor } from "../../../🗣️Interpreter/🎬️intent-descriptor/🟦️.ts";
 import { captureSystemMediaPaste, workspacePasteKeybinding } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { MEDIA_SIZE_REFUSED_CODE_V1, mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1, mediaClipboardPortsV1, offerPastedMediaV1, routeMediaFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_MEDIA_PLACE_ARG, systemPasteArgsV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
-import { importDroppedFilesV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
+import { droppedSetNoticeTextV1, importDroppedFilesV1, takesDroppedSetV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
 import { resolveDispatchTarget } from "../../🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
 import { surfacePointV1 } from "../../../🛠️ShellHelpers/📍️surface-point/🟦️.ts";
 import { externalTextFragment } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { droppedSizeV1, planDroppedFilesV1 } from "../../🛬️natural-file-drop/🧩️placement/🟦️.ts";
+import { naturalFileActionV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
+import { commandWireMarkupBytesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { documentTransferNoticeTextV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { SVG_MEDIA_TYPE_V1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🧭️route/🟦️.ts";
 import { FRAMEWORK_CHAT_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
@@ -34,7 +39,9 @@ import type { buildScopeState } from "../🔶️scope/🟦️.tsx";
 import { gestureCommandsOfActionsV1, registerGestureCommandSourceV1 } from "../../../🎛️gesture-bar/🟦️.tsx";
 import { runAfterGestureLanesV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { createKeyChainV1 } from "../../⛓️key-chain/🟦️.ts";
+import { actsOncePerPressV1, heldCommandsV1 } from "../../⏸️held-command/🟦️.ts";
 import { droppedWindowV1, installNaturalFileDropV1, type NaturalFileHoldV1, type NaturalFilePlacementV1 } from "../../🛬️natural-file-drop/🟦️.ts";
+import { openingStateV1 } from "../../🔀️document-switch/🟦️.ts";
 import { DROP_OPENING_POLL_MS_V1, droppedFilesHeldV1, droppedOpeningCodeV1, droppedOpeningTextV1, holdDroppedFilesV1, type DroppedDocumentSignalsV1 } from "../../🛬️natural-file-drop/⏳️opening/🟦️.ts";
 import { documentOpeningV1 } from "../../🛟️browser-recovery/🟦️.ts";
 import { NEW_DOCUMENT_COMMAND_V1, offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
@@ -48,6 +55,9 @@ const afterGestureLanes = <T,>(run: () => Promise<T>): Promise<T> => shellInputB
 const entrySteps = createEntryStepsV1();
 
 
+/** 📥️ The kind a file dropped while a drawing opens is kept under until the opening is over. */
+const DROPPED_FILES_CHOICE_V1 = "openDroppedFiles";
+
 /** 🔹 Builds documentTransferRef, revealAgentApproval, revealedApprovalIdsRef, handleAppKeydown of useDocumentTransferAndTabs. */
 export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable }: Pick<ReturnType<typeof buildScopeState>, "openKeptFile" | "returnToProgram" | "exportDocumentArchive" | "importDocumentArchive" | "exportMediaFile" | "saveNaturalFile" | "openNaturalFile" | "newDocument" | "saveDocument" | "renameDocument" | "trackDocumentTransfer" | "notifyDocumentTransfer" | "dispatch" | "agentBridge" | "session" | "focusedApp" | "focusedWindowInstancesRef" | "activeWindowIdRef" | "focusedSpawnedId" | "effectiveModeLayoutRef" | "uiKeybindingOverrides" | "activeUtilityByWindowIdRef" | "onAction" | "utilityGenerationFor" | "activeToolIdRef" | "toolGeneration" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "showTransientNotice" | "clipboardFragmentRef" | "clipboardQueue" | "actionPaneExpandedByWindowIdRef" | "actionPaneStagedArgsByKeyRef" | "scope" | "openDocumentSessionsRef" | "localDocumentOwnerRegistry" | "panel" | "foldSpaceDirectoryRef" | "browserActorUiByRuntimeKeyRef" | "browserActorUiVersion" | "onBrowserActorIntent" | "onActionStable"> & { readonly core: ShellCoreAfterThemeDriverSettings }) {
   const [documentsView, setDocumentsView] = useState<Readonly<{ renaming: string | null }> | null>(null);
@@ -56,22 +66,34 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
     const documentId = await saveDocument();
     if (documentId !== null) setDocumentsView({ renaming: documentId });
   };
-  const documentTransferRef = useRef({ openKeptFile, returnToProgram, exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer });
+  const whenTransfersEnd = (ended: () => void) => whenTransfersEndV1(core.documentTransfersRef, core.taskManagerListenersRef, ended);
+  const transfer = { openKeptFile, returnToProgram, exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer, whenTransfersEnd };
+  const documentTransferRef = useRef(transfer);
+  documentTransferRef.current = transfer;
   core.documentTransferRef = documentTransferRef;
-  documentTransferRef.current = { openKeptFile, returnToProgram, exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer };
-  const importDroppedFiles = (files: readonly File[], target: EventTarget | null): Promise<void> | undefined => {
+  const importDroppedFiles = (files: readonly File[], target: EventTarget | null, tree?: () => Promise<readonly File[]>): Promise<void> | undefined => {
     const windowId = droppedWindowV1(document, target, activeWindowIdRef.current)?.element.id;
     if (!session || !windowId) return undefined;
     const { app } = resolveDispatchTarget({ ...core, panel, session, action: { controllerId: session.app.controllerId, action: "", args: { windowId } } }).targetSession;
-    return importDroppedFilesV1(app, windowId, files, { open: (file) => documentTransferRef.current.openNaturalFile(file), dispatch: async (action) => void (await onAction(action)) });
+    const ports: Parameters<typeof importDroppedFilesV1>[3] = { open: (file) => documentTransferRef.current.openNaturalFile(file), dispatch: async (action) => void (await onAction(action)), refuse: (name, maximumBytes) => documentTransferRef.current.notifyDocumentTransfer("import-size-limit", name, "error", { maximumBytes }), report: (report) => {
+      const text = droppedSetNoticeTextV1(report, uiLocale);
+      if (text !== undefined) showTransientNotice(text, "warning", "file-drop.skipped");
+    } };
+    if (tree === undefined || !takesDroppedSetV1(app)) return importDroppedFilesV1(app, windowId, files, ports);
+    const failed = () => documentTransferRef.current.notifyDocumentTransfer("import-failed", files[0]?.name ?? "", "error");
+    return tree().then((inside) => importDroppedFilesV1(app, windowId, inside, ports) ?? failed(), (error: unknown) => {
+      failed();
+      console.warn("[os-shell] dropped folder reading failed", error);
+    });
   };
   const placeDroppedFilesRef = useRef<NaturalFilePlacementV1>(() => undefined);
-  placeDroppedFilesRef.current = (files, target, client) => {
+  useEffect(() => lostGesturesV1.subscribe(() => notifyDocumentTransfer("stroke-lost", "", "error")), [notifyDocumentTransfer]);
+  placeDroppedFilesRef.current = (files, target, client, tree) => {
     const found = droppedWindowV1(document, target, activeWindowIdRef.current);
     const surface = found?.under === false ? found.element.querySelector("[data-drawing-surface]") : (target as Partial<Element> | null)?.closest?.("[data-drawing-surface]");
     const app = focusedApp ?? session?.app;
     const ports = mediaClipboardPortsV1(app);
-    if (!surface || !app || ports.length === 0 || files.length === 0) return importDroppedFiles(files, target);
+    if (!surface || !app || ports.length === 0 || files.length === 0) return importDroppedFiles(files, target, tree);
     const windowId = surface.getAttribute("data-window-instance-id") ?? undefined;
     const point = found?.under === false ? undefined : surfacePointV1(surface, client.x, client.y);
     return (async () => {
@@ -80,7 +102,7 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
       for (const group of routed.groups.filter((entry) => entry.port.maximumCount !== undefined))
         await onAction({ controllerId: app.controllerId, action: "paste", args: { windowId, [SYSTEM_MEDIA_ARG]: offerPastedMediaV1(group.files), ...(point === undefined ? {} : { [SYSTEM_MEDIA_PLACE_ARG]: point }) } });
       const single = routed.groups.filter((entry) => entry.port.maximumCount === undefined).flatMap((entry) => entry.files);
-      const steps = await planDroppedFilesV1(single, point, droppedSizeV1, ports.some((port) => port.mimeTypes.includes(SVG_MEDIA_TYPE_V1)));
+      const steps = await planDroppedFilesV1(single, point, droppedSizeV1, ports.some((port) => port.mimeTypes.includes(SVG_MEDIA_TYPE_V1)) && !ports.some((port) => naturalFileActionV1(app, port.action) !== null), commandWireMarkupBytesV1(session?.pluginId ?? ""));
       if (steps.length > 1) showTransientNotice(mediaClipboardNoticeTextV1("drop-steps", uiLocale), "warning", mediaClipboardNoticeCodeV1("drop-steps"));
       for (const step of steps) {
         if (step.kind === "paste") {
@@ -106,7 +128,13 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
       return null;
     });
   };
-  useEffect(() => installNaturalFileDropV1(window, (file) => documentTransferRef.current.openNaturalFile(file), (files, target, client) => placeDroppedFilesRef.current(files, target, client), (files, client) => holdDroppedRef.current(files, client)), []);
+  useEffect(() => installNaturalFileDropV1(window, (file) => {
+    const open = () => documentTransferRef.current.openNaturalFile(file);
+    return openingStateV1.keep(DROPPED_FILES_CHOICE_V1, () => void open()) ? Promise.resolve() : open();
+  }, (files, target, client, tree) => {
+    const place = () => placeDroppedFilesRef.current(files, target, client, tree);
+    return openingStateV1.keep(DROPPED_FILES_CHOICE_V1, () => void place()) ? undefined : place();
+  }, (files, client) => holdDroppedRef.current(files, client)), []);
   //#endregion 📤️DocumentTransfer
   /** ⛩️ An approval request has ONE affordance: its row in the agent conversation. Revealing the chat panel
    * is what makes it visible; `focus` additionally moves keyboard focus onto it (the footer notice's
@@ -147,6 +175,16 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
     (event: globalThis.KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || !session) return;
       const keyApp = focusedApp ?? session.app;
+      if (heldCommandsV1.open()) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          heldCommandsV1.cancel();
+          return;
+        }
+        const merges = (binding: (typeof keyApp.keybindings)[number]) => keyApp.windowKinds.some((kind) => resolveWindowActions(keyApp, kind).some((action) => action.id === binding.action.action && action.repeatMerges))
+          && effectiveChordsV1(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args), uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord));
+        if (!["Shift", "Control", "Alt", "Meta"].includes(event.key) && !keyApp.keybindings.some(merges)) heldCommandsV1.commit();
+      }
       const instances = focusedWindowInstancesRef.current;
       const focusedWindowId = activeWindowIdRef.current ?? (focusedSpawnedId !== null ? (instances[0]?.id ?? null) : (session.viewState.windowId ?? session.viewState.activeWindowKindId ?? null));
       const mounted: readonly WindowScopeInstanceV1[] = modeLayoutStacksV1(effectiveModeLayoutRef.current)
@@ -240,7 +278,8 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
         const windowId = [hoveredWindowIdV1(scope.rootRef.current), focusedWindowId, activeWindowIdRef.current, ...mounted.map((instance) => instance.id)].find((id) => offers(id ?? null));
         if (windowId) {
           event.preventDefault();
-          if (activeUtilityByWindowIdRef.current[windowId] !== shortcutUtilityId) void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { windowId, utilityId: shortcutUtilityId } })));
+          toolChoiceV1.chose(windowId, shortcutUtilityId);
+          if (activeUtilityByWindowIdRef.current[windowId] !== shortcutUtilityId) void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { windowId, utilityId: shortcutUtilityId, [KEY_SELECTS_V1]: true } })));
           return;
         }
       }
@@ -249,6 +288,10 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
         for (const chord of effectiveChordsV1(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args), uiKeybindingOverrides)) {
           if (!keyboardEventMatchesChord(event, chord)) continue;
           if (reservedChords.has(chord)) continue;
+          if (event.repeat && actsOncePerPressV1(binding.action.action, [...(keyApp.commands ?? []), ...(keyApp.modes.find((mode) => mode.id === (session.viewState.activeModeId ?? keyApp.defaultModeId))?.commands ?? [])])) {
+            event.preventDefault();
+            return;
+          }
           if (appFindV1(binding.action.action, binding.action.args)) {
             event.preventDefault();
             void onAction(binding.action);
@@ -291,6 +334,11 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
             void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...binding.action, args: { ...start, windowId: targetWindowId } })));
             return;
           }
+          if (definition.repeatMerges) {
+            const args = { ...(typeof binding.action.args === "object" && binding.action.args !== null ? (binding.action.args as Record<string, unknown>) : {}), windowId: targetWindowId };
+            heldCommandsV1.press(event.code, definition.id, (step) => afterGestureLanes(() => onAction({ ...binding.action, args: { ...args, ...step } })));
+            return;
+          }
           if (actionRequiresStagedForm(definition) && !keybindingInvokesWithArgs(definition, binding.action.args)) {
             const paste = workspacePasteKeybinding(definition.id, targetWindowId);
             if (paste) {
@@ -325,7 +373,7 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
     },
     [onAction, session, focusedApp, focusedSpawnedId, appLabelsOverlay, showTransientNotice, uiKeybindingOverrides, uiLocale, uiTerminology, utilityGenerationFor, toolGeneration],
   );
-  useShellKeydown(scope.rootRef, handleAppKeydown, [handleAppKeydown]);
+  useShellKeydown(scope.rootRef, handleAppKeydown);
   useEffect(() => {
     if (!session) return;
     const keyApp = focusedApp ?? session.app;
@@ -349,10 +397,21 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
       forget();
       tap();
     };
+    const release = (event: globalThis.KeyboardEvent) => heldCommandsV1.release(event.code);
+    const settle = () => void heldCommandsV1.commit();
     document.addEventListener("keyup", onKeyUp);
+    document.addEventListener("keyup", release);
+    document.addEventListener("visibilitychange", settle);
     window.addEventListener("pointerdown", forget, true);
+    window.addEventListener("pointerdown", settle, true);
     window.addEventListener("blur", forget);
+    window.addEventListener("blur", settle);
     return () => {
+      settle();
+      document.removeEventListener("keyup", release);
+      document.removeEventListener("visibilitychange", settle);
+      window.removeEventListener("pointerdown", settle, true);
+      window.removeEventListener("blur", settle);
       document.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("pointerdown", forget, true);
       window.removeEventListener("blur", forget);

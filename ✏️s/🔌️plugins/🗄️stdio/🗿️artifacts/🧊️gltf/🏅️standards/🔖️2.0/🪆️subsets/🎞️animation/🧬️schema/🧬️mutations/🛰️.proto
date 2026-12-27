@@ -4,6 +4,9 @@ import "🎞️animation/🌱️create/🛰️.proto";
 import "🎞️animation/🗑️delete/🛰️.proto";
 import "🎞️animation/🚚️move/🛰️.proto";
 import "🎞️animation/🔀️reorder/🛰️.proto";
+import "🎞️animation/🏷️rename/🛰️.proto";
+import "🎞️animation/🛤️change-channel/🛰️.proto";
+import "🎞️animation/📈️change-sampler/🛰️.proto";
 
 message GltfAnimationMutation {
   oneof mutation {
@@ -11,5 +14,8 @@ message GltfAnimationMutation {
     GltfDeleteAnimationPayloadV1 delete_animation = 2;
     GltfMoveAnimationPayloadV1 move_animation = 3;
     GltfReorderAnimationsPayloadV1 reorder_animations = 4;
+    GltfChangeAnimationNameMutationV1 change_animation_name = 5;
+    GltfChangeAnimationChannelMutationV1 change_animation_channel = 6;
+    GltfChangeAnimationSamplerMutationV1 change_animation_sampler = 7;
   }
 }

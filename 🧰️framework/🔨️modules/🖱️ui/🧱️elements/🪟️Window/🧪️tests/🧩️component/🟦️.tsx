@@ -1,5 +1,5 @@
 // #region 🔌️Adapters
-import { fireEvent, render, within } from "@testing-library/react";
+import { act, fireEvent, render, within } from "@testing-library/react";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Window, WindowToolBand } from "../../🟦️.tsx";
@@ -19,6 +19,8 @@ import { UiMobileProvider } from "../../../../🔨️modules/📱️ui-mobile-co
 import { createMemoryStoragePort } from "../../../../🔨️modules/🗄️storage-port/🟦️.ts";
 import { ShellScopeProvider, createShellScope, useShellKeydown } from "../../../🐚️ShellScope/🟦️.tsx";
 import paneEdges from "../🧫️fixtures/pane-edges.json";
+import typedKeys from "../🧫️fixtures/⌨️typed-keys/🔣️.json";
+import { engagementKeySurface, routeEngagementKey } from "../../../🔍️WindowSearch/🟦️.tsx";
 import toolSteps from "../🧫️fixtures/🪜️tool-step/🔣️.json";
 import { Pane } from "../../../📌️WindowPane/🟦️.tsx";
 import { type Anchor } from "../../../../🔨️modules/⚓️panel-anchor/🟦️.ts";
@@ -26,6 +28,75 @@ import Decimal from "decimal.js";
 import { WindowChrome } from "../../../🗂️WindowChrome/🟦️.tsx";
 import windowActionsSearchPanes from "../../../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/🎬️window-actions-search-panes/🔣️.json";
 // #endregion 🔌️Adapters
+
+it("searches with a typed letter only where no field takes it, and moves the focus there only after the key has landed", () => {
+  const markup: Record<string, React.ReactElement> = { button: <button type="button" data-testid="target">Row</button>, panel: <div data-slot="panel"><button type="button" data-testid="target">Row</button></div>, sheet: <div data-slot="mobile-panel-content"><button type="button" data-testid="target">Row</button></div>, text: <input type="text" data-testid="target" />, number: <input type="number" data-testid="target" />, textarea: <textarea data-testid="target" />, editable: <div contentEditable suppressContentEditableWarning tabIndex={0} data-testid="target" ref={(node) => { if (node) Object.defineProperty(node, "isContentEditable", { configurable: true, value: true }); }} /> };
+  for (const locale of typedKeys.locales) for (const entry of typedKeys.targets) {
+    const root = document.createElement("div"), app = document.createElement("div"), portal = document.createElement("div");
+    root.append(app, portal);
+    document.body.append(root);
+    const scope = createShellScope({ shellId: "typed-" + locale.locale + "-" + entry.markup, storage: createMemoryStoragePort(), initialLocale: locale.locale as "en" | "de" });
+    scope.rootRef.current = root;
+    scope.portalLayerRef.current = portal;
+    const published = vi.fn();
+    const view = render(<ShellScopeProvider scope={scope}><Window id="typed-window" active search={{ input: { placeholder: uiDataLabel(locale.placeholder), onChange: published } }}>{markup[entry.markup]}</Window></ShellScopeProvider>, { container: app });
+    try {
+      const target = view.getByTestId("target");
+      vi.useFakeTimers();
+      target.focus();
+      fireEvent.keyDown(target, { key: "F" });
+      expect(document.activeElement, locale.locale + ": " + entry.name).toBe(target);
+      act(() => void vi.runAllTimers());
+      const searched = view.queryByPlaceholderText(locale.placeholder) as HTMLInputElement | null;
+      expect([searched?.value ?? null, searched !== null && document.activeElement === searched], locale.locale + ": " + entry.name).toEqual(entry.searches ? ["F", true] : [null, false]);
+      expect(published.mock.calls, locale.locale + ": " + entry.name).toEqual(entry.searches ? [["F"]] : []);
+    } finally {
+      vi.useRealTimers();
+      view.unmount();
+      root.remove();
+    }
+  }
+});
+
+it("lets a keyed tool's option keys act from a panel without opening the typed line", () => {
+  const view = render(<div data-slot="panel"><button type="button" data-testid="row">Row</button></div>);
+  const published = vi.fn(), picked = vi.fn();
+  const row = view.getByTestId("row");
+  const search = { sessionActive: true, input: { onChange: published }, possibles: [{ id: "round", label: "Round", shortcut: "r", onSelect: picked }] };
+  const press = (key: string) => routeEngagementKey(search, { key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, defaultPrevented: false, isComposing: false, target: row });
+  expect(engagementKeySurface(row)).toBe("control");
+  expect([press("5"), press("x")]).toEqual([null, null]);
+  expect(published).not.toHaveBeenCalled();
+  expect([press("r")?.kind, picked.mock.calls.length]).toEqual(["select", 1]);
+  view.unmount();
+});
+
+it("leaves a letter alone that a shortcut takes, although the shortcut subscribed after the window", () => {
+  const root = document.createElement("div");
+  document.body.append(root);
+  const scope = createShellScope({ shellId: "typed-shortcut", storage: createMemoryStoragePort(), initialLocale: "en" });
+  scope.rootRef.current = root;
+  const published = vi.fn(), taken = vi.fn((event: KeyboardEvent) => event.preventDefault());
+  function Shortcut() {
+    useShellKeydown(scope.rootRef, taken);
+    return null;
+  }
+  const scene = (bound: boolean) => <ShellScopeProvider scope={scope}><Window id="shortcut-window" active search={{ input: { placeholder: uiDataLabel("Search"), onChange: published } }}><button type="button">Canvas</button></Window>{bound && <Shortcut />}</ShellScopeProvider>;
+  const view = render(scene(false), { container: root });
+  view.rerender(scene(true));
+  vi.useFakeTimers();
+  try {
+    fireEvent.keyDown(view.getByRole("button", { name: "Canvas" }), { key: "r" });
+    act(() => void vi.runAllTimers());
+    expect(taken).toHaveBeenCalledTimes(1);
+    expect(view.queryByPlaceholderText("Search")).toBeNull();
+    expect(published).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+    view.unmount();
+    root.remove();
+  }
+});
 
 it("retains the Search draft only for the same engagement input identity", () => {
   for (const entry of windowActionsSearchPanes.draftIdentity) {
@@ -101,7 +172,7 @@ it("shows one pane body at a time in a mobile window, in both explicit locales",
   }
 });
 
-it("unfolds only Search for admitted printable keys in either explicit locale", () => {
+it("unfolds only Search for admitted printable keys in either explicit locale", async () => {
   for (const locale of searchRouting.locales) for (const entry of searchRouting.cases) {
     const root = document.createElement("div"), app = document.createElement("div"), portal = document.createElement("div");
     root.append(app, portal);
@@ -119,6 +190,7 @@ it("unfolds only Search for admitted printable keys in either explicit locale", 
       expect(view.queryByPlaceholderText(locale.placeholder)).toBeNull();
       expect(view.queryByTestId("action-content")).toBeNull();
       fireEvent.keyDown(app, entry);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
       expect(view.queryByPlaceholderText(locale.placeholder) !== null, locale.locale + ":" + entry.id).toBe(entry.searchVisible);
       expect(view.queryByTestId("action-content") !== null, locale.locale + ":" + entry.id).toBe(entry.actionsVisible);
     } finally {
@@ -483,11 +555,11 @@ it("shows the check result on neutral ground, never as an active control", () =>
 it("types a key into the entry field only when no shortcut took it, however late the shortcut registered", async () => {
   const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
   const taken: string[] = [], sent: string[] = [];
-  const Shortcuts = ({ round }: { round: number }) => {
-    useShellKeydown(scope.rootRef, (event) => { if (event.key === "m") { taken.push(event.key); event.preventDefault(); } }, [round]);
+  const Shortcuts = () => {
+    useShellKeydown(scope.rootRef, (event) => { if (event.key === "m") { taken.push(event.key); event.preventDefault(); } });
     return null;
   };
-  const shell = (round: number) => <div ref={(node) => { scope.rootRef.current = node; }}><ShellScopeProvider scope={scope}><Window id="order-window" active search={{ input: { id: "order-window.entry", placeholder: uiDataLabel("Length"), value: "", onChange: (text) => sent.push(text) } }}><button type="button" data-testid="drawing">Drawing</button></Window><Shortcuts round={round} /></ShellScopeProvider></div>;
+  const shell = (round: number) => <div ref={(node) => { scope.rootRef.current = node; }}><ShellScopeProvider scope={scope}><Window id="order-window" active search={{ input: { id: "order-window.entry", placeholder: uiDataLabel("Length"), value: "", onChange: (text) => sent.push(text) } }}><button type="button" data-testid="drawing">Drawing</button></Window><Shortcuts key={round} /></ShellScopeProvider></div>;
   const view = render(shell(0));
   try {
     for (const round of [1, 2, 3]) view.rerender(shell(round));

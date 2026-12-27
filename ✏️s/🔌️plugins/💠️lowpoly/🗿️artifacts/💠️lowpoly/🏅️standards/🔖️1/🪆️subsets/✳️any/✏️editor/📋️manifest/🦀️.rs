@@ -3,12 +3,10 @@
 use super::*;
 
 //#region 🔖️Manifest
-/// 🧰️ One transform, UV or paint utility declaration with the name of its group; the `paint` group is named after the paint
-/// mode, so the shell shares its tools between that mode's windows.
+/// 🧰️ One window-local transform or UV utility with its group.
 fn lowpoly_utility(id: &str, label: impl Into<LocalizedLabel>, icon: &str, group: &str) -> UtilityDefinition {
     let group_label = match group {
         "uv" => LocalizedLabel::native("UV", "UV"),
-        "paint" => LocalizedLabel::native("Paint", "Malen"),
         _ => LocalizedLabel::native("Transform", "Transformieren"),
     };
     UtilityDefinition { group: Some(group.into()), group_label: Some(group_label), category: Some(UtilityCategory::Utilities), ..UtilityDefinition::new(id, label, icon) }
@@ -238,10 +236,10 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
             .utility(lowpoly_utility("uvMove", LocalizedLabel::native("UV Move", "UV verschieben"), "move", "uv"))
             .utility(lowpoly_utility("uvRotate", LocalizedLabel::native("UV Rotate", "UV drehen"), "rotate-cw", "uv"))
             .utility(lowpoly_utility("uvScale", LocalizedLabel::native("UV Scale", "UV skalieren"), "maximize-2", "uv"))
-            .utility(lowpoly_utility("brush", LocalizedLabel::native("Brush", "Pinsel"), "paintbrush", "paint"))
-            .utility(lowpoly_utility("eraser", LocalizedLabel::native("Eraser", "Radierer"), "eraser", "paint"))
-            .utility(lowpoly_utility("fill", LocalizedLabel::native("Fill", "Füllen"), "paint-bucket", "paint"))
-            .utility(lowpoly_utility("eyedropper", LocalizedLabel::native("Eyedropper", "Pipette"), "pipette", "paint"))
+            .tool_simple("brush", LocalizedLabel::native("Brush", "Pinsel"), "paintbrush")
+            .tool_simple("eraser", LocalizedLabel::native("Eraser", "Radierer"), "eraser")
+            .tool_simple("fill", LocalizedLabel::native("Fill", "Füllen"), "paint-bucket")
+            .tool_simple("eyedropper", LocalizedLabel::native("Eyedropper", "Pipette"), "pipette")
             // boundary, see `🧭️view/🦀️.rs`'s `🔖️MeshDomain` region), Flat hierarchy (a mesh has no
             .interaction(InteractionDefinition {
                 id: MESH_INTERACTION_DOMAIN.into(),
@@ -302,10 +300,10 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
             .keybinding_with_args("g", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("move".to_string()))]))
             .keybinding_with_args("r", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("rotate".to_string()))]))
             .keybinding_with_args("s", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("scale".to_string()))]))
-            .keybinding_with_args("shift+b", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("brush".to_string()))]))
-            .keybinding_with_args("shift+e", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("eraser".to_string()))]))
-            .keybinding_with_args("shift+i", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("eyedropper".to_string()))]))
-            .keybinding_with_args("shift+k", "setActiveUtility", semio_framework_value::DslValue::object([("utilityId".to_string(), semio_framework_value::DslValue::String("fill".to_string()))]))
+            .keybinding_with_args("shift+b", "setActiveTool", semio_framework_value::DslValue::object([("toolId".to_string(), semio_framework_value::DslValue::String("brush".to_string()))]))
+            .keybinding_with_args("shift+e", "setActiveTool", semio_framework_value::DslValue::object([("toolId".to_string(), semio_framework_value::DslValue::String("eraser".to_string()))]))
+            .keybinding_with_args("shift+i", "setActiveTool", semio_framework_value::DslValue::object([("toolId".to_string(), semio_framework_value::DslValue::String("eyedropper".to_string()))]))
+            .keybinding_with_args("shift+k", "setActiveTool", semio_framework_value::DslValue::object([("toolId".to_string(), semio_framework_value::DslValue::String("fill".to_string()))]))
             .keybinding_with_args("alt+1", "cameraView", semio_framework_value::DslValue::object([("view".to_string(), semio_framework_value::DslValue::String("front".to_string()))]))
             .keybinding_with_args("alt+shift+1", "cameraView", semio_framework_value::DslValue::object([("view".to_string(), semio_framework_value::DslValue::String("back".to_string()))]))
             .keybinding_with_args("alt+3", "cameraView", semio_framework_value::DslValue::object([("view".to_string(), semio_framework_value::DslValue::String("right".to_string()))]))

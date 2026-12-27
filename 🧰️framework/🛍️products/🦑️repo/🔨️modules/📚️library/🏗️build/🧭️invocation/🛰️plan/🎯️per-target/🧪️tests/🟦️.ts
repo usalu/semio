@@ -20,6 +20,12 @@ const answerOf=(source:World,target:string,extra:Partial<PlanAnswerV1["reply"]>=
 };
 const pause=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));
 
+test("repeated observed work reaches the caller while quiet repeats are suppressed",async()=>{
+ const source:World={tasks:[{id:"a:t0",dependsOn:[]},{id:"b:t0",dependsOn:[]}],targets:["a:t0","b:t0"]},seen:boolean[]=[];
+ await requestPerTargetPlansV1({targets:source.targets,maximumConcurrent:1,onProgress:frame=>seen.push(frame.observed===true),ask:async request=>{for(const observed of [false,false,true,true,false])request.onProgress({phase:"slice",message:{en:"waiting"},observed});return answerOf(source,request.targets[0]!);}});
+ expect(seen).toEqual([false,true,true,true,true]);
+});
+
 test("the split rules: two targets or more, never a roster, each target once",()=>{
  expect(PER_TARGET_POLICY_V1).toEqual({minimumTargets:2,maximumTargets:16,maximumConcurrent:4});
  expect(splitTargetsV1(["a:build"])).toBeUndefined();

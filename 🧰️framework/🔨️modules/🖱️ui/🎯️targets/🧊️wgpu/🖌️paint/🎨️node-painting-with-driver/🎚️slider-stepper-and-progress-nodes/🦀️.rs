@@ -111,9 +111,9 @@ fn stepper_view<'a>(stepper: &semio_ui_declaration::ui::UiNumberStepperNode, nod
 }
 
 /// 🎯️ The centred single-row text rectangle a stepper's value is painted in.
-fn stepper_geometry(view: &EditView, segment: Rect, theme: &Theme, atlas: &mut FontAtlas) -> EditGeometry {
-    let width = atlas.measure_range(&view.display, 0, view.display.len(), theme.font_size_body).min(segment.w);
-    EditGeometry { inner: Rect::new(segment.x + (segment.w - width).max(0.0) * 0.5, segment.y, width, segment.h), size: theme.font_size_body, multi: false, mono: false }
+fn stepper_geometry(view: &EditView, segment: Rect, theme: &Theme, atlas: &mut FontAtlas) -> Result<EditGeometry, semio_ui_text::GlyphAdmissionRefusal> {
+    let width = atlas.try_measure_range_face(semio_ui_text::TextFace::Sans, &view.display, 0, view.display.len(), theme.font_size_body)?.min(segment.w);
+    Ok(EditGeometry { inner: Rect::new(segment.x + (segment.w - width).max(0.0) * 0.5, segment.y, width, segment.h), size: theme.font_size_body, multi: false, mono: false })
 }
 
 /// 🔢 Paints one step of a number stepper node: segments, chrome, icons and value text.
@@ -170,7 +170,7 @@ pub(super) fn paint_number_stepper_node_step(
                 cursor.advance(4);
                 return RetainedNodePaintStep::Pending;
             }
-            let geometry = stepper_geometry(&view, value_segment, theme, atlas);
+            let Ok(geometry) = stepper_geometry(&view, value_segment, theme, atlas) else { return RetainedNodePaintStep::Fault };
             match retained_edit_span_step(&view, &geometry, (0.0, 0.0), theme, atlas, draw, cursor) {
                 RetainedNodePaintStep::Complete => {
                     cursor.advance(4);
@@ -199,7 +199,7 @@ pub(super) fn paint_number_stepper_node_step(
                 cursor.advance(7);
                 return RetainedNodePaintStep::Pending;
             }
-            let geometry = stepper_geometry(&view, value_segment, theme, atlas);
+            let Ok(geometry) = stepper_geometry(&view, value_segment, theme, atlas) else { return RetainedNodePaintStep::Fault };
             match retained_edit_caret_probe_step(&view, &geometry, atlas, cursor) {
                 RetainedNodePaintStep::Complete => {
                     cursor.advance(6);
@@ -210,7 +210,7 @@ pub(super) fn paint_number_stepper_node_step(
         }
         6 => {
             let view = stepper_view(stepper, node, mixed);
-            let geometry = stepper_geometry(&view, value_segment, theme, atlas);
+            let Ok(geometry) = stepper_geometry(&view, value_segment, theme, atlas) else { return RetainedNodePaintStep::Fault };
             match retained_edit_caret_draw(&geometry, (0.0, 0.0), theme.text, draw, cursor) {
                 RetainedNodePaintStep::Complete => {
                     cursor.advance(7);

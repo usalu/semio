@@ -8,6 +8,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
     ///
     /// 🎞️ Produces one document or declared media output while preserving the initiating pending turn.
     pub async fn produce_media(&mut self, port: &str, owner: &mut semio_os_kernel::io::control::NativeSnapshotEncodeOwner<'_,'_>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<MediaArtifact>,semio_plugin_decl_app::MediaArtifactOperationFailure> {
+        if port == "fresh-history" {
+            let archive = self.child_composition.fresh_document_archive(&*self.stores).await?;
+            return whole_document_media(port, A::DOCUMENT_SCHEMA.to_string(), &archive).await.map(Some).map_err(Into::into);
+        }
         if port == NATURAL_FILE_PORT {
             let codec = A::natural_file_codec().await.ok_or_else(|| MediaArtifactError::Payload("natural file exporter is not mounted".into()))?;
             self.as_render().refresh_cache().await?;
@@ -34,17 +38,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
                     Err(error)=>return Ok(Err(error.into())),
                 };
                 *slot = Some(media);
-                let media = slot.as_ref().unwrap();
-                let artifact = match &media.payload {
-                    MediaPayload::Intrinsic { schema, value } => MediaArtifact::encode_intrinsic(port, media.media_type, schema, value, original).map_err(|error| match error { MediaArtifactError::Value(error) => error, _ => media_projection_error() })?,
-                    MediaPayload::Structured { schema, json } => {
-                        let (port, schema, text) = copy_media_text_parts(port, schema, json, original)?;
-                        original.record_progress(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<String>(), ..Default::default() })?;
-                        MediaArtifact { descriptor: MediaArtifactDescriptor { edge_id: None, port_id: Some(port), kind_id: None, media_type: Some(media.media_type), wire: MediaWireFormat::Binary { format_kind: schema }, blob_hash: None }, data: text.into_bytes() }
-                    }
+                let media = slot.as_mut().unwrap();
+                let media_type = media.media_type;
+                let artifact = match &mut media.payload {
+                    MediaPayload::Intrinsic { schema, value } => MediaArtifact::encode_intrinsic(port, media_type, schema, value, original).map_err(|error| match error { MediaArtifactError::Value(error) => error, _ => media_projection_error() })?,
+                    MediaPayload::Structured { schema, json } => structured_media_artifact(port, media_type, schema, json, original)?,
                     MediaPayload::Binary { format_kind, blob_hash } => {
                         let (port, format_kind, blob_hash) = copy_media_text_parts(port, format_kind, blob_hash, original)?;
-                        MediaArtifact { descriptor: MediaArtifactDescriptor { edge_id: None, port_id: Some(port), kind_id: None, media_type: Some(media.media_type), wire: MediaWireFormat::Binary { format_kind }, blob_hash: Some(blob_hash) }, data: Vec::new() }
+                        MediaArtifact { descriptor: MediaArtifactDescriptor { edge_id: None, port_id: Some(port), kind_id: None, media_type: Some(media_type), wire: MediaWireFormat::Binary { format_kind }, blob_hash: Some(blob_hash) }, data: Vec::new() }
                     }
                 };
                 Ok(Ok(Some(artifact)))

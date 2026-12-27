@@ -11,7 +11,7 @@ use semio_s_artifact_draw_drawing_mutations::DrawingMutation;
 use store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory as _;
 
 /// 🧮️ Work item bound shared by the bounded drawing commands and the store preparation.
-pub const DRAWING_BOUNDED_WORK_ITEMS: usize = 4_096;
+pub const DRAWING_BOUNDED_WORK_ITEMS: usize = semio_s_artifact_draw_drawing_model::limits::EDITABLE_ITEMS;
 
 //#region 📬️StorePreparation
 /// 📬️ The drawing document lane: the store's cold preparation behind the drawing work item bound.
@@ -80,3 +80,7 @@ fn drawing_history_wire(wire: store::os_store::ArtifactOperationWire<DrawingMuta
 
 #[path="🏭️member/🦀️.rs"]pub mod member;
 pub use member::{DrawingMemberStoreProducer,DrawingMemberWirePreparationFactory,DRAWING_MEMBER_OPERATION_SCHEMA};
+
+#[cfg(test)]
+#[path="🧪️tests/🔬️large-content/🦀️.rs"]
+mod large_content_tests;

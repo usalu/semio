@@ -1,6 +1,6 @@
 /** 📝️ Window panes, staged args: the staged argument controls (reference, color, vector, number) and the form gate of an action. */
 import { type ActionArgControl, type ActionDefinition, argControl, stagedCollectionValue, unresolvedActionArgReasons, actionArgNumberFacets, type ActionArgNumberFacets, referenceIdText, referenceIdValue, type ReferenceIdType } from "@semio-tech/framework";
-import { Icon, IconSelector, Input, SharedBorderRow, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider, Stepper, Textarea, Toggle, ToggleGroup, uiDataLabel, type TreeDataItem, type UIDialogFieldBinding, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
+import { Icon, IconSelector, Input, SharedBorderRow, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider, Stepper, Textarea, Toggle, ToggleGroup, type TreeDataItem, type UIDialogFieldBinding, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { type ReactElement, useContext, useEffect, useState } from "../../../⚛️react-port/🟦️.ts";
 import { type ArgumentOption, ArgumentOptionsContext, preselectedOptions, searchedOptions } from "./🗂️picks/🟦️.ts";
 import { parseUiColorHex, uiColorHex, uiNumberCrossedBound, uiNumberDisplay, uiNumberDisplayText, uiNumberFieldKey, uiNumberKeyValue, uiNumberTypedValue } from "@semio-tech/ui-contract/component";
@@ -260,6 +260,7 @@ function StagedNumberField({ id, label, labelledBy, unit, stored, facets, disabl
       type="number"
       className="h-medium w-full min-w-0"
       value={draft ?? (stored === null ? "" : shown(stored))}
+      placeholder={required ? undefined : String(shellLabel("ui.numberInput.automatic"))}
       min={facets.min === undefined ? undefined : uiNumberDisplay(facets.min, factor)}
       max={facets.max === undefined ? undefined : uiNumberDisplay(facets.max, factor)}
       step={step === undefined ? undefined : uiNumberDisplay(step, factor)}
@@ -331,7 +332,8 @@ function renderStagedArgValueControl(def: ResolvedActionArgDef, value: unknown, 
   const control: ActionArgControl = argControl(def);
   const fieldId = field?.id ?? def.id;
   const labelledBy = field?.labelledBy;
-  switch (control.kind) {
+  const unset = value === undefined && !field?.required && (control.kind === "stepper" || control.kind === "slider" || control.kind === "dial");
+  switch (unset ? "number" : control.kind) {
     case "text": {
       const collection = def.schema.kind === "array" || def.schema.kind === "object";
       const text = typeof value === "string" ? value : collection && value != null ? JSON.stringify(value) : "";
@@ -356,7 +358,7 @@ function renderStagedArgValueControl(def: ResolvedActionArgDef, value: unknown, 
       return <StagedNumberField id={fieldId} labelledBy={labelledBy} unit={facets.displayUnit ?? facets.unit} stored={typeof value === "number" && Number.isFinite(value) ? value : null} facets={facets} disabled={disabled} required={field?.required} onCommit={(next) => onChange(next)} onClear={() => onChange(undefined)} />;
     }
     case "toggle":
-      return <Toggle id={fieldId} aria-labelledby={labelledBy} icon="check" pressed={value === true} text={uiDataLabel(def.label)} disabled={disabled} onPressedChange={(pressed) => onChange(pressed)} />;
+      return <Toggle id={fieldId} aria-labelledby={labelledBy} pressed={value === true} disabled={disabled} onPressedChange={(pressed) => onChange(pressed)} />;
     case "segmented": {
       if (def.schema.kind !== "string") throw new Error("Segmented control requires a string argument schema");
       const options = actionArgStringOptions(def.schema);

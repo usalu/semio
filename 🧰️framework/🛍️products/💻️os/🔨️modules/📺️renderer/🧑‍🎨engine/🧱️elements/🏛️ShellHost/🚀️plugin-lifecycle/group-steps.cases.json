@@ -1,0 +1,8 @@
+[
+  { "name": "ordered success", "steps": [["loaded"], ["already-loaded"]], "expected": { "completed": 2, "total": 2, "outcome": "complete" }, "calls": [0, 1], "waits": [] },
+  { "name": "in-flight requires confirmation", "steps": [["in-flight", "loaded"], ["loaded"]], "expected": { "completed": 2, "total": 2, "outcome": "complete" }, "calls": [0, 0, 1], "waits": [0] },
+  { "name": "failure stops subsequent steps", "steps": [["loaded"], ["failed"], ["loaded"]], "expected": { "completed": 1, "total": 3, "outcome": "failed", "pluginId": "1" }, "calls": [0, 1], "waits": [] },
+  { "name": "missing registry fails", "steps": [["missing-registry"], ["loaded"]], "expected": { "completed": 0, "total": 2, "outcome": "failed", "pluginId": "0" }, "calls": [0], "waits": [] },
+  { "name": "refusal stops subsequent steps", "steps": [["refused"], ["loaded"]], "expected": { "completed": 0, "total": 2, "outcome": "refused", "pluginId": "0" }, "calls": [0], "waits": [] },
+  { "name": "explicit cancellation stops", "steps": [["cancelled"], ["loaded"]], "expected": { "completed": 0, "total": 2, "outcome": "cancelled", "pluginId": "0" }, "calls": [0], "waits": [] }
+]

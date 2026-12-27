@@ -1,7 +1,11 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {heldRuntimePlaygroundRequestV1,heldRuntimeExecRequestV1,requireHeldRuntimeExecTokenV1,type HeldRuntimeBootstrapV1} from "../🟦️.ts";
+import {heldRuntimePlaygroundEntryV1,heldRuntimePlaygroundRequestV1,heldRuntimeExecRequestV1,requireHeldRuntimeExecTokenV1,type HeldRuntimeBootstrapV1} from "../🟦️.ts";
 import rows from "./🔣️.json" with {type:"json"};
+import dispatch from "./dispatch.json" with {type:"json"};
+import dispatchSchema from "./dispatch-schema.json" with {type:"json"};
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
 import execCases from "./exec.json" with {type:"json"};
 import frames from "./frames.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -41,4 +45,19 @@ test("physical bound clone matches its held digest",async()=>{
 test("bound launch cannot borrow another invocation or invented scope",async()=>{
  const {withHeldRuntimeBoundCloneV1}=await import("../🟦️.ts"),envelope=createScriptProcessEnvelope({version:1,owner:"test-runtime-foreign",maximumElapsedMilliseconds:0},{owner:"test-runtime-foreign"},Date.now());
  await withScriptProcessEnvelope(envelope,async invocation=>{await expect(withHeldRuntimeBoundCloneV1(invocation,{} as never,process.cwd(),process.cwd(),["repo","exec","--","test"])).rejects.toThrow("Live held runtime bootstrap required");});
+});
+
+test("a launch is a held parent only when nothing invoked it, so the overlay child of a sealed cut, which carries the cut's receipt, takes the ordinary route",()=>{
+ expect(new Ajv({strict:true}).validate(dispatchSchema,dispatch)).toBe(true);
+ const db=new Database(":memory:"),retained=["dev","playground","draw","react","prototype","--source-cut="+"a".repeat(64)],other=["dev","playground","draw","react","prototype"];
+ try{for(const row of dispatch){
+  const oracle=db.query("select case when not ?1 then 'ordinary' when ?2 then 'bound' when ?3 and not ?4 then 'parent' else 'ordinary' end as role").get(row.request,row.child,row.snapshot,row.invoked) as {role:string};
+  expect({...row,role:heldRuntimePlaygroundEntryV1(row.request?retained:other,row.snapshot,row.child,row.invoked)}).toEqual(row as never);
+  expect(oracle.role).toBe(row.role);
+ }}finally{db.close();}
+});
+
+test("the repository script tells the rule whether it was invoked",()=>{
+ const script=readFileSync(join(import.meta.dir,"../../../../../../../../../../📜️script.ts"),"utf8");
+ expect(script).toContain('bootstrap.heldRuntimePlaygroundEntryV1(args,(await import("node:fs")).existsSync(new URL(".snapshot.json",import.meta.url)),false,process.env[SCRIPT_PROCESS_INVOCATION_ENV]!==undefined)==="parent"');
 });

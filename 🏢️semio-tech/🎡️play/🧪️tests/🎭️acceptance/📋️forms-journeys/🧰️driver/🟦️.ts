@@ -22,10 +22,14 @@ export function template(id: string, language: Language): Template {
 export class Complaints {
   readonly list: string[] = [];
   private navigating = false;
+  private expectedRefusal: { name: string; action: string; reason: string; count: number } | undefined;
   watch(page: Page, name: string): void {
     page.on("pageerror", error => this.list.push(`${name} pageerror ${error.name}: ${error.message}`));
     page.on("console", message => {
       if (message.type() !== "error" && !/^input #\d+ .* refused: /.test(message.text())) return;
+      const refusal = /^input #\d+ (\S+) refused: (\S+) \(/.exec(message.text());
+      const expected = this.expectedRefusal;
+      if (message.type() !== "error" && expected && expected.name === name && refusal?.[1] === expected.action && refusal[2] === expected.reason) { expected.count++; return; }
       this.list.push(`${name} console ${message.text().slice(0, 2000)}`);
     });
     page.on("response", response => { if (response.status() >= 400) this.list.push(`${name} ${response.status()} ${response.url()}`); });
@@ -33,6 +37,15 @@ export class Complaints {
       const error = request.failure()?.errorText ?? "failed";
       if (!page.isClosed() && !(this.navigating && error.includes("ERR_ABORTED"))) this.list.push(`${name} ${error} ${request.url()}`);
     });
+  }
+  async expectInputRefusal(name: string, action: string, reason: string, work: () => Promise<void>): Promise<void> {
+    if (this.expectedRefusal) throw Error("A refusal expectation is already active");
+    const expected = { name, action, reason, count: 0 };
+    this.expectedRefusal = expected;
+    try {
+      await work();
+      if (expected.count !== 1) throw Error(`Expected one ${action} refusal, observed ${expected.count}`);
+    } finally { this.expectedRefusal = undefined; }
   }
   async during(navigation: () => Promise<unknown>): Promise<void> {
     this.navigating = true;
@@ -42,14 +55,29 @@ export class Complaints {
 
 export class Forms {
   scope!: Locator;
+  readonly page: Page;
+  readonly language: Language;
+  readonly complaints: Complaints;
+  private readonly info: TestInfo;
+  private readonly name: string;
   private shot = 0;
-  constructor(readonly page: Page, readonly language: Language, private readonly info: TestInfo, readonly complaints = new Complaints(), private readonly name = "a") {
+
+  constructor(page: Page, language: Language, info: TestInfo, complaints = new Complaints(), name = "a") {
+    this.page = page;
+    this.language = language;
+    this.info = info;
+    this.complaints = complaints;
+    this.name = name;
     complaints.watch(page, name);
     this.scope = page.locator("body");
   }
 
   label(key: keyof typeof journeys.labels): string {
     return journeys.labels[key][this.language];
+  }
+
+  async expectInputRefusal(action: string, reason: string, work: () => Promise<void>): Promise<void> {
+    await this.complaints.expectInputRefusal(this.name, action, reason, work);
   }
 
   /** 🪜️ One journey step: act, require a quiet console, take the picture. */

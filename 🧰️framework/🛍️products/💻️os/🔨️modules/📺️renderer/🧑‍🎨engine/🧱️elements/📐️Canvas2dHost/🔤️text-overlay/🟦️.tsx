@@ -53,13 +53,15 @@ function pressedRange(value: string, offset: number, presses: number): [number, 
 }
 
 /** 🖊️ Mounts the field while the scene publishes an edit; Escape, mod+Enter, leaving the field and a press outside it all end the session. */
-export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewportHeight, surface, onDispatch }: {
+export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewportHeight, surface, onDispatch, takeTyped }: {
   readonly layersJson: string | undefined;
   readonly camera: { readonly x: number; readonly y: number; readonly zoom: number };
   readonly viewportWidth: number;
   readonly viewportHeight: number;
   readonly surface: { readonly current: HTMLElement | null };
   readonly onDispatch: (action: string, args: Record<string, unknown>) => void;
+  /** ⌨️ Hands over what was typed before this editor arrived. */
+  readonly takeTyped?: () => string;
 }) {
   const published = useMemo(() => parseCanvas2dTextOverlay(layersJson), [layersJson]);
   const session = useRef(new TextOverlaySession());
@@ -111,9 +113,15 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
 
   useEffect(() => {
     if (!shown?.id) return;
+    const typed = takeTyped?.() ?? "";
     field.current?.focus({ preventScroll: true });
     if (shown.live) field.current?.setSelectionRange(field.current.value.length, field.current.value.length);
     else field.current?.select();
+    const element = field.current;
+    if (element && typed) {
+      element.setRangeText(typed, element.selectionStart, element.selectionEnd, "end");
+      send.current(session.current.input(element.value));
+    }
     read();
     const onPointerDown = (event: PointerEvent) => {
       if (event.target === field.current || (event.target instanceof Node && hit.current?.contains(event.target))) return;

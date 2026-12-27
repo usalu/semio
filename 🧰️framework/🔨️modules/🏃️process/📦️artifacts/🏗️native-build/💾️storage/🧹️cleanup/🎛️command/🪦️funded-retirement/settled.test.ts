@@ -22,7 +22,7 @@ test.each(cases)("$name",row=>{
   const oracle=db.query("select exists(select value from json_each(?1) intersect select value from json_each(?2)) as refuses").get(JSON.stringify(readdirSync(root)),JSON.stringify(names)) as {refuses:number};
   expect(Boolean(oracle.refuses)).toBe(row.refuses);
   const check=()=>requirePersistentFundedRetirementSettledV1(directory);
-  if(row.refuses)expect(check).toThrow("Funded child retirement continuation required");
+  if(row.refuses)expect(check).toThrow("Unsettled funded retirement retained");
   else expect(check).not.toThrow();
  }finally{rmSync(root,{recursive:true,force:true});}
 });

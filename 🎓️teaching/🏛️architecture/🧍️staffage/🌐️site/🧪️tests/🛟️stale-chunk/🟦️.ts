@@ -12,6 +12,7 @@ import { loadPlaywrightV1 } from "../../../../../../🧰️framework/🔨️modu
 import { build } from "vite";
 import { expect } from "vitest";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { RECOVERY_REVISION_ATTRIBUTE } from "../../../🎯️targets/⚛️react/🔨️modules/⚡️intent-preload/🟦️.ts";
 import { STALE_CHUNK_BOOT_SCRIPT, STALE_CHUNK_ENTRY_ID, STALE_CHUNK_MOUNTED_EVENT, STALE_CHUNK_RECOVERY_PATH_PREFIX, STALE_CHUNK_RELOAD_KEY } from "../../🛟️recovery/🟦️.ts";
 
 const original = "https://staffage.example/gall%65ry?letter=%7e&label=a%20b&flag&query=one&query=two#p%20n";
@@ -29,6 +30,7 @@ function page(url = original, now = 1_000_000) {
   const replace = (target: string): void => void replaced.push(target);
   const host = {
     addEventListener: window.addEventListener.bind(window),
+    document: window.document,
     get sessionStorage() { return window.sessionStorage; },
     crypto: { randomUUID: () => nonce },
     location: { get href() { return window.location.href; }, replace },
@@ -185,14 +187,17 @@ export default defineTestAdapter({
         expect(tab.window.history.state).toEqual({ selection: "viewer" });
         expect(tab.window.history.length).toBe(1);
         expect(tab.replaced).toEqual([]);
-        return { projection: { restored: tail(tab.window.location.href), state: tab.window.history.state, historyEntriesAdded: tab.window.history.length - 1 } };
+        const revision = tab.window.document.documentElement.getAttribute(RECOVERY_REVISION_ATTRIBUTE);
+        expect(revision).toBe(firstPath.slice(STALE_CHUNK_RECOVERY_PATH_PREFIX.length));
+        return { projection: { restored: tail(tab.window.location.href), state: tab.window.history.state, historyEntriesAdded: tab.window.history.length - 1, revision } };
       },
       oracle: () => withBrowser(async (harness) => {
         const opened = await tab(harness, { missing: "none", path: FIRST_TAIL, now: 1_020_000, remembered: seeded });
         await opened.page.evaluate(() => window.history.replaceState({ selection: "viewer" }, ""));
         const before = await opened.page.evaluate(() => window.history.length);
         await mounted(opened.page);
-        return { projection: { restored: opened.url(), state: await opened.page.evaluate(() => window.history.state), historyEntriesAdded: (await opened.page.evaluate(() => window.history.length)) - before } };
+        const revision = await opened.page.evaluate((attribute) => document.documentElement.getAttribute(attribute), RECOVERY_REVISION_ATTRIBUTE);
+        return { projection: { restored: opened.url(), state: await opened.page.evaluate(() => window.history.state), historyEntriesAdded: (await opened.page.evaluate(() => window.history.length)) - before, revision } };
       }),
     },
     "unrelated-404": {

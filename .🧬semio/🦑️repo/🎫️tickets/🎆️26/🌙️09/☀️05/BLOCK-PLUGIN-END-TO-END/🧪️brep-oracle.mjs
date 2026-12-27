@@ -1,0 +1,58 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { strict as assert } from 'node:assert';
+const root = process.cwd();
+const require = createRequire(root + '/package.json');
+const { Validator } = require('jsonschema');
+const { vec3, mat4 } = require('gl-matrix');
+const schema = JSON.parse(readFileSync(root + '/✏️s/🔌️plugins/🧱️block/🧬️schema/🧊️brep-admission/🔣️.json', 'utf8'));
+const fixture = JSON.parse(readFileSync(root + '/✏️s/🔌️plugins/🧱️block/🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json', 'utf8'));
+const validator = new Validator();
+const metadata = { sourceId: fixture.sourceId, unit: fixture.unit, frame: fixture.frame };
+assert.equal(validator.validate(metadata, schema).valid, true);
+for (const invalid of [{...metadata, unit: 'inch'}, {...metadata, frame: 'left-handed'}, {...metadata, sourceId: ''}, {...metadata, sourceId: '   '}, {...metadata, unit: null}]) assert.equal(validator.validate(invalid, schema).valid, false);
+const [a,b,c] = fixture.positions;
+const u = vec3.subtract(vec3.create(), b, a);
+const v = vec3.subtract(vec3.create(), c, a);
+assert.deepEqual(Array.from(vec3.cross(vec3.create(), u, v)), [0,0,2]);
+const transform = mat4.fromValues(0.001,0,0,0, 0,0,-0.001,0, 0,0.001,0,0, 0,0,0,1);
+const actual = fixture.positions.map(point => Array.from(vec3.transformMat4(vec3.create(), point, transform)));
+const expected = [[0,0,0], [0.002,0,0], [0,0,-0.001]];
+for (let i=0;i<3;i++) for (let j=0;j<3;j++) assert.ok(Math.abs(actual[i][j]-expected[i][j]) < 1e-8);
+const turns = points => points.map((a,i) => {
+  const b = points[(i+1)%points.length], c = points[(i+2)%points.length];
+  return vec3.cross(vec3.create(), vec3.subtract(vec3.create(), b, a), vec3.subtract(vec3.create(), c, b))[2];
+});
+assert.ok(turns(fixture.squarePositions).every(turn => turn > 0));
+assert.ok(turns(fixture.concavePositions).some(turn => turn < 0));
+const [d,e,f] = fixture.secondFacePositions;
+assert.deepEqual(Array.from(vec3.cross(vec3.create(), vec3.subtract(vec3.create(),e,d), vec3.subtract(vec3.create(),f,d))), [0,0,6]);
+assert.ok(Math.min(...fixture.secondFacePositions.map(point => point[0])) > Math.max(...fixture.positions.map(point => point[0])));
+const faceFixture = JSON.parse(readFileSync(root + '/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📸️snapshot/🧪️tests/🧫️fixtures/🪪️face-map.json', 'utf8'));
+assert.deepEqual(faceFixture.faces.map(face => face.id), ['north-face', 'south-face', '42']);
+assert.equal(new Set(faceFixture.faces.map(face => face.id)).size, faceFixture.faces.length);
+const adjacent = fixture.adjacent;
+for (const [i,j,k] of adjacent.triangles) {
+  const a = adjacent.vertices[i], b = adjacent.vertices[j], c = adjacent.vertices[k];
+  const cross = vec3.cross(vec3.create(), vec3.subtract(vec3.create(),b,a), vec3.subtract(vec3.create(),c,a));
+  assert.ok(cross[2] > 0);
+}
+const common = adjacent.triangles[0].filter(index => adjacent.triangles[1].includes(index));
+assert.deepEqual(common, [1,2]);
+const sourcePackSchema = JSON.parse(readFileSync(root + '/✏️s/🔌️plugins/🧱️block/🧬️schema/🧊️brep-source-pack/🔣️.json', 'utf8'));
+const structuralPack = { ...metadata, snapshotPack: [1,2,3] };
+assert.equal(validator.validate(structuralPack, sourcePackSchema).valid, true);
+assert.equal(validator.validate({ ...structuralPack, snapshotPack: [] }, sourcePackSchema).valid, false);
+assert.equal(validator.validate({ ...structuralPack, approximation: 0.01 }, sourcePackSchema).valid, false);
+process.stdout.write('BRep fixture: schema and independent triangle oracle passed\n');
+
+const wireFixture = JSON.parse(readFileSync(root + "/✏️s/🔌️plugins/🧱️block/🧪️tests/🧫️fixtures/🧊️brep-source-wire.json", "utf8"));
+const packSchema = JSON.parse(readFileSync(root + "/✏️s/🔌️plugins/🧱️block/🧬️schema/🧊️brep-source-pack/🔣️.json", "utf8"));
+assert.ok(validator.validate({sourceId:wireFixture.sourceId, unit:wireFixture.unit, frame:wireFixture.frame, snapshotPack:wireFixture.sampleSnapshot},packSchema).valid);
+const idBytes = Buffer.from(wireFixture.sourceId, "utf8");
+const header = Buffer.alloc(13);
+Buffer.from(wireFixture.prefix).copy(header);
+header.writeUInt16LE(idBytes.length, 7);
+header.writeUInt32LE(wireFixture.sampleSnapshot.length, 9);
+assert.equal(Buffer.concat([header,idBytes,Buffer.from(wireFixture.sampleSnapshot)]).toString("hex"),wireFixture.sampleWireHex);
+console.log("BRep source wire: schema and independent Buffer oracle passed");

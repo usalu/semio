@@ -50,7 +50,8 @@ export interface NavbarExampleSelectProps {
  * `${id}.label`/`${id}.select`/`${id}.trigger` only, so `#playground.navbar.fixture` resolved to
  * nothing at all and every reader fell back to the first `[role="combobox"]` in the document (the
  * history panel's command filter on this shell) — ticket 26/09/02/PUZZLE-3D-END-TO-END wave B30.
- * The accessible label names the control while its visible text shows the active example. */
+ * The accessible label names the control while its visible text shows the active example. A choice opens another
+ * document, so the trigger does not take the focus back: it would keep the next tool keys for its own type-ahead. */
 function NavbarExampleSelect({ id, label, value, commitSequence, options, onValueChange, className, includeNoExample = false }: NavbarExampleSelectProps) {
   const exampleLabel = useLabel("ui.common.example");
   const noExampleLabel = useLabel("ui.common.noExample");
@@ -60,18 +61,31 @@ function NavbarExampleSelect({ id, label, value, commitSequence, options, onValu
     if (!includeNoExample) return withoutSentinels;
     return [{ id: NAVBAR_NO_EXAMPLE_ID, label: noExampleLabel, icon: "eye-off" as IconName }, ...withoutSentinels];
   }, [includeNoExample, options, noExampleLabel]);
+  const choseRef = reactHostPort.useRef(false);
   if (resolvedOptions.length === 0) return null;
   const resolvedValue = !value || value === NAVBAR_NO_EXAMPLE_ID ? (includeNoExample ? NAVBAR_NO_EXAMPLE_ID : "") : value;
   const selectedOption = resolvedOptions.find((row) => row.id === resolvedValue);
   return (
-    <Select id={`${id}.select`} value={resolvedValue} onValueChange={(next) => onValueChange(normalizePlaygroundExampleId(next))}>
+    <Select
+      id={`${id}.select`}
+      value={resolvedValue}
+      onValueChange={(next) => {
+        choseRef.current = true;
+        onValueChange(normalizePlaygroundExampleId(next));
+      }}
+    >
       <SelectTrigger aria-label={resolvedLabel} data-commit-sequence={commitSequence} className={cn("h-medium w-full min-w-0 max-w-md [[data-slot=navbar]_&]:w-fit [[data-slot=navbar]_&]:max-w-[12rem]", className)} id={id} size="sm">
         <span className="flex min-w-0 flex-1 items-center gap-single">
           {selectedOption ? <span data-slot="navbar-example-icon" className="inline-flex shrink-0"><Icon icon={selectedOption.icon} size="small" /></span> : null}
           <SelectValue placeholder={resolvedLabel} className="min-w-0 truncate" />
         </span>
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent
+        onCloseAutoFocus={(event) => {
+          if (choseRef.current) event.preventDefault();
+          choseRef.current = false;
+        }}
+      >
         {resolvedOptions.map((row) => (
           <SelectItem key={row.id} value={row.id} icon={row.icon}>
             <span className="truncate">{row.label}</span>

@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Number Input Text V1",
+  "description": "A number input that transports the author's numeric text in change intents.",
+  "type": "object",
+  "properties": {
+    "type": { "const": "input" },
+    "kind": { "const": "number" },
+    "commit": { "const": "numberText" }
+  },
+  "required": ["type", "kind", "commit"]
+}

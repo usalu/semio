@@ -15,6 +15,20 @@ pub async fn empty_document_spr(doc_id: &str, schema: &str) -> Vec<u8> {
     semio_os_spr::encode_history(&log, &semio_os_spr::EncodeOptions::default()).await.expect("encoding an edit-free HistoryLog is infallible")
 }
 
+async fn encode_reidentified_history(log: &semio_os_spr::HistoryLog, source: &[u8], preserve_head: bool) -> Result<Vec<u8>, VcsError> {
+    let head = if preserve_head {
+        semio_os_spr::history_head(source).await.map_err(|error| VcsError::Deserialize(error.to_string()))?
+    } else {
+        semio_os_spr::HistoryHead::Absent
+    };
+    let seal = match &head {
+        semio_os_spr::HistoryHead::Current { state, edits, transitions, .. } => Some(semio_os_spr::HistorySeal { state, edits: *edits, transitions: *transitions }),
+        _ => None,
+    };
+    let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..Default::default() };
+    semio_os_spr::encode_history_sealed(log, seal, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))
+}
+
 /// 🪪️ Re-stamps an app-built document `.spr` with the identity of the live document it is
 /// loaded into — id, schema, dialect, owner — keeping every history event.
 /// A command replacing its whole document (`Effect::LoadDocument`) builds that log without knowing
@@ -23,12 +37,13 @@ pub async fn stamp_document_spr_identity(spr: &[u8], doc_id: &str, schema: &str,
 use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactReferenceText as _};
 
     let mut log = semio_os_spr::decode_history(spr, &semio_os_spr::DecodeOptions::default()).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
+    let same_dialect = log.composition.as_ref().and_then(|value| value.dialect.as_ref()).is_some_and(|(kind, standard, subset)| kind == &dialect.artifact_kind && standard == &dialect.standard && subset == &dialect.subset);
+    let preserve_head = log.doc_id == doc_id && log.schema == schema && same_dialect;
     log.doc_id = doc_id.to_string();
     log.schema = schema.to_string();
     log.composition =
         Some(semio_os_spr::HistoryComposition { owner: owner.map(|owner| (owner.parent.to_uri(), owner.slot.clone(), owner.child_id.clone())), dialect: Some((dialect.artifact_kind.clone(), dialect.standard.clone(), dialect.subset.clone())) });
-    let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
-    semio_os_spr::encode_history(&log, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))
+    encode_reidentified_history(&log, spr, preserve_head).await
 }
 
 /// 🌱️ A brand-new owned member's full envelope pack — `initial_pack` plus an edit-free `.spr`
@@ -53,8 +68,7 @@ pub async fn rebind_member_envelope_pack(envelope_pack: &[u8], parent: &semio_fr
     let mut log = semio_os_spr::decode_history(&spr, &semio_os_spr::DecodeOptions::default()).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
     let owner = log.composition.as_mut().and_then(|composition| composition.owner.as_mut()).ok_or_else(|| VcsError::Deserialize("an owned member envelope names no owner".to_string()))?;
     owner.0 = parent.to_uri();
-    let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
-    let spr = semio_os_spr::encode_history(&log, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))?;
+    let spr = encode_reidentified_history(&log, &spr, true).await?;
     Ok(encode_document_pack_bytes(&pack, &spr).await)
 }
 
@@ -360,6 +374,70 @@ async fn history_log_of<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutati
         viewer_line: envelope.active_alternative_id.clone().filter(|line| line != &semio_os_spr::trunk_alternative_id(&ArtifactId(envelope.id.clone()))),
         viewer_checkpoint: envelope.viewer_checkpoint_id.clone(),
     }
+}
+
+/// 🌱️ The `spr` of a document that starts here: the envelope's identity and composition, and no event.
+pub async fn print_fresh_document_spr<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutation>) -> Result<Vec<u8>, VcsError> {
+    let mut log = history_log_of(envelope, semio_os_spr::history::HistoryEdits::empty(), envelope.transitions.len()).await;
+    log.conflicts.clear();
+    log.viewer_line = None;
+    log.viewer_checkpoint = None;
+    semio_os_spr::encode_history(&log, &semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() }).await.map_err(|error| VcsError::Serialize(error.to_string()))
+}
+
+/// 🗞️ A document's events as last saved, with what must still hold for the next save to append to them.
+pub struct SavedDocumentSpr {
+    history: semio_os_spr::GrowingHistory,
+    edits: Vec<(String, String, usize, usize)>,
+    transitions: Vec<String>,
+    rest: semio_os_spr::HistoryLog,
+}
+
+/// ➕️ [`print_document_spr`] that encodes only what followed the last save: the events `saved` holds are taken as they are
+/// while the envelope still extends them, else the whole history is written again. No head is written; after an error
+/// `saved` is empty.
+pub async fn print_document_spr_after<P, Mutation>(saved: &mut Option<SavedDocumentSpr>, envelope: &ArtifactEnvelopeOwners<P, Mutation>) -> Result<Vec<u8>, VcsError>
+where
+    Mutation: OpBinary,
+{
+    validate_persisted_conflicts(envelope).await?;
+    let mut messages = std::collections::HashMap::new();
+    for entry in envelope.edit_messages.iter() {
+        messages.insert(entry.edit_id.as_str(), entry.messages.as_slice());
+    }
+    let marks = envelope
+        .vcs
+        .edits
+        .iter()
+        .filter(|edit| envelope.holds_committed_edit(&edit.id))
+        .map(|edit| (edit.id.clone(), format!("{:?}", edit.finished_at), edit.forwards.len(), messages.get(edit.id.as_str()).map_or(0, |held| held.len())))
+        .collect::<Vec<_>>();
+    let transitions = envelope.transitions.iter().map(|transition| transition.mutation_id.0.clone()).collect::<Vec<_>>();
+    if let Some(mut held) = saved.take().filter(|held| marks.starts_with(&held.edits) && transitions.starts_with(&held.transitions)) {
+        let mut selected = semio_os_spr::history::HistoryEdits::empty();
+        for edit in envelope.vcs.edits.iter().filter(|edit| envelope.holds_committed_edit(&edit.id)).skip(held.edits.len()) {
+            let added = messages.get(edit.id.as_str()).copied().unwrap_or(&[]);
+            for message in added {
+                validate_persisted_message(message, Some(edit.forwards.len())).await?;
+            }
+            selected.push(history_edit_from_edit::<Mutation>(edit, added, envelope.lanes.get(&edit.id).copied()).await?);
+        }
+        let mut log = history_log_of(envelope, selected, held.transitions.len()).await;
+        let edits = std::mem::replace(&mut log.edits, semio_os_spr::history::HistoryEdits::empty());
+        let records = std::mem::take(&mut log.transitions);
+        if log == held.rest {
+            held.history.append(edits.iter(), &records).await.map_err(|error| VcsError::Serialize(error.to_string()))?;
+            held.edits = marks;
+            held.transitions = transitions;
+            let spr = held.history.bytes().to_vec();
+            *saved = Some(held);
+            return Ok(spr);
+        }
+    }
+    let spr = print_document_spr_sealed(envelope, None).await?;
+    let rest = history_log_of(envelope, semio_os_spr::history::HistoryEdits::empty(), transitions.len()).await;
+    *saved = semio_os_spr::GrowingHistory::open(spr.clone()).await.map_err(|error| VcsError::Serialize(error.to_string()))?.map(|history| SavedDocumentSpr { history, edits: marks, transitions, rest });
+    Ok(spr)
 }
 
 /// ✂️ The `.spr` of only the records from committed edit `edits - 1` and transition `transitions - 1` on — one of each

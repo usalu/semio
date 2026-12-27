@@ -1,0 +1,26 @@
+{
+  "entityId": 16,
+  "identity": "ifc-16",
+  "entityType": "IFCWALL",
+  "name": "Demo Wall",
+  "forward": [
+    9,
+    15
+  ],
+  "back": [],
+  "alignment": {
+    "entityId": 20,
+    "entityType": "IFCALIGNMENT",
+    "globalId": "1FNFyCAJeHwxedwDZHIYIu",
+    "ownerHistory": "#3",
+    "fields": [
+      "globalId",
+      "ownerHistory",
+      "name",
+      "description",
+      "objectType",
+      "objectPlacement",
+      "representation"
+    ]
+  }
+}

@@ -7,7 +7,7 @@ async fn gis_map_proposal_owner_claims_streams_and_boundedly_retires_on_cancella
     let fixture = proposal_fixture();
     let (bound, author, _spectator) = gis_map_inference_fixture("map-owner@example.test", "map-watcher@example.test").await;
     let (space_id, document_id) = (bound.space_id.clone(), bound.document_id.clone());
-    let runtime = bound.state.inference_runtime.as_ref().expect("GIS inference runtime").clone();
+    let runtime = bound.state.catalog_generation().inference_runtime.as_ref().expect("GIS inference runtime").clone();
     let checkpoint = Arc::new(semio_hub_inference_runtime::InferenceCheckpointTestGateV1::new());
     runtime.install_checkpoint_test_gate(checkpoint.clone()).expect("one actual codec checkpoint gate");
     let addr = spawn_server(bound.state.clone()).await;
@@ -64,7 +64,7 @@ async fn gis_map_proposal_owner_claims_streams_and_boundedly_retires_on_cancella
 async fn inference_reconciliation_route_is_existing_only_reader_bound_and_body_bounded() {
     let (bound, author, spectator) = gis_map_inference_fixture("reconcile-owner@example.test", "reconcile-watcher@example.test").await;
     let (space_id, document_id) = (bound.space_id.clone(), bound.document_id.clone());
-    let runtime = bound.state.inference_runtime.as_ref().expect("GIS inference runtime").clone();
+    let runtime = bound.state.catalog_generation().inference_runtime.as_ref().expect("GIS inference runtime").clone();
     let checkpoint = Arc::new(semio_hub_inference_runtime::InferenceCheckpointTestGateV1::new());
     runtime.install_checkpoint_test_gate(checkpoint.clone()).expect("one actual codec checkpoint gate");
     let addr = spawn_server(bound.state.clone()).await;
@@ -122,7 +122,7 @@ async fn inference_reconciliation_route_is_existing_only_reader_bound_and_body_b
 async fn gis_map_inference_runtime_close_signals_and_joins_actual_codec_work() {
     let (bound, author, _spectator) = gis_map_inference_fixture("close-owner@example.test", "close-watcher@example.test").await;
     let (space_id, document_id) = (bound.space_id.clone(), bound.document_id.clone());
-    let runtime = bound.state.inference_runtime.as_ref().expect("GIS inference runtime").clone();
+    let runtime = bound.state.catalog_generation().inference_runtime.as_ref().expect("GIS inference runtime").clone();
     let checkpoint = Arc::new(semio_hub_inference_runtime::InferenceCheckpointTestGateV1::new());
     runtime.install_checkpoint_test_gate(checkpoint.clone()).expect("one actual codec checkpoint gate");
     let addr = spawn_server(bound.state.clone()).await;
@@ -134,7 +134,7 @@ async fn gis_map_inference_runtime_close_signals_and_joins_actual_codec_work() {
     assert_eq!(receipt["state"], "running");
     tokio::time::timeout(std::time::Duration::from_secs(5), checkpoint.entered()).await.expect("real GIS codec reached the shutdown checkpoint");
     assert_eq!(runtime.retained_operation_count_for_test().await.expect("retained worker count"), 1);
-    tokio::time::timeout(std::time::Duration::from_secs(5), runtime.close()).await.expect("runtime close deadline").expect("runtime close");
+    tokio::time::timeout(std::time::Duration::from_secs(5), runtime.process_owner().close(&runtime, semio_hub_document_routes::inference::captured_inference_catalog_authority(&bound.state))).await.expect("runtime close deadline").expect("runtime close");
     assert_eq!(runtime.retained_operation_count_for_test().await.expect("retained worker count"), 0, "close joins the outer and blocking worker before returning");
 }
 
@@ -143,7 +143,7 @@ async fn gis_map_inference_runtime_close_signals_and_joins_actual_codec_work() {
 async fn gis_map_inference_revocation_after_compute_refuses_late_publication() {
     let (bound, author, _spectator) = gis_map_inference_fixture("revoked-owner@example.test", "revoked-watcher@example.test").await;
     let (space_id, document_id) = (bound.space_id.clone(), bound.document_id.clone());
-    let runtime = bound.state.inference_runtime.as_ref().expect("GIS inference runtime").clone();
+    let runtime = bound.state.catalog_generation().inference_runtime.as_ref().expect("GIS inference runtime").clone();
     let checkpoint = Arc::new(semio_hub_inference_runtime::InferenceCheckpointTestGateV1::new());
     runtime.install_checkpoint_test_gate(checkpoint.clone()).expect("one actual codec checkpoint gate");
     let session = match HubCapability::parse(&author.token).expect("session capability") {
@@ -258,7 +258,7 @@ async fn gis_map_approval_stamps_one_create_region_and_rejects_every_frozen_drif
 async fn gis_map_approval_is_idempotent_across_duplicate_requests_and_restart() {
     let (bound, author, _spectator) = gis_map_inference_fixture("idempotent-owner@example.test", "idempotent-watcher@example.test").await;
     let (space_id, document_id) = (bound.space_id.clone(), bound.document_id.clone());
-    let runtime = bound.state.inference_runtime.as_ref().expect("GIS inference runtime").clone();
+    let runtime = bound.state.catalog_generation().inference_runtime.as_ref().expect("GIS inference runtime").clone();
     let checkpoint = Arc::new(semio_hub_inference_runtime::InferenceCheckpointTestGateV1::new());
     runtime.install_checkpoint_test_gate(checkpoint.clone()).expect("one actual codec checkpoint gate");
     let addr = spawn_server(bound.state.clone()).await;
@@ -286,7 +286,7 @@ async fn gis_map_approval_is_idempotent_across_duplicate_requests_and_restart() 
     assert_eq!(page["events"].as_array().expect("events").iter().filter(|row| row["kind"] == "succeeded").count(), 1, "the job succeeded exactly once");
     let mut restarted = bound.state.clone();
     let reopened = semio_hub_inference_ledger::InferenceJobLedgerV1::open(&bound.ledger_path).expect("the durable ledger reopens after a restart");
-    restarted.inference_runtime = Some(Arc::new(HubInferenceRuntimeV1::new(bound.profile.binding().clone(), Arc::new(reopened), Arc::new(UnavailableGisMapApprovalCommitterV1), Arc::new(GisMapInferenceBindingV1))));
+    restarted.update_fixture_catalog(|generation, _| generation.inference_runtime = Some(Arc::new(HubInferenceRuntimeV1::new(bound.profile.binding().clone(), Arc::new(reopened), Arc::new(UnavailableGisMapApprovalCommitterV1), Arc::new(GisMapInferenceBindingV1)))));
     let restarted_addr = spawn_server(restarted).await;
     let recovered: serde_json::Value = serde_json::from_slice(&raw_http_get(restarted_addr, &inference_route(&space_id, &document_id, &format!("/{job_id}/events?after=0")), &headers).await.body).expect("recovered owner page");
     let recovered_kinds: Vec<&str> = recovered["events"].as_array().expect("events").iter().map(|row| row["kind"].as_str().expect("kind")).collect();

@@ -34,7 +34,7 @@ function harness(currentOwner = true) {
     subscribeOperationTerminals: () => () => {},
     subscribeOperationCompletions: (_instance: number, listener: (event: { instanceId: number; operation: bigint }) => void) => { completions.add(listener); return () => { completions.delete(listener); }; },
   };
-  const dispatch = (operation: string, origin: InputOriginV1 = "user", passiveLoadCancellation?: (fault: string) => boolean, lifecycle?: ActionDispatchLifecycleV1, verb = "setFilterModule", historyMoves = true) => {
+  const dispatch = (operation: string, origin: InputOriginV1 = "user", lifecycle?: ActionDispatchLifecycleV1, verb = "setFilterModule", historyMoves = true) => {
     const stepApplied = verb !== "redo";
     let rows = { "edit:1": { applied: stepApplied } };
     const action = { controllerId: "c", action: verb, commandAddress: { owner: { app: { pluginId: "sourcing", appId: "editor" } }, commandId: verb }, args: { operation } } as const;
@@ -66,8 +66,7 @@ function harness(currentOwner = true) {
       onAction: async (action: unknown) => { cancellations.push(action); return { kind: "applied", inputSeq: 0 }; },
       actionOrigin: undefined,
       hostWindowId: undefined,
-      passiveLoadCancellation,
-      core: { localSourceOwnerRef: { current: null }, showTransientNotice: (text: string) => notices.push(text), isViewerReadOnlyFault: () => false, isMutationRejectedFault: () => false },
+      core: { uiLocaleRef: { current: "en" }, localSourceOwnerRef: { current: null }, showTransientNotice: (text: string) => notices.push(text), isViewerReadOnlyFault: () => false, isMutationRejectedFault: () => false },
       applied: () => outcomeOf({ kind: "applied", inputSeq: entry.provenance.inputSeq }),
       refuse: (reason: InputRefusalReasonV1, detail?: string, _notified?: boolean, diagnostic?: Parameters<typeof inputRefusedV1>[3], _draft?: unknown, level?: string) => { refusalLevels.push(level ?? "warning"); return outcomeOf(inputRefusedV1(entry.provenance.inputSeq, reason, detail, diagnostic)); },
       refusalReasonForError: (error: unknown) => ({ reason: "dispatch-failed", detail: String(error) }),
@@ -79,7 +78,7 @@ function harness(currentOwner = true) {
 
 test("titled operation remains cancellable until its real completion", async () => {
   const h = harness();
-  const run = h.dispatch("81", "user", undefined, { taskTitle: "Image edit", started: () => {} });
+  const run = h.dispatch("81", "user", { taskTitle: "Image edit", started: () => {} });
   await new Promise(resolve => setTimeout(resolve, 350));
   const task = operationTasksSnapshotV1().find(row => row.title === "Image edit");
   expect(task?.owner).toBe("sourcing");
@@ -99,7 +98,7 @@ test("titled operation remains cancellable until its real completion", async () 
 
 test("retired owner cannot cancel its previously admitted task", async () => {
   const h = harness();
-  const run = h.dispatch("83", "user", undefined, { taskTitle: "Retiring edit", started: () => {} });
+  const run = h.dispatch("83", "user", { taskTitle: "Retiring edit", started: () => {} });
   await new Promise(resolve => setTimeout(resolve, 350));
   const task = operationTasksSnapshotV1().find(row => row.title === "Retiring edit");
   expect(task).toBeDefined();
@@ -114,7 +113,7 @@ test("retired owner cannot cancel its previously admitted task", async () => {
 
 test("stale retry replaces its titled task with the new admitted operation", async () => {
   const h = harness();
-  const run = h.dispatch("84", "user", undefined, { taskTitle: "Retry edit", started: () => {} });
+  const run = h.dispatch("84", "user", { taskTitle: "Retry edit", started: () => {} });
   await new Promise(resolve => setTimeout(resolve, 350));
   const first = operationTasksSnapshotV1().find(row => row.title === "Retry edit");
   expect(first).toBeDefined();
@@ -132,7 +131,7 @@ test("stale retry replaces its titled task with the new admitted operation", asy
 
 test("completion arriving during dispatch does not leave a titled task", async () => {
   const h = harness(); h.completeEarly();
-  const run = h.dispatch("82", "user", undefined, { taskTitle: "Bildbearbeitung", started: () => {} });
+  const run = h.dispatch("82", "user", { taskTitle: "Bildbearbeitung", started: () => {} });
   await new Promise(resolve => setTimeout(resolve, 0));
   h.settlers.get("82")!({ operation: 82n, revision: 1n });
   expect((await run).kind).toBe("applied");
@@ -143,7 +142,7 @@ test("completion arriving during dispatch does not leave a titled task", async (
 describe("program route settlement", () => {
   for (const row of noticeFixture.staleAfterCompletion) test(`${row.action} reported stale once it completed is sent ${row.sent} time(s)`, async () => {
     const { dispatch, settlers, invocations } = harness();
-    const run = dispatch("500", "user", undefined, undefined, row.action);
+    const run = dispatch("500", "user", undefined, row.action);
     await new Promise(resolve => setTimeout(resolve, 0));
     settlers.get("500")!({ operation: 500n, revision: 0n, fault: stale });
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -155,7 +154,7 @@ describe("program route settlement", () => {
   for (const row of noticeFixture.staleAfterCompletion) test(`${row.action} whose invocation reports stale is sent ${row.sent} time(s)`, async () => {
     const { dispatch, settlers, invocations, failNextInvocations } = harness();
     failNextInvocations(1);
-    const run = dispatch("501", "user", undefined, undefined, row.action);
+    const run = dispatch("501", "user", undefined, row.action);
     await new Promise(resolve => setTimeout(resolve, 0));
     settlers.get("501")?.({ operation: 501n, revision: 1n });
     expect((await run).kind).toBe("applied");
@@ -164,7 +163,7 @@ describe("program route settlement", () => {
 
   for (const row of noticeFixture.staleAfterCompletion.filter(entry => entry.sent === 1)) test(`${row.action} reported stale with the history unchanged is not applied and not rerun`, async () => {
     const { dispatch, settlers, invocations, notices } = harness();
-    const run = dispatch("502", "user", undefined, undefined, row.action, false);
+    const run = dispatch("502", "user", undefined, row.action, false);
     await new Promise(resolve => setTimeout(resolve, 0));
     settlers.get("502")!({ operation: 502n, revision: 0n, fault: stale });
     expect(await run).toMatchObject({ kind: "refused", reason: "not-applied" });
@@ -309,14 +308,14 @@ test("the neutral notice decisions agree with an independent JSON Schema validat
   for (const row of noticeFixture.origins) expect(validate(row), row.origin).toBe(true);
 });
 
-for (const correlated of [false, true]) test(`settled cancellation remains refused with ${correlated ? "debug" : "warning"} correlation`, async () => {
+test("settled cancellation remains refused with a warning", async () => {
   const { dispatch, settlers, ledger, refusalLevels } = harness();
-  const run = dispatch("199", "tick", () => correlated);
+  const run = dispatch("199", "tick");
   await new Promise(resolve => setTimeout(resolve, 0));
   const fault = new SemioFaultError({ origin: "framework", code: "interactive-job.cancelled", severity: "error", message: "cancelled", scope: {}, retryable: false });
   settlers.get("199")!({ operation: 199n, revision: 1n, fault });
   const outcome = await run;
   expect(outcome).toMatchObject({ kind: "refused", reason: "dispatch-failed", detail: "interactive-job.cancelled", diagnostic: { code: "interactive-job.cancelled", message: "cancelled" } });
   expect(ledger.outcome(1)).toEqual(outcome);
-  expect(refusalLevels).toEqual([correlated ? "debug" : "warning"]);
+  expect(refusalLevels).toEqual(["warning"]);
 });

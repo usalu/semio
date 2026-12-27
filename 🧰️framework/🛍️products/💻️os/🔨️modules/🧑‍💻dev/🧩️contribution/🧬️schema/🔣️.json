@@ -130,6 +130,9 @@
     "viteConfig": {
       "$ref": "#/$defs/DevContributionPathV1"
     },
+    "releaseViteConfig": {
+      "$ref": "#/$defs/DevContributionPathV1"
+    },
     "browserEntry": {
       "$ref": "#/$defs/DevContributionPathV1"
     },
@@ -162,6 +165,20 @@
             "pattern": "^\\./(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*[\\\\:\\x00-\\x1f])[^/]+(?:/[^/]+)+$"
           }
         }
+      }
+    },
+    "engines": {
+      "type": "array",
+      "description": "Engines required by this browser contribution when no site selects them.",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "surface",
+          "editor",
+          "graph",
+          "puzzle",
+          "flow"
+        ]
       }
     }
   },

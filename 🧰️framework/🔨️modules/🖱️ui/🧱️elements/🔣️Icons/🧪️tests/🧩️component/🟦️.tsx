@@ -70,7 +70,7 @@ describe("named catalog chrome icons", () => {
     expect(container.textContent).toBe(vector.text);
   });
   it("never draws an unregistered icon id as its own letters: it keeps the icon box and exposes the id as data", () => {
-    for (const id of ["definitely-not-a-vendored-icon", "ruler", "mouse-pointer-click"]) {
+    for (const id of ["definitely-not-a-vendored-icon", "no-such-ruler", "no-such-pointer"]) {
       const { container } = render(<Icon icon={id as IconName} size="small" />);
       const glyph = container.firstElementChild as HTMLElement;
       expect(glyph.getAttribute("data-icon-kind")).toBe("missing");

@@ -133,7 +133,7 @@ macro_rules! framework_reserved_job {
                         let envelope_remaining = self.raw.len().saturating_sub(self.envelope_cursor);
                         let item_remaining = self.total_items.saturating_sub(self.item_cursor);
                         let remaining = if envelope_remaining != 0 { envelope_remaining } else { item_remaining };
-                        let units = remaining.min(4_096).min(cx.fuel_remaining() as usize).min(self.contract.max_work_units_per_step as usize);
+                        let units = remaining.min(4_096).min(usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX)).min(self.contract.max_work_units_per_step as usize);
                         if envelope_remaining != 0 {
                             self.envelope_cursor += units;
                         } else {

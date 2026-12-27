@@ -317,6 +317,6 @@ fn every_paint_utility_has_its_own_keys() {
     for (keys, utility) in [("shift+b", "brush"), ("shift+e", "eraser"), ("shift+i", "eyedropper"), ("shift+k", "fill")] {
         let bound: Vec<_> = bindings.iter().filter(|binding| binding.keys == keys).map(|binding| format!("{} {:?}", binding.action.action, binding.action.args)).collect();
         assert_eq!(bound.len(), 1, "{keys}");
-        assert!(bound[0].contains("setActiveUtility") && bound[0].contains(utility), "{keys}: {bound:?}");
+        assert!(bound[0].contains("setActiveTool") && bound[0].contains(utility), "{keys}: {bound:?}");
     }
 }

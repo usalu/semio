@@ -21,7 +21,7 @@ fn drawing_envelope_with(asset: bool, edit: bool) -> Vec<u8> {
     };
     snapshot.layers.push(group);
     if asset {
-        snapshot.assets.insert(semio_framework_value::paged::PagedUtf8::from("image-a"), semio_s_artifact_draw_drawing_model::DrawingImageAsset { width: 1, height: 1, samples: vec![[0,0,0,0];1].into() });
+        snapshot.assets.insert(semio_framework_value::paged::PagedUtf8::from("image-a"), semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1,1,vec![[0,0,0,0];1]).unwrap());
     }
     let snapshot_pack = snapshot.encode_pack();
     let snapshot_hex = snapshot_pack.iter().map(|byte| format!("{byte:02x}")).collect::<String>();

@@ -7,10 +7,10 @@ const cases = JSON.parse(readFileSync(new URL("./page-lifetime.json", import.met
 
 for (const fixture of cases) {
   test(fixture.name, async () => {
-    const { onGisPageExit } = await import("../../../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🌍️gis/🚀️entry/📴️lifetime/🟦️.ts");
+    const { onDocumentExit } = await import("../../../../../../../../../✏️s/🧑‍💻dev/🚀️entry/📴️lifetime/🟦️.ts");
     const page = new EventTarget();
     let calls = 0;
-    const remove = onGisPageExit(page, () => { calls += 1; });
+    const remove = onDocumentExit(page, () => { calls += 1; });
     assert.deepEqual(fixture.persisted.map((persisted, index) => {
       page.dispatchEvent(Object.assign(new Event("pagehide"), { persisted }));
       if (index === fixture.removeAfter) remove();

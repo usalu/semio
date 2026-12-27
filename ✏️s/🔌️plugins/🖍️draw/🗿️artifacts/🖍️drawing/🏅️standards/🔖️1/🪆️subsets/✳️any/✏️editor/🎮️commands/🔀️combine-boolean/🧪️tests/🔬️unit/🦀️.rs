@@ -32,6 +32,25 @@ fn drawing_boolean_command_fixtures() {
     }
 }
 #[test]
+fn drawing_boolean_leaves_an_empty_path_out() {
+    let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🔀️combine-boolean/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let law=&fixture["emptyLeftOut"];
+    let mut empty=semio_s_artifact_draw_drawing_model::create_layer_by_kind(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("empty")).to_string().into()).expect("nonempty authored identity"), "path");layer_base_mut(&mut empty).id="empty".into();
+    let DrawingLayerNode::Path(body)=&mut empty else {unreachable!()};body.segments=Default::default();
+    let mut layers=document().layers.into_iter().collect::<Vec<_>>();layers.insert(1,empty);
+    let before=DrawingSnapshot {layers:layers.into(),..Default::default()};
+    for operation in ["union","difference","intersection","xor"] {
+        let (mutations,selection)=admitted_plan(&before,&serde_json::from_value::<Vec<String>>(law["ids"].clone()).unwrap(),operation).unwrap();
+        let mut after=before.clone();
+        for mutation in &mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,mutation).unwrap();}
+        let DrawingLayerNode::Boolean(body)=find_drawing_layer(&after,selection.as_str()).unwrap() else {panic!("Expected Boolean result")};
+        assert_eq!(body.children.iter().map(|id|id.to_string_owner()).collect::<Vec<_>>(),serde_json::from_value::<Vec<String>>(law["children"].clone()).unwrap(),"{operation}");
+        assert_eq!(find_drawing_layer(&after,"empty"),find_drawing_layer(&before,"empty"),"{operation}");
+    }
+    assert!(admitted_plan(&before,&serde_json::from_value::<Vec<String>>(law["refused"].clone()).unwrap(),"union").is_err());
+}
+
+#[test]
 fn drawing_boolean_command_preserves_parent_and_checks_ancestor_admission() {
     let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🔀️combine-boolean/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for case in fixture["parentCases"].as_array().unwrap() {

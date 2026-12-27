@@ -1,114 +1,62 @@
 # 🩹 First Errors of `semio-os-flow-host-core` (tests)
 
-Workspace `Cargo.toml`, revision `FX6b-20261208T063603-e9e60f`, checked on g1-m01 at 2026-12-08T09:14:52Z.
+Workspace `Cargo.toml`, revision `tree-20261224T0000`, checked on g1-m10 at 2026-12-24T03:26:34Z.
 
-Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-os-flow-host -p semio-os-flow-host-core -p semio-os-flow-operators -p semio-framework-artifact-flow-flow-mutation-laws -p semio-framework-artifact-flow-flow -p semio-framework-artifact-flow-flow-snapshot-laws -p semio-framework-artifact-flow-flow-model -p semio-framework-artifact-flow-flow-copy -p semio-framework-artifact-flow-flow-document -p semio-os-flow-component -p semio-os-flow-extensions-laws -p semio-os-flow-extensions -p semio-os-vcs-history-page-stack -p semio-os-vcs -p semio-os-vcs-owned-apply -p semio-os-vcs-entity-identity -p semio-os-vcs-tests -p semio-os-pack-tools -p semio-os-pack -p semio-os-run -p semio-os-store-retirement -p semio-os-store-engine-checkpoint-graph -p semio-os-store-engine-branch -p semio-os-store-engine-live`
+Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-os-flow-vcs -p semio-os-flow-mesh -p semio-os-flow-contract -p semio-os-flow -p semio-os-flow-artifact-nodes -p semio-os-flow-wasm-actions-b -p semio-os-flow-wasm-actions-a -p semio-os-flow-wasm -p semio-os-flow-wasm-domain -p semio-os-flow-drawing -p semio-os-flow-host-laws -p semio-os-flow-host-edits -p semio-os-flow-host-session -p semio-os-flow-host-invocation -p semio-os-flow-host-source -p semio-os-flow-host-read-authoring -p semio-os-flow-host-read -p semio-os-flow-host-receiving -p semio-os-flow-host -p semio-os-flow-host-preview-status -p semio-os-flow-host-core -p semio-os-flow-host-node-facts -p semio-os-flow-preview -p semio-os-flow-operators`
 
-## Error 1 (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/📦️packages/🦀️rust/../../../✏️host-authoring/🧭️domain-plans/🧪️laws/🦀️.rs:11)
-
-```text
-error[E0425]: cannot find type `Arc` in this scope
-  --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/📦️packages/🦀️rust/../../../✏️host-authoring/🧭️domain-plans/🧪️laws/🦀️.rs:11:13
-   |
-11 |   let infos:Arc<HistoryFoldIndex<String,OperatorInfo>>=Arc::new(flow_operator_registry().operator_infos().map(|info|(info.id.clone()...
-   |             ^^^ not found in this scope
-   |
-help: consider importing one of these structs
-   |
- 2 + use crate::canvas::Arc;
-   |
- 2 + use std::sync::Arc;
-   |
- 2 + use semio_framework_canvas::Arc;
-   |
-```
-
-## Error 2 (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/📦️packages/🦀️rust/../../../✏️host-authoring/🧭️domain-plans/🧪️laws/🦀️.rs:11)
+## Error 1 (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/../🌳️host-evaluation-history/⏪️undo-redo-history/🦀️.rs:105)
 
 ```text
-error[E0433]: cannot find type `Arc` in this scope
-  --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/📦️packages/🦀️rust/../../../✏️host-authoring/🧭️domain-plans/🧪️laws/🦀️.rs:11:56
-   |
-11 |   let infos:Arc<HistoryFoldIndex<String,OperatorInfo>>=Arc::new(flow_operator_registry().operator_infos().map(|info|(info.id.clone()...
-   |                                                        ^^^ use of undeclared type `Arc`
-   |
-help: consider importing one of these structs
-   |
- 2 + use crate::canvas::Arc;
-   |
- 2 + use std::sync::Arc;
-   |
- 2 + use semio_framework_canvas::Arc;
-   |
-```
-
-## Error 3 (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/📦️packages/🦀️rust/../../../⚠️errors/📤️domain/🧪️.rs:21)
-
-```text
-error[E0061]: this method takes 2 arguments but 1 argument was supplied
-   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/📦️packages/🦀️rust/../../../⚠️errors/📤️domain/🧪️.rs:21:508
+error[E0004]: non-exhaustive patterns: `&DagGraphEdit::Insert { .. }`, `&DagGraphEdit::InsertWired { .. }` and `&DagGraphEdit::Delete { .. }` not covered
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/../🌳️host-evaluation-history/⏪️undo-redo-history/🦀️.rs:105:19
     |
- 21 | ...ons_on_this_thread(||owner.step(g).unwrap());let p=step.progress();assert!(p.fits(g));assert_eq!((heap.requested_bytes,heap.rele...
-    |                               ^^^^---
-    |                                   ||
-    |                                   |expected `usize`, found `RetainedCloneGrant`
-    |                                   argument #2 of type `&mut RetainedAllocationEffect<'_>` is missing
+105 |             match edit {
+    |                   ^^^^ patterns `&DagGraphEdit::Insert { .. }`, `&DagGraphEdit::InsertWired { .. }` and `&DagGraphEdit::Delete { .. }` not covered
     |
-note: method defined here
-   --> 🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️packages/🦀️rust/../../🎮️controlled/🦀️.rs:370:12
+note: `DagGraphEdit` defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🔬️interaction-records-and-note-edit/🦀️.rs:173:1
     |
-370 |     pub fn step(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->crate::OriginalRetirementPoll{self.core.step...
-    |            ^^^^
-help: provide the argument
+173 | pub enum DagGraphEdit {
+    | ^^^^^^^^^^^^^^^^^^^^^
+...
+179 |     Insert { kind: String, neuron_kind: String, x: f64, y: f64 },
+    |     ------ not covered
+180 |     InsertWired { neuron_kind: String, x: f64, y: f64, node_id: String, port_id: String, direction: DagPortSide, new_port_id: Strin...
+    |     ----------- not covered
+181 |     Delete { node_ids: Vec<String>, synapse_ids: Vec<String> },
+    |     ------ not covered
+    = note: the matched value is of type `&DagGraphEdit`
+help: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern, a match arm with multiple or-patterns as shown, or multiple match arms
     |
- 21 - fn close_cold<T:RetireOwned>(source:T){let mut owner=ControlledRetirement::new(source).unwrap_or_else(|_|panic!("original Flow test owner retirement"));for _ in 0..10000{if owner.terminal_is_empty(){return}let d=owner.selected_demand(64).unwrap();let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.step(g).unwrap());let p=step.progress();assert!(p.fits(g));assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));}panic!("original Flow test owner close")}
- 21 + fn close_cold<T:RetireOwned>(source:T){let mut owner=ControlledRetirement::new(source).unwrap_or_else(|_|panic!("original Flow test owner retirement"));for _ in 0..10000{if owner.terminal_is_empty(){return}let d=owner.selected_demand(64).unwrap();let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.step(/* usize */, /* &mut RetainedAllocationEffect<'_> */).unwrap());let p=step.progress();assert!(p.fits(g));assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));}panic!("original Flow test owner close")}
+119 ~                 dag::DagGraphEdit::InsertPort { .. } => {},
+120 +                 &DagGraphEdit::Insert { .. } | &DagGraphEdit::InsertWired { .. } | &DagGraphEdit::Delete { .. } => todo!()
     |
 ```
 
-## Error 4 (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/📦️packages/🦀️rust/../../../⚠️errors/📤️domain/🧪️.rs:21)
+## Error 2 (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/../🌳️host-evaluation-history/⏪️undo-redo-history/🦀️.rs:105)
 
 ```text
-error[E0599]: no method named `unwrap` found for enum `RetainedWorkPoll<T, E>` in the current scope
-  --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/📦️packages/🦀️rust/../../../⚠️errors/📤️domain/🧪️.rs:21:516
-   |
-21 | ...r.step(g).unwrap());let p=step.progress();assert!(p.fits(g));assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_ca...
-   |              ^^^^^^ method not found in `RetainedWorkPoll<semio_os_kernel::RetainedCloneStep, OriginalRetirementFailure>`
-```
-
-## Error 5 (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/📦️packages/🦀️rust/../../../⚠️errors/📤️domain/🧪️.rs:39)
-
-```text
-error[E0061]: this method takes 2 arguments but 1 argument was supplied
-   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/📦️packages/🦀️rust/../../../⚠️errors/📤️domain/🧪️.rs:39:433
+error[E0004]: non-exhaustive patterns: `&DagGraphEdit::Insert { .. }`, `&DagGraphEdit::InsertWired { .. }` and `&DagGraphEdit::Delete { .. }` not covered
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/../🌳️host-evaluation-history/⏪️undo-redo-history/🦀️.rs:105:19
     |
- 39 | ...(cx,d,|g|{let result=owner.step(g);semio_framework_value::RetainedWorkOutcome{result,work:owner.last_turn_work()}})?;if step.pro...
-    |                               ^^^^---
-    |                                   ||
-    |                                   |expected `usize`, found `RetainedCloneGrant`
-    |                                   argument #2 of type `&mut RetainedAllocationEffect<'_>` is missing
+105 |             match edit {
+    |                   ^^^^ patterns `&DagGraphEdit::Insert { .. }`, `&DagGraphEdit::InsertWired { .. }` and `&DagGraphEdit::Delete { .. }` not covered
     |
-note: method defined here
-   --> 🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️packages/🦀️rust/../../🎮️controlled/🦀️.rs:370:12
+note: `DagGraphEdit` defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🔬️interaction-records-and-note-edit/🦀️.rs:173:0
+   ::: 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🔬️interaction-records-and-note-edit/🦀️.rs:179:4
     |
-370 |     pub fn step(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->crate::OriginalRetirementPoll{self.core.step...
-    |            ^^^^
-help: provide the argument
+    = note: not covered
+   ::: 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🔬️interaction-records-and-note-edit/🦀️.rs:180:4
     |
- 39 -  fn close<T:RetireOwned>(&mut self,value:T){let mut owner=ControlledRetirement::new(value).unwrap_or_else(|_|panic!("original domain family close"));while !owner.terminal_is_empty(){self.turn(|cx|cx.with_original_retirement(|cx|{for _ in 0..512{if owner.terminal_is_empty()||cx.should_yield(){break}let d=owner.selected_demand(cx.retained_grant().maximum_copy_bytes)?;let step=close_original_retained_step(cx,d,|g|{let result=owner.step(g);semio_framework_value::RetainedWorkOutcome{result,work:owner.last_turn_work()}})?;if step.progress()==Default::default(){break}}Ok(())}));}}
- 39 +  fn close<T:RetireOwned>(&mut self,value:T){let mut owner=ControlledRetirement::new(value).unwrap_or_else(|_|panic!("original domain family close"));while !owner.terminal_is_empty(){self.turn(|cx|cx.with_original_retirement(|cx|{for _ in 0..512{if owner.terminal_is_empty()||cx.should_yield(){break}let d=owner.selected_demand(cx.retained_grant().maximum_copy_bytes)?;let step=close_original_retained_step(cx,d,|g|{let result=owner.step(/* usize */, /* &mut RetainedAllocationEffect<'_> */);semio_framework_value::RetainedWorkOutcome{result,work:owner.last_turn_work()}})?;if step.progress()==Default::default(){break}}Ok(())}));}}
+    = note: not covered
+   ::: 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🔬️interaction-records-and-note-edit/🦀️.rs:181:4
     |
-```
-
-## Error 6 (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/📦️packages/🦀️rust/../../../⚠️errors/📤️domain/🧪️.rs:39)
-
-```text
-error[E0308]: mismatched types
-  --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/📦️packages/🦀️rust/../../../⚠️errors/📤️domain/🧪️.rs:39:484
-   |
-39 | ...dWorkOutcome{result,work:owner.last_turn_work()}})?;if step.progress()==Default::default(){break}}Ok(())}));}}
-   |                 ^^^^^^ expected `Result<RetainedCloneStep, ValueError>`, found `RetainedWorkPoll<RetainedCloneStep, _>`
-   |
-   = note: expected enum `Result<semio_os_kernel::RetainedCloneStep, JsonBorrowError>`
-              found enum `RetainedWorkPoll<semio_os_kernel::RetainedCloneStep, OriginalRetirementFailure>`
+    = note: not covered
+    = note: the matched value is of type `&DagGraphEdit`
+help: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern, a match arm with multiple or-patterns as shown, or multiple match arms
+    |
+119 ~                 dag::DagGraphEdit::InsertPort { .. } => {},
+120 +                 &DagGraphEdit::Insert { .. } | &DagGraphEdit::InsertWired { .. } | &DagGraphEdit::Delete { .. } => todo!()
+    |
 ```

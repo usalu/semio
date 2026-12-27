@@ -35,3 +35,5 @@ semio-framework-schema-registry = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-s-plugin-block = { workspace = true, features = ["test-serde"] }
+
+serde_json = { workspace = true }

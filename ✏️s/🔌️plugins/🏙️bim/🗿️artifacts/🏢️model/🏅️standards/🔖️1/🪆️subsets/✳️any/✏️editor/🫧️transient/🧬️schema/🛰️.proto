@@ -33,6 +33,7 @@ message BimPreview {
   repeated BimMark marks = 1;
   bool running = 2;
   optional BimTextEdit edit = 3;
+  optional bool surface = 4;
 }
 message BimGestureStage {
   string utility = 1;

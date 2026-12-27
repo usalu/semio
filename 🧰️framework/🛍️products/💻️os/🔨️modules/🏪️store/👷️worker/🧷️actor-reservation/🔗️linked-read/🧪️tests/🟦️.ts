@@ -45,7 +45,13 @@ export async function verifyLinkedReadLedger(): Promise<void> {
     const event=events[0] as {tag:string;val:{req:bigint;outcome:{tag:string;val:Uint8Array}}};
     assert.equal(events.length,1);assert.equal(event.tag,"completed");assert.equal(event.val.req,17n);
     if(mode==="head"||mode==="checkpoint"){assert.equal(event.val.outcome.tag,"ok");assert.equal(Buffer.from(event.val.outcome.val).toString("hex"),Buffer.from(fixture.bytes).toString("hex"));}
-    else {assert.equal(event.val.outcome.tag,"fault");assert.equal((decodePackValue(event.val.outcome.val) as {code:string}).code,"artifact.link.resolve");}
+    else {
+     assert.equal(event.val.outcome.tag,"fault");
+     const fault = decodePackValue(event.val.outcome.val) as {code:string;retainedProgress?:Record<string,{kind:string;value:bigint}>};
+     assert.equal(fault.code,"artifact.link.resolve");
+     assert.ok(fault.retainedProgress);
+     for(const counter of fixture.faultProgressCounters) assert.deepEqual(fault.retainedProgress[counter],{kind:"uint",value:0n});
+    }
    }
   }
  } finally {if(previous)artifacts.set(key,previous);else artifacts.delete(key);}

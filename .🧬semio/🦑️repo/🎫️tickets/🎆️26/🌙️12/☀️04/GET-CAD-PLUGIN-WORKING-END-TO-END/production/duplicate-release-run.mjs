@@ -21,11 +21,40 @@ const context = await (async () => {
 })().catch(error => { cleanProfile(); throw error; });
 const page = anchorDrawing(await context.newPage()), lines = [];
 page.on("console", m => lines.push(`${m.type()} ${m.text().replace(/\s+/g, " ").slice(0, 900)}`));
+page.on("pageerror", error => lines.push(`page error ${error.message}`));
+page.on("crash", () => lines.push("page crashed"));
 const ids = () => page.evaluate(sel => JSON.parse(document.querySelector(sel)?.dataset.instancesJson ?? "[]").map(item => item.id).sort(), shape).catch(() => []);
 const count = async () => (await ids()).length;
 const chosen = () => page.evaluate(sel => JSON.parse(document.querySelector(sel)?.dataset.selectionJson ?? "{}").selectedIds?.length ?? 0, shape).catch(() => 0);
 const trapped = () => lines.find(l => /actor-trapped|worker fault|InvariantViolated|job receipt refused/.test(l));
-const settle = async least => { let n = 0, last = -1; for (const t = Date.now(); Date.now() - t < 240000; await sleep(2000)) { n = await count(); if (n >= least && n === last) break; last = n; } return n; };
+const documents = () => page.locator('[data-semio-browser-documents]:visible').first();
+const reportOpening = async () => ({
+  documentState: await documents().getAttribute("data-semio-browser-documents", { timeout: 1000 }).catch(() => null),
+  status: (await page.locator('[role="status"], [role="alert"]').allTextContents()).slice(-6),
+  errors: lines.filter(line => /^(?:error|warning|page)/u.test(line)).slice(-8),
+});
+const settle = async least => {
+  let n = 0, last = -1, nextNotice = 30_000;
+  const started = Date.now();
+  for (; Date.now() - started < 240_000; await sleep(2000)) {
+    n = await count();
+    if (n >= least && n === last) break;
+    last = n;
+    if (Date.now() - started >= nextNotice) {
+      console.log("Waiting for the drawing", JSON.stringify({ objects: n, expected: least, ...await reportOpening() }));
+      nextNotice += 30_000;
+    }
+  }
+  return n;
+};
+const readSavedDocument = async () => {
+  const listing = documents().locator('[data-semio-browser-document-action="list"]');
+  if (await listing.getAttribute("aria-expanded") !== "true") await listing.click();
+  await documents().and(page.locator('[data-semio-browser-documents="saved"]')).waitFor({ timeout: 180_000 });
+  const id = await documents().locator('[data-semio-browser-document][aria-current="true"]').getAttribute("data-semio-browser-document");
+  assert.ok(id, "No saved document is selected");
+  return id;
+};
 /* the key first, then the menu entry: an older build may hear only one of them */
 const selectAll = async least => {
   const waited = async ms => { for (const t = Date.now(); Date.now() - t < ms && await chosen() < least; ) await sleep(300); return chosen(); };
@@ -94,6 +123,7 @@ async function qualify() {
   await sleep(5000);
   said.push(`opened ${n}`);
   assert.ok(n >= 400, `The fixture only opened ${n} objects`);
+  console.log(`Opened the fixture with ${n} objects`);
   const selected = await selectAll(n);
   said.push(`${selected} selected`);
   assert.equal(selected, n, "First selection did not include every object");
@@ -101,6 +131,7 @@ async function qualify() {
   if (process.env.LOOK) { await page.getByText("Actions", { exact: true }).first().click(); await sleep(1500); await page.screenshot({ path: process.env.LOOK }); console.log((await page.locator("[role^=menuitem]").allInnerTexts()).join(" | ").replace(/\n/g, " ")); return; }
   const [first, one] = await step("duplicate 400", duplicate, doubled(await ids()));
   said.push(one);
+  console.log(one);
   if (!first) process.exitCode = 1;
   if (first) {
     await sleep(5000);
@@ -110,12 +141,16 @@ async function qualify() {
     if (second === "duplicate") {
       const [whole, result] = await step(`duplicate ${picked} selected`, duplicate, doubled(prior));
       said.push(result);
+      console.log(result);
       if (!whole) process.exitCode = 1;
       else {
         const committed = await ids();
+        const document = await readSavedDocument();
+        console.log(`The browser reports ${committed.length} objects saved before reload`);
         await page.reload();
         await settle(committed.length);
         assert.deepEqual(await ids(), committed, "Reload did not preserve the exact committed objects");
+        assert.equal(await readSavedDocument(), document, "Reload selected a different saved document");
         said.push(`reload preserved ${committed.length} object IDs`);
       }
     }

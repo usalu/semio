@@ -40,3 +40,27 @@ async fn every_cursor_verb_is_one_config_write_and_no_document_edit() {
     let step = moved(&snapshot, &Process3dConfig { resolved_up_to: Some(1), ..Process3dConfig::default() }, |doc, cfg, ctx| step_cursor::handle(&step_cursor::StepCursor { delta: -5 }, doc, cfg, ctx));
     assert_eq!(step.config_mutations, vec![Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value: Some(0) })], "a step below zero clamps to the bare stock");
 }
+
+#[test]
+fn stepping_at_a_boundary_preserves_follow_all() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let snapshot = timeline(case["steps"].as_u64().unwrap() as usize);
+        let config = Process3dConfig::default();
+        let delta = case["delta"].as_i64().unwrap();
+        let emit = moved(&snapshot, &config, |doc, cfg, ctx| step_cursor::handle(&step_cursor::StepCursor { delta }, doc, cfg, ctx));
+        let expected = case["cursor"].as_u64().map(|value| Process3dConfigMutation::SetCursor(Process3dConfigSetCursor { value: Some(value as usize) })).into_iter().collect::<Vec<_>>();
+        assert_eq!(emit.config_mutations, expected, "{case}");
+        if delta == 1 {
+            let forward = moved(&snapshot, &config, |doc, cfg, ctx| step_cursor_forward::handle(&step_cursor_forward::StepCursorForward {}, doc, cfg, ctx));
+            assert_eq!(forward.config_mutations, expected, "{case}");
+            assert_eq!(process3d_cursor(&timeline(snapshot.step_payloads.len() + 1), &config), snapshot.step_payloads.len() + 1);
+            let config = Process3dConfig { engagement_input: "forward".into(), ..config.clone() };
+            let submitted = moved(&snapshot, &config, |doc, cfg, ctx| crate::engagement::engagement_submit::handle(&crate::engagement::engagement_submit::EngagementSubmit {}, doc, cfg, ctx));
+            assert_eq!(submitted.config_mutations.len(), 1, "only the input is cleared: {case}");
+        } else if delta == -1 {
+            let back = moved(&snapshot, &config, |doc, cfg, ctx| step_cursor_back::handle(&step_cursor_back::StepCursorBack {}, doc, cfg, ctx));
+            assert_eq!(back.config_mutations, expected, "{case}");
+        }
+    }
+}

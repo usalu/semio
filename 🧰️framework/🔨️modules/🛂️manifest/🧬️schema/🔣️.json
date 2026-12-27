@@ -3,6 +3,14 @@
   "$id": "https://json.schemas.assets.semio-tech.com/framework/manifest/schema.json",
   "title": "Manifest Schema Module",
   "$defs": {
+    "PluginTags": {
+      "description": "Unlocalized group identifiers declared by a plugin. A plugin can belong to several groups.",
+      "type": "array",
+      "maxItems": 256,
+      "items": { "type": "string", "maxLength": 256, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+      "uniqueItems": true,
+      "default": []
+    },
     "CapabilityDescription": {
       "description": "💬️ What an agent-published verb says about itself in `semantics.description` — every `ActionDefinition`/`CommandDefinition` whose resolved `CapabilityAudience` is `agent` MUST declare one. The `LocalizedLabel` matrix (terminology × locale): every cell is one to three sentences on one line saying what the verb does, to what, and with which consequence; a destructive or export verb names exactly what is lost or written. English AND German, no default language. Three cross-field rules a JSON Schema cannot state are part of this contract and are enforced identically by Rust `catalog::description_problems` and TypeScript `capabilityDescriptionProblems` (`🌉️mcp/🗂️catalog`): the German cell differs from the English cell, no cell repeats the verb's own title in that locale, and no two verbs of one app share an English description.",
       "type": "object",

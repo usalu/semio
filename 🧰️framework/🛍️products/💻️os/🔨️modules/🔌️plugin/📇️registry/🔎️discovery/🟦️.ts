@@ -354,7 +354,8 @@ export function parseCompiledComponentOwnerV1(manifestPath: string, repoRoot: st
 
 /** 🧩 Projects an admitted compiled descriptor against its captured component source. */
 export function compiledComponentFromDescriptorV1(source: ComponentSourceOwnerV1, descriptor: Record<string, unknown>, authoredEvents: readonly string[], manifestPath: string): CompiledComponentOwnerV1 {
-  if (descriptor.role !== source.role || descriptor.packageId !== source.packageId || (descriptor.manifest as { pluginId?: string } | undefined)?.pluginId !== source.pluginId) throw Error("Compiled descriptor differs from its authored component identity in " + manifestPath);
+  const manifest = descriptor.manifest as { pluginId?: string; tags?: unknown } | undefined;
+  if (descriptor.role !== source.role || descriptor.packageId !== source.packageId || manifest?.pluginId !== source.pluginId) throw Error("Compiled descriptor differs from its authored component identity in " + manifestPath);
   const requests = Array.isArray(descriptor.capabilityRequests) ? descriptor.capabilityRequests : [];
   const capabilities = uniqueStrings(requests.map((row) => row.id).filter((id): id is string => typeof id === "string"));
   const contributions = descriptor.contributions as Record<string, unknown> | undefined;
@@ -365,7 +366,7 @@ export function compiledComponentFromDescriptorV1(source: ComponentSourceOwnerV1
   const points = Array.isArray(descriptor.extensionPoints) ? descriptor.extensionPoints : [];
   const extensionPoints = uniqueStrings(points.map((row) => row.id).filter((id): id is string => typeof id === "string"));
   const executionMode = typeof descriptor.execution === "string" ? descriptor.execution : undefined;
-  return parseCompiledComponentRowV1({...source, capabilities, contributes, activationEvents, extensionPoints, ...(executionMode ? {executionMode} : {})});
+  return parseCompiledComponentRowV1({...source, capabilities, contributes, activationEvents, extensionPoints, ...(manifest.tags === undefined ? {} : { tags: manifest.tags }), ...(executionMode ? {executionMode} : {})});
 }
 
 

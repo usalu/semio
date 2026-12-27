@@ -334,6 +334,64 @@ function* validateSchemaWork(database:SqliteDatabase,sql:string,options:SqliteDa
  }
  return expected;
 }
+/** 🆕️ The start of the message of every refusal of content a newer build wrote. */
+export const NEWER_FORMAT = "format.newer";
+const newerFormat = (what: string): never => refuse("invalidValue", `${NEWER_FORMAT}: ${what}`);
+const stepSchema = (stepTable: string): string => `CREATE TABLE ${stepTable} (id INTEGER PRIMARY KEY, step INTEGER NOT NULL)`;
+const stepColumns = (table: SqliteTable): Column[] => grammarSync(schemaWork(table.name, table.sql, 1024)).columns;
+
+/** ➕️ Accepts `newer` only as an addition to `older`: each released table keeps its columns and may append nullable ones. */
+export function requireAdditiveSqliteFormat(older: string, newer: string): void {
+  const next = parseSqliteDatabaseSchema(newer).tables;
+  for (const table of parseSqliteDatabaseSchema(older).tables) {
+    const released = stepColumns(table), found = next.find((known) => known.name === table.name);
+    const grown = found ? stepColumns(found) : [];
+    if (grown.length < released.length || released.some((column, index) => column.name !== grown[index]!.name || column.affinity !== grown[index]!.affinity || column.notNull !== grown[index]!.notNull) || grown.slice(released.length).some((column) => column.notNull)) invalid("a format step changes a released table");
+  }
+}
+
+/** 📖️ Reads a database of any step of `steps`, oldest schema first, as the newest schema (Rust `read_sqlite_format_steps`). */
+export function readSqliteFormatSteps(database: SqliteDatabase, steps: readonly string[], stepTable: string): SqliteDatabase {
+  const newest = parseSqliteDatabaseSchema(steps.at(-1) ?? invalid("format has no step")).tables;
+  const declared = database.tables.find((table) => table.name === stepTable);
+  let step = 1;
+  if (declared) {
+    validateSqliteDatabaseSchema({ tables: [declared] }, stepSchema(stepTable));
+    const value = declared.rows.length === 1 ? declared.rows[0]!.values[1] : undefined;
+    if (typeof value !== "bigint" || value < 2n) invalid("format step");
+    step = Number(value);
+  }
+  if (step > steps.length) newerFormat(`step ${step}`);
+  const own: SqliteDatabase = declared ? { tables: database.tables.filter((table) => table !== declared) } : database;
+  for (const table of own.tables) {
+    const known = newest.find((entry) => entry.name === table.name) ?? newerFormat(`table ${table.name}`);
+    if (stepColumns(table).length > stepColumns(known).length) newerFormat(`columns of table ${table.name}`);
+  }
+  validateSqliteDatabaseSchema(own, steps[step - 1]!);
+  if (step === steps.length) return own;
+  return { tables: newest.map((next) => {
+    const width = stepColumns(next).length, held = own.tables.find((table) => table.name === next.name);
+    return { ...next, rows: (held?.rows ?? []).map((row) => ({ rowid: row.rowid, values: [...row.values, ...Array<SqliteValue>(width - row.values.length).fill(null)] })) };
+  }) };
+}
+
+/** 📤️ Writes a database of the newest schema at the lowest step that holds all its content (Rust `write_sqlite_format_steps`). */
+export function writeSqliteFormatSteps(database: SqliteDatabase, steps: readonly string[], stepTable: string): SqliteDatabase {
+  if (steps.length <= 1) return database;
+  for (let index = 0; ; index++) {
+    let fits = true;
+    const tables: SqliteTable[] = parseSqliteDatabaseSchema(steps[index]!).tables.map((known) => {
+      const width = stepColumns(known).length, held = database.tables.find((table) => table.name === known.name);
+      if (held?.rows.some((row) => row.values.slice(width).some((value) => value !== null))) fits = false;
+      return { ...known, rows: (held?.rows ?? []).map((row) => ({ rowid: row.rowid, values: row.values.slice(0, width) })) };
+    });
+    if (database.tables.some((table) => table.rows.length > 0 && !tables.some((known) => known.name === table.name))) fits = false;
+    if (!fits && index + 1 < steps.length) continue;
+    if (index > 0) tables.push({ name: stepTable, sql: stepSchema(stepTable), rows: [{ rowid: 1n, values: [1n, BigInt(index + 1)] }] });
+    return { tables };
+  }
+}
+
 /** 🔎️ Validate the handcrafted semantic schema synchronously, including row identities. */
 export function validateSqliteDatabaseSchema(database:SqliteDatabase,sql:string,options:SqliteDatabaseOptions={}):void{cancelled(options);grammarSync(validateSchemaWork(database,sql,options));}
 /** ✅️ Validate the full row corpus and return its already parsed authored schema under one operation. */

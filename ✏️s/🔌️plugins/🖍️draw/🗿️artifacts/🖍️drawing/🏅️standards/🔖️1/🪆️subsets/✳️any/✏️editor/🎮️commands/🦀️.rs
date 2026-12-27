@@ -55,10 +55,17 @@ pub mod set_keep_tool_active;
 pub mod set_selected_opacity;
 #[path = "👁️toggle-layer-visible/🦀️.rs"]
 pub mod toggle_layer_visible;
+#[path = "🔒️toggle-layer-locked/🦀️.rs"]
+pub mod toggle_layer_locked;
+#[path = "🚩️layer-flags/🦀️.rs"]
+pub mod layer_flags;
 #[path = "🖼️artboard/🦀️.rs"]
 pub mod artboard;
 #[path = "🔭️view-window/🦀️.rs"]
 pub mod view_window;
+#[path = "🆕️new-drawing/🦀️.rs"]
+mod drawing_creation;
+pub use drawing_creation::{new_drawing, new_drawing_answer};
 //#endregion 🪢️TaxonomyMounts
 
 pub use semio_s_artifact_draw_drawing_editor_commands_2::{combine_boolean, commit_document, delete_layer, delete_selection, duplicate_layer, edit_path, edit_selection, erase_paths, flatten_boolean, offset_path, outline_stroke, preview_path_operation, simplify_paths, engagement_submit, load_document_json, move_layer, set_active_example, set_camera_zoom, replace_document};

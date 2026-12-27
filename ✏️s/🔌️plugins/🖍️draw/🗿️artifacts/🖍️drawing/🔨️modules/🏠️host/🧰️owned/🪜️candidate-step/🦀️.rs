@@ -223,9 +223,9 @@ impl DrawingMutationCandidateAuthority {
                 self.locator=None;
             }
             DrawingMutation::ImportImageAsset(value)=>{
-                if value.asset_id.is_empty() || value.asset_id.len()>4096 || value.asset.width==0 || value.asset.height==0 || (value.asset.width as usize).checked_mul(value.asset.height as usize)!=Some(value.asset.samples.len()) || source.assets.get(&value.asset_id).is_some(){return Err("drawing-store.asset-invalid");}
+                if value.asset_id.is_empty() || value.asset_id.len()>4096 || value.asset.width==0 || value.asset.height==0 || value.asset.bytes().is_empty() || source.assets.get(&value.asset_id).is_some(){return Err("drawing-store.asset-invalid");}
                 if !self.prepare_native_text(mutation_ref.project(1, drawing_mutation_asset_id), cx)?{return Ok(false);}
-                if self.asset_clone.is_none(){self.workset.as_mut().ok_or("drawing-store.mutation-workset-missing")?.admit_clone(value.asset.samples.len()+1,value.asset.samples.allocated_bytes().checked_add(size_of::<DrawingImageAsset>()).ok_or("drawing-store.asset-size-overflow")?)?;}
+                if self.asset_clone.is_none(){self.workset.as_mut().ok_or("drawing-store.mutation-workset-missing")?.admit_clone(2,value.asset.bytes().len().checked_add(size_of::<DrawingImageAsset>()).ok_or("drawing-store.asset-size-overflow")?)?;}
                 let clone=self.asset_clone.get_or_insert_with(DrawingNativeCloneAuthority::new);
                 if !clone.step(mutation_ref.project(2, drawing_mutation_asset), cx)?{return Ok(false);}
             }

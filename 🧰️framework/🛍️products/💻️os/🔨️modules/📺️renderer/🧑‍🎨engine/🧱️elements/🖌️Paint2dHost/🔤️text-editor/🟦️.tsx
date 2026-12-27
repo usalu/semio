@@ -86,6 +86,7 @@ export function Paint2dTextEditor({ published, camera, viewportWidth, viewportHe
         width: box.width === null ? undefined : `${box.width}px`,
         fontFamily: shown.style.fontFamily,
         fontStyle: shown.style.italic ? "italic" : "normal",
+        fontWeight: shown.style.bold ? 700 : 400,
         fontSize: `${shown.style.fontSize}px`,
         lineHeight: shown.style.lineHeight,
         letterSpacing: `${shown.style.letterSpacing}px`,

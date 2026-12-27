@@ -19,6 +19,11 @@ fn text(row: &serde_json::Value, key: &str) -> String {
 }
 
 #[test]
+fn manifest_tags_name_its_families() {
+    assert_eq!(assembled().manifest.tags, ["stdio", "semio-artifacts"]);
+}
+
+#[test]
 fn the_assembly_registers_the_apps_of_the_committed_descriptor() {
     let plugin = assembled();
     let committed = committed();

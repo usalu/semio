@@ -257,7 +257,7 @@ impl ArtifactCreationHttpTaskOwnerV1 {
         state.tasks.get(key).map(|task| task.control.progress()).or_else(|| state.reservations.get(key).map(|pending| pending.control.progress()))
     }
 
-    pub fn start_recovery(self: &Arc<Self>, service: Arc<ArtifactCreationServiceV1>, authority: Arc<HubArtifactCreationCommitAuthorityV1>, tracer: Tracer) {
+    pub fn start_recovery(self: &Arc<Self>, select: Arc<dyn Fn() -> Option<(Arc<ArtifactCreationServiceV1>, Arc<dyn ArtifactCreationCommitAuthorityV1>)> + Send + Sync>, tracer: Tracer) {
         let cancelled = self.recovery_cancelled.clone();
         let wake = self.changed.clone();
         let owner = Arc::downgrade(self);
@@ -271,7 +271,8 @@ impl ArtifactCreationHttpTaskOwnerV1 {
                     break;
                 }
                 let scan_now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |duration| u64::try_from(duration.as_millis()).unwrap_or(u64::MAX));
-                let intents = match service.recovery_candidates(scan_now, 32).await {
+                let Some((scan_service, _)) = select() else { continue };
+                let intents = match scan_service.recovery_candidates(scan_now, 32).await {
                     Ok(intents) => intents,
                     Err(error) => {
                         let mut record = TraceRecord::new("server.artifact.maintenance", TraceOutcome::Failed);
@@ -280,6 +281,7 @@ impl ArtifactCreationHttpTaskOwnerV1 {
                         continue;
                     }
                 };
+                drop(scan_service);
                 for intent in intents {
                     if cancelled.load(std::sync::atomic::Ordering::Acquire) {
                         break;
@@ -289,9 +291,10 @@ impl ArtifactCreationHttpTaskOwnerV1 {
                         continue;
                     }
                     drop(owner);
+                    let Some((service, authority)) = select() else { continue };
                     let control = ArtifactCreationHttpControlV1::recovery(cancelled.clone());
                     let Ok(context) = OperationContext::stall_bounded(semio_hub_artifact_creation::ARTIFACT_CREATION_STALL_BOUND_MS, AuthorityLimits::maximum(), &control) else { break };
-                    if let Err(error) = service.recover(intent, authority.as_ref(), &context).await {
+                    if let Err(error) = service.recover(intent, &authority, &context).await {
                         let mut record = TraceRecord::new("server.artifact.maintenance", TraceOutcome::Failed);
                         record.detail = Some(format!("creation-recovery-attempt-unavailable:{error}"));
                         tracer.emit(record);

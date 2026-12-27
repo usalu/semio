@@ -21,17 +21,19 @@ const oracle=(root:string,entry:string,cfg:readonly string[])=>{
  return JSON.parse(result.stdout) as {files:string[];lines:number};
 };
 
-const print=(args:string[])=>spawnSync("rustc",["--print","cfg",...args],{encoding:"utf8"}),rustc=print(["--target","wasm32-wasip2"]).status===0&&print([]).status===0;
+const print=(args:string[])=>spawnSync("rustc",["--print","cfg",...args],{encoding:"utf8"}),rustc=print(["--target","wasm32-wasip2"]).status===0&&print(["--target","wasm32-unknown-unknown"]).status===0&&print([]).status===0;
 
-test.skipIf(!rustc)("the cfg sets agree with rustc for the running platform and for wasm32 (oracle: rustc --print cfg)",()=>{
+test.skipIf(!rustc)("the cfg sets agree with rustc for the running platform, for wasm32 and for the browser (oracle: rustc --print cfg)",()=>{
  const host=print([]),wasm=print(["--target","wasm32-wasip2"]);
  const keys=["panic","target_arch","target_os","target_family","target_endian","target_pointer_width"],bare=["unix","windows"];
  const unquote=(text:string):string[]=>text.split("\n").filter(line=>keys.some(key=>line.startsWith(key+"="))||bare.includes(line)).map(line=>line.replace(/=(".*")$/u,(_,quoted)=>"="+JSON.parse(quoted))).sort();
- const [hostSet,wasmSet]=limitsCfgSetsV1([]);
+ const [hostSet,wasmSet,browserSet]=limitsCfgSetsV1([]),browser=print(["--target","wasm32-unknown-unknown"]);
  const mine=(set:readonly string[])=>[...set].filter(value=>keys.some(key=>value.startsWith(key+"="))||bare.includes(value)).sort();
  expect(hostSet!.name).toBe("host");expect(wasmSet!.name).toBe("wasm32");
  expect(mine(hostSet!.cfg)).toEqual(unquote(host.stdout));
  expect(mine(wasmSet!.cfg)).toEqual(unquote(wasm.stdout));
+ expect(browserSet!.name).toBe("browser");
+ expect(mine(browserSet!.cfg)).toEqual(unquote(browser.stdout));
 });
 
 test("default features are the ones the default list enables by name, nothing from dependencies",()=>{
@@ -50,6 +52,15 @@ test("the boundary of a crate is the repository boundary tightened by its own ta
  expect([crate.name,crate.boundary.maxActiveLines,crate.features,crate.dependencies,crate.entries.map(entry=>entry.kind)]).toEqual(["tight",1000,["x"],2,["lib","lib-test"]]);
  expect(limitsReadCrateV1(directory,"missing/Cargo.toml")).toBeUndefined();
  write(directory,"w/Cargo.toml","[workspace]\nmembers=[]\n");expect(limitsReadCrateV1(directory,"w/Cargo.toml")).toBeUndefined();
+}));
+
+test("a module compiled only for the browser counts, one compiled only for the component counts too",scratch(async directory=>{
+ write(directory,"c/Cargo.toml",manifest("web"));
+ write(directory,"c/src/lib.rs",'#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]\nmod session;\n#[cfg(all(target_arch = "wasm32", target_env = "p2"))]\nmod component;\n');
+ write(directory,"c/src/session.rs","pub fn s() {}\n".repeat(40));write(directory,"c/src/component.rs","pub fn c() {}\n".repeat(20));
+ const closure=await limitsMeasureCrateV1(directory,limitsReadCrateV1(directory,"c/Cargo.toml")!);
+ expect([...closure!.members].sort()).toEqual(["c/src/component.rs","c/src/lib.rs","c/src/session.rs"]);
+ expect(closure!.set).toBe("browser");expect(closure!.files.map(file=>file.path)).toContain("c/src/session.rs");
 }));
 
 test("the closure lines equal an independent walk of the mod tree, mounts and nested modules included, and the files follow the cfg",scratch(async directory=>{

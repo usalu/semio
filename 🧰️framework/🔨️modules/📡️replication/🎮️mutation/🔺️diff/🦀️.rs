@@ -248,6 +248,10 @@ pub trait ColdMutationDiff<P>:MutationDiff<P>+semio_framework_value_intrinsic::F
     /// rejection; absorb must not manufacture an implicit success path.
     fn absorb(&mut self, other: Self);
     fn apply(&self,unpublished:&mut P,capability:ApplyCapability)->MutationApplyResult<()>;
+    /// 🚧️ Whether [`Self::admit_local_change`] judges anything; a store builds the projection to judge only then.
+    const JUDGES_LOCAL_CHANGES: bool = false;
+    /// 🚧️ Refuses a change a person or agent asks for on this copy that would leave `after` where `before` was. Replay, remote edits and document loads never ask.
+    fn admit_local_change(_before: &P, _after: &P) -> MutationApplyResult<()> { Ok(()) }
 }
 
 /// 💼️ Authorizes one typed original retained commit after its caller admitted the finite work grant.

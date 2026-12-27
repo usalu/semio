@@ -1,29 +1,14 @@
-//! 🧊 glTF window — the document's own geometry on the shared `MeshWindowKit`; it never mutates (edits arrive through the Details pane and the transform gesture) and the viewer variant imports nothing from the sibling editor module (`policyViewerPurityBreaches`).
+//! 🧊️ The viewer's read-only windows: viewport, outliner and findings. The viewer imports nothing from the sibling editor module.
 
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSnapshot;
-use semio_plugin::{BuiltNode, MeshWindowKit, WindowKindDefinition, WindowKit};
-
-//#region 🔖️Constants
-pub const WINDOW_KIND_ID: &str = MeshWindowKit::KIND_ID;
-pub const BODY_KEY: &str = MeshWindowKit::KIND_ID;
-//#endregion 🔖️Constants
+pub use crate::viewer::gltf::surface::windows::{findings as findings_definition, interaction, outliner as outliner_definition, FINDINGS_BODY_KEY, FINDINGS_KIND_ID, OUTLINER_BODY_KEY, OUTLINER_KIND_ID, SURFACE_ID, VIEWPORT_BODY_KEY as BODY_KEY, VIEWPORT_KIND_ID as WINDOW_KIND_ID};
+use semio_plugin::WindowKindDefinition;
 
 //#region 🔖️Definition
-/// 🧱️ Stitched into the viewer manifest by the surface root's `create_*_viewer`.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+/// 🧱️ The viewport without gizmos.
 pub fn definition() -> WindowKindDefinition {
-    MeshWindowKit::window_kind()
+    crate::viewer::gltf::surface::windows::viewport(&[])
 }
 //#endregion 🔖️Definition
-
-//#region 🔖️Render
-/// 🧊️ The document's own triangles on the shared mesh scene: accessor geometry placed by the node hierarchy, framed on its bounds, never a placeholder.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn render(document: &GltfSnapshot, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let (positions, triangles, markers) = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_geometry(&document.document, &document.buffers);
-    semio_s_artifact_stdio_contract::mesh_scene("glTF", &positions, &triangles, &markers, locale)
-}
-//#endregion 🔖️Render
 
 //#region 🧪️Tests
 #[cfg(test)]

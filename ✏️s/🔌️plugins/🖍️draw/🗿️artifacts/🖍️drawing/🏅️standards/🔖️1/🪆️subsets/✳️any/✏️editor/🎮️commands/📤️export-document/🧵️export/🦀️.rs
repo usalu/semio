@@ -15,7 +15,7 @@ use semio_framework_job::{OriginalTurnFailure, StepContext};
 pub type ExportExtractor=for<'a> fn(&'a dyn std::any::Any)->Option<&'a export_document::ExportDocument>;
 const OUTPUT_LIMIT:usize=ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES;
 pub const EXECUTION_CONTRACT: semio_framework::ToolExecutionContract =
-    semio_framework::ToolExecutionContract::resumable(4_096, 4_096, 512, OUTPUT_LIMIT, 7_500, 1, 1);
+    semio_framework::ToolExecutionContract::resumable(4_096, 4_096, 1 << 16, OUTPUT_LIMIT, 7_500, 1, 1);
 const PAGE_INPUT:usize=ArtifactOutputChunks::CHUNK_BYTES/4*3;
 const ENCODING:&str="base64";
 
@@ -242,7 +242,15 @@ impl Work{
   let capacity_bytes = input.len().div_ceil(3) * 4;
   Ok(RetirementDemand { copy_bytes: input.len() + capacity_bytes, capacity_bytes, depth: 1, ..Default::default() })
  }
+ /// 📃️ Moves output pages until the turn's time, work or grant is spent.
  fn advance_output(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+  loop {
+   let before = cx.retained_progress();
+   self.advance_output_page(cx)?;
+   if self.phase != "output" || cx.retained_progress() == before || cx.should_yield() || cx.is_cancelled() || cx.retained_grant().maximum_items == 0 { return Ok(()); }
+  }
+ }
+ fn advance_output_page(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
   if self.clipboard { return self.advance_clipboard(cx); }
   let demand = self.output_demands()?;
   if cx.should_yield() || cx.is_cancelled() || !cx.retained_work_can_enter(demand) { return Ok(()); }
@@ -337,7 +345,12 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
         if self.phase == "header" {
             if let Some(next) = self.pending_selection(payload, input.interaction)? {
                 let stage = self.phase;
-                return Ok(if self.copy_selection(next, cx)? {
+                let copied = self.copy_selection(next, cx)?;
+                while copied && !cx.should_yield() && cx.retained_grant().maximum_items > 0 {
+                    let Some(next) = self.pending_selection(payload, input.interaction)? else { break };
+                    if !self.copy_selection(next, cx)? { break }
+                }
+                return Ok(if copied {
                     ArtifactCommandWorkStep::Progress { stage, preview: b"" }
                 } else {
                     cx.note_silent_gate(stage, None);

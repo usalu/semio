@@ -37,7 +37,7 @@ where
         return Vec::new();
     }
     match base.document.meshes[p.mesh].primitives[p.primitive].indices {
-        Some(current) => vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_indices::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_indices::GltfBindPrimitiveIndicesPayload { mesh: p.mesh, primitive: p.primitive, accessor: current })],
+        Some(current) => vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_indices::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_indices::GltfBindPrimitiveIndicesPayload { restoring: !base.document.accessors.get(current).is_some_and(|record| record.kind == semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfAccessorType::Scalar && record.component_type != semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfComponentType::Float), mesh: p.mesh, primitive: p.primitive, accessor: current })],
         None => Vec::new(),
     }
 }

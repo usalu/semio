@@ -14,7 +14,7 @@ extern crate semio_framework_value_derive as value_derive;
 
 use semio_s_artifact_block_5d_model::{Block5dSnapshot, BLOCK5D_DIALECT, BLOCK_5D_SCHEMA};
 use crate::modes::view;
-use crate::modes::view::windows::world;
+use crate::modes::view::windows::{board, world};
 use semio_plugin::ArtifactView;
 use semio_plugin::ConfigView;
 use semio_plugin::Fault;
@@ -130,6 +130,7 @@ impl ArtifactViewer for Block5dViewer {
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let node = match body_key {
             world::BODY_KEY => world::render(doc.snapshot, view_state.locale)?,
+            board::BODY_KEY => board::render(doc.snapshot, view_state.locale)?,
             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}")))
                 .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "block5d viewer unknown-body label admission failed"))?,
         };
@@ -146,6 +147,7 @@ pub fn create_block5d_viewer() -> semio_plugin::AppDefinition {
         .mode_def(view::definition())
         .default_mode_id(view::BLOCK5D_VIEW_MODE_VIEW)
         .window_kind_def(world::definition())
+        .window_kind_def(board::definition())
         .default_layout(view::layout())
         .build_definition()
 }

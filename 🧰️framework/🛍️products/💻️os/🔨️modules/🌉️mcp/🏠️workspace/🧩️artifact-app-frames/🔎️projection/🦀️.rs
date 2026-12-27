@@ -18,6 +18,7 @@ pub fn app_command_seq_mut(command: &mut store::AppCommand) -> &mut u64 {
         | store::AppCommand::ApplyEnvelopes { seq, .. }
         | store::AppCommand::ReadDocument { seq }
         | store::AppCommand::LoadDocumentArchive { seq, .. }
+        | store::AppCommand::CopyDocumentArchive { seq, .. }
         | store::AppCommand::ReadDocumentArchive { seq }
         | store::AppCommand::PollDocumentArchiveLoad { seq, .. }
         | store::AppCommand::CancelDocumentArchiveLoad { seq, .. }

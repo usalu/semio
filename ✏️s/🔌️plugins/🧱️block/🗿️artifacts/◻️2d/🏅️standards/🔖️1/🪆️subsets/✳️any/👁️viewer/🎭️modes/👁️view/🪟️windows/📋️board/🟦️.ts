@@ -1,6 +1,4 @@
-/** 📋️ Block 2D viewer — board window: typed twin of `🦀️.rs`'s view-model. Read-only mirror
- * of the rim geometry `render()` produces — real per-handle-kind and per-handle-template data (no
- * mutation-shaped fields), matching the viewer's `ViewEmit`-only contract. */
+/** 📋️ Block 2D viewer board metadata and authored-kind view model. */
 
 /** 👁️ One handle-kind catalog row, read straight off `Block2dSnapshot.handleKinds`. */
 export interface Block2dViewHandleKind {
@@ -22,7 +20,7 @@ export interface Block2dViewHandle {
 export interface Block2dViewBoardViewModel {
   windowKindId: "block2d-view-board";
   bodyKey: "block2d.view.board";
-  surfaceId: "block2d.view.board2d/board";
+  surfaceId: "block2d.view.canvas2d/board";
   nodeKindLabel: string;
   handleKinds: Block2dViewHandleKind[];
   handles: Block2dViewHandle[];
@@ -30,4 +28,4 @@ export interface Block2dViewBoardViewModel {
 
 export const BLOCK2D_VIEW_BOARD_WINDOW_KIND_ID = "block2d-view-board" as const;
 export const BLOCK2D_VIEW_BOARD_BODY_KEY = "block2d.view.board" as const;
-export const BLOCK2D_VIEW_BOARD_SURFACE_ID = "block2d.view.board2d/board" as const;
+export const BLOCK2D_VIEW_BOARD_SURFACE_ID = "block2d.view.canvas2d/board" as const;

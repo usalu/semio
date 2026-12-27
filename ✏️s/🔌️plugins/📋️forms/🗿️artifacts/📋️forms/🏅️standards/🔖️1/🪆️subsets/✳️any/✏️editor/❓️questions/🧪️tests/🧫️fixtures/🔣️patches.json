@@ -596,6 +596,612 @@
       "field": "rowLines",
       "value": "x",
       "error": "invalid-value"
+    },
+    {
+      "name": "bulk removal clears a single-choice answer key",
+      "before": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": "a"
+        }
+      },
+      "field": "optionLines",
+      "value": "B",
+      "after": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": null
+        }
+      }
+    },
+    {
+      "name": "bulk removal retains valid multi-choice keys",
+      "before": {
+        "id": "q",
+        "kind": "multi",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "field": "optionLines",
+      "value": "B",
+      "after": {
+        "id": "q",
+        "kind": "multi",
+        "label": "Q",
+        "options": [
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": [
+            "b"
+          ]
+        }
+      }
+    },
+    {
+      "name": "matrix bulk choice removal retains surviving answer associations",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "b"
+          }
+        }
+      },
+      "field": "optionLines",
+      "value": "B",
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r2": "b"
+          }
+        }
+      }
+    },
+    {
+      "name": "required matrix choice removal clears incomplete key",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "required": true,
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "b"
+          }
+        }
+      },
+      "field": "optionLines",
+      "value": "B",
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "required": true,
+        "score": {
+          "points": 2,
+          "correct": null
+        }
+      }
+    },
+    {
+      "name": "matrix row removal retains surviving answer associations",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "b"
+          }
+        }
+      },
+      "field": "rowLines",
+      "value": "R2",
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r2": "b"
+          }
+        }
+      }
+    },
+    {
+      "name": "matrix row removal preserves intentionally empty key",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {}
+        }
+      },
+      "field": "rowLines",
+      "value": "R2",
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {}
+        }
+      }
+    },
+    {
+      "name": "required matrix adding row clears incomplete key",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "required": true,
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "b"
+          }
+        }
+      },
+      "field": "rowLines",
+      "value": "R1\nR2\nR3",
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          },
+          {
+            "value": "option1",
+            "label": "R3"
+          }
+        ],
+        "required": true,
+        "score": {
+          "points": 2,
+          "correct": null
+        }
+      }
+    },
+    {
+      "name": "required matrix clears a partial key",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a"
+          }
+        }
+      },
+      "field": "required",
+      "value": true,
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "required": true,
+        "score": {
+          "points": 2,
+          "correct": null
+        }
+      }
+    },
+    {
+      "name": "required matrix retains an empty key",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {}
+        }
+      },
+      "field": "required",
+      "value": true,
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "required": true,
+        "score": {
+          "points": 2,
+          "correct": {}
+        }
+      }
+    },
+    {
+      "name": "required matrix retains a complete key",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "b"
+          }
+        }
+      },
+      "field": "required",
+      "value": true,
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "required": true,
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "b"
+          }
+        }
+      }
     }
   ]
 }

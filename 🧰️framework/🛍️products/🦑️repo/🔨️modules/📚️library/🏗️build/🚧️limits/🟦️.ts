@@ -14,6 +14,8 @@ import {limitsCratesOfV1,limitsMeasureCrateV1,limitsReadCrateV1,type LimitsCrate
 import {limitsPredictV1,limitsRecordsV1,limitsSplitV1,type LimitsClassV1,type LimitsPredictionV1} from "./🔮️predict/🟦️.ts";
 import type {RustAggregateV1} from "./🧾️rust-source/🟦️.ts";
 import {debugProbeAlternativeV1,debugProbesOfV1} from "./🐞️probes/🟦️.ts";
+import {referenceCheckV1} from "./🔗️references/🟦️.ts";
+import {limitsBaseReadV1,limitsMeasureChangeV1,type LimitsBaseV1,type LimitsChangeV1} from "./⚖️judge/🟦️.ts";
 import {limitsPathBudgetV1,limitsPathRowsV1} from "./📏️path/🟦️.ts";
 import {limitsUnitBudgetV1} from "./👷️worker-class/🟦️.ts";
 import {asynchronousLimitsInventoryV1,limitsSourceV1,readLimitsFileV1,synchronousLimitsInventoryV1,type LimitsInventoryV1} from "./📁️inventory/🟦️.ts";
@@ -24,13 +26,13 @@ export type LimitsPolicyV1=Readonly<typeof policy>;
 /** 🚦️ `ok` below the warning share, `near` from the warning share up to the limit, `over` above it. */
 export type LimitsStatusV1="ok"|"near"|"over";
 /** 📋️ A measured finding: a source file against the line limit, a crate's source closure against its active line boundary, a compile unit against the memory ceiling (recorded peak) or against its predicted peak, with the share in basis points (10000 = the limit). */
-export type LimitsMeasureRowV1=Readonly<{kind:"lines"|"memory"|"estimate"|"crate"|"predict"|"source-files"|"source-bytes"|"path";subject:string;value:number;limit:number;basisPoints:number;status:LimitsStatusV1;origin?:string;atMs?:number;detail?:Readonly<Record<string,string|number>>}>;
+export type LimitsMeasureRowV1=Readonly<{change?:LimitsChangeV1;kind:"lines"|"memory"|"estimate"|"crate"|"predict"|"source-files"|"source-bytes"|"path";subject:string;value:number;limit:number;basisPoints:number;status:LimitsStatusV1;origin?:string;atMs?:number;detail?:Readonly<Record<string,string|number>>}>;
 /** 🧯️ A typed finding that is always over: a `Cargo.lock` that does not resolve its manifest, a `#[derive(Mutations)]` type the derive refuses or that drops a hot value, or a temporary debug probe (a marker, a print macro in library code, a `debugger` statement); it names the file, the item and the facts of its message. */
-export type LimitsFindingRowV1=Readonly<{kind:"lock"|"module"|"derive"|"debug";code:string;subject:string;file:string;item:string;status:"over";detail:Readonly<Record<string,string|number>>;line?:number}>;
+export type LimitsFindingRowV1=Readonly<{change?:LimitsChangeV1;kind:"lock"|"module"|"derive"|"debug"|"reference";code:string;subject:string;file:string;item:string;status:"over";detail:Readonly<Record<string,string|number>>;line?:number}>;
 /** 📋️ One row of a report. */
 export type LimitsRowV1=LimitsMeasureRowV1|LimitsFindingRowV1;
 /** 🧾️ What a check found. A check of many crates is paged (`page` of `pages`, the declared number of crates per page, ordered by manifest). */
-export type LimitsReportV1=Readonly<{version:1;rows:readonly LimitsRowV1[];counts:Readonly<{near:number;over:number}>;files:number;manifests:number;aggregates:number;crates:number;peaks:number;truncated?:boolean;page?:number;pages?:number}>;
+export type LimitsReportV1=Readonly<{unreadDependants?:number;version:1;rows:readonly LimitsRowV1[];counts:Readonly<{near:number;over:number}>;files:number;manifests:number;aggregates:number;crates:number;peaks:number;truncated?:boolean;page?:number;pages?:number}>;
 /** 📈️ The highest recorded memory peak of a compile unit (name with underscores), where it was seen and, from build telemetry, how long the unit took. */
 export type LimitsPeakV1=Readonly<{megabytes:number;origin:string;atMs:number;wallMs?:number}>;
 /** 🔌️ The seams of a check; tests replace them. `telemetry` is the folder of the unit history (default: the declared folder of the checkout), `toml` reads manifests and locks, `contract` the derive contract. */
@@ -117,9 +119,9 @@ export function limitsTelemetryPeaksV1(directory:string,nowMs:number,limits:Limi
 }
 
 const order=(a:LimitsRowV1,b:LimitsRowV1):number=>(a.status===b.status?0:a.status==="over"?-1:1)||rank(b)-rank(a)||(a.subject<b.subject?-1:a.subject>b.subject?1:0);
-const isFinding=(row:LimitsRowV1):row is LimitsFindingRowV1=>row.kind==="lock"||row.kind==="module"||row.kind==="derive"||row.kind==="debug";
+const isFinding=(row:LimitsRowV1):row is LimitsFindingRowV1=>row.kind==="lock"||row.kind==="module"||row.kind==="derive"||row.kind==="debug"||row.kind==="reference";
 const rank=(row:LimitsRowV1):number=>isFinding(row)?Number.MAX_SAFE_INTEGER:row.basisPoints;
-const finding=(kind:"lock"|"module"|"derive"|"debug",row:Readonly<{code:string;file:string;item:string;detail:Readonly<Record<string,string|number>>;line?:number}>):LimitsFindingRowV1=>({kind,code:row.code,subject:row.file+" "+row.item,file:row.file,item:row.item,status:"over",detail:row.detail,...row.line===undefined?{}:{line:row.line}});
+const finding=(kind:"lock"|"module"|"derive"|"debug"|"reference",row:Readonly<{code:string;file:string;item:string;detail:Readonly<Record<string,string|number>>;line?:number}>):LimitsFindingRowV1=>({kind,code:row.code,subject:row.file+" "+row.item,file:row.file,item:row.item,status:"over",detail:row.detail,...row.line===undefined?{}:{line:row.line}});
 
 /** 🔍️ Checks changed files against every limit in one pass, with typed findings: every source file at the warning share of the line limit; every compile unit that owns a changed Rust file at its warning share of the memory ceiling by recorded peak (wardens and build telemetry, never guessed); every unit holding a changed `#[derive(Mutations)]` aggregate whose predicted peak (variants times the declared cost) reaches its warning share while no peak is recorded; every temporary debug probe (the markers `[DEBUG]`, `CLOSEDIAG`, `TEMPDIAG`, `VPHASE` and `TRACE-`, `dbg!` and the print macros of library code, a `debugger` statement); every changed `Cargo.toml` the `Cargo.lock` does not resolve; every `#[derive(Mutations)]` type the derive refuses or that would silently drop a hot value. Rows are sorted over before near, findings first, then by share. */
 export function limitsCheckV1(root:string,paths:readonly string[],ports:LimitsPortsV1={},limits:LimitsPolicyV1=rules):LimitsReportV1{
@@ -204,7 +206,7 @@ function* limitsFilesCheckV1(root:string,inventory:LimitsInventoryV1,ports:Limit
 }
 
 /** 🔌️ The seams of a full check: those of the file check plus those of the crate measurement. */
-export type LimitsRunPortsV1=LimitsPortsV1&LimitsCratePortsV1&Readonly<{page?:number;signal?:AbortSignal;progress?:(measured:number,total:number)=>void;inventoryProgress?:(phase:"listing"|"checking",visited:number)=>void;inventory?:(paths:readonly string[],signal?:AbortSignal)=>Promise<LimitsInventoryV1|undefined>}>;
+export type LimitsRunPortsV1=LimitsPortsV1&LimitsCratePortsV1&Readonly<{references?:boolean;base?:LimitsBaseV1;page?:number;signal?:AbortSignal;progress?:(measured:number,total:number)=>void;inventoryProgress?:(phase:"listing"|"checking",visited:number)=>void;inventory?:(paths:readonly string[],signal?:AbortSignal)=>Promise<LimitsInventoryV1|undefined>}>;
 
 const largest=(closure:LimitsClosureV1):string=>closure.files.slice(0,rules.crate.largestFiles).map(file=>`${file.path} (${file.lines})`).join(", ");
 
@@ -237,6 +239,45 @@ async function limitsCratesV1(root:string,inventory:LimitsInventoryV1,ports:Limi
  return {measured,page,pages};
 }
 
+/** ⚖️ Turns every row the change did not cause or enlarge into an inherited warning: the same measures and findings are taken of the tree as it was. */
+async function limitsJudgeV1(root:string,rows:readonly LimitsRowV1[],crates:readonly LimitsCrateV1[],inventory:LimitsInventoryV1,ports:LimitsRunPortsV1,base:LimitsBaseV1,limits:LimitsPolicyV1):Promise<readonly LimitsRowV1[]>{
+ const read=limitsBaseReadV1(root,base),text=(bytes:Uint8Array):string=>Buffer.from(bytes).toString("utf8");
+ const key=(kind:string,code:string,file:string,item:string):string=>[kind,code,file,item].join(" ");
+ const older=new Set<string>(),changed=[...base.keys()];
+ const keep=(kind:"lock"|"module"|"derive"|"debug"|"reference",found:readonly Readonly<{code:string;file:string;item:string}>[]):void=>{for(const one of found)older.add(key(kind,one.code,one.file,one.item));};
+ if(rows.some(row=>row.kind==="module"))keep("module",modulePathFindingsV1(root,[...new Set([...moduleScopeV1(root,inventory.files,ports.removed,limits),...changed])],limits,read));
+ if(rows.some(row=>row.kind==="lock"))keep("lock",lockCheckV1(root,inventory.manifests,{...ports.toml===undefined?{}:{toml:ports.toml},read}));
+ if(rows.some(row=>row.kind==="reference"))keep("reference",referenceCheckV1(root,[...inventory.files,...inventory.manifests,...ports.removed??[]],ports,limits,base).findings);
+ const contract=ports.contract===undefined?deriveContractV1(root):ports.contract??undefined;
+ for(const file of changed){
+  const bytes=base.get(file);
+  if(bytes===null||bytes===undefined||!file.endsWith(".rs"))continue;
+  for(const aggregate of deriveAggregatesV1(text(bytes)))keep("derive",deriveFindingsV1(root,file,aggregate,contract,limits.excludedSegments));
+  keep("debug",debugProbesOfV1(file,text(bytes),{root,cache:new Map()}).map(hit=>({code:hit.rule,file,item:hit.item})));
+ }
+ const size=(file:string):number=>readLimitsFileV1(root,file,limits.limits.maximumFileBytes)?.length??0;
+ const grew=changed.reduce((sum,file)=>sum+size(file)-(base.get(file)?.length??0),0)>0;
+ const closures=new Map<string,LimitsClosureV1|undefined>(),before=async(name:string):Promise<LimitsClosureV1|undefined>=>{
+  if(!closures.has(name)){const crate=crates.find(one=>one.name===name);closures.set(name,crate===undefined?undefined:await limitsMeasureCrateV1(root,crate,{...ports,read:async path=>read(posix(relative(root,path)))}));}
+  return closures.get(name);
+ };
+ const judged:LimitsRowV1[]=[];
+ for(const row of rows){
+  if(row.status!=="over"){judged.push(row);continue;}
+  let change:LimitsChangeV1;
+  if(isFinding(row))change=older.has(key(row.kind,row.code,row.file,row.item))||(row.kind==="derive"||row.kind==="debug")&&!base.has(row.file)?"inherited":"new";
+  else if(row.kind==="lines"){const old=base.get(row.subject);change=old===null?"new":limitsMeasureChangeV1(row.value,row.limit,old===undefined?row.value:limitsLinesV1(text(old)));}
+  else if(row.kind==="path")change=base.get(row.subject)===null?"new":"inherited";
+  else if(row.kind==="source-files"||row.kind==="source-bytes"||row.kind==="crate"){
+   const axis=row.kind==="source-files"?"files":row.kind==="source-bytes"?"bytes":"lines";
+   change=limitsMeasureChangeV1(row.value,row.limit,(await before(row.subject))?.source[axis]?.value);
+  }
+  else change=grew?"worsened":"inherited";
+  judged.push({...row,change,status:change==="inherited"?"near":"over"});
+ }
+ return judged;
+}
+
 /** 🔍️ The whole check: everything `limitsCheckV1` finds plus, for every crate that owns a changed Rust file, folder or manifest, its source closure against the active line boundary the compiler admission refuses at (the gate's own counter and comparison, warned from the declared share) and its predicted compile peak against the declared ceiling, with the split that brings it below the memory ceiling. A crate without a recorded compile is predicted from the calibrated model, one with records from its own peaks grown with its lines. */
 export async function limitsRunV1(root:string,paths:readonly string[],ports:LimitsRunPortsV1={},limits:LimitsPolicyV1=rules):Promise<LimitsReportV1>{
  const inventory=await ports.inventory?.(paths,ports.signal)??await asynchronousLimitsInventoryV1(root,paths,limits,ports.signal,visited=>ports.inventoryProgress?.("listing",visited));
@@ -261,8 +302,11 @@ export async function limitsRunV1(root:string,paths:readonly string[],ports:Limi
   const split=limitsSplitV1(worst.megabytes,closure.lines,limits.predict.classes[worst.targetClass].baseMegabytes,limits.memory.ceilingMegabytes);
   extra.push({kind:"predict",subject:crate.name,value:worst.megabytes,limit:budget,basisPoints:share(worst.megabytes,budget),status:predicted,detail:{source:worst.source,class:worst.targetClass,lines:closure.lines,dependencies:crate.dependencies,parts:split.parts,partLines:split.partLines,target:limits.memory.ceilingMegabytes,largest:largest(closure)}});
  }
- const rows=[...report.rows,...extra].sort(order),counts={near:rows.filter(row=>row.status==="near").length,over:rows.filter(row=>row.status==="over").length};
- return {...report,rows:rows.slice(0,limits.limits.maximumRows),counts,crates:new Set([...known,...crates.map(one=>one.crate.name)]).size,...report.truncated===true||ports.signal?.aborted||rows.length>limits.limits.maximumRows?{truncated:true}:{},...pages>1?{page,pages}:{}};
+ const references=ports.references===true?referenceCheckV1(root,[...inventory.files,...inventory.manifests,...ports.removed??[]],ports):undefined;
+ for(const one of references?.findings??[])extra.push(finding("reference",one));
+ const judged=ports.base===undefined?[...report.rows,...extra]:await limitsJudgeV1(root,[...report.rows,...extra],crates.map(one=>one.crate),inventory,ports,ports.base,limits);
+ const rows=[...judged].sort(order),counts={near:rows.filter(row=>row.status==="near").length,over:rows.filter(row=>row.status==="over").length};
+ return {...report,...references?.unread?{unreadDependants:references.unread}:{},rows:rows.slice(0,limits.limits.maximumRows),counts,crates:new Set([...known,...crates.map(one=>one.crate.name)]).size,...report.truncated===true||ports.signal?.aborted||rows.length>limits.limits.maximumRows?{truncated:true}:{},...pages>1?{page,pages}:{}};
 }
 
 /** 🖨️ Renders a report in one language: a head with the counts, one line per finding and, when nothing is near, the clean line. */
@@ -270,15 +314,16 @@ export function limitsFormatV1(report:LimitsReportV1,language:"en"|"de",limits:L
  const warn={warnLines:limits.warnBasisPoints.lines/100,warnMemory:limits.warnBasisPoints.memory/100,warnEstimate:limits.warnBasisPoints.estimate/100},lines:string[]=[];
  const common={...warn,lines:limits.lines.maximum,memory:limits.memory.ceilingMegabytes,files:report.files,manifests:report.manifests,crates:report.crates};
  const paged=report.pages===undefined?[]:[limitsTextV1(language,"pages",{page:report.page??1,pages:report.pages,maximum:limits.crate.maximumCrates})];
- if(!report.rows.length)return [limitsTextV1(language,"clean",common),...report.truncated===true?[limitsTextV1(language,"truncated")]:[],...paged];
+ if(!report.rows.length)return [limitsTextV1(language,"clean",common),...report.unreadDependants===undefined?[]:[limitsTextV1(language,"dependants.unread",{unread:report.unreadDependants})],...report.truncated===true?[limitsTextV1(language,"truncated")]:[],...paged];
  lines.push(limitsTextV1(language,"head",{...common,over:report.counts.over,near:report.counts.near,peaks:report.peaks,aggregates:report.aggregates}));
  for(const row of report.rows){
-  const status=limitsTextV1(language,row.status==="over"?"status.over":"status.near");
+  const status=limitsTextV1(language,row.change==="inherited"?"status.inherited":row.status==="over"?"status.over":"status.near");
   if(isFinding(row)){lines.push("  "+limitsTextFitV1(language,`${row.kind}.${row.code}` as LimitsTextKeyV1,{...row.detail,status,file:row.file,item:row.item,line:row.line??0}));continue;}
   const values={status,subject:row.subject,value:row.value,limit:row.limit,percent:Math.round(row.basisPoints/100),origin:row.origin??"?",...row.detail};
   lines.push("  "+limitsTextFitV1(language,`row.${row.kind}` as LimitsTextKeyV1,values));
  }
  if(report.truncated===true)lines.push(limitsTextV1(language,"truncated"));
+ if(report.unreadDependants!==undefined)lines.push(limitsTextV1(language,"dependants.unread",{unread:report.unreadDependants}));
  return [...lines,...paged];
 }
 

@@ -1,3 +1,4 @@
+import { choicePageSize } from "../../✍️answering/🟦️.ts";
 /** 🚶️ The read-only walk through a form: its screens, the chunks of long questions, the position and the conditions in words. Twin of `🦀️.rs`. */
 import { formatFormula } from "../../🧬️schema/📝️definition/🧮️formula/🟦️.ts";
 import type { DslValue, FormExpr, FormQuestion } from "../../🧬️schema/🧱️form-model/🟦️.ts";
@@ -16,12 +17,17 @@ export function viewerScreens(definition: FormsDefinition): ViewerScreen[] {
 }
 
 /** 🪟️ The first shown choice or row of every chunk one question is split into. */
-export function questionOffsets(question: FormQuestion): number[] {
-  const [total, size] = question.kind === "single" || question.kind === "multi" ? [question.options?.length ?? 0, SHOWN_CHOICES]
+export type QuestionChunk = Readonly<{ kind: "control" | "columns"; offset: number }>;
+
+export function questionChunks(question: FormQuestion): QuestionChunk[] {
+  const [total, size] = question.kind === "single" || question.kind === "multi" ? [question.options?.length ?? 0, choicePageSize(question)]
     : question.kind === "ranking" ? [question.options?.length ?? 0, SHOWN_ROWS]
     : question.kind === "matrix" ? [question.rows?.length ?? 0, SHOWN_ROWS]
     : [0, 1];
-  return Array.from({ length: Math.max(1, Math.ceil(total / size)) }, (_, index) => index * size);
+  const chunks: QuestionChunk[] = Array.from({ length: Math.max(1, Math.ceil(total / size)) }, (_, index) => ({ kind: "control", offset: index * size }));
+  const columns = question.options?.length ?? 0;
+  if (question.kind === "matrix" && columns > SHOWN_CHOICES) for (let offset = 0; offset < columns; offset += SHOWN_CHOICES) chunks.push({ kind: "columns", offset });
+  return chunks;
 }
 
 const count = (text: string | undefined): number | undefined => (text !== undefined && /^\d+$/.test(text) && Number(text) <= LAST_PAGE ? Number(text) : undefined);

@@ -6,7 +6,7 @@ use crate::schema::response::report::{answer_text, column_index, definition_colu
 use crate::schema::response::{FormsAnswer, FormsResponse};
 use semio_framework_value::DslValue;
 use semio_s_artifact_stdio_csv::{CsvField, CsvRecord, CsvSnapshot, STDIO_CSV_DOCUMENT_SCHEMA};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 pub const TABLE_COLUMNS: [&str; 2] = ["responseId", "submittedAt"];
 pub const RESPONSE_COLUMNS: [&str; 7] = ["responseId", "submittedAt", "definitionVersion", "questionId", "label", "kind", "valueJson"];
@@ -50,6 +50,7 @@ pub struct ResponseTable {
     columns: Vec<ReportColumn>,
     index: HashMap<String, usize>,
     parts: Vec<Vec<TableColumn>>,
+    row_keys: Vec<HashSet<String>>,
     scoring: Option<FormsDefinition>,
 }
 
@@ -57,7 +58,7 @@ impl ResponseTable {
     pub fn new(definition: &FormsDefinition) -> Self {
         let columns = definition_columns(definition);
         let index = column_index(&columns);
-        let parts = columns.iter().enumerate().map(|(position, column)| {
+        let parts: Vec<Vec<TableColumn>> = columns.iter().enumerate().map(|(position, column)| {
             let question = definition.steps.iter().flat_map(|step| &step.blocks).find(|question| question.id == column.id);
             let fields: Vec<String> = question.and_then(|question| question.fields.as_ref()).into_iter().flatten().map(|field| field.label.clone().unwrap_or_else(|| field.key.clone())).collect();
             match column.kind.as_str() {
@@ -67,7 +68,8 @@ impl ResponseTable {
             }
         }).collect();
         let scoring = definition.steps.iter().flat_map(|step| &step.blocks).any(|question| question.score.is_some()).then(|| definition.clone());
-        Self { columns, index, parts, scoring }
+        let row_keys = parts.iter().map(|items| items.iter().filter_map(|part| match &part.part { TablePart::Row(row) => Some(row.clone()), _ => None }).collect()).collect();
+        Self { columns, index, parts, row_keys, scoring }
     }
 
     /// ➕️ Adds the columns one response needs beyond the current definition: retired questions, matrix rows and vector parts.
@@ -76,6 +78,7 @@ impl ResponseTable {
         extend_columns(&mut self.columns, &mut self.index, response);
         for position in known..self.columns.len() {
             self.parts.push(vec![TableColumn { column: position, part: TablePart::Whole, label: String::new() }]);
+            self.row_keys.push(HashSet::new());
         }
         for answer in &response.answers {
             let Some(&position) = self.index.get(&answer.question_id) else { continue };
@@ -83,7 +86,8 @@ impl ResponseTable {
             match &answer.value {
                 DslValue::Object(entries) if parts.iter().all(|part| matches!(part.part, TablePart::Row(_))) => {
                     for (row, _) in entries {
-                        if !parts.iter().any(|part| part.part == TablePart::Row(row.clone())) {
+                        if !self.row_keys[position].contains(row.as_str()) {
+                            self.row_keys[position].insert(row.clone());
                             parts.push(TableColumn { column: position, part: TablePart::Row(row.clone()), label: row.clone() });
                         }
                     }
@@ -116,6 +120,14 @@ impl ResponseTable {
         for answer in &response.answers {
             if let Some(&position) = self.index.get(&answer.question_id) { values[position] = Some(&answer.value); }
         }
+        let matrix_values: Vec<Option<HashMap<&str, &DslValue>>> = values.iter().zip(&self.parts).map(|(value, parts)| match value {
+            Some(DslValue::Object(entries)) if parts.first().is_some_and(|part| matches!(part.part, TablePart::Row(_))) => {
+                let mut index = HashMap::with_capacity(entries.len());
+                for (key, value) in entries { index.entry(key.as_str()).or_insert(value); }
+                Some(index)
+            }
+            _ => None,
+        }).collect();
         let mut row = vec![safe_cell(response.id.clone()), iso_timestamp(response.submitted_at)];
         if let Some(definition) = &self.scoring {
             let reached = score(definition, &response.answers);
@@ -126,7 +138,7 @@ impl ResponseTable {
             let column = &self.columns[part.column];
             let value = values[part.column].and_then(|value| match (&part.part, value) {
                 (TablePart::Whole, value) => Some(value),
-                (TablePart::Row(row), DslValue::Object(entries)) => entries.iter().find(|(key, _)| key == row).map(|(_, value)| value),
+                (TablePart::Row(row), DslValue::Object(_)) => matrix_values[part.column].as_ref().and_then(|values| values.get(row.as_str()).copied()),
                 (TablePart::Field(field), DslValue::Array(items)) => items.get(*field),
                 _ => None,
             });

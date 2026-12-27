@@ -429,10 +429,10 @@
       ],
       "properties": {
         "mutation": {
-          "const": "reorderMeshs"
+          "const": "reorderMeshes"
         },
         "payload": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/reorder-meshs/schema.json#/$defs/ReorderMeshsMutation"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/reorder-meshes/schema.json#/$defs/ReorderMeshesMutation"
         }
       }
     },

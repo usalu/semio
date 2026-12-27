@@ -179,6 +179,7 @@ pub struct DbLimits {
     pub max_mailbox_depth: u32,
     pub max_open_artifacts: u32,
     pub max_preview_ttl_ms: u64,
+    pub max_document_operations: u64,
 }
 
 /// 📦️ `max_batch_commands` is the wire's declared document-backbone batch maximum
@@ -187,7 +188,7 @@ pub struct DbLimits {
 /// outbox arrives as one batch).
 impl Default for DbLimits {
     fn default() -> Self {
-        Self { max_command_bytes: 8 * 1024 * 1024, max_batch_commands: DECLARED_BATCH_COMMANDS, max_payload_bytes: 256 * 1024 * 1024, max_query_bytes: 4 * 1024 * 1024, max_mailbox_depth: 65_536, max_open_artifacts: 100_000, max_preview_ttl_ms: 5 * 60 * 1_000 }
+        Self { max_command_bytes: 8 * 1024 * 1024, max_batch_commands: DECLARED_BATCH_COMMANDS, max_payload_bytes: 256 * 1024 * 1024, max_query_bytes: 4 * 1024 * 1024, max_mailbox_depth: 65_536, max_open_artifacts: 100_000, max_preview_ttl_ms: 5 * 60 * 1_000, max_document_operations: protocol::MUTATION_DAG_CAPACITY as u64 }
     }
 }
 

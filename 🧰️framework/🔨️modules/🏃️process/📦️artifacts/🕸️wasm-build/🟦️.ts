@@ -30,6 +30,8 @@ import {withArtifactCompilerAdmissionV1} from "../🏗️native-build/🎟️adm
 import admissionSchema from "./🧬️schema/admission.json" with {type:"json"};
 import {postLinkShimEnvironmentV1} from "../🏗️native-build/🎟️admission/🛠️post-link/🟦️.ts";
 import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
+import {keepWasmPackageV1,reuseWasmPackageV1,wasmInputManifestV1,writeWasmPackageManifestV1} from "./♻️reuse/🟦️.ts";
+import {createHash} from "node:crypto";
 import {cargoJobserverInheritedV1,openCargoJobPoolV1,type CargoJobPoolV1} from "../🏗️native-build/🌱️growth/🟦️.ts";
 
 export type WasmPackWebPkg = {
@@ -52,7 +54,7 @@ export type WasmBuildPolicyV1 = Readonly<{ version: 1; cwd: string; workspaceRoo
 /** 🛠️ Where the post-link wasm tools (`wasm-bindgen`, `wasm-opt`, `wasm-tools`) take their capacity admission: the memory-admitting `scheduler`, the `historyRoot` that records their measured peaks, the `shimDirectory` that holds the scheduler copies named like the tools and the real executable of every tool the build uses.
  * @see ../🏗️native-build/🎟️admission/🛠️post-link/🟦️.ts */
 export type WasmPostLinkAdmissionV1 = Readonly<{ scheduler: string; historyRoot: string; shimDirectory: string; tools: Readonly<Record<string, string>> }>;
-export type WasmPackWebBuildOptions = Readonly<{ postLink: WasmPostLinkAdmissionV1; storage:NativeStorageReservationV1;consume:(capture:ProducedWasmPackageV1)=>Promise<void>;environment:Readonly<Record<string,string|undefined>>; control: CompilerAdmissionControl;withCargoInputs?:CargoCompilerInputsPortV1; rsDir: string; componentDir: string; logPrefix: string; pkg: WasmPackWebPkg; wasmBaseName: string; threads?: boolean; cargoFeatures?: readonly string[]; noDefaultFeatures?: boolean; cargoConfigurationSelectors: readonly string[]; report?: (line: string) => void }>;
+export type WasmPackWebBuildOptions = Readonly<{ reuse?:Readonly<{store:string}>; postLink: WasmPostLinkAdmissionV1; storage:NativeStorageReservationV1;consume:(capture:ProducedWasmPackageV1)=>Promise<void>;environment:Readonly<Record<string,string|undefined>>; control: CompilerAdmissionControl;withCargoInputs?:CargoCompilerInputsPortV1; rsDir: string; componentDir: string; logPrefix: string; pkg: WasmPackWebPkg; wasmBaseName: string; threads?: boolean; cargoFeatures?: readonly string[]; noDefaultFeatures?: boolean; cargoConfigurationSelectors: readonly string[]; report?: (line: string) => void }>;
 /** 🔌️ Executes an explicitly selected compiler with bounded cancellation; `admit` refuses the exact Cargo selection before it compiles. */
 export type WasmBuildExecutionPortV1 = Readonly<{ run: (command: string, args: readonly string[], options: Readonly<{ cwd: string; environment: Readonly<Record<string,string|undefined>>; label: string; signal: AbortSignal;control:CompilerAdmissionControl;compilerBuildDirectory?:string }>) => Promise<void>; admit: (args: readonly string[], options: Readonly<{ cwd: string; environment: Readonly<Record<string,string|undefined>>; policy: WasmBuildPolicyV1; storage:NativeStorageReservationV1;control: CompilerAdmissionControl }>) => Promise<AdmittedCargoSourceRosterV1&Readonly<{cargoWorkspace?:string}>> }>;
 
@@ -214,6 +216,21 @@ export async function buildWasmWebV1(opts: WasmPackWebBuildOptions, policy: Wasm
     capacity=await acquireCompilerCapacityLeaseV1({request:{kind:"available",maximumParallelism:wasmCargoParallelismV1(Math.max(1,Math.min(availableParallelism(),4)),actual.environment)},directory:policy.leaseDirectory,control});checkResourceLeaseControl(control);
     const unpooled:Record<string,string|undefined>={...actual.environment,SEMIO_COMPILER_CAPACITY_HELD:"true",SEMIO_COMPILER_PARALLELISM:String(capacity.parallelism)};if(!cargoJobserverInheritedV1(unpooled))pool=await openCargoJobPoolV1({environment:unpooled,granted:cargoJobsV1(capacity.parallelism,unpooled),...report?{report}:{}});const environment:Record<string,string|undefined>=pool?{...pool.environment}:unpooled;
     const sources=await port.admit(actual.arguments,{cwd:componentDir,environment,policy,storage:opts.storage,control});
+    const writeManifest=async()=>{const snippets=[...(await collectArtifactFiles(pkgDir,signal)).keys()].filter(name=>name.startsWith("snippets/"));await writeWasmPackageManifestV1(pkgDir,pkg,{version:1,sourceOwner:policy.sourceOwner,mode:policy.mode},snippets);};
+    let inputs:Awaited<ReturnType<typeof wasmInputManifestV1>>|undefined;
+    if(opts.reuse)try{
+      inputs=await wasmInputManifestV1({root:policy.workspaceRoot,sourceOwner:policy.sourceOwner,mode:policy.mode,wasmBaseName,pkg,threads,arguments:actual.arguments,environment,commands:[[policy.wasmPack.command,...policy.wasmPack.args],[policy.bindgen.command,...policy.bindgen.args]],tools:opts.postLink.tools,sources:sources.inputs});
+      mkdirSync(pkgDir,{recursive:true});
+      const found=await reuseWasmPackageV1(opts.reuse.store,inputs,pkgDir);
+      if(found.hit){
+       const digest=createHash("sha256"),rows=[...new Map([...sources.inputs].map(row=>[row.path,row.digest]))].sort(([left],[right])=>left<right?-1:left>right?1:0);
+       for(const [path,sha256] of rows)digest.update(path+"\0"+sha256+"\n");
+       report?.(`[${logPrefix}] reused the stored package of the same inputs ${found.key}`);
+       const files=await collectArtifactFiles(pkgDir,signal),sz=(statSync(wasmPath).size/(1024*1024)).toFixed(2);
+       return {files,owner:readWasmPackageOwnerV1(JSON.parse(readFileSync(join(pkgDir,"package.json"),"utf8")).semioWasmOwner),sz,provenance:Object.freeze({version:1 as const,files:rows.length,sha256:digest.digest("hex"),proven:found.proven,deferred:Object.freeze([])})};
+      }
+      report?.(`[${logPrefix}] no stored package for these inputs (${found.why}); building`);
+    }catch(error){checkResourceLeaseControl(control);report?.(`[${logPrefix}] no reuse for this package (${String((error as Error)?.message??error)}); building`);rmSync(pkgDir,{recursive:true,force:true});mkdirSync(pkgDir,{recursive:true});}
     retained=await RetainedCargoSourcesV1.admit(sources,{workspace:policy.workspaceRoot,directory:`${cargoOutput}-sources`,storage:opts.storage,control,maxSourceBytes:policy.sourceBoundary.maxSourceBytes});
     const post=opts.postLink,held=retained,withPostLinkAdmission=<T>(body:(environment:Readonly<Record<string,string|undefined>>,control:CompilerAdmissionControl)=>Promise<T>):Promise<T>=>withArtifactCompilerAdmissionV1({scheduler:post.scheduler,environment,parallelism:capacity!.parallelism,profile:policy.mode,target:"wasm32-unknown-unknown",leaseDirectory:policy.leaseDirectory,control,historyRoot:post.historyRoot},(admitted,admittedControl)=>body({...admitted,...postLinkShimEnvironmentV1(post.shimDirectory,post.scheduler,post.tools,admitted)},admittedControl));
     const runAdmittedCargo=(command:string,args:readonly string[])=>withPostLinkAdmission(async(admitted,admittedControl)=>{
@@ -241,21 +258,13 @@ export async function buildWasmWebV1(opts: WasmPackWebBuildOptions, policy: Wasm
     report?.(`[${logPrefix}] admitted sources ${provenance.sha256} files=${provenance.files} proven=${provenance.proven} deferred=${provenance.deferred.length}`);
 
     if (!existsSync(pkgDir)) mkdirSync(pkgDir, { recursive: true });
-    const snippetFiles=[...(await collectArtifactFiles(pkgDir,signal)).keys()].filter(name=>name.startsWith("snippets/"));
-    const pkgJson = {
-      type: "module",
-      version: pkg.version ?? "0.1.0",
-      sideEffects: pkg.sideEffects ?? ["./snippets/*"],
-      ...pkg,
-      semioWasmOwner: {version:1,sourceOwner:policy.sourceOwner,mode:policy.mode},
-      files: [...new Set([...pkg.files, ...snippetFiles])],
-    };
-    writeFileSync(join(pkgDir, "package.json"), `${JSON.stringify(pkgJson, null, 2)}\n`, "utf8");
+    await writeManifest();
 
     if (existsSync(wasmPath)) {
       const sz = (statSync(wasmPath).size / (1024 * 1024)).toFixed(2);
       const files = await collectArtifactFiles(pkgDir, signal);
-      return {files,owner:readWasmPackageOwnerV1(pkgJson.semioWasmOwner),sz,provenance};
+      if(opts.reuse&&inputs&&!provenance.deferred.length)try{await keepWasmPackageV1(opts.reuse.store,inputs,files,provenance.proven);}catch(error){report?.(`[${logPrefix}] the package was not stored for reuse: ${String((error as Error)?.message??error)}`);}
+      return {files,owner:readWasmPackageOwnerV1({version:1,sourceOwner:policy.sourceOwner,mode:policy.mode}),sz,provenance};
     } else {
       throw new Error(`[${logPrefix}] expected wasm output missing: ${wasmPath}`);
     }

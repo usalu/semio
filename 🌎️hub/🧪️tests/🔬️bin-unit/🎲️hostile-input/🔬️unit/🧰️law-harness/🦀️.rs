@@ -88,9 +88,9 @@ async fn check_in_fixture_on(label: &str, mut state: HubState) -> CheckInFixture
         bootstrap_frontier: os_directory::DocumentFrontier { head_seq: 0, commit_seq: 0, epoch: 0 },
         bootstrap_snapshot_hash: String::new(),
     };
-    state.artifact_authority = Some(Arc::new(ValidatingCanonicalArtifactAuthority::new(profile.catalog().clone())));
-    state.verified_catalog = Some(profile.catalog().clone());
-    state.openable_catalog = Some(profile.catalog().clone());
+    state.update_fixture_catalog(|generation, _| generation.artifact_authority = Some(Arc::new(ValidatingCanonicalArtifactAuthority::new(profile.catalog().clone()))));
+    state.update_fixture_catalog(|generation, _| generation.verified_catalog = Some(profile.catalog().clone()));
+    state.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(profile.catalog().clone()));
     let document = db_artifact_id(&scope);
     let pack = <semio_s_artifact_gis_gismap::GisMapSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&semio_s_artifact_gis_gismap::GisMapSnapshot::default());
     let spr = directory::os_store::text_format::empty_document_spr(&document.0, &descriptor.artifact_schema).await;

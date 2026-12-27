@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
+import { activationCutSourceRootV1 } from "../📨️demand/🟦️.ts";
 
 const path = new URL("../🏭️runtime/🟦️.ts", import.meta.url);
 const tree = ts.createSourceFile(path.pathname, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
@@ -19,10 +20,18 @@ test("lazy builds receive the one process envelope once and issue a derived invo
   expect(receives.length).toBe(1);
   const enclosing = (node: ts.Node): string[] => { const names: string[] = []; for (let row = node.parent; row; row = row.parent) if (ts.isVariableDeclaration(row)) names.push(row.name.getText(tree)); return names; };
   expect(enclosing(receives[0]!)).toContain("serverInvocation");
-  expect(calls("withHandledScriptInvocationSignalV1").length).toBe(1);
+  const handled = calls("withHandledScriptInvocationSignalV1");
+  expect(handled.length).toBe(2);
+  expect(handled.map(call => call.arguments[0]!.getText(tree))).toEqual(["original", "original"]);
+  expect(handled.map(call => call.arguments[1]!.getText(tree))).toEqual(["signal", "controller.signal"]);
+  for (const call of handled) {
+    expect(ts.isAwaitExpression(call.parent)).toBe(true);
+    expect(call.arguments[2]!.getText(tree)).toMatch(/^async child\s*=>/);
+  }
   const controls = calls("scriptCompilerAdmissionControlV1");
-  expect(controls.length).toBe(1);
-  expect(controls[0]!.arguments[0]!.getText(tree)).toBe("child");
+  expect(controls.length).toBe(2);
+  expect(controls.map(call => call.arguments[0]!.getText(tree))).toEqual(["child", "child"]);
+  expect(controls.map(call => call.arguments[1]!.getText(tree))).toEqual(['"vite:scoped-plugin-roster"', '"vite:lazy-activate:"+pluginId']);
   expect(readFileSync(path, "utf8")).not.toMatch(/control\s*=\s*\{\s*\.\.\./);
 });
 
@@ -46,7 +55,9 @@ test("lazy readiness verifies source and artifact identity and isolates prefetch
 
 test("replay uses the provided source root and refuses recovery or prefetch", () => {
   const sources = calls("stagedComponentFacts")[0]!;
-  expect(sources.arguments[2]!.getText(tree)).toBe("options.replaySourceRoot");
+  expect(sources.arguments[2]!.getText(tree)).toBe("sourceRoot");
+  expect(calls("activationCutSourceRootV1")[0]!.arguments[0]!.getText(tree)).toBe("options");
+  expect(activationCutSourceRootV1({ replaySourceRoot: "/replay" })).toBe("/replay");
   const source = readFileSync(path, "utf8");
   expect(source).toMatch(/if \(isReady\) return;\s*if \(options\.replaySourceRoot !== undefined\) throw Error/);
   expect(source).toContain('if (options.replaySourceRoot === undefined && options.prefetchMissingComponents !== false)');
@@ -68,7 +79,7 @@ test("lazy extension verification awaits the installed bytes with cancellation",
 
 test("extension route and store share the serve-owned publication gate", () => {
   const runtime = readFileSync(path, "utf8");
-  const builder = readFileSync(new URL("../../../🏗️builder/🌐️vite/🟦️.ts", import.meta.url), "utf8");
+  const builder = readFileSync(new URL("../../../🏗️builder/🌐️vite/📦️release.ts", import.meta.url), "utf8");
   expect(runtime).toContain("generationGate.write(");
   expect(runtime).toContain("server.middlewares.use((request, response, next) => { void guard(");
   expect(builder).toContain("receiptDirectory, extensionGate, playRoot: playDir");

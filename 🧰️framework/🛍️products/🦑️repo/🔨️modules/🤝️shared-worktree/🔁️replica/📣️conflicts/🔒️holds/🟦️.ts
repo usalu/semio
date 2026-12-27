@@ -2,7 +2,7 @@ import {appendFileSync,existsSync,linkSync,mkdirSync,readFileSync,readdirSync,re
 import {dirname,join} from "node:path";
 
 /** 🔒️ Why an inbound put was refused and the local file kept (schema `BaseGuardCase` verdicts, `set`: a member of a change set that was held, and `change-group`: the own file of an unfinished change group is not published yet; no conflict). */
-export type ConflictReasonV1="diverged"|"stale-base"|"local-deleted"|"set"|"change-group";
+export type ConflictReasonV1="diverged"|"stale-base"|"local-deleted"|"set"|"dropped-lines"|"change-group";
 
 /** ⚖️ How a conflict is resolved: keep the local file (it publishes on top of the incoming head), take the incoming content (the local bytes go to `lost/`), or merge the two over the applied version. */
 export type ConflictChoiceV1="keep-local"|"take-theirs"|"merge";

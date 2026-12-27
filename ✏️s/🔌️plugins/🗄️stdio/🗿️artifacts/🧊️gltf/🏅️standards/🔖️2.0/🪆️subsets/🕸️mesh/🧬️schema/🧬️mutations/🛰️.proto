@@ -64,7 +64,7 @@ message GltfMeshMutation {
     GltfMovePrimitivePayloadV1 move_primitive = 24;
     GltfMovePrimitiveAttributePayloadV1 move_primitive_attribute = 25;
     GltfReorderAccessorsPayloadV1 reorder_accessors = 26;
-    GltfReorderMeshsPayloadV1 reorder_meshs = 27;
+    GltfReorderMeshesPayloadV1 reorder_meshes = 27;
     GltfReorderMorphTargetAttributesPayloadV1 reorder_morph_target_attributes = 28;
     GltfReorderMorphTargetsPayloadV1 reorder_morph_targets = 29;
     GltfReorderPrimitiveAttributesPayloadV1 reorder_primitive_attributes = 30;

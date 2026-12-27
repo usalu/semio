@@ -9,14 +9,16 @@ import { type ComponentSceneHostProps } from "@semio-tech/framework";
 import { Canvas2dGumballOverlay } from "./🧭️gumball/🟦️.tsx";
 import { CanvasTextEditV1Field, canvasTextEditV1 } from "./🔤️text-edit/🟦️.tsx";
 import { Canvas2dTextOverlay, parseCanvas2dTextOverlay } from "./🔤️text-overlay/🟦️.tsx";
+import { canvasTextAheadV1, useCanvasTypeAheadV1 } from "./🔤️type-ahead/🟦️.tsx";
 import { isEditableEventTarget } from "../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { CanvasPresenceOverlayV1 } from "../👕️canvas-presence/🟦️.tsx";
 import { useSceneState } from "./🔶️scene/🟦️.tsx";
 import { useSurfaceNameV1 } from "../🗣️Interpreter/🏷️surface-name/🟦️.ts";
 import { GestureBarV1 } from "../🎛️gesture-bar/🟦️.tsx";
 import { canvasCursorAtV1, canvasCursorZonesV1 } from "./🖱️cursors/🟦️.ts";
-import { CanvasOutlineV1 } from "./🌳️outline/🟦️.tsx";
+import { SelectionOutlineV1, selectionOutlineV1 } from "./🌳️outline/🟦️.tsx";
 import { CanvasChartReadoutV1 } from "./📈️chart-readout/🟦️.tsx";
+import { CanvasEmptyHintV1 } from "./🕳️empty-hint/🟦️.tsx";
 import { useCanvasKeyboardCursorV1 } from "./🎯️keyboard-cursor/🟦️.tsx";
 import { canvasEmptyStateV1, canvasGestureFlagsV1 } from "./🧭️navigation/🟦️.ts";
 import { SurfaceEmptyStateOverlayV1 } from "../🈳️empty-state/🟦️.tsx";
@@ -30,9 +32,15 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
   const surfaceLabel = useSurfaceNameV1(useLabel("ui.host.canvas2d"));
   const gestureFlags = useMemo(() => canvasGestureFlagsV1(scene?.layersJson, activeUtility), [scene?.layersJson, activeUtility]);
   const emptyState = useMemo(() => canvasEmptyStateV1(scene?.layersJson), [scene?.layersJson]);
+  const outline = useMemo(() => selectionOutlineV1(scene?.selectionOutlineJson ?? undefined), [scene?.selectionOutlineJson]);
   const textEdit = useMemo(() => canvasTextEditV1(scene?.layersJson), [scene?.layersJson]);
   const onTextEditAction = useCallback((action: string, args?: { readonly value: string }) => void dispatch(action, { ...args, windowId: windowInstanceId ?? node.surfaceId }), [dispatch, windowInstanceId, node.surfaceId]);
   const mounted = !!scene;
+  const textAheadKept = useLabel("ui.host.textInputKept");
+  const textAheadRetry = useLabel("ui.host.textInputRetry");
+  const textAheadCopy = useLabel("ui.host.textInputCopy");
+  const textAhead = useMemo(() => canvasTextAheadV1(scene?.layersJson), [scene?.layersJson]);
+  const typeAhead = useCanvasTypeAheadV1({ surface: containerRef, camera: cameraRef, ahead: textAhead, editing: !!parseCanvas2dTextOverlay(scene?.layersJson), labels: { name: surfaceLabel, kept: textAheadKept, retry: textAheadRetry, copy: textAheadCopy } });
   useEffect(() => {
     const element = containerRef.current;
     if (!mounted || element === null) return undefined;
@@ -78,9 +86,15 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
       onPointerLeave={onPresencePointerLeave}
     >
       <WasmCanvas className="h-full w-full" sessionFactory={sessionFactory} onSessionReady={onSessionReady} />
-      <CanvasOutlineV1 layersJson={scene.layersJson} onSelect={(args) => dispatch("interactionSelect", args)} onLeave={() => containerRef.current && focusDrawingSurfaceV1(containerRef.current)} />
+      <SelectionOutlineV1
+        outline={outline}
+        onAction={(action, args) => dispatch(action, { ...args, windowId: windowInstanceId ?? node.surfaceId })}
+        onLeave={() => containerRef.current && focusDrawingSurfaceV1(containerRef.current)}
+      />
       <CanvasChartReadoutV1 layersJson={scene.layersJson} camera={cameraRef} surface={containerRef} viewportWidth={viewportSize.width} viewportHeight={viewportSize.height} />
+      {!emptyState && <CanvasEmptyHintV1 layersJson={scene.layersJson} surface={containerRef} />}
       {keyboardCursor.crosshair}
+      {typeAhead.element}
       {emptyState && <SurfaceEmptyStateOverlayV1 key={emptyState.message} state={emptyState} run={(action, args) => void dispatch(action, args)} />}
       {textEdit && <CanvasTextEditV1Field key={`${textEdit.name} ${textEdit.text}`} edit={textEdit} camera={cameraRef} surface={containerRef} onAction={onTextEditAction} />}
       <GestureBarV1 windowId={windowInstanceId} running={gestureFlags.running} cycle={gestureFlags.cycle} clear={gestureFlags.selected ? () => void dispatch("clearSelection") : undefined} surface={containerRef} />
@@ -93,7 +107,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
         onDispatch={(action, args) => dispatch(action, args)}
         onGhost={(shapes) => sessionRef.current?.setGestureGhost(shapes)}
       />}
-      <Canvas2dTextOverlay layersJson={scene.layersJson} camera={cameraRef.current} viewportWidth={viewportSize.width} viewportHeight={viewportSize.height} surface={containerRef} onDispatch={(action, args) => void dispatch(action, args)} />
+      <Canvas2dTextOverlay layersJson={scene.layersJson} camera={cameraRef.current} viewportWidth={viewportSize.width} viewportHeight={viewportSize.height} surface={containerRef} onDispatch={(action, args) => void dispatch(action, args)} takeTyped={typeAhead.take} />
       <CanvasPresenceOverlayV1
         runtimeKey={presenceRuntimeKey}
         windowId={presenceWindowId}

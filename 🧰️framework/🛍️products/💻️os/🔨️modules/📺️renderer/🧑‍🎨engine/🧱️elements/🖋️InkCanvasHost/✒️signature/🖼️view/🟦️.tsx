@@ -15,6 +15,7 @@ const key = (value: InkSignatureValue | null) => JSON.stringify(value);
 type Contact = { readonly pointerId: number; readonly samples: [number, number][] };
 
 export function InkSignatureView({ documentJson, onAction }: { readonly documentJson: string; readonly onAction: ComponentSceneHostProps["onAction"] }) {
+  const inputId = React.useId();
   const document = React.useMemo(() => parseInkSignature(documentJson), [documentJson]);
   const published = key(document?.value ?? null);
   const [sent, setSent] = React.useState<readonly (InkSignatureValue | null)[]>([]);
@@ -123,8 +124,8 @@ export function InkSignatureView({ documentJson, onAction }: { readonly document
       {commit ? (
         <>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" disabled={!drawable || !strokes.length} onClick={() => publish(undoInkStroke(current.current))}>{text.undo}</Button>
-            <Button type="button" variant="outline" size="sm" disabled={document.disabled || !strokes.length} onClick={() => publish(null)}>{text.clear}</Button>
+            <Button type="button" variant="outline" icon="undo-2" text={text.undo} disabled={!drawable || !strokes.length} onClick={() => publish(undoInkStroke(current.current))} />
+            <Button type="button" variant="outline" icon="trash-2" text={text.clear} disabled={document.disabled || !strokes.length} onClick={() => publish(null)} />
           </div>
           <form
             className="flex flex-wrap gap-2"
@@ -136,8 +137,8 @@ export function InkSignatureView({ documentJson, onAction }: { readonly document
               else if (typed.value) publish(typed.value);
             }}
           >
-            <Input className="min-w-0 flex-1" aria-label={text.name} placeholder={text.name} autoComplete="name" maxLength={INK_SIGNATURE_LIMITS.maxNameLength} disabled={document.disabled} value={name} onChange={(event) => setName(event.target.value)} />
-            <Button type="submit" variant="outline" size="sm" disabled={document.disabled || !name.trim()}>{text.use}</Button>
+            <Input id={inputId} className="min-w-0 flex-1" aria-label={text.name} placeholder={text.name} autoComplete="name" maxLength={INK_SIGNATURE_LIMITS.maxNameLength} disabled={document.disabled} value={name} onChange={(event) => setName(event.target.value)} />
+            <Button type="submit" variant="outline" icon="check" text={text.use} disabled={document.disabled || !name.trim()} />
           </form>
         </>
       ) : null}

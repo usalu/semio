@@ -13,7 +13,7 @@ import { type TreeDragRole, deriveTreeDragRoles, mergeTreeRowContextMenu, render
 import { assertNoNestedTreeSections, hasNonEmptyChildren, useTreeOpenState } from "../🌿️state/🟦️.tsx";
 import { SortableTreeItem } from "../↕️sortable-item/🟦️.tsx";
 import { TreeItemRowContextMenu, shouldDispatchTreeRowPointerLeave } from "../🌱️section/🟦️.tsx";
-import { renderTreeRowIcon, treeFoldChevronIcon, treeItemContentPaddingTopPx, treeItemControlClassName, treeItemLabelSlotClassName, TreeValueText, treePresentationLabelStyle, treePropertyHeaderGridClassName, treePropertyHeaderGridStyle, treeRowChromeContentFillClasses, treeRowChromeShellClasses, treeRowShellClassName } from "../🎨️chrome/🟦️.tsx";
+import { renderTreeRowIcon, treeFoldChevronIcon, treeItemContentPaddingTopPx, treeItemControlClassName, treeItemLabelSlotClassName, TreeValueText, treePresentationLabelStyle, treeLabelText, treePropertyControlStyle, treePropertyHeaderClassName, treePropertyLabelClassName, treePropertyLabelGroupClassName, treeRowChromeContentFillClasses, treeRowChromeShellClasses, treeRowShellClassName } from "../🎨️chrome/🟦️.tsx";
 import { treeWindowRowAriaAttributes, treeWindowRowExtentPx } from "../🔭️virtual-window/🟦️.tsx";
 import { TreeBranchContent } from "../🌲️branch/🟦️.tsx";
 import { useTreeValueControlsFit } from "../🗜️value-controls/🪝️fit/🟦️.ts";
@@ -195,7 +195,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
     setDragArmed(true);
     window.addEventListener("pointerup", () => setDragArmed(false), { once: true });
   }, []);
-  const effectiveDraggable = draggable && (driverSurfaceDrag || (resolvedDragRoles.length === 0 && effectiveDragInitiation === "surface") || ((resolvedDragRoles.length > 0 || effectiveDragInitiation === "handle") && dragArmed));
+  const effectiveDraggable = draggable && (driverSurfaceDrag || effectiveDragInitiation === "surface" || ((resolvedDragRoles.length > 0 || effectiveDragInitiation === "handle") && dragArmed));
   const handleDragEnd = reactHostPort.useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {
       setDragArmed(false);
@@ -207,7 +207,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
     treeRowShellClassName,
     treeRowChromeShellClasses(isSelected, isHighlighted, isHidden),
     isExpandable ? "cursor-foldable" : "cursor-selectable",
-    draggable && (driverSurfaceDrag || (resolvedDragRoles.length === 0 && effectiveDragInitiation === "surface")) ? "cursor-grab active:cursor-grabbing" : "",
+    draggable && (driverSurfaceDrag || effectiveDragInitiation === "surface") ? "cursor-grab active:cursor-grabbing" : "",
     className,
   );
   const itemContentFillClassName = cn(treeRowChromeContentFillClasses(isSelected, isHighlighted, loading, waiting));
@@ -220,7 +220,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
           "--tree-row-max-height": `${treeWindowRowExtentPx(windowRowExtent)}px`,
         } as React.CSSProperties);
   const windowRowAria = treeWindowRowAriaAttributes(windowRowIndex, windowRowTotal);
-  const treeLabelSelectClass = draggable && (driverSurfaceDrag || (resolvedDragRoles.length === 0 && effectiveDragInitiation === "surface")) ? "select-none" : "select-text";
+  const treeLabelSelectClass = draggable && (driverSurfaceDrag || effectiveDragInitiation === "surface") ? "select-none" : "select-text";
   const rowEmphasized = isSelected || isHighlighted || dropPlace !== undefined;
   const dragPaint = { ...dragSourceAttributes(isDragging), ...dropPlaceAttributes(dropPlace) };
   const dragHandleProps = {
@@ -248,7 +248,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
         aria-label={ariaLabel}
         {...sharedBorderlessBoxProps}
         {...windowRowAria}
-        aria-level={level}
+        aria-level={level + 1}
         aria-selected={isSelected}
         aria-disabled={disabled ? "true" : undefined}
         aria-expanded={isExpandable ? open : undefined}
@@ -309,16 +309,16 @@ export const TreeItem: React.FC<TreeItemProps> = ({
           contentClassName="min-w-0"
           contentChromeClassName={itemContentFillClassName}
         >
-          <div className={cn(treePropertyHeaderGridClassName, treeInspectorInnerRowClassName)} style={treePropertyHeaderGridStyle}>
-            <div className={treeHeaderMainClassName}>
-              {renderTreeRowIcon(icon, isExpandable ? "folder" : "file-text", rowEmphasized)}
+          <div className={cn(treePropertyHeaderClassName, treeInspectorInnerRowClassName)}>
+            <div className={treePropertyLabelGroupClassName}>
+              {icon || isExpandable ? renderTreeRowIcon(icon, "folder", rowEmphasized) : null}
               {((name: React.ReactElement) => (description ? <TapToldName description={description}>{name}</TapToldName> : name))(
                 <LeafLabel
                   id={disclosureLabelId}
                   type={LeafLabel === "button" ? "button" : undefined}
                   data-slot="tree-label"
                   title={treeRowLabelTitle(typeof resolvedLabel === "string" ? resolvedLabel : ariaLabel, description, controlHint)}
-                  className={cn(treeItemLabelSlotClassName, "flex-auto break-words leading-tight font-medium transition-colors", isExpandable ? "cursor-foldable" : "cursor-selectable", "select-text", leafActionClassName)}
+                  className={cn(treePropertyLabelClassName, "leading-tight font-medium transition-colors", isExpandable ? "cursor-foldable" : "cursor-selectable", leafActionClassName)}
                   style={treePresentationLabelStyle}
                 >
                   {resolvedLabel as React.ReactNode}
@@ -328,7 +328,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
                 <span id={descriptionId} data-slot="tree-description" className="sr-only">{description}</span>
               ) : null}
             </div>
-            <div ref={valueColumnRef} data-slot="tree-item-control" data-shared-border-group="" data-shared-border-cells="" className={treeItemControlClassName} onClick={(event) => event.stopPropagation()}>
+            <div ref={valueColumnRef} data-slot="tree-item-control" data-shared-border-group="" data-shared-border-cells="" className={treeItemControlClassName} style={!isExpandable || headerControl ? treePropertyControlStyle : undefined} onClick={(event) => event.stopPropagation()}>
               <div ref={valueSlotRef} data-slot="tree-item-value" className="contents">
                 {!isExpandable ? (
                   <PropertyValueColumnContext.Provider value={true}>{children}</PropertyValueColumnContext.Provider>
@@ -392,7 +392,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
               aria-label={ariaLabel}
               {...sharedBorderlessBoxProps}
               {...windowRowAria}
-              aria-level={level}
+              aria-level={level + 1}
               aria-selected={isSelected}
               aria-disabled={disabled ? "true" : undefined}
               aria-expanded={open}
@@ -454,7 +454,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
                   <div className={treeHeaderMainClassName}>
                     {renderTreeRowIcon(icon, "folder", rowEmphasized)}
                     <span id={disclosureLabelId} data-slot="tree-label" className={cn(treeItemLabelSlotClassName, "cursor-selectable")} style={treePresentationLabelStyle}>
-                      {resolvedLabel as React.ReactNode}
+                      {treeLabelText(resolvedLabel as React.ReactNode, controlHint)}
                     </span>
                   </div>
                   {actions.length > 0 ? renderTreeHeaderActions(actions) : null}
@@ -539,7 +539,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
         aria-label={ariaLabel}
         {...sharedBorderlessBoxProps}
         {...windowRowAria}
-        aria-level={level}
+        aria-level={level + 1}
         aria-selected={isSelected}
         aria-disabled={disabled ? "true" : undefined}
         data-selected={isSelected ? "true" : undefined}
@@ -566,7 +566,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
             <div className={treeHeaderMainClassName}>
               {renderTreeRowIcon(icon, "file-text", rowEmphasized)}
               <LeafLabel type={LeafLabel === "button" ? "button" : undefined} data-slot="tree-label" title={treeRowLabelTitle(typeof resolvedLabel === "string" ? resolvedLabel : ariaLabel, description)} aria-describedby={descriptionId} className={cn(treeItemLabelSlotClassName, "flex-auto", draggable && effectiveDragInitiation === "surface" ? "cursor-grab" : "cursor-selectable", treeLabelSelectClass, leafActionClassName)} style={treePresentationLabelStyle}>
-                {resolvedLabel as React.ReactNode}
+                {treeLabelText(resolvedLabel as React.ReactNode, treeRowLabelTitle(typeof resolvedLabel === "string" ? resolvedLabel : ariaLabel, description, controlHint))}
               </LeafLabel>
               {description ? (
                 <TreeValueText id={descriptionId} secondary>{description}</TreeValueText>

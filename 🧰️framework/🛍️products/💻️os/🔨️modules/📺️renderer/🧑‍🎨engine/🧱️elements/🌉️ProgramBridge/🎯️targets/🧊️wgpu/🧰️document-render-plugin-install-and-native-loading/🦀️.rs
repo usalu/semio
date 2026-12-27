@@ -216,14 +216,198 @@ fn js_plugin_install_door(name: &str) -> Option<Function> {
 /// `pluginHandleForBridge` handle the eager mount produces, so [`ProgramBridgeEntry::from_js`] stays
 /// the one admission for both paths and no second handle shape exists to keep in sync.
 #[cfg(target_arch = "wasm32")]
-pub async fn install_js_plugin(plugin_id: &str) -> Result<ProgramBridgeEntry, String> {
+pub async fn install_js_plugin(plugin_id: &str, explicit: bool) -> Result<ProgramBridgeEntry, String> {
     let door = js_plugin_install_door("semioWgpuInstallPlugin").ok_or_else(|| "this isolate installs no semioWgpuInstallPlugin door".to_string())?;
-    let result = door.call1(&JsValue::NULL, &JsValue::from_str(plugin_id)).map_err(|error| format!("plugin {plugin_id}: {}", describe_js_rejection(&error)))?;
+    let result = door.call2(&JsValue::NULL, &JsValue::from_str(plugin_id), &JsValue::from_bool(explicit)).map_err(|error| format!("plugin {plugin_id}: {}", describe_js_rejection(&error)))?;
     let handle = match result.dyn_ref::<js_sys::Promise>() {
         Some(promise) => JsFuture::from(promise.clone()).await.map_err(|error| format!("plugin {plugin_id}: {}", describe_js_rejection(&error)))?,
         None => result,
     };
-    ProgramBridgeEntry::from_js(plugin_id.to_string(), handle).map_err(|error| format!("plugin {plugin_id}: {error}"))
+    ProgramBridgeEntry::from_js(plugin_id.to_string(), handle.clone()).map_err(|error| { let _ = settle_js_plugin_handle(plugin_id, &handle, false); format!("plugin {plugin_id}: {error}") })
+}
+
+/// 🪢️ Accepts or withdraws the exact staged explicit installation.
+#[cfg(target_arch = "wasm32")]
+fn settle_js_plugin_handle(plugin_id: &str, bridge: &JsValue, accept: bool) -> Result<(), String> {
+    let door = js_plugin_install_door("semioWgpuSettlePluginInstall").ok_or("browser plugin settlement is unavailable")?;
+    let settled = door.call3(&JsValue::NULL, &JsValue::from_str(plugin_id), bridge, &JsValue::from_bool(accept)).map_err(|error| describe_js_rejection(&error))?;
+    if settled.as_bool() == Some(true) || !accept { Ok(()) } else { Err("browser plugin installation was withdrawn".into()) }
+}
+
+/// 🪢️ Settles only the candidate represented by this admitted bridge.
+#[cfg(target_arch = "wasm32")]
+pub fn settle_js_plugin_install(plugin_id: &str, entry: &ProgramBridgeEntry, accept: bool) -> Result<(), String> {
+    settle_js_plugin_handle(plugin_id, entry.js_bridge().as_ref(), accept)
+}
+
+/// 🧹️ Retires the worker-owned plugin and its instances before the shell releases its bridge.
+#[cfg(target_arch = "wasm32")]
+pub async fn retire_js_plugin(plugin_id: &str) -> Result<(), String> {
+    let door = js_plugin_install_door("semioWgpuRetirePlugin").ok_or_else(|| "this isolate installs no semioWgpuRetirePlugin door".to_string())?;
+    let result = door.call1(&JsValue::NULL, &JsValue::from_str(plugin_id)).map_err(|error| describe_js_rejection(&error))?;
+    let promise = result.dyn_into::<js_sys::Promise>().map_err(|_| "plugin retirement did not return a promise".to_string())?;
+    JsFuture::from(promise).await.map_err(|error| describe_js_rejection(&error))?;
+    Ok(())
+}
+
+/// 🧺️ Reserves one ordered retirement batch and reports the exact prefix the worker retired.
+#[cfg(target_arch = "wasm32")]
+pub async fn retire_js_plugin_group(ids: &[String]) -> Result<(Vec<String>, Option<String>), String> {
+    let door = js_plugin_install_door("semioWgpuRetirePluginGroup").ok_or("this isolate installs no plugin group retirement door")?;
+    let request = serde_json::to_string(ids).map_err(|error| error.to_string())?;
+    let promise = door.call1(&JsValue::NULL, &JsValue::from_str(&request)).map_err(|error| describe_js_rejection(&error))?
+        .dyn_into::<js_sys::Promise>().map_err(|_| "plugin group retirement did not return a promise")?;
+    let response = JsFuture::from(promise).await.map_err(|error| describe_js_rejection(&error))?;
+    let (retired, failure): (Vec<String>, Option<String>) = serde_json::from_str(&response.as_string().ok_or("plugin group retirement returned an invalid response")?).map_err(|error| error.to_string())?;
+    if !ids.starts_with(&retired) || (retired.len() != ids.len() && failure.is_none()) {
+        return Err("plugin group retirement returned an invalid selection".into());
+    }
+    Ok((retired, failure))
+}
+
+/// 🗝️ Reports whether this browser host can acquire verified replacement generations.
+#[cfg(target_arch = "wasm32")]
+pub fn can_reload_js_plugin_group() -> bool {
+    js_plugin_install_door("semioWgpuCanReloadPluginGroup")
+        .and_then(|door| door.call0(&JsValue::NULL).ok())
+        .and_then(|value| value.as_bool())
+        .unwrap_or(false)
+}
+
+/// 🧰️ A browser generation transaction whose candidate bridges are available for shell admission.
+#[cfg(target_arch = "wasm32")]
+pub struct PreparedJsPluginReload {
+    object: JsValue,
+    commit: Function,
+    cancel: Function,
+    grant: Option<Function>,
+    entries: Vec<ProgramBridgeEntry>,
+    settled: bool,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl PreparedJsPluginReload {
+    /// 📋️ Candidate bridge entries available before publication.
+    pub fn entries(&self) -> &[ProgramBridgeEntry] {
+        &self.entries
+    }
+
+    /// 🔐️ Waits for exclusive scoped publication without holding a shell interaction.
+    pub async fn grant(&self) -> Result<(), String> {
+        let grant = self.grant.as_ref().ok_or("browser reload has no scoped grant")?;
+        let value = grant.call0(&self.object).map_err(|error| describe_js_rejection(&error))?;
+        let promise = value.dyn_into::<js_sys::Promise>().map_err(|_| "browser reload grant did not return a promise".to_string())?;
+        JsFuture::from(promise).await.map_err(|error| describe_js_rejection(&error))?;
+        Ok(())
+    }
+
+    /// 📌️ Whether publication requires an exclusive scoped grant.
+    pub fn is_scoped(&self) -> bool { self.grant.is_some() }
+
+    /// 🔁️ Publishes the admitted group in the frame worker and hands the entries to the shell.
+    pub fn commit(mut self, order: &[String]) -> Result<Vec<ProgramBridgeEntry>, String> {
+        let ordered = js_sys::Array::new();
+        for id in order { ordered.push(&JsValue::from_str(id)); }
+        self.commit.call1(&self.object, &ordered).map_err(|error| describe_js_rejection(&error))?;
+        self.settled = true;
+        let mut entries: std::collections::BTreeMap<_, _> = std::mem::take(&mut self.entries).into_iter().map(|entry| (entry.plugin_id.clone(), entry)).collect();
+        Ok(order.iter().filter_map(|id| entries.remove(id)).collect())
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Drop for PreparedJsPluginReload {
+    fn drop(&mut self) {
+        if !self.settled {
+            let _ = self.cancel.call0(&self.object);
+        }
+    }
+}
+
+/// 🛂️ Prepares a runnable browser generation for every requested plugin and admits its bridge locally.
+#[cfg(target_arch = "wasm32")]
+pub async fn prepare_js_plugin_reload(operation: &str, ids: &[String], resident: &[String]) -> Result<PreparedJsPluginReload, String> {
+    prepare_js_plugin_reload_inner(operation, ids, resident, None).await
+}
+
+/// 📇️ One scoped Hub discovery row.
+#[cfg(target_arch = "wasm32")]
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BrowserHubPlugin { pub plugin_id: String, pub tags: Vec<String> }
+
+/// 🪪️ A snapshot issued by the configured browser host.
+#[cfg(target_arch = "wasm32")]
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BrowserHubSnapshot { pub generation_id: String, pub plugins: Vec<BrowserHubPlugin> }
+
+/// 🧭️ Whether this frame has explicit Hub discovery authority.
+#[cfg(target_arch = "wasm32")]
+pub fn can_discover_js_hub_plugins() -> bool {
+    js_plugin_install_door("semioWgpuCanDiscoverHubPlugins").and_then(|door| door.call0(&JsValue::NULL).ok()).and_then(|value| value.as_bool()).unwrap_or(false)
+}
+
+/// 📇️ Reads the mount-owned authorised Hub snapshot.
+#[cfg(target_arch = "wasm32")]
+pub async fn discover_js_hub_plugins(operation: &str) -> Result<BrowserHubSnapshot, String> {
+    let discover = js_plugin_install_door("semioWgpuDiscoverHubPlugins").ok_or("browser Hub discovery is unavailable")?;
+    let value = discover.call1(&JsValue::NULL, &JsValue::from_str(operation)).map_err(|error| describe_js_rejection(&error))?;
+    let promise = value.dyn_into::<js_sys::Promise>().map_err(|_| "browser Hub discovery did not return a promise".to_string())?;
+    let text = JsFuture::from(promise).await.map_err(|error| describe_js_rejection(&error))?.as_string().ok_or("browser Hub discovery returned no snapshot")?;
+    let snapshot: BrowserHubSnapshot = serde_json::from_str(&text).map_err(|error| error.to_string())?;
+    if snapshot.generation_id.len() != 64 || !snapshot.generation_id.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) || snapshot.plugins.len() > 128 { return Err("browser Hub snapshot is invalid".into()); }
+    Ok(snapshot)
+}
+
+/// 🛂️ Prepares only a member of an explicitly scoped Hub snapshot.
+#[cfg(target_arch = "wasm32")]
+pub async fn prepare_js_scoped_plugin_reload(operation: &str, ids: &[String], resident: &[String], issued: Option<&str>) -> Result<PreparedJsPluginReload, String> {
+    let snapshot = if issued.is_none() { Some(discover_js_hub_plugins(operation).await?) } else { None };
+    if let Some(snapshot) = &snapshot { if ids.iter().any(|id| !snapshot.plugins.iter().any(|row| row.plugin_id == *id)) { return Err("plugin is outside the authorised Hub scope".into()); } }
+    let generation = issued.or_else(|| snapshot.as_ref().map(|value| value.generation_id.as_str())).ok_or("browser Hub generation is unavailable")?;
+    prepare_js_plugin_reload_inner(operation, ids, resident, Some(generation)).await
+}
+
+#[cfg(target_arch = "wasm32")]
+async fn prepare_js_plugin_reload_inner(operation: &str, ids: &[String], resident: &[String], expected_generation: Option<&str>) -> Result<PreparedJsPluginReload, String> {
+    let door = js_plugin_install_door(if expected_generation.is_some() { "semioWgpuPrepareScopedPluginReload" } else { "semioWgpuPreparePluginReload" }).ok_or("browser plugin reload is unavailable")?;
+    let ids_json = serde_json::to_string(ids).map_err(|error| error.to_string())?;
+    let resident_json = serde_json::to_string(resident).map_err(|error| error.to_string())?;
+    let value = match expected_generation {
+        Some(generation) => door.call4(&JsValue::NULL, &JsValue::from_str(operation), &JsValue::from_str(&ids_json), &JsValue::from_str(&resident_json), &JsValue::from_str(generation)),
+        None => door.call3(&JsValue::NULL, &JsValue::from_str(operation), &JsValue::from_str(&ids_json), &JsValue::from_str(&resident_json)),
+    }.map_err(|error| describe_js_rejection(&error))?;
+    let promise = value.dyn_into::<js_sys::Promise>().map_err(|_| "browser reload did not return a promise".to_string())?;
+    let object = JsFuture::from(promise).await.map_err(|error| describe_js_rejection(&error))?;
+    let method = |name: &str| {
+        Reflect::get(&object, &JsValue::from_str(name)).ok().and_then(|value| value.dyn_into::<Function>().ok())
+            .ok_or_else(|| format!("browser reload omits {name}"))
+    };
+    let cancel = method("cancel")?;
+    let commit = method("commit").inspect_err(|_| { let _ = cancel.call0(&object); })?;
+    let grant = if expected_generation.is_some() { Some(method("grant").inspect_err(|_| { let _ = cancel.call0(&object); })?) } else { None };
+    let mut lease = PreparedJsPluginReload { object, commit, cancel, grant, entries: Vec::new(), settled: false };
+    let bridges = Reflect::get(&lease.object, &JsValue::from_str("bridges")).map_err(|error| describe_js_rejection(&error))?;
+    let bridges = bridges.dyn_into::<js_sys::Array>().map_err(|_| "browser reload has no candidate bridges".to_string())?;
+    let staged = Reflect::get(&lease.object, &JsValue::from_str("ids")).map_err(|error| describe_js_rejection(&error))?;
+    let staged = staged.dyn_into::<js_sys::Array>().map_err(|_| "browser reload has no candidate identities".to_string())?;
+    if staged.length() == 0 || staged.length() > 4096 || bridges.length() != staged.length() { return Err("browser reload returned an invalid candidate set".into()); }
+    let generations = Reflect::get(&lease.object, &JsValue::from_str("generations")).map_err(|error| describe_js_rejection(&error))?;
+    let generations = generations.dyn_into::<js_sys::Array>().map_err(|_| "browser reload has no generation identities".to_string())?;
+    if generations.length() != staged.length() { return Err("browser reload returned an invalid generation set".into()); }
+    let generation = generations.get(0).as_string().filter(|id| !id.is_empty()).ok_or("browser reload returned an invalid generation")?;
+    if expected_generation.is_some_and(|expected| expected != generation.as_str()) { return Err("browser reload returned a different Hub generation".into()); }
+    let mut seen = std::collections::BTreeSet::new();
+    for index in 0..staged.length() {
+        if generations.get(index).as_string().as_deref() != Some(generation.as_str()) { return Err("browser reload crossed Hub generations".into()); }
+        let id = staged.get(index).as_string().ok_or("browser reload returned an invalid candidate identity")?;
+        if id.is_empty() || id.len() > 256 || !seen.insert(id.clone()) { return Err("browser reload returned an invalid candidate identity".into()); }
+        let entry = ProgramBridgeEntry::from_js(id.clone(), bridges.get(index))?;
+        if entry.manifest.plugin_id != id { return Err(format!("browser reload returned a different plugin for {id}")); }
+        lease.entries.push(entry);
+    }
+    Ok(lease)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -260,6 +444,19 @@ pub async fn retire_js_extension(extension_id: &str) -> Result<(), String> {
 pub fn cancel_js_plugin_install(plugin_id: &str) -> bool {
     let Some(door) = js_plugin_install_door("semioWgpuCancelPluginInstall") else { return false };
     door.call1(&JsValue::NULL, &JsValue::from_str(plugin_id)).ok().and_then(|value| value.as_bool()).unwrap_or(false)
+}
+
+/// 🔔️ Requests a frame to poll a completed browser reload.
+#[cfg(target_arch = "wasm32")]
+pub fn wake_js_plugin_reload() {
+    if let Some(door) = js_plugin_install_door("semioWgpuWakePluginReload") { let _ = door.call0(&JsValue::NULL); }
+}
+
+/// 🔁️ Withdraws only the matching staged replacement, independently of lazy install cancellation.
+#[cfg(target_arch = "wasm32")]
+pub fn cancel_js_plugin_reload(operation: &str) -> bool {
+    let Some(door) = js_plugin_install_door("semioWgpuCancelPluginReload") else { return false };
+    door.call1(&JsValue::NULL, &JsValue::from_str(operation)).ok().and_then(|value| value.as_bool()).unwrap_or(false)
 }
 
 /// 🧭️ The deferred plugins one guest-published activation request (`$defs.onDemandRequest` JSON, topic `os.on-demand.request`) would start, ascending, as the frame Worker's activator resolves them (`semioWgpuResolveOnDemand`). The shell installs each through [`install_js_plugin`] so the install band shows the progress and its cancel stops the load; the contributions push that follows moves the flow registry generation and resumes the parked document. A page-hosted boot installs no door and answers an error the caller only logs.
@@ -302,7 +499,8 @@ pub async fn load_wasm_plugins(plugin_filter: &str, modules_root: &std::path::Pa
     let mut entries = Vec::new();
     for module in runtime?.modules {
         let descriptor = read_descriptor_manifest(&modules_root.join(module.descriptor_path), &module.plugin_id).await?;
-        entries.push(ProgramBridgeEntry::from_wasm(module.plugin_id, Some(descriptor.package_id), Some(module.wasm_sha256), modules_root.join(module.wasm_path), descriptor.manifest)?.with_native_consumes(module.consumes));
+        let kinds = native_artifact_kinds(&descriptor.activation_events);
+        entries.push(ProgramBridgeEntry::from_wasm(module.plugin_id, Some(descriptor.package_id), Some(module.wasm_sha256), modules_root.join(module.wasm_path), descriptor.manifest)?.with_native_consumes(module.consumes).with_native_artifact_kinds(kinds));
     }
     Ok(entries)
 }
@@ -314,6 +512,31 @@ pub async fn load_wasm_plugins(plugin_filter: &str, modules_root: &std::path::Pa
 /// those descriptor bytes — the same admission the semio MCP remote workspace applies to the same bytes.
 #[cfg(not(target_arch = "wasm32"))]
 pub async fn load_resolved_program(plugin_id: &str, component: &std::path::Path, descriptor: &std::path::Path, receipt: &semio_os_kernel::os_component_receipt::ComponentReceiptV1) -> Result<ProgramBridgeEntry, String> {
+    load_receipted_native_program(plugin_id, component, descriptor, receipt, semio_os_kernel::os_component_receipt::ComponentProfileV1::Release).await
+}
+
+/// 🪢️ Loads a producer-leased local model only after its canonical receipt binds the offered identity.
+#[cfg(not(target_arch = "wasm32"))]
+pub async fn load_leased_native_program(plugin_id: &str, package_id: &str, wasm_sha256: &str, descriptor_sha256: &str, root: &std::path::Path, selected_profile: &str, consumes: Vec<String>, lease: std::sync::Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>) -> Result<ProgramBridgeEntry, String> {
+    use semio_os_kernel::os_component_receipt::{ComponentReceiptV1, COMPONENT_RECEIPT_FILE, COMPONENT_RECEIPT_MAX_BYTES};
+    let profile = match selected_profile { "prototype" => semio_os_kernel::os_component_receipt::ComponentProfileV1::Prototype, "release" => semio_os_kernel::os_component_receipt::ComponentProfileV1::Release, _ => return Err("native generation profile invalid".into()) };
+    if !root.is_absolute() { return Err("native generation root is not absolute".into()); }
+    if !lease.authorizes(plugin_id, package_id, wasm_sha256, descriptor_sha256, root, selected_profile, &consumes) { return Err("native generation lease does not name this model".into()); }
+    let receipt_bytes = semio_renderer_wgpu_kernel_protocol::read_renderer_source_bytes(&root.join(COMPONENT_RECEIPT_FILE), COMPONENT_RECEIPT_MAX_BYTES as u64).await.map_err(|error| error.to_string())?;
+    let receipt = ComponentReceiptV1::decode_canonical(receipt_bytes.bytes()).map_err(|error| error.to_string())?;
+    if !lease.authorizes(plugin_id, package_id, wasm_sha256, descriptor_sha256, root, selected_profile, &consumes) { return Err("native generation authority is unavailable".into()); }
+    if receipt.plugin_id != plugin_id || receipt.package_id != package_id || receipt.wasm_sha256 != wasm_sha256 || receipt.semantic_descriptor_sha256 != descriptor_sha256 || receipt.profile != profile {
+        return Err("native generation offer does not match its receipt".into());
+    }
+    let mut entry = load_receipted_native_program(plugin_id, &root.join("📦️component.wasm"), &root.join("🛂️.descriptor.semio"), &receipt, profile).await?;
+    if !lease.authorizes(plugin_id, package_id, wasm_sha256, descriptor_sha256, root, selected_profile, &consumes) { return Err("native generation authority is unavailable".into()); }
+    entry = entry.with_native_consumes(consumes);
+    entry.retain_native_generation(lease, receipt.wasm_bytes);
+    Ok(entry)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+async fn load_receipted_native_program(plugin_id: &str, component: &std::path::Path, descriptor: &std::path::Path, receipt: &semio_os_kernel::os_component_receipt::ComponentReceiptV1, profile: semio_os_kernel::os_component_receipt::ComponentProfileV1) -> Result<ProgramBridgeEntry, String> {
 
     use semio_framework_value::FromValue;
 use semio_framework_value::ToValue;
@@ -324,11 +547,25 @@ use semio_framework_value::ToValue;
     if store::pack_rt::encode_wire_value(&value).as_slice() != wire || store::pack_rt::encode_wire_value(&package.to_value()).as_slice() != wire {
         return Err("hub execution-target descriptor is not its exact canonical package projection".into());
     }
-    if package.descriptor_version != 1 || package.manifest.plugin_id != plugin_id || receipt.binds(semio_os_kernel::os_component_receipt::ComponentProfileV1::Release, plugin_id, &package.package_id, &receipt.wasm_sha256, &semio_framework_hash::sha256_hex(wire)).is_err() {
+    if package.descriptor_version != 1 || package.manifest.plugin_id != plugin_id || receipt.binds(profile, plugin_id, &package.package_id, &receipt.wasm_sha256, &semio_framework_hash::sha256_hex(wire)).is_err() {
         return Err((format!("hub execution-target descriptor identity mismatch: {plugin_id}")).into());
     }
-    ProgramBridgeEntry::from_wasm(plugin_id.to_string(), Some(package.package_id), Some(receipt.wasm_sha256.clone()), component.to_path_buf(), package.manifest.resolved())
+    let kinds = native_artifact_kinds(&package.activation_events);
+    Ok(ProgramBridgeEntry::from_wasm(plugin_id.to_string(), Some(package.package_id), Some(receipt.wasm_sha256.clone()), component.to_path_buf(), package.manifest.resolved())?.with_native_artifact_kinds(kinds))
 }
+
+/// 🎬️ Keeps the descriptor's declared native artifact activation order.
+#[cfg(not(target_arch = "wasm32"))]
+fn native_artifact_kinds(events: &[semio_framework::kernel::ActivationEvent]) -> Vec<String> {
+    events.iter().filter_map(|event| match event {
+        semio_framework::kernel::ActivationEvent::OnArtifactKind { kind } => Some(kind.clone()),
+        _ => None,
+    }).collect()
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "../../../🧪️tests/🔬️native-activation/🦀️.rs"]
+mod native_activation_tests;
 
 /// 📏️ The native runtime manifest's own bound (`NativeRuntimeManifest::read` refuses more).
 #[cfg(not(target_arch = "wasm32"))]

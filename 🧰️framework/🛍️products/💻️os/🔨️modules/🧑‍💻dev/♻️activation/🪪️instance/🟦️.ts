@@ -162,13 +162,19 @@ export async function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLa
   const source = join(input.sourceModuleRoot, directoryName), destination = join(layout.modules, directoryName);
   const artifactSha256 = input.expectedSourceDigest ?? await activationComponentDigestV1(source, signal);
   const receiptPath = join(layout.activation, ACTIVATION_RECEIPT_FILE);
-  const current = (): ActivationReceipt | undefined => existsSync(receiptPath) ? readActivationReceipt(layout.activation) : undefined;
+  const current = (): ActivationReceipt | undefined => {
+    if (!existsSync(receiptPath)) return undefined;
+    const receipt = readActivationReceipt(layout.activation);
+    if (receipt.variant !== layout.variant || receipt.profile !== layout.profile) throw Error("Serve instance activation scope mismatch");
+    return receipt;
+  };
   if (current()?.plugins.find(row => row.pluginId === pluginId)?.artifactSha256 === artifactSha256 && existsSync(join(destination, MODULE_BRIDGE_FILE))) {
     const installed = await activationComponentDigestV1(destination, signal);
     const unchanged = current();
     if (installed === artifactSha256 && unchanged?.plugins.some(row => row.pluginId === pluginId && row.artifactSha256 === artifactSha256 && row.sourceContentSha256 === input.sourceContentSha256)) {
       await input.beforePublish?.(unchanged, source);
       signal?.throwIfAborted();
+      if (JSON.stringify(current()) !== JSON.stringify(unchanged)) throw Error("Serve instance activation superseded");
       return { pluginId, changed: false, artifactSha256 };
     }
   }
@@ -191,6 +197,7 @@ export async function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLa
       signal?.throwIfAborted();
       if (await activationComponentDigestV1(stage, signal) !== artifactSha256) throw Error("Browser component changed before publication");
     }
+    if (JSON.stringify(current()) !== JSON.stringify(previous)) throw Error("Serve instance activation superseded");
     replaceDirectory(stage, destination, () => publishActivationReceipt(layout.activation, next));
     return { pluginId, changed: true, artifactSha256 };
   } finally { rmSync(stage, { recursive: true, force: true }); }

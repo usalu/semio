@@ -126,3 +126,20 @@ fn a_view_session_copies_no_geometry() {
     assert_eq!((after.mesh_builds, after.tessellations, after.mesh_encodes, after.png_bytes), (before.mesh_builds, before.tessellations, before.mesh_encodes, before.png_bytes));
     assert!(view.snapshot().objects.iter().all(|object| object.mesh_state.is_none()));
 }
+
+#[test]
+fn world_buffers_publish_source_ids_for_each_position_and_edge_endpoint() {
+    let snapshot = scene(&[serde_json::json!("box")]);
+    let mesh = snapshot.objects[0].mesh_state.clone().unwrap().into_mesh().unwrap();
+    let items = render(&snapshot);
+    let data = &items[0]["data"];
+    for (positions, ids) in [("positions", "vertexIds"), ("edgePositions", "edgeVertexIds")] {
+        let values = data[positions].as_array().unwrap();
+        let vertex_ids = data[ids].as_array().unwrap();
+        assert_eq!(values.len(), vertex_ids.len() * 3);
+        for (point, id) in values.chunks_exact(3).zip(vertex_ids) {
+            let vertex = mesh.vertex_position(VertexId(id.as_u64().unwrap() as u32)).unwrap().0;
+            for axis in 0..3 { assert!((point[axis].as_f64().unwrap() - f64::from(vertex[axis])).abs() < 1e-6); }
+        }
+    }
+}

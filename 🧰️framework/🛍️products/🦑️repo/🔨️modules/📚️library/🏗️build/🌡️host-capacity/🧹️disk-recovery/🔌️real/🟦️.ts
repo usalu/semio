@@ -1,4 +1,5 @@
 import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../../../📥️caller/🚪️command/🟦️.ts";
+import {collectDeadPrivateOverlaysV1} from "./🪟️private-overlay/🟦️.ts";
 import {spawn} from "node:child_process";
 import {INODE_PRESSURE_V1,inodePressureFactsV1,type InodePressureV1} from "../../../🧹️cache-gc/🔢️inode-pressure/🟦️.ts";
 import {processRecordAliveV1,readProcessStartV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -157,6 +158,7 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
       candidate:entry=>!remoteCleanProtectedNameV1(entry.name)&&!remoteWorkerOverlayNameV1(entry.name)&&toolOverlayV1(base,entry.name),
       select:entries=>orphaned?entries.map(entry=>entry.name):selectExpiredV1(entries,now(),bounds.landOverlays),
      })).freedBytes;
+     freed+=await collectDeadPrivateOverlaysV1(base,{dryRun,...signal===undefined?{}:{signal},size:async path=>(await remoteCleanSurveyV1(path,signal===undefined?{}:{signal})).bytes,refuse:async path=>await remoteCleanRefusalV1(path,{opened,...signal===undefined?{}:{signal}})!==undefined});
      if(orphaned&&!dryRun){
       const removed=await rmdir(base).then(()=>true,error=>{
        if(error?.code==="ENOENT"||error?.code==="ENOTEMPTY"||error?.code==="EEXIST")return false;

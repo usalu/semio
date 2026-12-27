@@ -77,7 +77,7 @@ fn section_text_chunks(payload: &str) -> UiAssemblyResult<Vec<BuiltNode>> {
         for (offset, slice) in pack_slices.iter().enumerate().skip(1) {
             let Some(key) = UiText::try_from_str(&format!("{offset:02}")) else { return Err(ui_assembly_error("section-chunk-attr-key")) };
             let Some(attr) = UiText::try_from_str(slice) else { return Err(ui_assembly_error("section-chunk-attr")) };
-            attributes.try_push(key, attr).map_err(|_| ui_assembly_error("section-chunk-attr-order"))?;
+            attributes.try_push(key, attr).map_err(|refusal| ui_assembly_error_because("section-chunk-attr", refusal))?;
         }
         chunks.push(section_leaf(value, chunks.len(), if attributes.is_empty() { None } else { Some(attributes) })?);
     }

@@ -34,7 +34,7 @@ where
         return Vec::new();
     }
     match base.document.nodes[p.node].mesh {
-        Some(current) => vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_node_mesh::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_mesh::GltfBindNodeMeshPayload { node: p.node, mesh: current })],
+        Some(current) => vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_node_mesh::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_mesh::GltfBindNodeMeshPayload { restoring: current >= base.document.meshes.len(), node: p.node, mesh: current })],
         None => Vec::new(),
     }
 }

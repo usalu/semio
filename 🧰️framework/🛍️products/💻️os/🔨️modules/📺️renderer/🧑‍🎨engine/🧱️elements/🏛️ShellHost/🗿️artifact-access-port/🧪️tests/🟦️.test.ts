@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { createdArtifactIdV1, createShellArtifactAccessV1, SHELL_ARTIFACT_ALREADY_APPLIED_V1, type ShellArtifactBridgeV1, type ShellArtifactChildV1, composedContentV1, composedRevisionV1 } from "../🟦️.ts";
 import fixtures from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import { createCreationProgressV1 } from "../../⏳️creation-progress/🟦️.ts";
 
 function fake(fault?: string, closed: typeof fixtures.closed = fixtures.closed) {
   const applied: [string, unknown][] = [];
@@ -62,6 +63,20 @@ function fake(fault?: string, closed: typeof fixtures.closed = fixtures.closed) 
   return { bridge, applied, listeners, kept, discarded, released, unstorable, sessions, pauses, shared };
 }
 const control = { signal: new AbortController().signal, progress: async () => {}, opening: async () => {} };
+
+test("cancel during the program start keeps nothing and answers cancelled", async () => {
+  let due = () => {}, release = () => {};
+  const creations = createCreationProgressV1({ setTimer: (run) => (due = run), clearTimer: () => {} });
+  const discarded: unknown[] = [], kept: unknown[] = [];
+  const bridge = { instances: () => [], closed: () => [], title: () => "Drawing", spawn: () => new Promise((resolve) => { release = () => resolve({ instanceId: 1 }); }), discard: async (i: unknown) => void discarded.push(i), keep: async () => void kept.push(1) };
+  const run = createShellArtifactAccessV1(bridge as never, creations).write([{ op: "create", mutationId: "m", kind: "s.draw.drawing", name: "Poster", inputs: {} }], { signal: new AbortController().signal, progress: async () => {}, opening: async () => {} });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  due();
+  creations.cancel(creations.running()[0]!.id);
+  release();
+  expect(await run).toEqual([{ mutationId: "m", code: "cancelled" }]);
+  expect([discarded.length, kept.length, creations.running().length]).toEqual([1, 0, 0]);
+});
 
 for (const row of fixtures.list as { spaceId?: string; artifactIds: string[] }[]) test(`list ${row.spaceId ?? "all spaces"}`, async () => {
   const entries = await createShellArtifactAccessV1(fake().bridge).list(row.spaceId) as { artifact: { artifactId: string } }[];

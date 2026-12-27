@@ -37,6 +37,8 @@
     "https://semio.dev/schemas/testing/sandbox-owner.json": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/👤️owner/🧬️schema/🔣️.json",
     "https://semio.tech/framework/native-build/image-drain/v1": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🚰️drain/🧬️schema/🔣️.json",
     "https://semio.tech/framework/process/agent-sessions/v1": "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/process/artifacts/input-store/v1": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/♻️input-store/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/process/artifacts/native-build/component-product/v1": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/♻️component-product/🧬️schema/🔣️.json",
     "https://semio.tech/framework/process/build-mode/v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/🎚️mode/🧬️schema/🔣️.json",
     "https://semio.tech/framework/process/build/checkout-snapshot/v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json",
     "https://semio.tech/framework/process/cargo-grant/v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧬️schema/🔣️.json",

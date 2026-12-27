@@ -10,15 +10,27 @@ use semio_s_artifact_draw_drawing_model::DrawingImageAsset;
 pub struct ImportImage {#[value(default)] pub payload:String,#[value(default)] pub name:Option<String>,#[value(default)] pub parent_id:Option<String>,#[value(default)] pub insert_index:Option<usize>,/** 📍️ World point the image is centred on, as where a file was dropped. */ #[value(default)] pub x:Option<f64>,#[value(default)] pub y:Option<f64>,/** 🔁️ Image layer whose asset the picked file replaces; layer size and the relative crop stay. */ #[value(default)] pub replace_id:Option<String>}
 pub const MAX_SOURCE_BYTES:usize=89_478_512;
 pub const MAX_PIXELS:usize=16_777_216;
+/// 🧩️ Base64 characters one turn decodes; a multiple of four.
+pub const PAYLOAD_STEP:usize=65_536;
+/// 🧵️ The bytes of the next run of the data URL from character `at` of its body, and where the body continues; `None` once it is read.
+pub fn payload_chunk(payload:&str,at:usize)->Result<Option<(Vec<u8>,usize)>,Fault>{
+ let body=payload.split_once(',').map_or("",|(_,body)|body).as_bytes();
+ if at>=body.len(){return Ok(None);}
+ let end=body.len().min(at+PAYLOAD_STEP);
+ let bytes=base64_codec::base64_standard_decode(&body[at..end]).map_err(|_|Fault::from("drawing.import.image-unreadable"))?;
+ Ok(Some((bytes,end)))
+}
 pub fn request()->Emit<DrawingMutation,NoConfigMutation> {request_at(None,None)}
-pub fn request_at(parent:Option<String>,index:Option<usize>)->Emit<DrawingMutation,NoConfigMutation> {use semio_framework_value::ToValue;picker(semio_framework_value::DslValue::object([("parentId".into(),parent.to_value()),("insertIndex".into(),index.to_value())]))}
+pub fn request_at(parent:Option<String>,index:Option<usize>)->Emit<DrawingMutation,NoConfigMutation> {use semio_framework_value::ToValue;picker(semio_framework_value::DslValue::object([("parentId".into(),parent.to_value()),("insertIndex".into(),index.to_value())]),true)}
 /// 📂️ Opens the file picker whose chosen image replaces the asset of `replace_id`.
-pub fn request_replacement(replace_id:String)->Emit<DrawingMutation,NoConfigMutation> {use semio_framework_value::ToValue;picker(semio_framework_value::DslValue::object([("replaceId".into(),replace_id.to_value())]))}
+pub fn request_replacement(replace_id:String)->Emit<DrawingMutation,NoConfigMutation> {use semio_framework_value::ToValue;picker(semio_framework_value::DslValue::object([("replaceId".into(),replace_id.to_value())]),false)}
 /// ❔️ A replacement dispatched without a file asks for one.
 pub fn asks_for_replacement(input:&ImportImage)->bool {input.payload.is_empty()&&input.replace_id.as_ref().is_some_and(|id|!id.is_empty()&&id.len()<=1024)}
-fn picker(args:semio_framework_value::DslValue)->Emit<DrawingMutation,NoConfigMutation> {Emit::effect(Effect::RequestFileOpen {max_file_bytes: None,req:RequestId(0x4452494d),accept:"image/png,image/jpeg,.png,.jpg,.jpeg".into(),read_as:Some("dataUrl".into()),import_action:"importImage".into(),multiple:false,args:Some(args)})}
+fn picker(args:semio_framework_value::DslValue,multiple:bool)->Emit<DrawingMutation,NoConfigMutation> {Emit::effect(Effect::RequestFileOpen {max_file_bytes: None,req:RequestId(0x4452494d),accept:"image/png,image/jpeg,.png,.jpg,.jpeg".into(),read_as:Some("dataUrl".into()),import_action:"importImage".into(),multiple,args:Some(args)})}
 pub fn source_mime(input:&ImportImage)->Option<&'static str>{if input.payload.starts_with("data:image/png;base64,"){Some("image/png")}else if input.payload.starts_with("data:image/jpeg;base64,"){Some("image/jpeg")}else{None}}
-pub fn validate(input:&ImportImage)->Result<(),Fault> {if source_mime(input).is_none()||input.payload.len()>MAX_SOURCE_BYTES||input.payload.len()<=source_mime(input).map_or(0,|mime|mime.len()+13)||input.name.as_ref().is_some_and(|name|name.len()>1024)||input.parent_id.as_ref().is_some_and(|parent|parent.is_empty()||parent.len()>1024)||input.replace_id.as_ref().is_some_and(|id|id.is_empty()||id.len()>1024)||input.x.is_some()!=input.y.is_some()||[input.x,input.y].into_iter().flatten().any(|value|!value.is_finite()) {return Err(Fault::from("drawing.import.image-choose"));}Ok(())}
+/// 🧲️ Whether the data URL starts like a PNG or a JPEG file, whatever its name or declared type says.
+fn starts_like_a_picture(payload:&str)->bool{payload.split_once(',').is_some_and(|(_,body)|body.starts_with("iVBORw0KGgo")||body.starts_with("/9j/"))}
+pub fn validate(input:&ImportImage)->Result<(),Fault> {if !input.payload.is_empty()&&!starts_like_a_picture(&input.payload){return Err(Fault::from("drawing.import.image-type"));}if source_mime(input).is_none()||input.payload.len()>MAX_SOURCE_BYTES||input.payload.len()<=source_mime(input).map_or(0,|mime|mime.len()+13)||input.name.as_ref().is_some_and(|name|name.len()>1024)||input.parent_id.as_ref().is_some_and(|parent|parent.is_empty()||parent.len()>1024)||input.replace_id.as_ref().is_some_and(|id|id.is_empty()||id.len()>1024)||input.x.is_some()!=input.y.is_some()||[input.x,input.y].into_iter().flatten().any(|value|!value.is_finite()) {return Err(Fault::from("drawing.import.image-choose"));}Ok(())}
 #[cfg(any(test, feature = "testkit"))]
 pub fn publish(snapshot:&DrawingSnapshot,operation:&semio_plugin::AppOperationContext,payload:&ImportImage,asset:DrawingImageAsset)->Result<Emit<DrawingMutation,NoConfigMutation>,Fault>{
  use semio_framework_value::retained_clone::RetainedCloneGrant;
@@ -46,3 +58,5 @@ pub fn handle(_payload:&ImportImage,_doc:&ArtifactView<'_,DrawingSnapshot>,_cfg:
 
 #[path="🧵️publication/🦀️.rs"]
 pub mod publication;
+#[path="🧱️place/🦀️.rs"]
+pub mod place;

@@ -19,6 +19,14 @@ fn text(row: &serde_json::Value, key: &str) -> String {
 }
 
 #[test]
+fn media_owns_only_audio_apps() {
+    let plugin = assembled();
+    let kinds = plugin.manifest.apps.iter().map(|app| app.dialect.artifact_kind.as_str()).collect::<BTreeSet<_>>();
+    assert_eq!(kinds, BTreeSet::from(["s.stdio.mp3", "s.stdio.wav"]));
+    assert_eq!(plugin.manifest.tags, ["stdio"]);
+}
+
+#[test]
 fn the_assembly_registers_the_apps_of_the_committed_descriptor() {
     let plugin = assembled();
     let committed = committed();

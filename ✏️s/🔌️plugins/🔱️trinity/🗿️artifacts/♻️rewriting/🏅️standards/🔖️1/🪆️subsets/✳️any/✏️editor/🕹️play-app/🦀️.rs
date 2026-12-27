@@ -376,8 +376,8 @@ pub fn render_body(body_key: &str, doc: &ArtifactView<'_, RewritingSnapshot>, cf
     let explanation = preview.shown().filter(|_| !preview.outdated()).and_then(|shown| shown.explanation.as_ref());
     let rule_canvas = RuleCanvas { state, config: &window, selection: &selected.rule, explanation, locale };
     let root = match body_key {
-        TRINITY_REWRITING_PLAY_BODY_BEFORE => edit::windows::before::render(&PreviewCanvas { graph: &*graph()?, preview, config: &window, selection: &selected.graph, locale }),
-        TRINITY_REWRITING_PLAY_BODY_AFTER => edit::windows::after::render(&PreviewCanvas { graph: &*graph()?, preview, config: &window, selection: &selected.graph, locale }),
+        TRINITY_REWRITING_PLAY_BODY_BEFORE => edit::windows::before::render(&PreviewCanvas { graph: &*graph()?, state, preview, config: &window, selection: &selected.graph, locale }),
+        TRINITY_REWRITING_PLAY_BODY_AFTER => edit::windows::after::render(&PreviewCanvas { graph: &*graph()?, state, preview, config: &window, selection: &selected.graph, locale }),
         TRINITY_REWRITING_PLAY_BODY_LHS => edit::windows::lhs::render(&rule_canvas),
         TRINITY_REWRITING_PLAY_BODY_RHS => edit::windows::rhs::render(&rule_canvas),
         TRINITY_REWRITING_PLAY_BODY_EXPRESSION => edit::windows::expression::render(state, &*graph()?, &preview.draft, locale),

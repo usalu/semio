@@ -132,9 +132,10 @@ if (import.meta.main) {
     }
   } else {
   const args = defaultPlaygroundSourceCutArgumentsV1(rawArgs);
+  if (args[0] === "dev") (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🚧️refusal/🪞️store-read/📣️notice/🟦️.ts")).noteSilentStoreV1(WORKSPACE_ROOT, process.env, line => console.error(line));
   const help = args[0] === "repo" || args[0] === "policy" ? undefined : rootCommandHelpV1(registry, args, process.env);
   if (help !== undefined) console.log(help);
-  else if (bootstrap.heldRuntimePlaygroundRequestV1(args) && bootstrap.heldRuntimePlaygroundEntryV1(args,(await import("node:fs")).existsSync(new URL(".snapshot.json",import.meta.url)),false)==="parent") await runHeldPlaygroundParentV1(args,bootstrap);
+  else if (bootstrap.heldRuntimePlaygroundRequestV1(args) && bootstrap.heldRuntimePlaygroundEntryV1(args,(await import("node:fs")).existsSync(new URL(".snapshot.json",import.meta.url)),false,process.env[SCRIPT_PROCESS_INVOCATION_ENV]!==undefined)==="parent") await runHeldPlaygroundParentV1(args,bootstrap);
   else if (args[0] === "repo") {
     const { runBuildCliV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️build/📜️script/🟦️.ts");
     const { existsSync } = await import("node:fs");
@@ -144,6 +145,11 @@ if (import.meta.main) {
     } else await runBuildCliV1(WORKSPACE_ROOT, args);
   }
   else {
+    if (args[0] === "dev" && args[1] === "playground" && process.env[SCRIPT_PROCESS_INVOCATION_ENV] === undefined) {
+      const {preflightGateV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🚦️preflight/🚪️gate/🟦️.ts");
+      const status = await preflightGateV1(WORKSPACE_ROOT, args);
+      if (status !== undefined) process.exit(status);
+    }
     const early = args.slice(0,4).join(" ") === "dev mcp stdio os" ? (await import("./🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🚪️gateway/⏳️early/🟦️.ts")).beginEarlyMcpInputV1(process.stdin) : undefined;
     try {
     const { dispatchPolicyArgv, runRootCommandWithRestartV1, runWorkspaceScriptMain } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🚨️policy/🧭️entrypoints/🟦️.ts");

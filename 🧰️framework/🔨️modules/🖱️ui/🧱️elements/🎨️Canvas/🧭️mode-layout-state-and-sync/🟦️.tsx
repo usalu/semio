@@ -83,10 +83,8 @@ export function useModeLayoutState({ windows, layout, onLayoutChange, activeWind
       if (routeWindowSearchSpace(search, event)) {
         event.preventDefault();
         event.stopPropagation();
-        return;
       }
     },
-    [activeWindowId, windowsById, windowsKey],
   );
 
   useShellKeydown(
@@ -98,7 +96,6 @@ export function useModeLayoutState({ windows, layout, onLayoutChange, activeWind
       event.stopPropagation();
       queueMicrotask(() => focusActiveSearchInput());
     },
-    [activeWindowId, windowsById, windowsKey],
     "typing",
   );
   return { stackDropElementsRef, setLayoutState, setMaximizedStackPath, modeBodyRef, dropZoneRef, setDropZone, setPendingDrag, pendingDrag, dragState, dragLayoutSnapshotRef, layoutStateRef, setDragState, axisGroupRefsRef, axisGroupElementsRef, setTemplateDrag, templateDrag, windowsById, dropZone, layoutState, maximizedStackPath, modeT };

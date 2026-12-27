@@ -11,7 +11,7 @@ import policy from "../../../../../🏪️store/👷️worker/🧷️actor-reser
 import type { ArtifactLink } from "../../../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/🧬️schema/🟦️.ts";
 import type { LinkedArtifactSourceV1 } from "../../🔌️PluginRuntime/🛰️runtime-singletons/linked-read-effect.ts";
 import type { PluginWasmHandle } from "../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
-import type { LocalDocument } from "../🗂️local-catalog/🟦️.ts";
+import type { LocalDocument } from "@semio-tech/framework/config/mutations";
 
 export type LinkedProgramHandleV1 = Pick<PluginWasmHandle, "createApp" | "destroyApp" | "loadAppDocumentArchive" | "readAppDocumentIdentity" | "submitMediaExport" | "pollMediaExport" | "cancelMediaExport" | "takeMediaExportChunk">;
 export type LinkedPluginV1 = Readonly<{ handle: LinkedProgramHandleV1; apps: readonly AppDefinition[] }>;
@@ -22,20 +22,22 @@ export type LinkedArtifactPortV1 = Readonly<{
   openPrograms: () => readonly LinkedOpenProgramV1[];
   plugin: (pluginId: string) => LinkedPluginV1 | undefined;
   loadPlugin: (pluginId: string, signal: AbortSignal) => Promise<void>;
-  keptDocument: (documentId: string) => LocalDocument | undefined;
+  keptDocument: (documentId: string) => LocalDocument | undefined | Promise<LocalDocument | undefined>;
   readKept: (document: LocalDocument) => Promise<Uint8Array | null>;
   drain: (handle: LinkedProgramHandleV1, instanceId: number) => Promise<void>;
   blob: (hash: string) => Promise<Readonly<{ bytes: Uint8Array; mediaType: string }> | undefined>;
+  expectedRevision?: bigint;
 }>;
 
 const unavailable = (): Error => new Error("link-read.target-unavailable");
 const sameDialect = (left: ArtifactDialect | undefined, right: ArtifactDialect): boolean => left?.artifactKind === right.artifactKind && left.standard === right.standard && left.subset === right.subset;
 
-async function exportSnapshot(handle: LinkedProgramHandleV1, instanceId: number, documentId: string, signal: AbortSignal): Promise<Uint8Array> {
+async function exportSnapshot(handle: LinkedProgramHandleV1, instanceId: number, documentId: string, signal: AbortSignal, expectedRevision?: bigint): Promise<Uint8Array> {
   signal.throwIfAborted();
   const identity = await handle.readAppDocumentIdentity(instanceId);
   if (identity.parent_document_id !== documentId) throw new Error("link-read.stale-target");
-  return readSnapshotPack(
+  if (expectedRevision !== undefined && identity.base_revision !== expectedRevision) throw new Error("link-read.stale-target");
+  const bytes = await readSnapshotPack(
     {
       submit: (port, document, revision) => handle.submitMediaExport(instanceId, port, document, revision),
       poll: (operation) => handle.pollMediaExport(instanceId, operation),
@@ -45,6 +47,16 @@ async function exportSnapshot(handle: LinkedProgramHandleV1, instanceId: number,
     { instance: instanceId, documentId, revision: identity.base_revision },
     { signal, deadlineMs: Date.now() + 120_000, assertCurrent: () => signal.throwIfAborted(), progress: () => {}, yieldTurn: () => new Promise((resolve) => setTimeout(resolve, 0)) },
   );
+  try {
+    signal.throwIfAborted();
+    const current = await handle.readAppDocumentIdentity(instanceId);
+    signal.throwIfAborted();
+    if (current.parent_document_id !== documentId || current.base_revision !== identity.base_revision || current.app_instance_id !== identity.app_instance_id) throw new Error("link-read.stale-target");
+    return bytes;
+  } catch (error) {
+    bytes.fill(0);
+    throw error;
+  }
 }
 
 export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): LinkedArtifactSourceV1 {
@@ -73,7 +85,7 @@ export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): Linked
         foreign = true;
         continue;
       }
-      return exportSnapshot(plugin.handle, program.instanceId, target.artifactId, signal);
+      return exportSnapshot(plugin.handle, program.instanceId, target.artifactId, signal, port.expectedRevision);
     }
     if (foreign) throw new Error("link-read.target-dialect");
     return null;
@@ -81,7 +93,8 @@ export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): Linked
 
   const fromKeptDocument = async (target: ArtifactLink["target"], signal: AbortSignal): Promise<Uint8Array> => {
     signal.throwIfAborted();
-    const document = port.keptDocument(target.artifactId);
+    const document = await port.keptDocument(target.artifactId);
+    signal.throwIfAborted();
     const surface = document?.surface;
     if (!document || !surface) throw unavailable();
     if (!sameDialect(parseSurfaceAppId(surface.appId).dialect, target.dialect)) throw new Error("link-read.target-dialect");
@@ -97,7 +110,7 @@ export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): Linked
     try {
       signal.throwIfAborted();
       await plugin.handle.loadAppDocumentArchive(instanceId, archive, signal, () => {});
-      return await exportSnapshot(plugin.handle, instanceId, target.artifactId, signal);
+      return await exportSnapshot(plugin.handle, instanceId, target.artifactId, signal, port.expectedRevision);
     } finally {
       await port.drain(plugin.handle, instanceId).catch(() => {});
       await plugin.handle.destroyApp(instanceId).catch((error: unknown) => console.error("[os-shell] linked artifact instance retirement failed", error));
@@ -115,4 +128,11 @@ export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): Linked
       return kept;
     },
   };
+}
+
+/** 💾️ Proves that the kept archive itself can produce the linked snapshot, without consulting open programs. */
+export async function verifyKeptArtifactV1(port: LinkedArtifactPortV1, artifactId: string, dialect: ArtifactDialect, signal: AbortSignal, revision?: bigint): Promise<void> {
+  const source = createLinkedArtifactSourceV1({ ...port, openPrograms: () => [], expectedRevision: revision });
+  const bytes = await source.read({ target: { artifactId, dialect }, pin: { kind: "head" }, role: "attachment" }, signal);
+  bytes.fill(0);
 }

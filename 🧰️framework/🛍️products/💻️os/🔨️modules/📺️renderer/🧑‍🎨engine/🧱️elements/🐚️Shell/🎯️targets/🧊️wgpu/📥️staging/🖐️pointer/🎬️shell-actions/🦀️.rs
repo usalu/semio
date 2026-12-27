@@ -44,9 +44,9 @@ impl<'ctx> PointerCtx<'ctx> {
     pub async fn pump_sync_events(&mut self) -> bool {
         use tokio::sync::broadcast::error::TryRecvError;
         #[cfg(not(target_arch = "wasm32"))]
-        let shell_io_changed = self.as_session().poll_shell_io() | self.as_window_actions().poll_original_media().await;
+        let shell_io_changed = self.as_session().poll_shell_io() | self.as_window_actions().poll_original_media().await | self.as_actions().poll_native_plugin_reload().await;
         #[cfg(target_arch = "wasm32")]
-        let shell_io_changed = self.as_session().poll_shell_io();
+        let shell_io_changed = self.as_session().poll_shell_io() | self.as_actions().poll_browser_hub_plugins() | self.as_actions().poll_browser_plugin_reload().await;
         let link_requested = semio_renderer_wgpu_engine_board::tiled_map::take_map_open_url().map(|address| self.as_window_actions().open_external_link(address)).is_some();
         let directory_changed = self.as_frame_pumps().pump_directory_events().await || shell_io_changed || link_requested;
         #[cfg(not(target_arch = "wasm32"))]

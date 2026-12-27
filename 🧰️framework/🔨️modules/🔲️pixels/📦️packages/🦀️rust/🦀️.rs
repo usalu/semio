@@ -4,6 +4,8 @@ pub use semio_framework_pixels_codecs::{BlockingTurns,EffectTurns,RasterError,Ra
 #[cfg(feature="testkit")]
 pub use semio_framework_pixels_codecs::testkit;
 
+pub use semio_framework_pixels_codecs::{CleanImage,CleanImageBytes,ImagePart,MetadataRemovalJob,METADATA_PART_LIMIT,remove_image_metadata};
+
 #[path = "../../✍️editing/🦀️.rs"]
 pub mod editing;
 

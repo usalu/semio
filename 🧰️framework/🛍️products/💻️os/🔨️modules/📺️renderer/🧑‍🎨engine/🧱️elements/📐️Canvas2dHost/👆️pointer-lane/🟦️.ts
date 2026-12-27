@@ -1,7 +1,9 @@
 /** 👆️ Canvas2dHost pointer lane: the pointer sample and extras, the dispatch contract and the gesture sample lane that coalesces canvas pointer moves. */
+import { RELEASE_MARK_V1 } from "../../🏛️ShellHost/🧰️tool-choice/🟦️.ts";
 import { type CanvasInputModifiers } from "@semio-tech/framework/canvas/react-renderer";
 import type { MergeMode } from "@semio-tech/framework";
 import { createGestureSampleLaneV1, type GestureSampleLaneV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { GESTURE_WATCH_V1, type GestureWatchV1 } from "../🫥️lost-gesture/🟦️.ts";
 
 //#region 🔖️Canvas2dHost
 //#region JsonLayersCanvasSession
@@ -42,6 +44,10 @@ export type CanvasPointerExtra = {
   /** 📦️ The press opened a drag the host previews itself (the meta layer's `localDrag`): `begin` sends nothing and the one `end` carries the whole `path`. */
   readonly local?: boolean;
   readonly path?: readonly (readonly [number, number])[];
+  /** 🧰️ The order of this release among the tool choices. */
+  readonly release?: number;
+  /** 🫥️ The watch of a release that must leave something in the drawing. */
+  readonly watch?: GestureWatchV1;
   /** 📏️ The ruler strip under the pointer at a press or release, named by the guide axis it pulls out. */
   readonly ruler?: "horizontal" | "vertical";
 };
@@ -100,7 +106,7 @@ export type CanvasPointerGestureLane = GestureSampleLaneV1<CanvasPointerSample, 
  *     (`[x, y][]` beside `samples`), exactly as the wgpu host sends them, so a guest maps a sample to its own
  *     content without knowing the host's camera.
  * `width`/`height` are read at SEND time (`size()`), as the pre-lane commands read `logicalWidth/Height`. */
-export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, size: () => { readonly width: number; readonly height: number }): CanvasPointerGestureLane {
+export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, size: () => { readonly width: number; readonly height: number }, keepsPath: () => boolean = () => false): CanvasPointerGestureLane {
   return createGestureSampleLaneV1<CanvasPointerSample, CanvasPointerExtra>({
     send(item) {
       switch (item.phase) {
@@ -117,7 +123,7 @@ export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, 
         }
         case "end": {
           const { sample, extra } = item;
-          return dispatch("canvasPointerUp", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, cancelled: false, ...(extra.path === undefined ? {} : { path: extra.path.map(([x, y]) => [x, y]) }), ...(extra.ruler === undefined ? {} : { ruler: extra.ruler }) });
+          return dispatch("canvasPointerUp", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, cancelled: false, ...(extra.release === undefined ? {} : { [RELEASE_MARK_V1]: extra.release }), ...(extra.watch ? { [GESTURE_WATCH_V1]: extra.watch } : {}), ...(extra.path === undefined ? {} : { path: extra.path.map(([x, y]) => [x, y]) }), ...(extra.ruler === undefined ? {} : { ruler: extra.ruler }) });
         }
         case "cancel": {
           const viewport = size();
@@ -125,7 +131,7 @@ export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, 
         }
       }
     },
-    overflow: "newest",
+    overflow: () => (keepsPath() ? "split" : "newest"),
     onFault: (error) => console.warn(`canvas2d gesture lane: ${error instanceof Error ? error.message : String(error)}`),
   });
 }

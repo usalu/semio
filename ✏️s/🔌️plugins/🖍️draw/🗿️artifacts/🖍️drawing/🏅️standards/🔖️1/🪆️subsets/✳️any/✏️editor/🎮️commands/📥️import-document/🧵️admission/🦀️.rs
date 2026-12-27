@@ -12,6 +12,10 @@ use semio_s_artifact_draw_drawing_editor_commands::import_document;
 /// 🔌️ Reads the typed import payload out of the owning app's command, so the app's command enum stays outside this crate.
 pub type ImportExtractor=for<'a> fn(&'a dyn std::any::Any)->Option<&'a import_document::ImportDocument>;
 const STEP_BUDGET:usize=64;
+/// ⛽️ Work units one worker step may spend, one per chunk of [`STEP_BUDGET`] items: the step ends at its deadline long before this quantum.
+const WORK_UNITS:u64=1<<16;
+/// 🤝️ The one execution contract of `importDocument`, shared by the factory and its proof.
+pub const CONTRACT:semio_framework::ToolExecutionContract=semio_framework::ToolExecutionContract::resumable(DRAWING_IMPORT_RAW_BYTES,4096,WORK_UNITS,262144,7500,64,1);
 pub struct Work{extract:ImportExtractor,job:Option<SvgImportJob>,complete:bool}
 impl Work{pub fn new(extract:ImportExtractor)->Self{Self{extract,job:None,complete:false}}}
 fn invariant(message:&'static str)->Fault{Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), message)}
@@ -44,6 +48,7 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
     cx.consume_fuel(1);
     if format!=ImportFormat::Svg{
      let imported=drawing_from_file(format,&bytes,&id).map_err(refusal)?;
+     semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(input.snapshot).admit(semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(&imported.snapshot))?;
      self.complete=true;
      return Ok(publish(imported.snapshot,imported.losses.notice(&format.name().to_uppercase(),german)));
     }
@@ -59,11 +64,12 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
      let notice=svg_import_notice(job.dropped(),german);
      let snapshot=job.take().map_err(Fault::from)?;
      self.job=None;
+     semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(input.snapshot).admit(semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(&snapshot))?;
      self.complete=true;
      return Ok(publish(snapshot,notice));
     }
    }
-   Ok(ArtifactCommandWorkStep::Progress{stage:"svg-import",preview:b""})
+   Ok(ArtifactCommandWorkStep::Progress{stage:"svg-import",preview:"{\"en\":\"Importing SVG\",\"de\":\"SVG wird importiert\"}".as_bytes()})
   })();
   original.map_err(semio_framework_job::OriginalTurnFailure::from)
  }
@@ -78,7 +84,7 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> semio_framework::ToolJobFactory
  fn keys(&self)->&[semio_framework::ToolFactoryKey]{&self.keys}
  fn payload_schema_id(&self)->&str{DRAWING_BOUNDED_PAYLOAD_SCHEMA}
  fn classification(&self)->semio_framework::InteractiveJobClassification{semio_framework::InteractiveJobClassification::Migrated}
- fn execution_contract(&self)->semio_framework::ToolExecutionContract{semio_framework::ToolExecutionContract::resumable(DRAWING_IMPORT_RAW_BYTES,4096,1,262144,7500,1,1)}
+ fn execution_contract(&self)->semio_framework::ToolExecutionContract{CONTRACT}
  semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes:DRAWING_IMPORT_RAW_BYTES,checkpoint_resume:false);
 }
 impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> semio_plugin::ArtifactOwnedToolJobFactory for DrawingImportCommandJobFactory<A> where A::Command: 'static {

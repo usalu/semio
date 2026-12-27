@@ -78,6 +78,7 @@ pub fn plugin() -> Result<Plugin<DemonstratorApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native(PLUGIN_LABEL[0], PLUGIN_LABEL[1]))
         .version(PLUGIN_VERSION)
         .package_id("semio:demonstrator")
+        .tags(["3d-artifacts"])
         .depends_on("process", semio_framework::tree_pin!())
         .depends_on("sourcing", semio_framework::tree_pin!())
         .artifact(crate::artifacts::playground::declaration().map_err(PluginAssemblyError::definition)?)

@@ -5,10 +5,10 @@ import {basename,dirname,extname,join,relative as relativePath,resolve,sep} from
 import {type NativeHoldReasonV1,nativePromotionProofV1,nativePromotionHoldsV1,promoteNativeV1,gateCompanionsV1,gateClosureV1,runBootV1,nativeUpgradeHoldV1,rebaseliningV1,nativePromotionDueV1,promoteVerifiedNativeV1,bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
 import nativeSchema from "../../🔄️native/🧬️schema/🔣️.json" with {type:"json"};
 import nativeFixture from "../../🔄️native/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
-import {running,scratch,sandbox,startShim,until,phaseOf,ranOf,stopShim,cleanEnvironment,sha,put,relative,reporting,program,sourceDirectory} from "./🧰️support.ts";
+import {endSandboxesV1,running,scratch,sandbox,startShim,until,phaseOf,ranOf,stopShim,cleanEnvironment,sha,put,relative,reporting,program,sourceDirectory} from "./🧰️support.ts";
 
 setDefaultTimeout(180_000);
-afterAll(()=>{for(const proc of running)try{proc.kill("SIGKILL");}catch{}for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+afterAll(endSandboxesV1);
 
 test("a machine that chose the native engine runs `repo replica run --handover` for the worktree and falls back to the script daemon when it does not start, and without the choice runs the script daemon",async()=>{
  const native=(label:string,body:string,choose:boolean)=>{
@@ -400,4 +400,14 @@ test("the promote verb runs from the source entry of a checkout against a store 
  expect(staged.action).toBe("staged");expect(staged.digest).toBe(sha(fresh));
  rmSync(join(box.store,"v1","native"),{recursive:true,force:true});
  expect(run("--flight","fly86","--store",box.store).exitCode,"nothing to promote").toBe(3);
+});
+test("a fleet machine under the native hold fetches and adopts no published binary and keeps its script daemon",async()=>{
+ const daemon=(counter:string)=>`#!/bin/sh\necho x >> "${counter}"\nif [ "$1 $2" = "replica self-check" ]; then echo '{"ok":true}'; exit 0; fi\nmkdir -p "$SEMIO_FLEET_BOOT_ROOT/.cache/f/boot"\nprintf '%s' "$*" > "$SEMIO_FLEET_BOOT_ROOT/native.txt"\nprintf '{"pid":%s,"waiting":false}' "$$" > "$SEMIO_FLEET_BOOT_ROOT/.cache/f/boot/ready.json"\ntrap 'exit 0' TERM INT\nwhile :; do sleep 0.1; done\n`;
+ const box=sandbox("held",{store:true}),counter=join(box.base,"calls.txt"),name=`bin/repo-${nativeTarget()}${process.platform==="win32"?".exe":""}`,body=daemon(counter),digest=sha("auto-native");
+ put(box.repo,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/✋️holds/🔣️holds.json",JSON.stringify({version:1,holds:{native:{reason:"grant",released:[]}}}));
+ const shim=startShim(box,{SEMIO_FLEET_ENTRY_EARLY_MS:"200",SEMIO_FLEET_ENTRY_BACKOFF_MS:"100",SEMIO_FLEET_ENTRY_GATE_RETRY_MS:"300"});
+ await until(()=>ranOf(box).startsWith("worktree")&&phaseOf(box)==="running");
+ await new Promise(done=>setTimeout(done,4000));
+ expect([existsSync(join(box.entry,"native","repo")),existsSync(join(box.repo,"native.txt"))]).toEqual([false,false]);
+ await stopShim(shim);
 });

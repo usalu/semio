@@ -417,6 +417,15 @@ export function explicitGrantCoversWardenV1(owner:Readonly<{pid:number;startMs:n
  return owner.pid>0&&owner.startMs>0&&owner.bootAtMs>0&&grant.pid===owner.pid&&grant.startMs===owner.startMs&&grant.bootAtMs===owner.bootAtMs&&grant.operation!=="unadmitted-run"&&grant.lentSinceMs===undefined&&grant.foreign===undefined;
 }
 
+/** 🪪️ Decides adoption only from grants of the exact process birth and boot; a foreign row for that PID fails closed. */
+export function wardenAdoptionDispositionV1(owner:Readonly<{pid:number;startMs:number;bootAtMs:number}>,grants:readonly Pick<HostGrantV1,"pid"|"startMs"|"bootAtMs"|"operation"|"lentSinceMs"|"foreign"|"reservedMegabytes">[],megabytes:number):"new"|"covered"|"granted"|"refused"{
+ if(!Number.isSafeInteger(owner.pid)||owner.pid<=0||!Number.isSafeInteger(owner.startMs)||owner.startMs<=0||!Number.isSafeInteger(owner.bootAtMs)||owner.bootAtMs<=0||!Number.isFinite(megabytes)||megabytes<=0)return"refused";
+ if(grants.some(row=>row.pid===owner.pid&&row.foreign!==undefined))return"refused";
+ if(grants.some(row=>explicitGrantCoversWardenV1(owner,row)))return"covered";
+ const existing=grants.filter(row=>row.pid===owner.pid&&row.startMs===owner.startMs&&row.bootAtMs===owner.bootAtMs&&row.operation==="unadmitted-run"&&row.lentSinceMs===undefined);
+ return existing.length===0?"new":existing.some(row=>row.reservedMegabytes>=megabytes)?"granted":"refused";
+}
+
 const UNADMITTED_HOLDS_V1=new Map<string,AbortController>();
 /** 🕊️ Gives back the grant the warden booked for a tree (`admitUnadmittedTreeV1`) while its process still lives: the hold ends and the grant file goes, as when the process dies. False when the warden holds none for that process birth.
  * @see ../🟦️.ts `idleOrphanWardenRootsV1` */
@@ -433,18 +442,19 @@ export async function admitUnadmittedTreeV1(request:HostWardenAdmitRequestV1,opt
   const startMs=readProcessStartV1(request.pid);
   if(typeof startMs!=="number"||wardenProcessStartV1(request.pid)!==request.start)return"refused";
   const read=()=>readProcessStartV1(request.pid);
-  const gate=await import("../../🎫️gate/🟦️.ts"),directory=options.directory??gate.hostCapacityDirectoryV1(),controller=new AbortController(),holdKey=`${request.pid}.${request.start}`,sleep=options.sleep??(milliseconds=>new Promise<void>(done=>{setTimeout(done,milliseconds);}));
+  const gate=await import("../../🎫️gate/🟦️.ts"),directory=options.directory??gate.hostCapacityDirectoryV1(),controller=new AbortController(),holdKey=`${request.pid}.${request.start}`,sleep=options.sleep??(milliseconds=>sleepUnlessAborted(milliseconds,controller.signal));
   let reused=false,covered=false;
-  UNADMITTED_HOLDS_V1.set(holdKey,controller);
   const forget=()=>{if(UNADMITTED_HOLDS_V1.get(holdKey)===controller)UNADMITTED_HOLDS_V1.delete(holdKey);};
   const result=await gate.tryHoldHostCapacityV1({directory,policy:options.hostPolicy,pid:request.pid,holder:{startMs,read},...options.sample===undefined?{}:{sample:options.sample},control:{signal:controller.signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:async()=>undefined},warden:()=>readHostWardenStateV1(directory),
-   review:(host,grants)=>{if(read()!==startMs)return"queue-order";const bootAtMs=readDarwinBootTimeV1(),exactStart=readDarwinProcessStartV1(request.pid);const owner=bootAtMs===undefined||exactStart!==startMs?undefined:{pid:request.pid,startMs,bootAtMs};if(owner!==undefined&&grants.some(row=>explicitGrantCoversWardenV1(owner,row))){covered=true;return"queue-order";}const held=grants.find(row=>row.operation==="unadmitted-run"&&row.pid===request.pid&&row.startMs===startMs&&row.lentSinceMs===undefined);if(held===undefined)return{host,grants};reused=held.reservedMegabytes>=request.megabytes;return"queue-order";},
+   review:(host,grants)=>{if(read()!==startMs)return"queue-order";const bootAtMs=readDarwinBootTimeV1(),exactStart=readDarwinProcessStartV1(request.pid);const owner=bootAtMs===undefined||exactStart!==startMs?undefined:{pid:request.pid,startMs,bootAtMs};if(owner===undefined)return grants.some(row=>row.pid===request.pid)?"queue-order":{host,grants};const disposition=wardenAdoptionDispositionV1(owner,grants,request.megabytes);if(disposition==="new")return{host,grants};covered=disposition==="covered";reused=disposition==="granted";return"queue-order";},
    request:{id:gate.newHostCapacityIdV1(),operation:"unadmitted-run",priority:"lent",minimumJobs:1,preferredJobs:1,fixedMegabytes:request.megabytes,perJobMegabytes:0,cpuPerJob:1,retainReservation:true,label:request.label.replace(/\p{Cc}/gu," ").slice(0,120)||request.kind}},
-   async()=>{for(;;){const current=read();if(current!=="unknown"&&current!==startMs){controller.abort();return;}await sleep(POLICY.respawnPollMilliseconds);}});
-  if(!result.admit){forget();return covered?"covered":reused?"granted":"refused";}
+   async()=>{while(!controller.signal.aborted){const current=read();if(current!=="unknown"&&current!==startMs){controller.abort();return;}await sleep(POLICY.respawnPollMilliseconds);}});
+  if(!result.admit)return covered?"covered":reused?"granted":"refused";
+  if(UNADMITTED_HOLDS_V1.has(holdKey)){controller.abort();result.finished.catch(()=>undefined);return"refused";}
+  UNADMITTED_HOLDS_V1.set(holdKey,controller);
   result.finished.catch(()=>undefined).finally(forget);
   return"granted";
- }catch{UNADMITTED_HOLDS_V1.delete(`${request.pid}.${request.start}`);return"refused";}
+ }catch{return"refused";}
 }
 
 /** 🧘️ Waits while the warden holds new work (its fresh state says hold, see {@link hostWardenHoldsV1}) before a process restarts itself (a slice worker, a stage): the restart loop of an owner never feeds the pressure it was cancelled for. Returns the milliseconds waited; at most `respawnHoldMaximumSeconds`, polled every `respawnPollMilliseconds`, ended by `signal`; an absent or stale warden never holds. `report` gets the bilingual line once.

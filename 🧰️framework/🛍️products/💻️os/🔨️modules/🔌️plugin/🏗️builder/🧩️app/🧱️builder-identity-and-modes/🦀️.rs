@@ -26,6 +26,7 @@ impl AppBuilder {
             default_layout: None,
             terminologies: Vec::new(),
             terminology_breadcrumbs: BTreeMap::new(),
+            utility_groups: BTreeMap::new(),
             introduction: None,
             tutorials: Vec::new(),
             dialogs: Vec::new(),

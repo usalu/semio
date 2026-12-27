@@ -78,6 +78,18 @@
     "refused": true
   },
   {
+    "action": "add-worksheet",
+    "args": { "name": "Bad\ufffeName" },
+    "sheets": ["Zahlen", "Sheet 0"],
+    "refused": true
+  },
+  {
+    "action": "rename-worksheet",
+    "args": { "name": "Zahlen", "value": "Bad\uffffName" },
+    "sheets": ["Zahlen", "Sheet 0"],
+    "refused": true
+  },
+  {
     "action": "remove-worksheet",
     "args": {
       "name": "Zahlen"

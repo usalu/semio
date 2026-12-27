@@ -1,0 +1,10 @@
+# UV journey calibration
+
+The previous UV helper mapped the unit square to 256 CSS pixels around the canvas centre. The renderer fits the 256-unit texture into the available pane; the observed House texture was about 608 CSS pixels wide. The original boot scene is a textured House, so a white-background pixel and centre-stroke oracle cannot assume it is a white cube. The ico sphere's default coordinates already match its unwrap, so the unwrap command correctly refuses a no-op.
+
+The revised journey imports the existing white cube before painting, calibrates the screen-space texture square from pixels of the rendered UV canvas, and maps UV coordinates through those measured bounds. Unwrap and reload-UV use a cube OBJ with overlapping face UVs, so unwrapping has a distinct initial state. Browser verification is pending the shared browser slot.
+
+Against 6097, run uv-calibration2 passed paint-brush (including exact centre and far pixels, undo, redo and larger brush) and uv-unwrap (including undo/redo). The eraser passed its centre pixel but its history probe had no observed mesh mutation during undo, so the first history observer incorrectly assumed a fresh publication was always present. The journey now also retains the texture already published before undo; eraser retest is pending. The initial calibrated run was stopped after brush reached redo and exposed the same preview/committed PNG encoding mismatch seen in the 3D journey. Stroke history now compares decoded final pixels.
+The history observer now follows replacement of the model host as well as attribute changes, and retains the texture seen before undo as a fallback. This addresses the eraser run in which undo took four seconds yet the original host observer saw no attribute mutation. Retest remains pending.
+
+The retest `uv-eraser-retest` passed on 6097: stroke 1,682 ms, undo 1,028 ms and decoded-pixel redo 1,348 ms. Brush and unwrap passed in `uv-calibration2`; eraser passed in its subsequent isolated run. The updated reload-UV and remaining paint journeys have not been rerun.

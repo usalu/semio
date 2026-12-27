@@ -13,11 +13,16 @@ pub struct GltfBindPrimitiveIndicesPayload {
     pub mesh: usize,
     pub primitive: usize,
     pub accessor: usize,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfBindPrimitiveIndicesPayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
     checked_index(payload.mesh, base.document.meshes.len(), "document/meshes")?;
     checked_index(payload.primitive, base.document.meshes[payload.mesh].primitives.len(), "document/meshes/primitives")?;
+    if payload.restoring {
+        return Ok(());
+    }
     checked_index(payload.accessor, base.document.accessors.len(), "document/accessors")?;
     if base.document.accessors[payload.accessor].kind != semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfAccessorType::Scalar || base.document.accessors[payload.accessor].component_type == semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfComponentType::Float {
         return Err(reject("gltf.mutation.invalid-index-accessor", "document/accessors", "indices require a scalar integer accessor"));
@@ -40,7 +45,7 @@ where
     }
     match base.document.meshes[p.mesh].primitives[p.primitive].indices {
         Some(current) if current == p.accessor => Vec::new(),
-        Some(current) => vec![mutation(GltfBindPrimitiveIndicesPayload { mesh: p.mesh, primitive: p.primitive, accessor: current })],
+        Some(current) => vec![mutation(GltfBindPrimitiveIndicesPayload { restoring: !base.document.accessors.get(current).is_some_and(|record| record.kind == semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfAccessorType::Scalar && record.component_type != semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfComponentType::Float), mesh: p.mesh, primitive: p.primitive, accessor: current })],
         None => vec![crate::standards::v2_0::subsets::any::schema::mutations::unbind_primitive_indices::mutation(crate::standards::v2_0::subsets::any::schema::mutations::unbind_primitive_indices::GltfUnbindPrimitiveIndicesPayload { mesh: p.mesh, primitive: p.primitive })],
     }
 }

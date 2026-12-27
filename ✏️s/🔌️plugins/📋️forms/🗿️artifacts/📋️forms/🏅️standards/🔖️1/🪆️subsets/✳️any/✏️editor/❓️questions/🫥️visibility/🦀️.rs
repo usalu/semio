@@ -456,6 +456,10 @@ pub fn condition_sentence(steps: &[FormStep], condition: Option<&FormExpr>, germ
 
 fn rename_in(expr: &mut FormExpr, question: &str, old: &str, new: &str) -> bool {
     match expr {
+        FormExpr::Eq { left, right } if matches!((&**right, &**left), (FormExpr::Var { name }, FormExpr::Const { value }) if name == question && value.as_str() == Some(old)) => {
+            **left = FormExpr::Const { value: DslValue::String(new.into()) };
+            true
+        }
         FormExpr::Eq { left, right } | FormExpr::Contains { left, right } => {
             let compared = matches!((&**left, &**right), (FormExpr::Var { name }, FormExpr::Const { value }) if name == question && value.as_str() == Some(old));
             if compared { **right = FormExpr::Const { value: DslValue::String(new.into()) }; true } else { rename_in(left, question, old, new) | rename_in(right, question, old, new) }

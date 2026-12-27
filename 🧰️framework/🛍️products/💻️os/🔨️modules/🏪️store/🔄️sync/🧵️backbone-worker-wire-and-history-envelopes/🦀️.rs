@@ -12,6 +12,63 @@ pub mod backbone_worker_wire {
 
     pub const MAGIC: u8 = 0x01;
 
+    /// 🛑️ A prepared close and its exact document-owner receipt, shared with the browser worker.
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+    #[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase", deny_unknown_fields)]
+    pub enum CloseWireV1 {
+        PrepareClose { document_id: String, client_instance_id: String, request_id: String, #[value(default, skip_serializing_if = "Option::is_none")] space_id: Option<String> },
+        CloseReceipt { document_id: String, client_instance_id: String, request_id: String, #[value(default, skip_serializing_if = "Option::is_none")] space_id: Option<String>, status: String },
+    }
+
+    impl CloseWireV1 {
+        /// 🛂️ Checks the nonempty identity and the three defined outcomes.
+        pub fn valid(&self) -> bool {
+            let (document, client, request, space, status) = match self {
+                Self::PrepareClose { document_id, client_instance_id, request_id, space_id } => (document_id, client_instance_id, request_id, space_id, None),
+                Self::CloseReceipt { document_id, client_instance_id, request_id, space_id, status } => (document_id, client_instance_id, request_id, space_id, Some(status.as_str())),
+            };
+            !document.is_empty() && !client.is_empty() && !request.is_empty() && space.as_ref().is_none_or(|value| !value.is_empty()) && status.is_none_or(|value| matches!(value, "ready" | "unsaved" | "stale"))
+        }
+    }
+
+    #[cfg(test)]
+    mod close_wire_tests {
+        use super::*;
+
+        #[test]
+        fn shared_close_wire_vectors_match_the_json_oracle() {
+            use semio_framework_value::{DslValue, FromValue, ToValue};
+            let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🔨️modules/🛰️backbone/📨️worker-messages/🛑️close-receipt/🧪️tests/🔣️.json")).unwrap();
+            for case in cases["cases"].as_array().unwrap() {
+                let text = serde_json::to_string(&case["value"]).unwrap();
+                let value: DslValue = semio_framework_pack_json::from_json_str(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+                let parsed = CloseWireV1::from_value(value);
+                let accepted = parsed.as_ref().is_ok_and(CloseWireV1::valid);
+                assert_eq!(accepted, case["accepted"].as_bool().unwrap(), "{}", case["id"]);
+                if accepted {
+                    let mut expected = case["value"].clone();
+                    if expected.get("spaceId").is_some_and(serde_json::Value::is_null) { expected.as_object_mut().unwrap().remove("spaceId"); }
+                    let encoded = semio_framework_pack_json::to_json_string(&parsed.unwrap().to_value());
+                    assert_eq!(serde_json::from_str::<serde_json::Value>(&encoded).unwrap(), expected);
+                }
+            }
+        }
+
+        #[test]
+        fn exact_close_identity_round_trips() {
+            let request = CloseWireV1::PrepareClose { document_id: "d".into(), client_instance_id: "c".into(), request_id: "r".into(), space_id: None };
+            let receipt = CloseWireV1::CloseReceipt { document_id: "d".into(), client_instance_id: "c".into(), request_id: "r".into(), space_id: Some("s".into()), status: "ready".into() };
+            for value in [request, receipt] {
+                assert!(value.valid());
+                let bytes = semio_os_pack::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&value));
+                let decoded = semio_os_pack::pack_rt::decode_wire_value(&bytes).unwrap();
+                let decoded: CloseWireV1 = semio_framework_value::FromValue::from_value(decoded).unwrap();
+                assert_eq!(decoded, value);
+            }
+            assert!(!CloseWireV1::CloseReceipt { document_id: "d".into(), client_instance_id: "c".into(), request_id: "r".into(), space_id: None, status: "success".into() }.valid());
+        }
+    }
+
     #[derive(Clone, Debug, ToValue, FromValue)]
     #[value(tag = "kind", rename_all = "camelCase")]
     pub enum BackboneWorkerRequest {
@@ -120,6 +177,21 @@ pub async fn spr_op_ids(spr: &[u8]) -> Result<std::collections::HashSet<String>,
     }
     ids.extend(log.transitions.iter().map(|transition| transition.id.clone()));
     Ok(ids)
+}
+
+/// 🚧️ How many leading envelopes of a received batch a folder file holding `log` can take without holding more than `limit`
+/// causal identities when it is opened again; one it already `known`s costs nothing.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn received_that_fit(log: &semio_os_spr::HistoryLog, known: &std::collections::HashSet<String>, received: &[MutationEnvelope], limit: usize) -> usize {
+    let mut held = semio_os_spr::MutationDag::history_identities(log.edits.iter().map(|edit| edit.ops.len()), log.transitions.len());
+    received
+        .iter()
+        .take_while(|envelope| {
+            let fresh = !known.contains(&envelope.mutation_id.0);
+            held += usize::from(fresh);
+            !fresh || held <= limit
+        })
+        .count()
 }
 
 /// 📜️ Every event an spr byte log persists, as the causal envelopes a store ingests: each

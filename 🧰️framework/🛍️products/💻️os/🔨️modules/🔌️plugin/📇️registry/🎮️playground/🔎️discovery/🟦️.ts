@@ -68,10 +68,12 @@ export function parseAssetsForCrate(manifestPath: string, repoRoot: string, view
     const route = block.match(/^route\s*=\s*"([^"]+)"/m)?.[1];
     if (kind === "tile-proxy") {
       const authored = runtimeParseTomlV1(block) as Record<string, unknown>;
-      const { app, ...transport } = authored;
+      const { app, maxZoom, staticDelivery, ...transport } = authored;
       const spec = parseTileProxyAssetSpecV1(transport);
       if (app !== undefined && (typeof app !== "string" || app.length === 0)) throw Error(`Invalid tile asset app in ${path}`);
-      rows.push({ ...spec, ...(app === undefined ? {} : { app: app as string }) });
+      if (maxZoom !== undefined && (typeof maxZoom !== "number" || !Number.isInteger(maxZoom) || maxZoom < 0 || maxZoom > 30)) throw Error(`Invalid tile asset maxZoom in ${path}`);
+      if (staticDelivery !== undefined && staticDelivery !== "copy" && staticDelivery !== "direct") throw Error(`Invalid tile asset staticDelivery in ${path}`);
+      rows.push({ ...spec, ...(app === undefined ? {} : { app: app as string }), ...(maxZoom === undefined ? {} : { maxZoom: maxZoom as number }), ...(staticDelivery === undefined ? {} : { staticDelivery: staticDelivery as "copy" | "direct" }) });
       continue;
     }
     if (!kind || !route) {

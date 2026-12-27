@@ -3,5 +3,6 @@ input GltfBindSceneRootNodePayloadV1 {
   scene: Int!
   node: Int!
   position: Int!
+  restoring: Boolean
 }
 type GltfBindSceneRootNodeMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

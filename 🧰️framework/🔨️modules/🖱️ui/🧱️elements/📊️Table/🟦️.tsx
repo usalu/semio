@@ -84,7 +84,7 @@ function TablePeerBadges({ marks }: { readonly marks: readonly TablePeerMark[] |
   return (
     <span aria-hidden="true" data-slot="table-peer-badges" className="pointer-events-none flex shrink-0 items-center gap-px">
       {marks.map((mark) => (
-        <span key={`${mark.kind}:${mark.actor}`} data-peer-badge={mark.kind} data-peer-actor={mark.actor} className="rounded-sm px-1 text-[0.625rem] leading-4 text-white" style={{ background: mark.color, outline: mark.kind === "hover" ? "1px dashed currentColor" : undefined, opacity: mark.kind === "hover" ? "var(--peer-mark-hover-opacity, 0.7)" : 1 }}>
+        <span key={`${mark.kind}:${mark.actor}`} data-peer-badge={mark.kind} data-peer-actor={mark.actor} className="px-1 text-[0.625rem] leading-4 text-white" style={{ background: mark.color, outline: mark.kind === "hover" ? "1px dashed currentColor" : undefined, opacity: mark.kind === "hover" ? "var(--peer-mark-hover-opacity, 0.7)" : 1 }}>
           {mark.label.slice(0, 2).toUpperCase()}
         </span>
       ))}

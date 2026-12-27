@@ -1,6 +1,7 @@
 /** 🧰️ The shell-intercepted utility and tool activation of the input funnel.
  *
  * 🧱️ Child module of {@link ../../🟦️.ts | useShellActions}: each function is one stage of the shell input funnel (`onAction`), moved verbatim. */
+import { KEY_SELECTS_V1, toolChoiceV1 } from "../../../🧰️tool-choice/🟦️.ts";
 import { type ActionDescriptor, resolveUiDirtyScope, panelViewContext, windowViewContext } from "@semio-tech/framework";
 import { guestActiveUtilityByWindowIdV1 } from "../../../🪟️spawned-program/🟦️.ts";
 import { causalOrderKeyV1, expectedGenerationFromArgsV1, resolveUtilityActivationV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
@@ -11,7 +12,7 @@ import { sessionWindowInstances } from "../../../../🛠️ShellHelpers/🔄️u
 import { encodeWindowActionInvocation } from "../../../📨️window-invocation/🟦️.ts";
 import { announceV1 } from "../../../../📢️announce/🟦️.ts";
 import { noteAuthorUtilityV1 } from "../../../🎯️requested-utility/🙋️author-choice/🟦️.ts";
-import { resolveManifestLabel } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import { noticeWordsV1 } from "../../../../🛠️ShellHelpers/🔤️notice-words/🟦️.ts";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
 
 /** 🔧️ Compare-and-sets a window's utility register and forwards the resolved utility to the owning program. */
@@ -30,16 +31,17 @@ export async function handleSetActiveUtilityAction({ activeWindowIdRef, activeUt
   if (!target) return refuse("view-state-unresolved", `window=${windowId}`);
   const requestedUtility = typeof args.utilityId === "string" ? args.utilityId : "";
   const prior = activeUtilityByWindowIdRef.current[windowId] ?? null;
-  const next = resolveUtilityActivationV1(prior, requestedUtility);
+  const next = (action.args as Readonly<{ [KEY_SELECTS_V1]?: boolean }> | null | undefined)?.[KEY_SELECTS_V1] ? requestedUtility : resolveUtilityActivationV1(prior, requestedUtility);
   const viewInputsChanged = prior !== next;
   const expected = expectedGenerationFromArgsV1(action.args);
   const write = writeUtilityRegister(windowId, next, expected);
   if (write.kind === "refused") return refuse("stale-generation", `window=${windowId} expected=${write.expected} current=${write.register.generation}`);
+  if (next && (entry.provenance.origin === "user" || entry.provenance.origin === "gesture")) toolChoiceV1.chose(windowId, next);
   if (entry.provenance.origin === "user" || entry.provenance.origin === "gesture") noteAuthorUtilityV1(activeWindowIdRef, windowId, entry.provenance.inputSeq);
   if (next) completeIntroductionInteraction((interaction) => interaction.on.kind === "utility" && interaction.on.id === next);
   const { spawnedId: utilitySpawnedId, session: utilitySession, extraInstances: utilityExtraInstances, guestWindowId: utilityGuestWindowId, spawnedWindows: utilityWindows } = target;
   const spoken = viewInputsChanged && next ? (utilitySession.app.utilities ?? []).find((utility) => utility.id === next) : undefined;
-  if (spoken) announceV1(resolveManifestLabel(spoken.label, uiTerminologyRef.current, uiLocaleRef.current));
+  if (spoken) announceV1(noticeWordsV1(spoken.label, uiLocaleRef.current, uiTerminologyRef.current));
   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === utilitySession.pluginId);
   const program = pluginEntry?.handle;
   if (program) {
@@ -59,6 +61,7 @@ export async function handleSetActiveUtilityAction({ activeWindowIdRef, activeUt
     if (!viewState) return refuse("view-state-unresolved", `window=${windowId}`);
     const forwarded: ActionDescriptor = { controllerId: action.controllerId, action: action.action, args: { utilityId: next } };
     try {
+      await program.commitSettled?.(utilitySession.instanceId);
       const response = await program.handleAction(utilitySession.instanceId, encodeWindowActionInvocation({ ...utilitySession, viewState }, forwarded, utilityExtraInstances, utilityGuestWindowId), viewState, { order: causalOrderKeyV1(entry.provenance) });
       applyHistoryPatch(response.historyPatch, false, { pluginId: utilitySession.pluginId, instanceId: utilitySession.instanceId });
       applyLeftoverInteractionView(response.output, windowId);

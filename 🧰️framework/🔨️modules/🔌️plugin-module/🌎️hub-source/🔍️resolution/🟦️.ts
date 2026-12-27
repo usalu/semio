@@ -10,6 +10,7 @@
  * @see ../🧬️schema/🔣️.json
  * @see ../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🌎️hub-source/🧪️tests/🧫️fixtures/🔍️resolution/🔣️.json
  */
+import { versionSatisfies } from "@semio-tech/framework-kernel/plugin-graph";
 import { HUB_PROGRAM_ID_MAX_CHARS, HUB_PROGRAM_ID_PATTERN, PLUGIN_MODULE_STORE_V1 } from "../🧬️schema/🟦️.ts";
 import { verifyTrustedPluginModuleFileV1, type TrustedPluginModuleBundleV1, type TrustedPluginModuleFileV1, type TrustedPluginModuleIndexEntryV1, type TrustedPluginModuleIndexV1 } from "../../🟦️.ts";
 
@@ -94,7 +95,7 @@ export async function resolvePluginModuleSourceV1(input: Readonly<{
 /** 🧩️ The plugin registry's hub half: every plugin (never an extension) the serving generation carries that this device's
  * own build does not list, in plugin id order, each pinned to its generation's bundle. The shell's registry is the device's
  * build plus these, so a plugin this build lacks is listed, installed from the hub (verified, stored) and run like any other. */
-export function hubCatalogOnlyPluginsV1(index: TrustedPluginModuleIndexV1, localPluginIds: ReadonlySet<string>): readonly Readonly<{ pluginId: string; generationId: string; bundleSha256: string; dependencies: readonly string[] }>[] {
+export function hubCatalogOnlyPluginsV1(index: TrustedPluginModuleIndexV1, localPluginIds: ReadonlySet<string>): readonly Readonly<{ pluginId: string; generationId: string; bundleSha256: string; dependencies: TrustedPluginModuleIndexEntryV1["dependencies"] }>[] {
   return index.modules
     .filter((entry) => entry.extendsPluginId === null && !localPluginIds.has(entry.pluginId))
     .map((entry) => ({ pluginId: entry.pluginId, generationId: index.generationId, bundleSha256: entry.bundleSha256, dependencies: entry.dependencies }))
@@ -110,7 +111,7 @@ export function hubCatalogOwnerOfDialectV1(index: TrustedPluginModuleIndexV1, ar
 
 /** 🧩️ Every module a hub program of `pluginId` runs with, from the SAME generation: its dependency closure, itself, and
  * every extension of a member (with the extension's own dependencies), each after everything it depends on. `null`
- * when the plugin, a dependency or an extension's dependency is missing from the generation, or a dependency cycles. */
+ * when a required module is missing, its version pin is unsatisfied, or a dependency cycles. */
 export function hubCatalogClosureV1(index: TrustedPluginModuleIndexV1, pluginId: string): readonly TrustedPluginModuleIndexEntryV1[] | null {
   const byId = new Map(index.modules.map((entry) => [entry.pluginId, entry] as const));
   const members = new Set<string>();
@@ -121,7 +122,10 @@ export function hubCatalogClosureV1(index: TrustedPluginModuleIndexV1, pluginId:
     const entry = byId.get(id);
     if (entry === undefined || visiting.has(id)) return false;
     visiting.add(id);
-    if (!entry.dependencies.every(visit)) return false;
+    for (const dependency of entry.dependencies) {
+      const target = byId.get(dependency.pluginId);
+      if (!target || !versionSatisfies(target.version, dependency.version) || !visit(dependency.pluginId)) return false;
+    }
     visiting.delete(id);
     members.add(id);
     order.push(entry);

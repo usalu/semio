@@ -1,6 +1,8 @@
 {
   "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/🌊️flow",
   "viteConfig": "✏️s/🧑‍💻dev/🎭️variants/🌊️flow/🏗️builder/🌐️vite/🟦️.ts",
+  "releaseViteConfig": "✏️s/🧑‍💻dev/🎭️variants/🌊️flow/🏗️builder/🌐️vite/📦️release.ts",
   "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/🌊️flow/🚀️entry/🟦️.ts",
+  "browserSessionFactories": [],
   "site": "✏️s/🧑‍💻dev/🎭️variants/🌊️flow/🌐️site/🔣️.json"
 }

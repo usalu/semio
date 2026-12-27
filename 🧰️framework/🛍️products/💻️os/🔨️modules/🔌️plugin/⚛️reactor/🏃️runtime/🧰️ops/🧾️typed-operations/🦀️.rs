@@ -399,7 +399,7 @@ fn trace_silent_typed_operation_unit<PA:PluginApp>(output:&PluginExchangeOutput,
     let streak=SILENT_TYPED_OPERATION_UNITS.with(|units|{let next=if silent{units.get().saturating_add(1)}else{0};units.set(next);next});
     if streak>=64&&streak.is_power_of_two(){
         let claims=if streak>=256{format!(" claims=[{}]",cx.silent_gate_claims())}else{String::new()};
-        semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] typed-operation silent units={streak} instance={instance} {}{claims} {}",semio_framework_job::StepLedger::silent_gate_text(),app.typed_operation_diagnostic()))
+        semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] typed-operation silent units={streak} instance={instance} should_yield={} retirement_should_yield={} cancelled={} fuel={} now_us={:?} deadline_us={} {}{claims} {}",cx.should_yield(),cx.retirement_should_yield(),cx.is_cancelled(),cx.fuel_remaining(),cx.now_us(),cx.deadline_us(),semio_framework_job::StepLedger::silent_gate_text(),app.typed_operation_diagnostic()))
     }
 }
 /// 📮️ Publishes admitted operations without requiring another user command — as many units of ONE

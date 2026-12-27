@@ -9,11 +9,12 @@ import { publishStaticSite } from "../../🟦️.ts";
 import { serveStaticSite } from "../../🗄️host/🟦️.ts";
 import { packStaticSite } from "../../📦️pack/🟦️.ts";
 import { staticBootText } from "../../🚀️boot/🟦️.ts";
+import type { StaticSiteManifest } from "../../🛰️routes/🟦️.ts";
 import boot from "../../🚀️boot/🔣️.json" with { type: "json" };
 import published from "../🧫️fixtures/🔣️.json" with { type: "json" };
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
 
-const work = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "static-browser-"));
+const work = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "b-"));
 const packed = join(work, "packed"), checkout = join(work, "checkout");
 
 /** 🧩️ A module exporting `answer() = 42`, padded by a custom section so that packing has to split it. */
@@ -97,6 +98,7 @@ describe.skipIf(!provisioned)("in a browser, served like GitHub Pages", () => {
 
   test("the split program starts, and documents and blobs survive a reload", async () => {
     const page = await openTab("/", () => {
+      Object.defineProperty(globalThis, "caches", { get() { throw new DOMException("CacheStorage refused", "SecurityError"); } });
       Object.defineProperty(navigator.storage, "persist", { value: () => {
         Object.defineProperty(window, "semioPersistenceRequested", { value: true });
         return new Promise<boolean>(() => undefined);
@@ -152,7 +154,7 @@ describe.skipIf(!provisioned)("in a browser, served like GitHub Pages", () => {
 
 
   test("an upgrade reuses unchanged parts and keeps the open release readable", async () => {
-    const source = join(work, "upgrade-dist"), target = join(work, "upgrade-checkout");
+    const source = join(work, "upgrade-dist"), target = join(work, "site");
     const versioned = { stableRoots: [] }, site = { ...published.site, versioned };
     const prepare = async (version: string, padding: number) => {
       put(source, "index.html", fixture.index);
@@ -254,22 +256,31 @@ describe.skipIf(!provisioned)("in a browser, served like GitHub Pages", () => {
     await deep.close();
     await context.close();
     context = await browser.newContext({ locale: "en-GB" });
-    let failures = 2;
-    await context.route("**/semio-parts/*", async route => {
-      if (failures === 2) { failures--; return route.fulfill({ status: 503 }); }
-      if (failures === 1) {
-        failures--;
+    const manifest = JSON.parse(readFileSync(join(checkout, "semio-site.json"), "utf8")) as StaticSiteManifest;
+    const part = manifest.files.find(file => file.path === "/assets/core.wasm")?.parts[0]?.path;
+    if (!part) throw Error("The fixture must publish a split core");
+    const corruption = Promise.withResolvers<void>();
+    let attempts = 0;
+    await context.route(url => url.pathname === part, async route => {
+      attempts++;
+      if (attempts === 1) return route.fulfill({ status: 503 });
+      if (attempts === 2) {
         const response = await route.fetch(), bytes = await response.body();
         bytes[0] = bytes[0]! ^ 1;
-        return route.fulfill({ response, body: bytes });
+        await route.fulfill({ response, body: bytes });
+        corruption.resolve();
+        return;
       }
       return route.continue();
     });
     const page = await context.newPage();
     await page.goto(origin);
     await page.getByRole("button", { name: boot.en.retry }).click();
+    await corruption.promise;
     await page.getByRole("button", { name: boot.en.retry }).click();
     await page.waitForFunction(() => "standIn" in window);
+    expect(attempts).toBeGreaterThanOrEqual(3);
+    expect(await run(page, "standIn.answer")).toBe(fixture.answer);
     expect(errors).toEqual([]);
   }, SETUP_MS);
 });

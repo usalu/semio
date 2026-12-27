@@ -18,7 +18,6 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-async = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
-semio-s-artifact-stdio-dwg-snapshot = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-3d-brep-engine = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
@@ -31,6 +30,7 @@ semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-brep = { workspace = true }
 # 🧩️ Capability Dependencies
 semio-s-artifact-stdio-dwg-geometry = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot = { workspace = true }
 semio-s-artifact-stdio-dwg-write = { workspace = true }
 semio-s-artifact-stdio-step = { workspace = true }
 # /🧩️ Capability Dependencies

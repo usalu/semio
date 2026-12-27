@@ -24,8 +24,8 @@
      "outlineStroke"
     ],
     "offset": [
-     "offset.distance",
-     "offset.join",
+     "offset.distance.row",
+     "offset.join.row",
      "offset.apply"
     ],
     "boolean": []
@@ -41,8 +41,8 @@
    "sections": {
     "path-operations": [],
     "offset": [
-     "offset.distance",
-     "offset.join",
+     "offset.distance.row",
+     "offset.join.row",
      "offset.apply"
     ],
     "boolean": []
@@ -107,8 +107,8 @@
    "sections": {
     "path-operations": [],
     "offset": [
-     "offset.distance",
-     "offset.join",
+     "offset.distance.row",
+     "offset.join.row",
      "offset.apply"
     ],
     "boolean": [
@@ -132,8 +132,8 @@
    "sections": {
     "path-operations": [],
     "offset": [
-     "offset.distance",
-     "offset.join",
+     "offset.distance.row",
+     "offset.join.row",
      "offset.apply",
      "offset.cancel"
     ],
@@ -163,8 +163,8 @@
    "sections": {
     "path-operations": [],
     "offset": [
-     "offset.distance",
-     "offset.join",
+     "offset.distance.row",
+     "offset.join.row",
      "offset.apply"
     ],
     "boolean": [

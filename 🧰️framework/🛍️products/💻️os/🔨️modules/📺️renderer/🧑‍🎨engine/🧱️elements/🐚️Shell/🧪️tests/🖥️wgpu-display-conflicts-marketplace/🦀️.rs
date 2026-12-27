@@ -381,14 +381,14 @@ fn the_marketplace_leaf_offers_reacts_install_reload_and_uninstall_verbs() {
     let installable = "catalogue.installable";
     let _catalogue = semio_renderer_wgpu_host_base::plugin_catalog::scope_plugin_catalog_v1(semio_os_kernel::native_catalog::NativeCatalogV1 {
         version: 1,
-        plugins: vec![semio_os_kernel::native_catalog::NativePluginV1 { plugin_id: installable.into(), crate_path: "plugins/installable".into(), wasm_out: "installable.wasm".into(), role: "plugin".into(), extends: None, capabilities: Vec::new(), activation_events: vec!["on-artifact-kind:test.installable".into()], host: None }],
+        plugins: vec![semio_os_kernel::native_catalog::NativePluginV1 { plugin_id: installable.into(), tags: Vec::new(), depends_on: Vec::new(), crate_path: "plugins/installable".into(), wasm_out: "installable.wasm".into(), role: "plugin".into(), extends: None, capabilities: Vec::new(), activation_events: vec!["on-artifact-kind:test.installable".into()], host: None }],
         playgrounds: Vec::new(),
     });
     let mut shell = display_shell();
     marketplace_window_at(&mut shell, "space");
     let records = panel_ui_records(FRAMEWORK_MARKETPLACE_TAB_ID, &SessionCtx::of(&mut shell).build_marketplace_ui()).expect("the marketplace body projects");
     let (_, space) = marketplace_row(&records, "framework.marketplace.plugin.space");
-    assert_eq!(marketplace_verbs(space), vec![("reloadPlugin".to_string(), false), ("uninstallPlugin".to_string(), true)], "🛍️ the session's OWN program is never uninstallable — React's `canUninstall`");
+    assert_eq!(marketplace_verbs(space), vec![("reloadPlugin".to_string(), true), ("uninstallPlugin".to_string(), true)], "🛍️ the active session protects its program from replacement and unload");
     let target = serde_json::to_value(space.target.as_ref().expect("🎯️ the row's one target")).expect("target json");
     assert_eq!((target["scope"].as_str(), target["args"]["pluginId"].as_str()), (Some("framework"), Some("space")), "🎯️ every verb fires on the row's one target: {target}");
     assert!(target.get("activation").is_none(), "🎯️ an action-only row has no activation verb");

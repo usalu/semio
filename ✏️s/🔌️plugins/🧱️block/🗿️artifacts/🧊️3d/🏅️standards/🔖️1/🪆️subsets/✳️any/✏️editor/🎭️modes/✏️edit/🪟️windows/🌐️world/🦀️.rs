@@ -68,6 +68,7 @@ pub fn render(definition: &Block3dSnapshot, config: &Block3dConfig, window_id: &
     let view = block3d_window_view(config, window_id);
     let visible = visible_representations(definition, &view);
     let mut scene = World3dScene::base(world_camera_json(definition, config), world_meshes_json(definition, &visible), world_instances_json(definition, &visible, &view), world_selection_json(config));
+    let brush_preview = brush_preview.filter(|_| active_utility == crate::BLOCK3D_UTILITY_SURFACE_BRUSH);
     scene.vortices_json = Some(world_vortices_json(definition, config, &visible, &view, brush_preview));
     scene.interaction_json = Some(world_interaction_json(active_utility));
     scene.fit_json = Some(world3d_fit_json(semio_s_artifact_block_3d_model::block3d_world_fit_revision(definition), semio_s_artifact_block_3d_model::BLOCK3D_FIT_PADDING, None));

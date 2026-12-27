@@ -1,3 +1,5 @@
+import { versionSatisfies } from "@semio-tech/framework-kernel/plugin-graph";
+import { validPluginTags } from "../../../../../../../🔨️modules/🛂️manifest/🏷️plugin-tags/🟦️.ts";
 /** 🧩️ Shared trusted plugin module wire contract for publishers and clients. */
 import schemaModule from "./🔣️.json" with { type: "json" };
 import { MODULE_BRIDGE_FILE, MODULE_VENDOR_DIRECTORY } from "../🟦️.ts";
@@ -25,7 +27,9 @@ const DIRECTORY_PATTERN = new RegExp(bundleProperties.moduleDirectory.pattern, "
 const DIGEST_PATTERN = new RegExp(defs.PluginModuleDigestV1.pattern, "u");
 const FILES_MIN: number = bundleProperties.files.minItems;
 const FILES_MAX: number = bundleProperties.files.maxItems;
+const dependencyProperties = indexEntryProperties.dependencies.items;
 const DEPENDENCIES_MAX: number = indexEntryProperties.dependencies.maxItems;
+const DEPENDENCY_VERSION_PATTERN = new RegExp(dependencyProperties.properties.version.pattern, "u");
 const DIALECT_KINDS_MAX: number = indexEntryProperties.dialectArtifactKinds.maxItems;
 const BUNDLE_KEYS: readonly string[] = defs.TrustedPluginModuleBundleV1.required;
 const FILE_KEYS: readonly string[] = defs.TrustedPluginModuleFileV1.required;
@@ -38,10 +42,10 @@ const refuse = (reason: string): never => {
 
 const utf8 = new TextEncoder();
 
-function exactRecord(value: unknown, keys: readonly string[]): Record<string, unknown> {
+function exactRecord(value: unknown, keys: readonly string[], optional: readonly string[] = []): Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return refuse("record is not an object");
   const record = value as Record<string, unknown>;
-  if (Object.keys(record).sort().join("\u0000") !== [...keys].sort().join("\u0000")) return refuse("record fields differ from the schema");
+  if (!keys.every(key => Object.hasOwn(record, key)) || Object.keys(record).some(key => !keys.includes(key) && !optional.includes(key))) return refuse("record fields differ from the schema");
   return record;
 }
 
@@ -135,8 +139,22 @@ export function validateTrustedPluginModuleIndexV1(value: unknown): TrustedPlugi
   const record = exactRecord(value, INDEX_KEYS);
   if (record.schema !== TRUSTED_PLUGIN_MODULE_INDEX_SCHEMA || !validDigest(record.generationId) || !Array.isArray(record.modules) || record.modules.length > TRUSTED_PLUGIN_MODULE_INDEX_MAX_MODULES) return refuse("index shape is invalid");
   const modules = record.modules.map((candidate): TrustedPluginModuleIndexEntryV1 => {
-    const entry = exactRecord(candidate, INDEX_ENTRY_KEYS);
-    const dependencies = entry.dependencies;
+    const entry = exactRecord(candidate, INDEX_ENTRY_KEYS, ["tags"]);
+    let tags: readonly string[] | undefined;
+    if (Object.hasOwn(entry, "tags")) {
+      if (!validPluginTags(entry.tags)) return refuse("index entry tags are invalid");
+      tags = Object.freeze([...entry.tags]);
+    }
+    if (!Array.isArray(entry.dependencies) || entry.dependencies.length > DEPENDENCIES_MAX) return refuse("index dependencies are invalid");
+    const dependencyIds = new Set<string>();
+    const dependencies = entry.dependencies.map(value => {
+      const { pluginId, version } = exactRecord(value, dependencyProperties.required);
+      if (!validIdentity(pluginId) || typeof version !== "string" || version.length > dependencyProperties.properties.version.maxLength || !DEPENDENCY_VERSION_PATTERN.test(version) || !versionSatisfies(version.slice(1), version) || dependencyIds.has(pluginId)) {
+        return refuse("index dependency is invalid");
+      }
+      dependencyIds.add(pluginId);
+      return Object.freeze({ pluginId, version });
+    });
     const dialects = entry.dialectArtifactKinds;
     if (
       !validIdentity(entry.pluginId) ||
@@ -148,15 +166,11 @@ export function validateTrustedPluginModuleIndexV1(value: unknown): TrustedPlugi
       !validDigest(entry.bundleSha256) ||
       !validLength(entry.bundleByteLength, TRUSTED_PLUGIN_MODULE_BUNDLE_MAX_BYTES) ||
       !validTrustedPluginModulePathV1(entry.entry) ||
-      !Array.isArray(dependencies) ||
-      dependencies.length > DEPENDENCIES_MAX ||
-      !dependencies.every(validIdentity) ||
-      new Set(dependencies).size !== dependencies.length ||
       !Array.isArray(dialects) ||
       dialects.length > DIALECT_KINDS_MAX ||
       !dialects.every(validIdentity) ||
       dialects.some((kind, index) => index > 0 && utf8OrderV1(dialects[index - 1] as string, kind as string) >= 0) ||
-      (entry.extendsPluginId !== null && (!validIdentity(entry.extendsPluginId) || !dependencies.includes(entry.extendsPluginId)))
+      (entry.extendsPluginId !== null && (!validIdentity(entry.extendsPluginId) || !dependencyIds.has(entry.extendsPluginId)))
     )
       return refuse("index entry is invalid");
     return Object.freeze({
@@ -166,7 +180,8 @@ export function validateTrustedPluginModuleIndexV1(value: unknown): TrustedPlugi
       componentSha256: entry.componentSha256,
       descriptorByteSha256: entry.descriptorByteSha256,
       receiptSha256: entry.receiptSha256,
-      dependencies: Object.freeze([...(dependencies as string[])]),
+      dependencies: Object.freeze(dependencies),
+      ...(tags === undefined ? {} : { tags }),
       dialectArtifactKinds: Object.freeze([...(dialects as string[])]),
       extendsPluginId: entry.extendsPluginId as string | null,
       bundleSha256: entry.bundleSha256,

@@ -16,7 +16,6 @@ pub struct GltfUnbindNodeChildPayload {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfUnbindNodeChildPayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
     checked_index(payload.parent, base.document.nodes.len(), "document/nodes")?;
-    checked_index(payload.child, base.document.nodes.len(), "document/nodes")?;
     if !base.document.nodes[payload.parent].children.contains(&payload.child) {
         return Err(reject("gltf.mutation.relation-absent", format!("document/nodes/{}/children", payload.parent), "child is not linked to parent"));
     }
@@ -41,7 +40,7 @@ where
     let Some(index) = base.document.nodes[p.parent].children.iter().position(|child| *child == p.child) else {
         return Vec::new();
     };
-    vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_node_child::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_child::GltfBindNodeChildPayload { parent: p.parent, child: p.child, position: index })]
+    vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_node_child::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_child::GltfBindNodeChildPayload { restoring: p.child >= base.document.nodes.len() || p.child == p.parent || base.document.nodes[p.parent].children.iter().filter(|child| **child == p.child).count() > 1, parent: p.parent, child: p.child, position: index })]
 }
 
 //#region 🧬️DirectMutation

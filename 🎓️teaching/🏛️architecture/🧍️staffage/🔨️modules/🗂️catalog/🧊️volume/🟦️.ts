@@ -97,10 +97,10 @@ export const holeInside = (outline: readonly Vector2[], hole: readonly Vector2[]
 /** 📤️ Whether two holes overlap or touch: an edge of one meets an edge of the other, or one contains the other. */
 export const holesOverlap = (p: readonly Vector2[], q: readonly Vector2[]): boolean => ringsMeet(p, q) || strictlyInside(p, q[0]!) || strictlyInside(q, p[0]!);
 
-/** 🔺️ The 3D model formats an asset can produce: `model` (the neutral JSON) and `model-zip` (every pose and clip) from its volume, `glb` (one per named pose) from its volume and one named pose, `fbx` (one per clip) from its volume and at least one clip; none without a volume. */
+/** 🔺️ The 3D model formats an asset can produce: GLB needs a named pose or clip, FBX a clip, and all need a volume. */
 export function modelFormats(asset: Asset): readonly ExportFormat[] {
   if (authoredVolumes(asset).length === 0) return [];
-  return [...(asset.poses.some((pose) => pose.key !== true) ? (["glb"] as const) : []), ...(asset.clips.length > 0 ? (["fbx"] as const) : []), "model", "model-zip"];
+  return [...(asset.poses.some((pose) => pose.key !== true) || asset.clips.length > 0 ? (["glb"] as const) : []), ...(asset.clips.length > 0 ? (["fbx"] as const) : []), "model", "model-zip"];
 }
 
 /** 📦️ The `exports` of an asset that name a 3D model format it cannot produce: `exports-model-volume` for `glb`, `fbx`, `model` and `model-zip` without a volume, `exports-glb-pose` for `glb` without a named pose, `exports-fbx-clip` for `fbx` without a clip. Other formats are not judged here. */
@@ -112,7 +112,7 @@ export function exportIssues(asset: Asset): readonly Issue[] {
     if (producible.has(format)) return;
     const path = `exports[${index}]`;
     if (authoredVolumes(asset).length === 0) out.push({ path, code: "exports-model-volume", message: text(`The export "${format}" needs an authored volume, which this asset does not have.`, `Der Export "${format}" braucht ein erstelltes Volumen, das dieses Asset nicht hat.`) });
-    else if (format === "glb") out.push({ path, code: "exports-glb-pose", message: text('The export "glb" is one file per named pose and the asset has none.', 'Der Export "glb" ist eine Datei je benannter Pose und das Asset hat keine.') });
+    else if (format === "glb") out.push({ path, code: "exports-glb-pose", message: text('The export "glb" needs a named pose or clip, and the asset has neither.', 'Der Export "glb" braucht eine benannte Pose oder einen Clip; das Asset hat keines von beiden.') });
     else out.push({ path, code: "exports-fbx-clip", message: text('The export "fbx" is one file per clip and the asset has no clip.', 'Der Export "fbx" ist eine Datei je Clip und das Asset hat keinen Clip.') });
   });
   return out;

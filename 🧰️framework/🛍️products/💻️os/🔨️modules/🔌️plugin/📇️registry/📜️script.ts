@@ -81,6 +81,7 @@ class TaxonomyContractTestScript extends BundleScript {
 const router = new ScriptRouter(import.meta.dirname)
   .registerLazy("generate", async () => (await import("./📽️projection/🟦️.ts")).GenerateScript)
   .registerLazy("session", async () => (await import("./🎮️playground/🧭️session/🟦️.ts")).SessionScript)
+  .registerLazy("local-site-session", async () => (await import("./🎮️playground/🧭️session/🌐️static-site/🏗️producer/🟦️.ts")).LocalSiteSessionScript)
   .registerLazy("preview-generated", async () => (await import("./📽️projection/🟦️.ts")).PreviewGeneratedScript)
   .registerLazy("check-generated", async () => (await import("./📽️projection/🟦️.ts")).CheckGeneratedScript)
   .registerLazy("rust-taxonomy-mounts-check", async () => (await import("./🗿️taxonomy-validation/🟦️.ts")).RustTaxonomyMountsCheckScript)

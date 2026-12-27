@@ -1,4 +1,4 @@
-import {drawingFontHasItalic,parseDrawingFontFamily,type DrawingFontFamily} from "../../../../../✳️any/🧬️schema/📝️text/🔤️family/🟦️.ts";
+import {drawingFontHasFace,parseDrawingFontFamily,type DrawingFontFamily} from "../../../../../✳️any/🧬️schema/📝️text/🔤️family/🟦️.ts";
 import {canonicalTextTypography,parseDrawingTextTypography,type DrawingTextTypography} from "../../../../../✳️any/🧬️schema/📝️text/📐️typography/🟦️.ts";
 /** 📝️ Replaces a text layer's authored content and size while preserving its identity and appearance. */
 export interface UpdateText { readonly layerId: string; readonly content: string; readonly size: number; readonly fontFamily:DrawingFontFamily; readonly typography?:DrawingTextTypography }
@@ -14,8 +14,8 @@ export function applyTextEdit<T extends TextDocument>(snapshot: T, mutation: Upd
       if (layer.kind !== "text") throw new Error("Text target has another kind");
       found = true;
       const {typography:_,...rest}=layer as TextLayer&{typography?:DrawingTextTypography},typography=typographyOf(mutation.typography);
-      if(typography?.italic&&!drawingFontHasItalic(mutation.fontFamily))throw new Error("The font family has no italic face");
-      return {...rest, content: mutation.content, size: mutation.size,fontFamily:mutation.fontFamily,...(typography===undefined?{}:{typography})};
+      if(typography&&!drawingFontHasFace(mutation.fontFamily,typography.weight??400,typography.italic===true))throw new Error("The font family has no face of this weight and slant");
+      return {...rest, content: mutation.content, size: mutation.size,fontFamily:mutation.fontFamily,...(typography===undefined?{}:{typography})} as TextLayer;
     }
     return layer.kind === "group" && layer.children ? {...layer, children: layer.children.map(visit)} : layer;
   };

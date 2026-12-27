@@ -169,6 +169,18 @@ describe("control", () => {
     expect(view.getByRole("status").textContent).toContain("李");
   });
 
+  test("signature inputs have distinct stable identities", () => {
+    const first = mount(editable);
+    const second = mount(editable);
+    const a = first.view.container.querySelector("input")!;
+    const b = second.view.container.querySelector("input")!;
+    expect(a.id).toBeTruthy();
+    expect(a.id).not.toBe(b.id);
+    const id = a.id;
+    first.update({ ...editable, label: "Updated signature" });
+    expect(a.id).toBe(id);
+  });
+
   test("speaks German and names the drawing for assistive technology", () => {
     const { view, area } = mount({ ...editable, locale: "de", label: "Unterschrift" });
     expect(view.getByRole("group", { name: "Unterschrift" })).toBeTruthy();

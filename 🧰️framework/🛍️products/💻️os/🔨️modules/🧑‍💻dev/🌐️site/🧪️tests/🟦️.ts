@@ -487,6 +487,7 @@ test("the build-site target publishes a covering distribution of one contributio
   const row = (variant: string, engines: string[] = []) => ({ variant, cratePath: "owners/component", pluginId: "neutral", devContribution: "owners/dev.json", engines });
   const targets = cacheInternals.pluginSiteTargetsForCrate("owners/component", [row("alpha"), row("beta-2d", ["engine"])], "staging", workspace);
   assert.deepEqual(targets["build-site"].dependsOn, ["@semio-tech/framework-os-dev:build-beta-2d-react"]);
+  assert.equal(targets["build-site"].metadata?.semio?.sourceInputObservation, "freshness");
   assert.match(targets["build-site"].options.command, /🌐️site\/📜️script\.ts" publish --build "\.cache\/b\/p\/m\/vite\/release\/[0-9a-f]{16}\/out" --contribution "owners\/dev\.json" --variants alpha,beta-2d$/u);
   assert.match(targets["build-site"].configurations.prototype.command, /vite\/prototype\//u);
   assert.equal(cacheInternals.pluginSiteTargetsForCrate("owners/component", [row("alpha", ["one"]), row("beta-2d", ["two"])], "staging", workspace)["build-site"], undefined);
@@ -644,4 +645,70 @@ test("promotion receipt and arguments follow the schema and reject linked files"
   await assert.rejects(promoteSiteV1({ candidate, receiptSha256: pin, destination }), /something else/i);
   await writeFile(join(candidate, SITE_MANIFEST), Buffer.concat([bytes, Buffer.from(" ")]));
   await assert.rejects(readSitePromotionCandidateV1(candidate, pin), /receipt digest/i);
+}));
+
+
+test("a pinned static-local candidate promotes the exact tested bytes", () => studio(async ({ build, data, destination }) => {
+  const candidate = join(dirname(destination), "accepted");
+  const declaration = { ...site, staticLocalStorage: true };
+  const published = await publishSiteV1({ buildOutput: build, siteRoot: data, destination: candidate, site: declaration });
+  const receipt = await readFile(join(candidate, SITE_MANIFEST));
+  const receiptSha256 = createHash("sha256").update(receipt).digest("hex");
+  const dryRun = await promoteSiteV1({ candidate, receiptSha256, destination, dryRun: true });
+  assert.deepEqual(dryRun.written, published.written);
+  await assert.rejects(readFile(join(destination, "semio-boot.js")), { code: "ENOENT" });
+  const promoted = await promoteSiteV1({ candidate, receiptSha256, destination });
+  assert.deepEqual(promoted.files, published.files);
+  for (const { path } of promoted.files) assert.deepEqual(await readFile(join(destination, path)), await readFile(join(candidate, path)));
+  assert.deepEqual(await readFile(join(destination, SITE_MANIFEST)), receipt);
+  assert.equal(await readFile(join(destination, "CNAME"), "utf8"), fixture.destination.CNAME);
+}));
+
+test("a static local BIM publication installs browser routes", () => studio(async ({ build, data, destination }) => {
+  const vector = JSON.parse(await readFile(join(import.meta.dir, "static-local.json"), "utf8"));
+  const declaration = { ...site, editors: [{ ...site.editors[0]!, variant: vector.variant }], staticLocalStorage: true };
+  const validate = new Ajv({ strict: false }).compile({ ...schema, $id: "static-local" });
+  assert.equal(validate(declaration), true);
+  assert.equal(validate({ ...declaration, releaseAssets: true }), false);
+  await writeFile(join(build, vector.worker), "globalThis.workerLoaded = true;");
+  await publishSiteV1({ buildOutput: build, siteRoot: data, destination, site: declaration });
+  const html = await readFile(join(destination, "index.html"), "utf8");
+  const { window } = new JSDOM(html, { url: "https://pages.example/", runScripts: "outside-only" });
+  assert.equal(window.document.querySelector("[role=status]") !== null, true);
+  assert.equal(readEmbeddedSiteV1(window.document)?.current, vector.variant);
+  assert.equal(window.document.querySelector('script[src="/semio-boot.js"]') !== null, true);
+  const manifest = JSON.parse(await readFile(join(destination, "semio-site.json"), "utf8"));
+  assert.equal(manifest.documentStorage, undefined);
+  assert.deepEqual(manifest.entries, ["/%F0%9F%A7%B6%EF%B8%8Fbundles/boot.js"]);
+  const script = await readFile(join(destination, "🧶️bundles/boot.js"), "utf8");
+  const worker = await readFile(join(destination, vector.worker), "utf8");
+  assert.ok(script.includes("/semio-backbone") && worker.includes("/semio-backbone"));
+  let network = 0;
+  Object.assign(window, { Request, Response, fetch: async () => { network++; return new Response(null, { status: 418 }); } });
+  window.eval(script.replace(/export\s*\{\s*\};?/u, ""));
+  assert.equal((await window.fetch("/semio-backbone")).status, 400);
+  assert.equal((await window.fetch(vector.blob, { method: "PUT" })).status, 422);
+  assert.equal((await window.fetch(vector.backbone)).status, 500);
+  assert.equal((await window.fetch("https://other.example/semio-backbone")).status, 418);
+  assert.equal(network, 1);
+  const workerWindow = new JSDOM("", { url: "https://pages.example/", runScripts: "outside-only" }).window;
+  Object.assign(workerWindow, { Request, Response, fetch: async () => new Response(null, { status: 418 }) });
+  workerWindow.eval(worker);
+  assert.equal((await workerWindow.fetch("/semio-backbone")).status, 400);
+  workerWindow.close();
+  window.close();
+}));
+
+
+test("publication resolves relative site references and rejects external or missing targets", () => studio(async ({ build, data, destination }) => {
+  const shell = await readFile(join(build, "index.html"), "utf8");
+  const publish = () => publishSiteV1({ buildOutput: build, siteRoot: data, destination, site });
+  await writeFile(join(build, "index.html"), shell.replace("/%F0%9F%A7%B6%EF%B8%8Fbundles/shell.css", "./%F0%9F%A7%B6%EF%B8%8Fbundles/shell.css"));
+  await publish();
+  const page = await readFile(join(destination, site.editors[0]!.variant, "index.html"), "utf8");
+  assert.ok(page.includes('href="/%F0%9F%A7%B6%EF%B8%8Fbundles/shell.css"'));
+  await writeFile(join(build, "index.html"), shell.replace("/%F0%9F%A7%B6%EF%B8%8Fbundles/shell.css", "missing.css"));
+  await assert.rejects(publish(), /does not hold/);
+  await writeFile(join(build, "index.html"), shell.replace("/%F0%9F%A7%B6%EF%B8%8Fbundles/shell.css", "https://outside.example/shell.css"));
+  await assert.rejects(publish(), /outside the site/);
 }));

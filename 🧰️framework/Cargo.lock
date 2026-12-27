@@ -4716,6 +4716,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-vector",
  "semio-framework-3d-collision",
+ "semio-framework-3d-inertia",
  "semio-framework-3d-mesh-clipping",
  "semio-framework-3d-mesh-contract",
  "semio-framework-3d-mesh-document",
@@ -5564,7 +5565,6 @@ dependencies = [
 name = "semio-framework-3d-mesh-document"
 version = "0.1.0"
 dependencies = [
- "parry3d",
  "semio-framework-3d-inertia",
  "semio-framework-3d-mesh-charts",
  "semio-framework-3d-mesh-contract",
@@ -5608,7 +5608,9 @@ dependencies = [
  "semio-framework-3d-mesh-contract",
  "semio-framework-3d-mesh-document",
  "semio-framework-3d-mesh-operations-kernel",
+ "semio-framework-3d-mesh-reconstruction",
  "semio-framework-value",
+ "serde_json",
 ]
 
 [[package]]
@@ -5623,6 +5625,7 @@ dependencies = [
 name = "semio-framework-3d-mesh-quality"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-3d-inertia",
  "semio-framework-3d-mesh-document",
  "semio-framework-value",
  "semio-framework-value-derive",
@@ -9096,6 +9099,8 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-canvas",
  "semio-framework-pixels",
+ "semio-framework-pixels-adjust",
+ "semio-framework-surface-paint-pixel-keys",
  "semio-framework-value",
  "serde",
  "serde_json",
@@ -14108,6 +14113,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-ui-retained-tree-content"
+version = "0.1.0"
+dependencies = [
+ "semio-ui-contract",
+ "semio-ui-scene",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-ui-retained-tree-reveal-grace"
 version = "0.1.0"
 
@@ -14122,6 +14137,7 @@ dependencies = [
  "semio-ui-declaration",
  "semio-ui-layout",
  "semio-ui-locale",
+ "semio-ui-retained-tree-content",
  "semio-ui-retained-tree-reveal-grace",
  "semio-ui-scene",
  "semio-ui-select-behavior",

@@ -7,6 +7,23 @@ use crate::editor_interaction::catalogue;
 pub(super) mod multi_edit;
 pub(super) use multi_edit::reduce_selected;
 
+/// ⏳️ Only completed results with matching recorded provenance can describe the current model.
+pub(super) fn results_current(run: &semio_plugin::OriginalToolRunView<'_>, settings: &EnergyModelConfig, revision: Option<[u8; 32]>) -> bool {
+    let record = crate::session::run_record(run.progress);
+    let current = crate::session::EnergyRunSettings { zone_timestep_minutes: settings.zone_timestep_minutes, system_timestep_minutes: settings.system_timestep_minutes, warmup_days: settings.warmup_days };
+    results_current_parts(run.state, run.identity.base_revision, revision, &record, current)
+}
+fn results_current_parts(state: semio_framework_tool_run::ToolRunState, base: [u8; 32], revision: Option<[u8; 32]>, record: &crate::session::EnergyRunRecord, current: crate::session::EnergyRunSettings) -> bool {
+    revision.is_some() && record.settings.is_some() && matches!(state, semio_framework_tool_run::ToolRunState::Complete | semio_framework_tool_run::ToolRunState::Finalizing | semio_framework_tool_run::ToolRunState::Finalized) && !crate::session::results_staleness(state, base, revision, record, current).outdated()
+}
+/// 🚫️ Export cannot attach old surface values to current model names.
+pub(super) fn ensure_results_export_current(command: &EnergyModelEditorCommand, run: Option<&semio_plugin::OriginalToolRunView<'_>>, settings: &EnergyModelConfig, revision: Option<[u8; 32]>) -> Result<(), Fault> {
+    if matches!(command, EnergyModelEditorCommand::ExportSurfaceResults { .. }) && run.is_some_and(|run| run.tool_id == crate::editor_edit::tools::simulation::TOOL_ID && !results_current(run, settings, revision)) {
+        return Err(refusal("energy.export.outdated", "Simulation results are outdated. Run the simulation again before exporting.", "Die Simulationsergebnisse sind veraltet. Führen Sie die Simulation vor dem Export erneut aus."));
+    }
+    Ok(())
+}
+
 /// 📤️ An emission of host effects only: a download, a file dialog, a document load or a notice.
 fn effects_emit(effects: Vec<semio_plugin::kernel::Effect>) -> Emit<EnergyModelMutation, EnergyModelConfigMutation> {
     Emit { effects, ui_scope: UiDirtyScope::None, ..Default::default() }
@@ -412,4 +429,12 @@ pub(super) fn results_emit(command: &EnergyModelEditorCommand, run: Option<semio
         _ => return None,
     }
     .map_err(|fault| localized(fault, view_state.map(|view| view.locale))))
+}
+
+#[cfg(test)]
+#[test]
+fn results_freshness_requires_matching_recorded_inputs(){
+ let cases:serde_json::Value=serde_json::from_str(include_str!("🧪️fixtures/freshness.json")).unwrap();
+ let settings=|v:&serde_json::Value|{let a=v.as_array().unwrap();crate::session::EnergyRunSettings{zone_timestep_minutes:a[0].as_u64().unwrap() as u32,system_timestep_minutes:a[1].as_u64().unwrap() as u32,warmup_days:a[2].as_u64().unwrap() as u32}};
+ for case in cases.as_array().unwrap(){let state=if case["state"]=="running"{semio_framework_tool_run::ToolRunState::Running}else{semio_framework_tool_run::ToolRunState::Complete};let revision=case["revision"].as_u64().map(|n|[n as u8;32]);let record=crate::session::EnergyRunRecord{settings:(!case["recorded"].is_null()).then(||settings(&case["recorded"])),..Default::default()};assert_eq!(results_current_parts(state,[case["base"].as_u64().unwrap() as u8;32],revision,&record,settings(&case["current"])),case["expected"].as_bool().unwrap(),"{}",case["name"]);}
 }

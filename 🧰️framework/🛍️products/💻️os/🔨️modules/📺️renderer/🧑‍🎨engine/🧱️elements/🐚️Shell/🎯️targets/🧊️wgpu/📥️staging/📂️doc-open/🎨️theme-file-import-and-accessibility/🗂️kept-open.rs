@@ -11,6 +11,33 @@ pub struct KeptFileRequest {
     pub target: String,
 }
 
+/// 🧷️ The saved file and session owned by one detached native reopen.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct KeptFileContinuation {
+    pub request: KeptFileRequest,
+    pub plugin_id: String,
+    pub app_id: String,
+    pub source_instance: u32,
+    pub admitted_at_ms: u64,
+    pub source_plugin_id: String,
+    pub source_app_id: String,
+    pub space: Option<String>,
+    pub pins: std::collections::HashMap<String, String>,
+}
+
+/// 📦️ A bounded saved archive awaiting a fresh native operation claim.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct NativeKeptArchive {
+    pub bytes: Vec<u8>,
+    pub program: ProgramBridgeEntry,
+    pub app: AppDefinition,
+}
+
+/// ✅️ Requires the exact saved target and source instance at publication.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn kept_file_continuation_is_current(expected: &KeptFileContinuation, actual: &KeptFileContinuation) -> bool { expected == actual }
+
 #[cfg(target_arch = "wasm32")]
 type KeptOpened = BrowserOpenedFile;
 #[cfg(not(target_arch = "wasm32"))]
@@ -24,6 +51,45 @@ fn kept_answer(opened: Option<KeptOpened>) -> ShellDocumentOpenAnswer {
 }
 
 impl OpeningState {
+    /// ↪️ Continues a preflighted native reopen under its original operation and cancellation.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn resume_native_kept_file_open(&mut self, mut opening: ShellDocumentOpening, continuation: KeptFileContinuation, program: ProgramBridgeEntry, app: AppDefinition) {
+        let cancel = opening.cancel.as_ref().expect("native kept open retains cancellation").clone();
+        if opening.cancel_requested || cancel.is_cancelled_now() {
+            opening.phase = ShellDocumentOpenPhase::Cancelled;
+            self.document_opening = Some(opening);
+            return;
+        }
+        opening.native_kept = Some(continuation.clone());
+        let pending = ShellDetached::spawn_waking(async move {
+            read_kept_archive(&continuation.request, &cancel).await
+                .map(|bytes| ShellDocumentOpenAnswer::NativeKeptPrepared(bytes.map(|bytes| NativeKeptArchive { bytes, program, app })))
+                .map_err(ProgramFault::from)
+        });
+        opening.phase = ShellDocumentOpenPhase::Resolving;
+        opening.pending = Some(pending);
+        self.document_opening = Some(opening);
+    }
+
+    /// 🎟️ Claims a prepared archive for replay under the original operation cancellation.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn claim_native_kept_file_archive(&mut self, mut opening: ShellDocumentOpening, prepared: NativeKeptArchive) {
+        let continuation = opening.native_kept.as_ref().expect("native kept open retains its target").clone();
+        let cancel = opening.cancel.as_ref().expect("native kept open retains cancellation").clone();
+        if opening.cancel_requested || cancel.is_cancelled_now() {
+            opening.phase = ShellDocumentOpenPhase::Cancelled;
+            self.document_opening = Some(opening);
+            return;
+        }
+        let NativeKeptArchive { bytes, program, app } = prepared;
+        let pending = ShellDetached::spawn_waking(async move {
+            replay_kept_file(continuation.request, program, app, continuation.source_instance, cancel, bytes).await.map(kept_answer).map_err(ProgramFault::from)
+        });
+        opening.phase = ShellDocumentOpenPhase::Instantiating;
+        opening.pending = Some(pending);
+        self.document_opening = Some(opening);
+    }
+
     /// 🗂️ Starts the reopen of `request` on `app` of `program` as the shell's one document open, its band reading "Opening {name}…" with Cancel; `false` while another open runs.
     pub fn start_kept_file_open(&mut self, request: KeptFileRequest, program: ProgramBridgeEntry, app: AppDefinition, source_instance: u32) -> bool {
         if self.document_opening.as_ref().is_some_and(ShellDocumentOpening::running) { return false; }
@@ -100,6 +166,10 @@ fn kept_opened(program: ProgramBridgeEntry, _app: AppDefinition, request: &KeptF
 
 async fn reopen_kept_file(request: KeptFileRequest, program: ProgramBridgeEntry, app: AppDefinition, source_instance: u32, cancel: CancelToken) -> Result<Option<KeptOpened>, String> {
     let Some(bytes) = read_kept_archive(&request, &cancel).await? else { return Ok(None) };
+    replay_kept_file(request, program, app, source_instance, cancel, bytes).await
+}
+
+async fn replay_kept_file(request: KeptFileRequest, program: ProgramBridgeEntry, app: AppDefinition, source_instance: u32, cancel: CancelToken, bytes: Vec<u8>) -> Result<Option<KeptOpened>, String> {
     if cancel.is_cancelled_now() { return Ok(None); }
     let archive = protocol::decode_document_archive_bytes(&bytes).await.map_err(|error| error.to_string())?;
     if cancel.is_cancelled_now() { return Ok(None); }

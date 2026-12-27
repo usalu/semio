@@ -4,7 +4,8 @@ import "./🎨️.css";
 /** 🎯️ The part of an event target the drop listeners need. */
 export type NaturalFileDropTargetV1 = Readonly<{ addEventListener: (type: string, listener: (event: Event) => void) => void; removeEventListener: (type: string, listener: (event: Event) => void) => void }>;
 
-type DropTransferV1 = { readonly types?: ArrayLike<string>; readonly files?: ArrayLike<File>; dropEffect?: string };
+type DroppedEntryV1 = Readonly<{ name: string; isFile: boolean; isDirectory: boolean; file?: (done: (file: File) => void, failed: (error: unknown) => void) => void; createReader?: () => Readonly<{ readEntries: (done: (entries: readonly DroppedEntryV1[]) => void, failed: (error: unknown) => void) => void }> }>;
+type DropTransferV1 = { readonly types?: ArrayLike<string>; readonly files?: ArrayLike<File>; readonly items?: ArrayLike<Readonly<{ webkitGetAsEntry?: () => DroppedEntryV1 | null }>>; dropEffect?: string };
 type DropEventV1 = Event & { readonly dataTransfer?: DropTransferV1 | null; readonly clientX?: number; readonly clientY?: number };
 
 /** 🔎️ Whether a drag carries OS files; drags of text, links and `application/x-semio-` payloads stay with their own handlers. */
@@ -12,8 +13,33 @@ export function carriesOsFilesV1(transfer: DropTransferV1 | null | undefined): t
   return transfer !== null && transfer !== undefined && Array.from(transfer.types ?? []).includes("Files");
 }
 
-/** 🎨️ Takes files dropped onto something that places them inside the open document; undefined leaves them to Open File. */
-export type NaturalFilePlacementV1 = (files: readonly File[], target: EventTarget | null, client: Readonly<{ x: number; y: number }>) => Promise<void> | undefined;
+/** 🌳️ The most files a dropped folder may hold. */
+export const DROPPED_TREE_MAXIMUM_FILES_V1 = 4096;
+
+/** 🌲️ Reads a drop that holds folders: every file below them, named by its path from the drop, hidden entries left out. Rejects above the file limit. */
+export async function readDroppedTreeV1(entries: readonly DroppedEntryV1[]): Promise<readonly File[]> {
+  const files: File[] = [];
+  const visit = async (entry: DroppedEntryV1, folder: string): Promise<void> => {
+    if (folder !== "" && entry.name.startsWith(".")) return;
+    const path = folder + entry.name;
+    if (entry.isFile) {
+      const file = await new Promise<File>((done, failed) => entry.file!(done, failed));
+      if (files.push(folder === "" ? file : new File([file], path, { type: file.type, lastModified: file.lastModified })) > DROPPED_TREE_MAXIMUM_FILES_V1) throw new Error("file-drop.too-many-files");
+      return;
+    }
+    const reader = entry.createReader!();
+    for (;;) {
+      const batch = await new Promise<readonly DroppedEntryV1[]>((done, failed) => reader.readEntries(done, failed));
+      if (batch.length === 0) return;
+      for (const child of [...batch].sort((left, right) => (left.name < right.name ? -1 : 1))) await visit(child, `${path}/`);
+    }
+  };
+  for (const entry of entries) await visit(entry, "");
+  return files;
+}
+
+/** 🎨️ Takes files dropped onto something that places them inside the open document; undefined leaves them to Open File. `tree` is present when the drop holds folders and reads the files inside them, as often as it is asked. */
+export type NaturalFilePlacementV1 = (files: readonly File[], target: EventTarget | null, client: Readonly<{ x: number; y: number }>, tree?: () => Promise<readonly File[]>) => Promise<void> | undefined;
 
 /** ⌛️ Holds a drop the shell cannot take yet: resolves to the element it then lands on, or to null when the files are not taken;
  * undefined takes them at once. */
@@ -61,7 +87,9 @@ export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: 
     event.preventDefault();
     const files = Array.from(transfer.files ?? []);
     const client = { x: (event as DropEventV1).clientX ?? 0, y: (event as DropEventV1).clientY ?? 0 };
-    const take = (at: EventTarget | null): Promise<void> => place?.(files, at, client) ?? (async () => {
+    const entries = Array.from(transfer.items ?? []).flatMap((item) => item.webkitGetAsEntry?.() ?? []);
+    const tree = entries.some((entry) => entry.isDirectory) ? () => readDroppedTreeV1(entries) : undefined;
+    const take = (at: EventTarget | null): Promise<void> => place?.(files, at, client, tree) ?? (async () => {
       for (const file of files) await open(file);
     })();
     const held = hold?.(files, client);

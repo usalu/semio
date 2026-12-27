@@ -5,7 +5,7 @@
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
 use semio_s_artifact_lowpoly_lowpoly_engine::LowpolyDocument;
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
-use semio_s_artifact_lowpoly_lowpoly_view::{document_object_row_id, is_paint_utility, LowpolyView, LowpolyWorldSelection, MESH_GRANULARITY_OBJECT, MESH_INTERACTION_DOMAIN};
+use semio_s_artifact_lowpoly_lowpoly_view::{document_object_row_id, document_target_row_id, is_paint_tool, LowpolyView, LowpolyWorldSelection, MESH_GRANULARITY_OBJECT, MESH_INTERACTION_DOMAIN};
 use semio_framework_3d::mesh::{EdgeId, FaceId, HalfedgeMesh, VertexId};
 use semio_s_artifact_lowpoly_lowpoly_kit::gumball::{self, LowpolyPivot};
 use crate::lowpoly_window_measures;
@@ -37,7 +37,7 @@ pub fn definition() -> WindowKindDefinition {
         icon_id: "lowpoly-model".into(),
         options: WindowOptions { measures: Vec::new(), engagement: WindowEngagementSlot::None },
         actions: Vec::new(),
-        utilities: ["move", "rotate", "scale", "brush", "eraser", "fill", "eyedropper"].iter().map(|id| UtilityRef::from(*id)).collect(),
+        utilities: ["move", "rotate", "scale"].iter().map(|id| UtilityRef::from(*id)).collect(),
         interactions: vec![InteractionRef::new(MESH_INTERACTION_DOMAIN)],
         params_schema: None,
         artifact_snapshot_schema: None,
@@ -69,9 +69,9 @@ pub fn window_measures(config: &LowpolyConfig, labels: &LowpolyLabels) -> Vec<Wi
 /// now threads the live `InteractionView`, so the scene carries what `World3dHost` needs to pick and
 /// paint the mesh domain — `targets`/`selectionMode` (the granularity the next pick addresses),
 /// `componentIds` on the active object, the selected object `ids`, and the gumball anchor.
-fn world_selection_json_for(view: LowpolyView<'_>, loaded: &LowpolyDocument, active_utility: &str, selection: &LowpolyWorldSelection) -> String {
+fn world_selection_json_for(view: LowpolyView<'_>, loaded: &LowpolyDocument, active_control: &str, selection: &LowpolyWorldSelection) -> String {
     let config = view.config;
-    let paint = is_paint_utility(active_utility);
+    let paint = is_paint_tool(active_control);
     let interaction_mode = if paint { "paint" } else { "model" };
     let granularity = selection.granularity.as_str();
     let object_level = granularity == MESH_GRANULARITY_OBJECT;
@@ -86,7 +86,7 @@ fn world_selection_json_for(view: LowpolyView<'_>, loaded: &LowpolyDocument, act
     let pivot = gumball_pivot(view, loaded, selection);
     let operation = LowpolyOperation::read(&params, OPERATION_PARAM);
     let mut entries = vec![
-        ("transformMode".to_string(), semio_framework_value::DslValue::String(active_utility.to_string())),
+        ("transformMode".to_string(), semio_framework_value::DslValue::String(active_control.to_string())),
         ("interactionMode".to_string(), semio_framework_value::DslValue::String(interaction_mode.to_string())),
         ("activeObjectId".to_string(), semio_framework_value::DslValue::String(selection.active_object_id.clone())),
         ("showEdges".to_string(), semio_framework_value::DslValue::Bool(config.show_edges || matches!(shading(&params).as_str(), "wireframe" | "xray" | "orientation"))),
@@ -98,7 +98,11 @@ fn world_selection_json_for(view: LowpolyView<'_>, loaded: &LowpolyDocument, act
         ("componentIds".to_string(), semio_framework_value::DslValue::Array(selection.component_ids.iter().map(|id| semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(u64::from(*id)))).collect())),
         ("gumballActive".to_string(), semio_framework_value::DslValue::Bool(!paint && pivot.is_some() && operation.is_none() && !locked(config, selection))),
     ];
-    if matches!(active_utility, "brush" | "eraser") {
+    if matches!(granularity, "vertex" | "edge" | "face") && !selection.component_ids.is_empty() {
+        let ids: Vec<String> = selection.component_ids.iter().map(|id| document_target_row_id(&selection.active_object_id, granularity, *id)).collect();
+        entries.push(("gumballSelectionIds".to_string(), semio_framework_value::ToValue::to_value(&ids)));
+    }
+    if matches!(active_control, "brush" | "eraser") {
         let side = view.snapshot.objects.iter().find(|object| object.id == selection.active_object_id).map_or(semio_s_artifact_lowpoly_lowpoly_model::paint_texture::LOWPOLY_PAINT_DEFAULT_SIDE as usize, |object| object.texture_side());
         let brush = semio_framework_value::DslValue::object([
             ("radius".to_string(), semio_framework_value::DslValue::float(semio_s_artifact_lowpoly_lowpoly_view::utility_param_f64(&params, "brushSize", 16.0).clamp(0.5, 128.0) / side as f64)),
@@ -108,6 +112,9 @@ fn world_selection_json_for(view: LowpolyView<'_>, loaded: &LowpolyDocument, act
     }
     if let Some(pivot) = pivot {
         entries.push(("gumballTarget".to_string(), semio_framework_value::ToValue::to_value(&pivot)));
+        if object_level {
+            entries.push(("gumballPivotScope".to_string(), semio_framework_value::DslValue::String("selection".into())));
+        }
     }
     if let Some(operation) = &operation {
         entries.push(("engagementGesture".to_string(), semio_framework_value::DslValue::Bool(true)));
@@ -125,6 +132,15 @@ fn world_selection_json_for(view: LowpolyView<'_>, loaded: &LowpolyDocument, act
         }
     }
     let lasso = params.get("marqueeMethod").and_then(|value| value.as_str()) == Some("lasso");
+    if matches!(selection.granularity.as_str(), "vertex" | "edge" | "face") && !selection.component_ids.is_empty() {
+        if let Some(mesh) = view.snapshot.objects.iter().position(|object| object.id == selection.active_object_id).and_then(|index| loaded.mesh_at(index)) {
+            let vertices = selected_component_vertices(mesh, &selection.granularity, &selection.component_ids);
+            entries.push(("componentTransform".to_string(), semio_framework_value::DslValue::object([
+                ("instanceId".to_string(), semio_framework_value::DslValue::String(selection.active_object_id.clone())),
+                ("vertexIds".to_string(), semio_framework_value::ToValue::to_value(&vertices)),
+            ])));
+        }
+    }
     entries.push(("gumballFrame".to_string(), semio_framework_value::ToValue::to_value(&gumball_frame(view, loaded, selection, &params))));
     let through = semio_s_artifact_lowpoly_lowpoly_view::utility_param_bool(&params, gumball::SELECT_THROUGH_PARAM, matches!(shading(&params).as_str(), "wireframe" | "xray"));
     entries.push(("marqueeVisibleOnly".to_string(), semio_framework_value::DslValue::Bool(!through)));
@@ -256,6 +272,14 @@ fn component_vertices(mesh: &HalfedgeMesh, granularity: &str, id: u32) -> Vec<Ve
     }
 }
 
+/// 🎯️ The source vertices addressed by the selected components, in stable order.
+fn selected_component_vertices(mesh: &HalfedgeMesh, granularity: &str, ids: &[u32]) -> Vec<u32> {
+    let mut vertices: Vec<u32> = ids.iter().flat_map(|id| component_vertices(mesh, granularity, *id)).map(|vertex| vertex.0).collect();
+    vertices.sort_unstable();
+    vertices.dedup();
+    vertices
+}
+
 /// 🧭️ The orientation of the gumball axes in view space: global, the active object's own, or the selection's mean normal (an
 /// object selection has no normal of its own, so it uses the object's axes).
 fn gumball_frame(view: LowpolyView<'_>, loaded: &LowpolyDocument, selection: &LowpolyWorldSelection, params: &serde_json::Value) -> [f64; 4] {
@@ -317,7 +341,7 @@ fn world_instances_json(view: LowpolyView<'_>) -> String {
     semio_framework_pack_json::to_json_string(&instances)
 }
 
-pub fn render(view: LowpolyView<'_>, loaded: Option<&LowpolyDocument>, active_utility: &str, selection: &LowpolyWorldSelection, labels: &LowpolyLabels, preview_lines: Option<String>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(view: LowpolyView<'_>, loaded: Option<&LowpolyDocument>, active_control: &str, selection: &LowpolyWorldSelection, labels: &LowpolyLabels, preview_lines: Option<String>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let config = view.config;
     match loaded {
         Some(loaded) => {
@@ -330,7 +354,7 @@ pub fn render(view: LowpolyView<'_>, loaded: Option<&LowpolyDocument>, active_ut
                 camera_json(framing::CAMERA_VIEW_PARAM, framing::CAMERA_PROJECTION_PARAM),
                 meshes_json(view.snapshot, matches!(shading(&params).as_str(), "solid" | "orientation")).map_err(|error| PluginAssemblyError::new("lowpoly.render", error.to_string()))?,
                 world_instances_json(view),
-                world_selection_json_for(view, loaded, active_utility, selection),
+                world_selection_json_for(view, loaded, active_control, selection),
                 &semio_s_artifact_lowpoly_lowpoly_config::lowpoly_sun_config(config),
             );
             scene.engagement_preview_json = preview_lines;
@@ -344,6 +368,41 @@ pub fn render(view: LowpolyView<'_>, loaded: Option<&LowpolyDocument>, active_ut
 //#endregion 🔖️Scene
 
 //#region 🧪️Tests
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn component_gumball_publishes_domain_target_keys_without_object_ids() {
+        let mut doc = LowpolyDocument::new(Default::default()).unwrap();
+        doc.add_primitive("box").unwrap();
+        let snapshot = doc.snapshot();
+        let object_id = snapshot.objects[0].id.clone();
+        let config = LowpolyConfig::default();
+        for mode in ["vertex", "edge", "face"] {
+            let selection = LowpolyWorldSelection { granularity: mode.into(), active_object_id: object_id.clone(), component_ids: vec![0], ..Default::default() };
+            let json = world_selection_json_for(LowpolyView { snapshot, config: &config }, &doc, "move", &selection);
+            let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+            assert_eq!(value["ids"], serde_json::json!([]));
+            assert_eq!(value["gumballSelectionIds"], serde_json::json!([document_target_row_id(&object_id, mode, 0)]));
+        }
+    }
+
+    #[test]
+    fn component_preview_vertices_are_sorted_unique_source_ids() {
+        let mut doc = LowpolyDocument::new(Default::default()).unwrap();
+        doc.add_primitive("box").unwrap();
+        let mesh = doc.mesh_at(0).unwrap();
+        for mode in ["vertex", "edge", "face"] {
+            let vertices = selected_component_vertices(mesh, mode, &[0, 0]);
+            let mut expected: Vec<u32> = component_vertices(mesh, mode, 0).into_iter().map(|vertex| vertex.0).collect();
+            expected.sort_unstable();
+            expected.dedup();
+            assert_eq!(vertices, expected);
+            assert!(!vertices.is_empty() && vertices.len() < mesh.vertex_count());
+        }
+    }
+}
 //#endregion 🧪️Tests
 
 use semio_s_artifact_lowpoly_lowpoly_inferences::euler_degrees_to_quaternion;

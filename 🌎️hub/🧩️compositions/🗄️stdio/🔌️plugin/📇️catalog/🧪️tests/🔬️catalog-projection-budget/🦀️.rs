@@ -1,6 +1,64 @@
 use super::*;
 
 #[test]
+fn native_codec_provider_identity_matches_portable_owner_contract() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("🧫️providers.json")).unwrap();
+    for row in rows {
+        let expected = CatalogIdentity {
+            plugin_id: row["expectedPluginId"].as_str().unwrap(),
+            package_id: row["expectedPackageId"].as_str().unwrap(),
+        };
+        let provider = NativeOpenableProviderSourceV1 {
+            schema: "semio.stdio.native-openable-catalog-provider/v1".into(),
+            provider_id: row["providerId"].as_str().unwrap().into(),
+            plugin_id: row["pluginId"].as_str().unwrap().into(),
+            package_id: row["packageId"].as_str().unwrap().into(),
+            receipts: Vec::new(),
+        };
+        assert_eq!(validate_native_openable_projection_provider(&provider, &expected).is_ok(), row["accepted"].as_bool().unwrap(), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn native_codec_projection_admits_only_the_selected_owners_exact_receipts() {
+    fn kind() -> semio_framework::ArtifactKindSpec { unreachable!() }
+    fn codec() -> semio_plugin::kernel::os_store::serialization::ArtifactCodec { unreachable!() }
+
+    let mut provider: NativeOpenableProviderSourceV1 = semio_framework_pack_json::from_json_str(
+        include_str!("../../📜️native-codec-factories-video.json"),
+        semio_framework_pack_json::JsonMemberPolicy::Reject,
+    ).unwrap();
+    provider.receipts.retain(|row| row.factory_id == "stdio.native.avi.v1");
+    let row = &provider.receipts[0];
+    let factories = [NativeCodecFactory { id: "stdio.native.avi.v1", artifact: "avi", kind, codec }];
+    let mut receipts = vec![NativeCodecFactoryReceipt {
+        plugin_id: "stdio-video",
+        package_id: "semio:stdio-video".into(),
+        package_version: "0.1.0",
+        factory_id: row.factory_id.clone(),
+        descriptor_codec_id: row.descriptor_codec_id.clone(),
+        runtime_capability_id: row.runtime_capability_id.clone(),
+        artifact_kind: row.artifact_kind.clone(),
+        schema: row.artifact_schema.clone(),
+        pack_schema_hash: native_codec_hash(&row.pack_schema_hash).unwrap(),
+        extension: row.extension.clone(),
+        factory: codec,
+    }];
+    let identity = CatalogIdentity { plugin_id: "stdio-video", package_id: "semio:stdio-video" };
+    assert!(validate_native_openable_projection(&provider, &identity, &receipts, &factories).is_ok());
+    let mut wrong_path = provider.clone();
+    wrong_path.receipts[0].protocol_path = wrong_path.receipts[0].protocol_path.replace("/🚪️io/", "/../🚪️io/");
+    assert!(validate_native_openable_projection(&wrong_path, &identity, &receipts, &factories).is_err());
+    receipts[0].plugin_id = "stdio";
+    assert!(validate_native_openable_projection(&provider, &identity, &receipts, &factories).is_err());
+    receipts[0].plugin_id = "stdio-video";
+    receipts.push(receipts[0].clone());
+    assert!(validate_native_openable_projection(&provider, &identity, &receipts, &factories).is_err());
+    receipts.clear();
+    assert!(validate_native_openable_projection(&provider, &identity, &receipts, &factories).is_err());
+}
+
+#[test]
 fn catalog_projection_budget_matches_serde_and_refuses_before_overdraw() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../📇️catalog/🧪️tests/🧫️fixtures/📇️native-catalog-surface/🧪️budget.json")).unwrap();
     for row in fixture["cases"].as_array().unwrap() {

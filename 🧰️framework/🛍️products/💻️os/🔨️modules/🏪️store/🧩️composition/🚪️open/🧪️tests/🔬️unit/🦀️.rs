@@ -406,3 +406,17 @@ fn member_open_request_ignores_the_stepping_caller_identity_and_follows_the_slot
     assert_eq!(unscoped.step_input(&mut cx), MemberOpenInputStep::Rejected(MemberOpenDiagnostic::Stale), "no installed slot identity is unscoped, not current");
     retire_request(&mut unscoped);
 }
+
+#[test]
+fn direct_copy_admission_retains_and_retires_its_archived_parent() {
+    let mut pages = OwnedSchemaDecodePages::try_with_credits(OwnedSchemaDecodeCredits { maximum_pages: 1, maximum_bytes: 1 }).unwrap();
+    pages.admit_page(OwnedSchemaDecodePage::try_from_slice(&[1]).unwrap()).unwrap();
+    pages.seal().unwrap();
+    let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.test.member".into(), standard: "1".into(), subset: "*".into() };
+    let expected = ArtifactRef { artifact_id: "child".into(), dialect: dialect.clone() };
+    let owner = OwnerRef { parent: ArtifactRef { artifact_id: "new".into(), dialect }, slot: "graph".into(), child_id: "child".into() };
+    let mut request = MemberOpenRequest::new(OperationId(1), Generation(1), 1000, expected, Some(owner), pages, semio_os_spr::ActorId("actor".into())).with_archived_parent_id("old".into()).admit(1).unwrap_or_else(|_| panic!("copy request refused"));
+    assert_eq!(request.archived_parent_id(), Some("old"));
+    retire_request(&mut request);
+    assert!(request.terminal_is_empty());
+}

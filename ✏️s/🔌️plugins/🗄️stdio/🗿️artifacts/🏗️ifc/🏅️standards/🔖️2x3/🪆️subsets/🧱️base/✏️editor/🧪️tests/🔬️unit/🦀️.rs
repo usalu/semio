@@ -56,3 +56,13 @@ fn natural_file_refuses_an_ifc4_schema_declaration() {
 async fn every_declared_action_has_a_handler() {
     semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<Ifc2x3AnyEditor>>(create_ifc2x3_any_editor).await;
 }
+
+#[test]
+fn new_document_exports_and_reopens_as_native() {
+    let create = Ifc2x3AnyEditor::reference_birth().expect("new IFC document");
+    let blank = create().expect("create a blank model");
+    assert!(blank.document.instances.is_empty());
+    let bytes = Ifc2x3AnyEditor::encode_natural_file(&blank).expect("export a new model");
+    let reopened = Ifc2x3AnyEditor::decode_natural_file(&bytes).expect("reopen the exported model");
+    assert_eq!(reopened, blank);
+}

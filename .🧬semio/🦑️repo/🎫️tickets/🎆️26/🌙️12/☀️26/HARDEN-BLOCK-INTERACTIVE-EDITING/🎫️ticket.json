@@ -1,0 +1,19 @@
+{
+  "title": "Harden Block interactive editing",
+  "emoji": "🖱️",
+  "status": "open",
+  "description": "Inspect and improve Block interactive editing, previews, accessibility and responsiveness with focused verification.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-BLOCK",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-26 22:33:57",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Inspect and improve Block interactive editing, previews, accessibility and responsiveness with focused verification.",
+      "llm": "codex"
+    }
+  ]
+}

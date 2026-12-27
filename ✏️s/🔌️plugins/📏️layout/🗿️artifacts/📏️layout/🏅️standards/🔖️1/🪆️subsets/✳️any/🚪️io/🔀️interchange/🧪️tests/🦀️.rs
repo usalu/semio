@@ -1,7 +1,7 @@
 //! 🧪️ Language-neutral interchange laws with independent file readers and writers.
 use semio_framework_test_fixtures::{fixture_bytes, fixture_text};
 use semio_s_artifact_draw_drawing_model::{
-    DrawingAttributes, DrawingImageAsset, DrawingImageBody, DrawingLayerBase, DrawingLayerNode,
+    DrawingAttributes, DrawingImageBody, DrawingLayerBase, DrawingLayerNode,
     DrawingTextBody, DrawingTransform, default_drawing_transform, font_family::DrawingFontFamily,
 };
 use semio_s_artifact_layout_layout_io::{
@@ -477,7 +477,7 @@ fn step_background_borrows_typed_originals_and_emits_real_geometry(){
   base: step_native_layer("background-picture", "Picture", DrawingTransform { x: 30.0, y: 40.0, ..default_drawing_transform() }),
   image_key: "picture-source".into(), width: 10.0, height: 8.0, crop: None,
  }));
- drawing.assets.insert("picture-source", DrawingImageAsset { width: 1, height: 1, samples: vec![[137, 80, 78, 255]].into() });
+ drawing.assets.insert("picture-source", semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1, 1, vec![[137, 80, 78, 255]]).expect("one pixel encodes"));
  let mut doc=document("Background");
  doc.pages.push(page("page-1".into(),200.0,300.0));
  finish_document(&mut doc);

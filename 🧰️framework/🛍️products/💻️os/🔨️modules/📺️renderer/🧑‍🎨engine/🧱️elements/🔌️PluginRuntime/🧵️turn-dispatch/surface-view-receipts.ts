@@ -26,10 +26,16 @@ export type SurfaceViewNotification = Readonly<{ kind: "requested" | "completed"
 
 /** 📬️ Retains the exact receipt for each currently requested surface of one actor lifetime. */
 export class SurfaceViewReceipts {
+  private readonly lifetime: () => ActorInstanceLifetime | null;
+  private readonly capacity: number;
   private readonly entries = new Map<string, Entry>();
   private readonly listeners = new Set<(event: SurfaceViewNotification) => void>();
   private disposed = false;
-  constructor(private readonly lifetime: () => ActorInstanceLifetime | null, private readonly capacity = 256) {}
+
+  constructor(lifetime: () => ActorInstanceLifetime | null, capacity = 256) {
+    this.lifetime = lifetime;
+    this.capacity = capacity;
+  }
 
   expect(surface: string, sequence: bigint, focusedWindowId: string | null, focusGeneration?: number): void {
     this.expectMany([{ surface, sequence, focusedWindowId, focusGeneration }]);

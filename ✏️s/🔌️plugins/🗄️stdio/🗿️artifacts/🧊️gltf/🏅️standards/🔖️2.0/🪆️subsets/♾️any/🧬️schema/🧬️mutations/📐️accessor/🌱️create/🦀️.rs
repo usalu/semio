@@ -18,6 +18,8 @@ pub struct GltfCreateAccessorPayload {
     pub kind: GltfAccessorType,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub accessor: Option<Box<GltfAccessor>>,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfCreateAccessorPayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
@@ -25,7 +27,7 @@ pub fn validate(payload: &GltfCreateAccessorPayload, base: &GltfSnapshot) -> Res
         return Err(reject("gltf.mutation.insert-out-of-range", "document/accessors", "position must be within the collection"));
     }
     let lengths = GltfLengths::after_insert(base, GltfTopLevelFamily::Accessors);
-    if let Some(record) = &payload.accessor {
+    if let Some(record) = payload.accessor.as_ref().filter(|_| !payload.restoring) {
         if !(record.component_type == payload.component_type && record.count == payload.count && record.kind == payload.kind) {
             return Err(reject("gltf.mutation.record-mismatch", "document/accessors", "the record must carry the fields the payload names"));
         }

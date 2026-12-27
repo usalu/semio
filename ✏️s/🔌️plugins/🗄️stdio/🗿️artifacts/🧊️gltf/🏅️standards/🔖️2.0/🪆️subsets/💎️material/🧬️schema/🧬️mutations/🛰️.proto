@@ -18,6 +18,18 @@ import "🖼️image/🔀️reorder/🛰️.proto";
 import "💎️material/🔀️reorder/🛰️.proto";
 import "🎛️sampler/🔀️reorder/🛰️.proto";
 import "🎨️texture/🔀️reorder/🛰️.proto";
+import "💎️material/🏷️rename/🛰️.proto";
+import "💎️material/🎨️change-base-color/🛰️.proto";
+import "💎️material/🪩️change-metallic-roughness/🛰️.proto";
+import "💎️material/💡️change-emissive/🛰️.proto";
+import "💎️material/✂️change-alpha-cutoff/🛰️.proto";
+import "💎️material/🧵️change-texture/🛰️.proto";
+import "💎️material/🏔️change-normal-scale/🛰️.proto";
+import "💎️material/🌘️change-occlusion-strength/🛰️.proto";
+import "💎️material/🧩️change-extensions/🛰️.proto";
+import "🎨️texture/📝️change/🛰️.proto";
+import "🎛️sampler/📝️change/🛰️.proto";
+import "🖼️image/📝️change/🛰️.proto";
 
 message GltfMaterialMutation {
   oneof mutation {
@@ -39,5 +51,17 @@ message GltfMaterialMutation {
     GltfReorderMaterialsPayloadV1 reorder_materials = 16;
     GltfReorderSamplersPayloadV1 reorder_samplers = 17;
     GltfReorderTexturesPayloadV1 reorder_textures = 18;
+    GltfChangeMaterialNameMutationV1 change_material_name = 19;
+    GltfChangeMaterialBaseColorMutationV1 change_material_base_color = 20;
+    GltfChangeMaterialMetallicRoughnessMutationV1 change_material_metallic_roughness = 21;
+    GltfChangeMaterialEmissiveMutationV1 change_material_emissive = 22;
+    GltfChangeMaterialAlphaCutoffMutationV1 change_material_alpha_cutoff = 23;
+    GltfChangeMaterialTextureMutationV1 change_material_texture = 24;
+    GltfChangeMaterialNormalScaleMutationV1 change_material_normal_scale = 25;
+    GltfChangeMaterialOcclusionStrengthMutationV1 change_material_occlusion_strength = 26;
+    GltfChangeMaterialExtensionsMutationV1 change_material_extensions = 27;
+    GltfChangeTextureMutationV1 change_texture = 28;
+    GltfChangeSamplerMutationV1 change_sampler = 29;
+    GltfChangeImageMutationV1 change_image = 30;
   }
 }

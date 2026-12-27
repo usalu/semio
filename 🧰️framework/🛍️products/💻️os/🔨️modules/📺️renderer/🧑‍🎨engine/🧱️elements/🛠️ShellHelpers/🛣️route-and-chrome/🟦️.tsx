@@ -63,13 +63,13 @@ import { type ExtraWindowInstance } from "../../🐚️Shell/🗃️state-shapes
 import { UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
 import type { BrowserActorUiPatchVerdictV1 } from "@semio-tech/framework/browser-bundle/patch-handoff";
 import {
-  loadPluginModule,
   pluginLoadProgressAt,
   pluginLoadRemainingMs,
   PLUGIN_LOAD_IDLE_TIMEOUT_MS,
   retainedSectionValueV1,
   type PluginWasmHandle
 } from "../../🔌️PluginRuntime/🟦️.tsx";
+import { preparePluginModule, type PreparedPluginModule } from "../../🔌️PluginRuntime/🧩️module-loader/🟦️.ts";
 import {
   currentShellLocaleV1,
   type FrozenLabel,
@@ -461,18 +461,23 @@ export function pluginShouldReceiveContributions(pluginId: string, sessionPlugin
  * rather than throwing — the shell's own per-plugin isolation.
  *
  * 🛑️ `signal` is the shell's install-band cancel. It is raced explicitly rather than only handed to
- * {@link loadPluginModule}, because the point of a cancel control is that the AWAIT settles now; the
- * underlying fetch finishes into the loader's own cache, so a re-request finds it warm. A cancelled
- * load is not a fault and is logged as such. */
-export async function loadPluginModuleResilient(pluginId: string, moduleUrl: string, signal?: AbortSignal, manifestPluginId: string = pluginId): Promise<PluginWasmHandle | null> {
+ * {@link preparePluginModule}, because the point of a cancel control is that the await settles now; a
+ * late prepared handle is disposed without publication. A cancelled load is not a fault. */
+export async function preparePluginModuleResilient(pluginId: string, moduleUrl: string, signal?: AbortSignal, manifestPluginId: string = pluginId): Promise<PreparedPluginModule | null> {
   const startedAtMs = Date.now();
   let timer = 0;
+  let claimed = false;
+  let pending: Promise<PreparedPluginModule> | undefined;
+  let cancel: (() => void) | undefined;
   try {
     if (signal?.aborted === true) throw new Error(`plugin-install.cancelled: ${pluginId}`);
-    return await Promise.race([
-      loadPluginModule(pluginId, moduleUrl, signal, manifestPluginId),
+    pending = preparePluginModule(pluginId, moduleUrl, signal, manifestPluginId);
+    const prepared = await Promise.race([
+      pending,
       new Promise<never>((_, reject) => {
-        signal?.addEventListener("abort", () => reject(new Error(`plugin-install.cancelled: ${pluginId}`)), { once: true });
+        cancel = () => reject(new Error(`plugin-install.cancelled: ${pluginId}`));
+        signal?.addEventListener("abort", cancel, { once: true });
+        if (signal?.aborted) cancel();
       }),
       new Promise<never>((_, reject) => {
         const arm = () => {
@@ -486,13 +491,30 @@ export async function loadPluginModuleResilient(pluginId: string, moduleUrl: str
         arm();
       }),
     ]);
+    claimed = true;
+    return prepared;
   } catch (error) {
     if (signal?.aborted === true) console.debug(`plugin install cancelled ${pluginId}`);
     else console.error("program load failed", pluginId, error);
     return null;
   } finally {
     if (timer) window.clearTimeout(timer);
+    if (cancel) signal?.removeEventListener("abort", cancel);
+    if (!claimed && pending) void pending.then(prepared => prepared.handle.dispose().catch(error => console.warn(`plugin ${pluginId} late cleanup failed`, error)), () => undefined);
   }
+}
+
+/** 🔌️ Loads and publishes a plugin under the idle-progress deadline. */
+export async function loadPluginModuleResilient(pluginId: string, moduleUrl: string, signal?: AbortSignal, manifestPluginId: string = pluginId): Promise<PluginWasmHandle | null> {
+  const prepared = await preparePluginModuleResilient(pluginId, moduleUrl, signal, manifestPluginId);
+  if (!prepared) return null;
+  if (signal?.aborted) { await prepared.handle.dispose().catch(error => console.warn(`plugin ${pluginId} cleanup failed`, error)); return null; }
+  try { prepared.publish(); } catch (error) {
+    console.error("program publication failed", pluginId, error);
+    await prepared.handle.dispose().catch(cleanupError => console.warn(`plugin ${pluginId} cleanup failed`, cleanupError));
+    return null;
+  }
+  return prepared.handle;
 }
 
 /** 🎬️ The install band's own copy — the React twin of the wgpu shell's `plugin.install.*` chrome
@@ -787,6 +809,11 @@ export function historyLaneNoticeV1(fault: { readonly code?: string; readonly ca
   return code === undefined || notice === undefined ? null : { text: notice[currentShellLocaleV1()].replace("{n}", String(editCount)), kind: "warning", code };
 }
 
+/** ⚠️ The warning a history at `percent` of its room earns: `null` below 80. */
+export function historyRoomNoticeV1(percent: number): ShellNoticeV1 | null {
+  return percent >= 80 ? historyLaneNoticeV1({ code: "history.nearly-full" }, percent) : null;
+}
+
 /** 🔕️ The notice a refused dispatch earns: a history-edit refusal ({@link historyRefusalNoticeV1}, keeping the fault's
  * severity) or a history-lane refusal ({@link historyLaneNoticeV1}); `null` for a silent refusal
  * ({@link HISTORY_SILENT_REFUSALS_V1}) and for any other fault — never a raw code. */
@@ -902,6 +929,8 @@ export function commandRejectionNoticeV1(rejection: CommandRejectionV1): ShellNo
   const codes = rejection.messages.map((message) => message.code);
   const history = codes.map(historyRefusalCodeV1).find((code) => code !== null);
   if (history !== undefined && history !== null) return historyRefusalNoticeV1(history);
+  const full = historyLaneNoticeV1({ code: codes.find((code) => code === "history.hub-full") }, 0);
+  if (full !== null) return full;
   const reason = codes.includes("mutation.invariant") ? "ui.conflict.hubConcurrentInvariant" : codes.includes("mutation.clamped") ? "ui.conflict.hubConcurrentEdit" : null;
   const rejected = String(shellLabel("ui.conflict.hubRejected"));
   return { text: reason === null ? rejected : `${rejected}: ${shellLabel(reason)}`, kind: "warning", code: "sync.command.rejected" };

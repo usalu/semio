@@ -1,10 +1,10 @@
 import { readNativeCallerAuthorityV1, withRepositoryExecutablePinV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
-import { withPlaygroundSessionV1 } from "../../../../../🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts";
+import { readPlaygroundSessionV1 } from "../../../../../🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts";
 import { createIssuedResourceControlV1, createRequestedIssuedResourceControlV1, requireIssuedResourceControlInvocationV1, requireIssuedResourceControlRefinementV1, type ScriptInvocation } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { createAssetHttpServerV1 } from "../../../../../../../../🔨️modules/🖼️assets/📦️packages/🟦️typescript/🔍️resolver/🧭️dispatch/🟦️.ts";
 import { PLAYGROUND_ASSET_PROVIDERS_V1 } from "../../../../../🔌️plugin/📇️registry/🎮️playground/🖼️assets/🧩️composition/🟦️.ts";
 import { playgroundNativeHostArtifactV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎮️playground/🟦️.ts";
-import { compilerAdmissionBudgetV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
+import { compilerAdmissionBudgetV1, scriptCompilerAdmissionControlV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { runOwnedCommand } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
 import { checkResourceLeaseControl, type ResourceLeaseControl } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { once } from "node:events";
@@ -15,22 +15,23 @@ import { Server } from "node:http";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { withNativeRendererBinaryV1 } from "../🏗️compiler/🦀️native/📜️script.ts";
 import { nativeRuntimeDirectory, withNativeRuntimeV1 } from "./📦️modules/🟦️.ts";
+import { withNativeGenerationBrokerV1 } from "./📦️modules/🎫️generation/🟦️.ts";
 import type { NativeRuntimeManifestV1 } from "./📦️modules/📋️contract/🟦️.ts";
 
 const registryPath = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry";
 export function nativeRunnerEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(source).filter(([key]) => {
     const normalized = key.toUpperCase();
-    return !["S_USER", "VITE_S_USER", "S_HUB_URL"].includes(normalized) && !/TOKEN|SESSION|CREDENTIAL|BEARER|CAPABILITY|AUTHORIZATION|COOKIE/.test(normalized);
+    return !["S_USER", "VITE_S_USER", "S_HUB_URL", "SEMIO_NATIVE_GENERATION_FD"].includes(normalized) && !/TOKEN|SESSION|CREDENTIAL|BEARER|CAPABILITY|AUTHORIZATION|COOKIE/.test(normalized);
   }).concat([["SEMIO_DIRECT_CHILD_BENIGN", "preserved"]]));
 }
 /** 🪢️ Lends the pinned native command to an owner that retains its own protected child authority. */
-export type NativeOwnedLaunchV1=(binary:string,args:readonly string[],environment:NodeJS.ProcessEnv,cwd:string,control:ResourceLeaseControl,mountedPlugins:readonly string[])=>Promise<void>;
-export async function runNativeBinary(executable:string,args:readonly string[],environment:NodeJS.ProcessEnv,cwd:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,launch?:NativeOwnedLaunchV1,mountedPlugins:readonly string[]=[]):Promise<void>{
- requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);const capturedArgs=Object.freeze([...args]),capturedEnvironment=Object.freeze({...environment});const execute=async(binary:string,control:ResourceLeaseControl)=>{requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlRefinementV1(phaseControl,control);if(launch)await launch(binary,capturedArgs,nativeRunnerEnvironment(capturedEnvironment),cwd,control,mountedPlugins);else{const budget=compilerAdmissionBudgetV1(control);await runOwnedCommand(binary,[...capturedArgs],cwd,"native:execution",budget,{env:nativeRunnerEnvironment(capturedEnvironment),signal:control.signal,onProgress:async()=>{checkResourceLeaseControl(control);await control.publish({resource:"native:execution",mode:"shared",elapsedMs:0});checkResourceLeaseControl(control);await control.yieldContinuation();checkResourceLeaseControl(control);}});}checkResourceLeaseControl(control);};
+export type NativeOwnedLaunchV1=(binary:string,args:readonly string[],environment:NodeJS.ProcessEnv,cwd:string,control:ResourceLeaseControl,mountedPlugins:readonly string[],generationBootstrap?:string)=>Promise<void>;
+export async function runNativeBinary(executable:string,args:readonly string[],environment:NodeJS.ProcessEnv,cwd:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,launch?:NativeOwnedLaunchV1,mountedPlugins:readonly string[]=[],generationBootstrap?:string):Promise<void>{
+ requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);const capturedArgs=Object.freeze([...args]),capturedEnvironment=Object.freeze({...environment});const execute=async(binary:string,control:ResourceLeaseControl)=>{requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlRefinementV1(phaseControl,control);if(launch){await launch(binary,capturedArgs,nativeRunnerEnvironment(capturedEnvironment),cwd,control,mountedPlugins,generationBootstrap);}else{const budget=compilerAdmissionBudgetV1(control),env=nativeRunnerEnvironment(capturedEnvironment);if(generationBootstrap!==undefined)env.SEMIO_NATIVE_GENERATION_FD="3";await runOwnedCommand(binary,[...capturedArgs],cwd,"native:execution",budget,{env,control,signal:control.signal,...generationBootstrap===undefined?{}:{auxiliaryInput:{version:1,text:generationBootstrap}},onProgress:async()=>{checkResourceLeaseControl(control);await control.publish({resource:"native:execution",mode:"shared",elapsedMs:0});checkResourceLeaseControl(control);await control.yieldContinuation();checkResourceLeaseControl(control);}});}checkResourceLeaseControl(control);};
  if(isAbsolute(executable))return withRepositoryExecutablePinV1({workspace:readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot,invocation,phaseControl,source:executable},execute);if(launch)throw Error("Protected Native launch requires an absolute pinned executable");return execute(executable,phaseControl);
 }
-export async function runNativeSession(executable: string, args: readonly string[], environment: NodeJS.ProcessEnv, cwd:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,startAssets?: () => Server,launch?:NativeOwnedLaunchV1,mountedPlugins:readonly string[]=[]): Promise<void> {
+export async function runNativeSession(executable: string, args: readonly string[], environment: NodeJS.ProcessEnv, cwd:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,startAssets?: () => Server,launch?:NativeOwnedLaunchV1,mountedPlugins:readonly string[]=[],generationBootstrap?:string): Promise<void> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);const signal=phaseControl.signal;
   const server=startAssets?.();let failed=false;
   try {
@@ -38,7 +39,7 @@ export async function runNativeSession(executable: string, args: readonly string
     const address = server?.address();
     if (server && (!address || typeof address === "string")) throw new Error("Native asset server needs a TCP address");
     const env = { ...environment, ...(address && typeof address !== "string" ? { SEMIO_ASSET_BASE_URL: `http://127.0.0.1:${address.port}` } : {}) };
-    await runNativeBinary(executable,args,env,cwd,invocation,phaseControl,launch,mountedPlugins);
+    await runNativeBinary(executable,args,env,cwd,invocation,phaseControl,launch,mountedPlugins,generationBootstrap);
   }catch(error){failed=true;throw error;}finally{
     const failures:unknown[]=[];if(server){try{server.closeAllConnections();}catch(error){failures.push(error);}try{await new Promise<void>((accept,refuse)=>server.close(error=>error?refuse(error):accept()));}catch(error){failures.push(error);}}if(!failed&&failures.length)throw failures[0];
   }
@@ -78,8 +79,9 @@ function selection(args: string[]): { variant: string; profile: "prototype" | "r
 /** 🏃️ Runs the `RunScript` command under the caller's roots and invocation. */
 export async function runRunScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, args: string[],ownedLaunch?:NativeOwnedLaunchV1): Promise<void> {
   const {variant,profile,axes,smoke,drawRasterProof}=selection(args),repo=context.repoRoot;if(profile!==readNativeCallerAuthorityV1(context.invocation.capabilities).original.buildMode)throw new Error("Native run must match actual Original mode");
-  await withPlaygroundSessionV1(repo,context.invocation,variant,async(_session,projection,control)=>{
-  return withNativeRuntimeV1(repo,context.invocation,variant,control,async(runtime,manifest,runtimeControl)=>{
+  const {projection}=await readPlaygroundSessionV1(repo,context.invocation,variant);
+  const bootControl=scriptCompilerAdmissionControlV1(context.invocation,"browser:session-reader",0);
+  await withNativeRuntimeV1(repo,context.invocation,variant,bootControl,async(runtime,manifest,runtimeControl)=>{
   const catalog=projection.playgrounds;
   const row = catalog.find((entry: { variant: string }) => entry.variant === variant);
   if (!row) throw new Error(`Unknown native playground: ${variant}`);
@@ -91,15 +93,23 @@ export async function runRunScript(context: Readonly<{ root: string; repoRoot: s
   const environment = nativeLaunchEnvironmentV1(context.invocation,{...process.env,SEMIO_PLUGIN:variant,SEMIO_RENDERER:"wgpu",SEMIO_BUILD_MODE:profile,SEMIO_PLUGIN_MODULES:runtime,SEMIO_RUNTIME_ASSETS:repo,...(rasterPin === undefined ? {} : { SEMIO_DRAW_AUTHORED_RASTER_SHA256: rasterPin })},declaration,Date.now());
   const assetDeclarations = row.assets.map(({ app: _app, ...declaration }) => declaration);
   const assets = assetDeclarations.length ? () => createAssetHttpServerV1(repo,0,assetDeclarations,PLAYGROUND_ASSET_PROVIDERS_V1) : undefined;
-  const launch = (binary: string, control: ResourceLeaseControl) =>
-    runNativeSession(binary,command,environment,repo,context.invocation,control,assets,ownedLaunch,Object.freeze(manifest.modules.map(row=>row.pluginId))); 
+  const readModules=async(brokerControl:ResourceLeaseControl)=>{
+    const {session,projection}=await readPlaygroundSessionV1(repo,context.invocation,variant,brokerControl);
+    const entries=new Map(projection.entries.map(entry=>[entry.pluginId,entry]));
+    return session.plugins.map(plugin=>{
+      const entry=entries.get(plugin.pluginId);
+      if(!entry)throw Error("Missing Native component declaration: "+plugin.pluginId);
+      return {pluginId:entry.pluginId,cratePath:entry.cratePath,consumes:plugin.consumes};
+    });
+  };
+  const launch = (binary: string, control: ResourceLeaseControl, abiDigest?: string) => {
+    const execute=(bootstrap?:string)=>runNativeSession(binary,command,environment,repo,context.invocation,control,assets,ownedLaunch,Object.freeze(manifest.modules.map(row=>row.pluginId)),bootstrap);
+    if(!abiDigest)return execute();
+    return withNativeGenerationBrokerV1(repo,context.invocation,readModules,control,abiDigest,bootstrap=>execute(bootstrap));
+  };
   const binary = playgroundNativeHostArtifactV1(repo,row.nativeHost,profile);
-  if(binary){
-    if(!existsSync(binary))throw Error("Missing native host artifact: "+binary);
-    return launch(binary,phase);
-  }
+  if(binary){if(!existsSync(binary))throw Error("Missing native host artifact: "+binary);return launch(binary,phase);}
   return withNativeRendererBinaryV1(resolve(context.root,"../📦️packages/🦀️rust"),profile,repo,context.invocation,phase,launch);
-  });
   });
 }
 

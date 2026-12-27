@@ -17,7 +17,7 @@ pub mod identity;
 pub mod keys;
 #[path = "../🎬️scene/📋️prepare/🦀️.rs"]
 pub mod preparation;
-pub use semio_s_artifact_draw_drawing_scene_support::raster;
+pub use semio_s_artifact_draw_drawing_scene_support::{picture,raster};
 #[path = "../🎬️scene/🧹️retire/🦀️.rs"]
 pub mod retirement;
 #[path = "../🎬️scene/🔤️text/🦀️.rs"]

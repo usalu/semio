@@ -1,0 +1,5 @@
+# Candidate dependency restoration
+
+Both plugin install and reload imported an absent lifecycle helper. The restored owner projects device-local manifests, validates the required dependency graph after replacing a candidate (including dependents' version pins), and protects transitive prerequisites during publication. It rejects active wait cycles, releases wait edges on success or failure, and reference-counts reservations so simultaneous candidates do not prematurely free each other's prerequisites. On-demand dependencies do not gate loading or retirement; hub catalog programs do not enter the device-local graph.
+
+The language-neutral fixture covers present, missing, mismatched, reverse-dependent, cyclic and on-demand edges. The focused tests additionally use graphlib as an independent cycle and dependent oracle and check transitive reservations and cleanup. Missing-import red run `20261226T221801042Z-26264-itzs75` was followed by nine passing tests and nineteen assertions in `20261226T221831618Z-27930-w6u2ba`. Read-only import run `20261226T221858902Z-29232-95tokd` resolved all six symbols. No full build or browser run was started.

@@ -57,6 +57,7 @@ variant = "stdio-ifc-4x3"
 app = "s.stdio.ifc@4x3/*#editor"
 aliases = ["stdio ifc 4x3"]
 ports = { react = 6222, wgpu = 6322 }
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/🏗️stdio-ifc/🧬️schema/🔣️.json"
 
 [[package.metadata.semio.playground]]
 variant = "stdio-bcf"

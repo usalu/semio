@@ -48,7 +48,7 @@ import {
 import { SpawnedWorkspaceStoreV1 } from "../🪟️spawned-program/🗂️workspace/🟦️.ts";
 import { programHistoryKeyV1, programHistoryProjectionsAfterPatchV1, createProgramHistoryStoreV1, spawnedIdOfWindowInstanceV1, spawnedPanelBodyKeyV1, createSpawnedRefreshLedgerV1 } from "../🪟️spawned-program/🟦️.ts";
 import { type InputOutcomeV1, type ShellInputActionV1 } from "../🎯️input-ledger/🟦️.ts";
-import { type UiPreferencesConfigMutation } from "@semio-tech/framework/config/mutations";
+import type { LocalDocument, UiPreferencesConfigMutation } from "@semio-tech/framework/config/mutations";
 import {
   type ContextMenuItem,
   DEFAULT_UI_DRIVER,
@@ -73,7 +73,7 @@ import { UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { parsePanelState, type SpawnedAppEntry } from "../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { type ActiveSession, type LoadedProgramState, localProgramsV1, type SpaceProgramEntry } from "../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { EMPTY_SHELL_DEFAULTS, EMPTY_SHELL_LOCKS, type FrameworkOsDefaults, isEphemeralShellBrand, resolveBootExampleId, type ResolvedShellLocks } from "../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
-import { type ExtraWindowInstance } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
+import { type ExtraWindowInstance, ownedByReplacedInstanceV1, windowKeyRetiredV1 } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { useExclusivePanelDispatchV1 } from "../🪟️panel-exclusivity/🟦️.ts";
 import { createLocalInteractionStoreV1, initialShellState, shellReducer } from "../../🐚️Shell/🕹️shell-store/🟦️.ts";
 import type { ViewModel } from "../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
@@ -161,9 +161,10 @@ export type ShellForwardSlots = {
     renameCurrentDocument: () => Promise<void>;
     exportMediaFile: (target: ActiveSession, current: () => boolean, actionId: import("../../../🎬️media/📤️file/🟦️.ts").MediaFileExportActionIdV1) => Promise<void>;
     openNaturalFile: (dropped?: File, bind?: import("../📥️open-and-bind/🟦️.ts").NaturalBindV1 | null) => Promise<void>;
-    openKeptFile: (document: import("../🗂️local-catalog/🟦️.ts").LocalDocument, signal: AbortSignal, show?: boolean) => Promise<void>;
+    openKeptFile: (document: LocalDocument, signal: AbortSignal, show?: boolean) => Promise<void>;
     returnToProgram: (program: ActiveSession | null) => void;
     trackDocumentTransfer: (file: string, pluginId: string) => { readonly signal: AbortSignal; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void };
+    whenTransfersEnd: (ended: () => void) => (() => void) | undefined;
     notifyDocumentTransfer: (notice: DocumentTransferNoticeV1, file: string, kind: Severity, options?: DocumentTransferDetailV1) => void;
   }>;
   spawnedAppsRef: RefObject<readonly SpawnedAppEntry[]>;
@@ -232,7 +233,12 @@ export function useShellCoreState({
   /** 🕹️ This shell's local interaction ({@link createLocalInteractionStoreV1}) — outside `shellState`, so a hover never
    * re-renders the shell. */
   const [localInteraction] = useState(createLocalInteractionStoreV1);
-  const dispatch = useExclusivePanelDispatchV1(rawDispatch, shellState.layout.panels, () => scope.rootRef.current, () => Object.values(localInteraction.get().selection).some((entry) => entry.ids.length > 0));
+  const dispatchWithRetirement = useCallback((action: Parameters<typeof shellReducer>[1]) => {
+    if (action.type === "WINDOWS_RETIRED") scope.retireSelections(id => windowKeyRetiredV1(id, action));
+    if (action.type === "PROGRAM_INSTANCE_REPLACED") scope.retireSelections(id => ownedByReplacedInstanceV1(id, action));
+    rawDispatch(action);
+  }, [scope, rawDispatch]);
+  const dispatch = useExclusivePanelDispatchV1(dispatchWithRetirement, shellState.layout.panels, () => scope.rootRef.current, () => Object.values(localInteraction.get().selection).some((entry) => entry.ids.length > 0));
   const [localSourceRevisions] = useState(() => new LocalSourceRevisionRegistryV1());
   const [stagedActions] = useState(() => new StagedActionHost());
   useEffect(() => () => { void stagedActions.close(); }, [stagedActions]);
@@ -274,9 +280,9 @@ export function useShellCoreState({
    * program — the dispatch's target session, the completion's spawned instance, the snapshot's
    * instance — and defaults to the live session for the shell's own lanes. */
   const applyHistoryPatch = useCallback((patch: HistoryPatch | undefined, replace = false, owner?: { readonly pluginId: string; readonly instanceId: number }) => {
-    if (!patch) return;
+    if (!patch) return false;
     const key = programHistoryKeyV1(owner ?? sessionRef.current);
-    if (key === "") return;
+    if (key === "") return false;
     let applied = false;
     historyStore.update((projections) => {
       const next = programHistoryProjectionsAfterPatchV1(
@@ -300,6 +306,7 @@ export function useShellCoreState({
         dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: navbarExample });
       }
     }
+    return applied;
   }, []);
   const leftoverInspectionEpochRef = useRef(0);
   const [leftoverInspectionEpoch, setLeftoverInspectionEpoch] = useState(0);

@@ -123,7 +123,7 @@ pub fn block(snapshot: &Snapshot) -> Result<(Block3dSnapshot, Vec<HubDiagnostic>
     if block.vortices.is_empty() {
         block.vortices = object.into_iter().flat_map(|object| &object.vortices).map(|v| Block3dVortexTemplate { id: v.id.clone(), vortex_kind: v.vortex_kind.clone().unwrap_or_default(), position: v.position, direction: v.direction.unwrap_or([0.0, 0.0, 1.0]), radius: v.radius.unwrap_or_default(), label: v.label.clone() }).collect();
     }
-    let kinds: Vec<Block3dVortexKind> = catalogs.vortices.iter().filter(|row| block.vortices.iter().any(|vortex| vortex.vortex_kind == row.id)).map(|row| Block3dVortexKind { id: row.id.clone(), name: row.label.clone().unwrap_or_else(|| row.id.clone()), label: row.label.clone().unwrap_or_else(|| row.id.clone()), color: row.color.clone(), default_cable_kind: row.default_cable_kind.clone() }).collect();
+    let kinds: Vec<Block3dVortexKind> = catalogs.vortices.iter().map(|row| Block3dVortexKind { id: row.id.clone(), name: row.label.clone().unwrap_or_else(|| row.id.clone()), label: row.label.clone().unwrap_or_else(|| row.id.clone()), color: row.color.clone(), default_cable_kind: row.default_cable_kind.clone() }).collect();
     set_vortex_kinds(&mut block, &kinds);
     block.compatibility = snapshot.meta.kind_compatibility.iter().enumerate().map(|(index, rule)| BlockCompatibilityRule { id: format!("compatibility-{index}"), source: rule.source.clone(), target: rule.target.clone(), bidirectional: rule.bidirectional }).collect();
     let others = !snapshot.objects.is_empty() || !snapshot.attractions.is_empty() || !snapshot.target_volumes.is_empty() || !snapshot.references.is_empty() || catalogs.objects.len() > 1;
@@ -144,8 +144,8 @@ pub fn from_block(block: &Block3dSnapshot) -> (Snapshot, Vec<HubDiagnostic>) {
     let vortex_rows = vortex_kinds_of(block).into_iter().map(|row| semio_s_artifact_puzzle_3d_model::Puzzle3dCatalogVortexKind { id: row.id, code: None, label: Some(row.label), order: None, compatible_with: Vec::new(), description: String::new(), icon: String::new(), color: row.color, default_cable_kind: row.default_cable_kind }).collect();
     snapshot.meta.kind_catalogs = Some(Puzzle3dKindCatalogs { objects: vec![kind], vortices: vortex_rows, ..Puzzle3dKindCatalogs::default() });
     snapshot.meta.kind_compatibility = block.compatibility.iter().map(|rule| semio_s_artifact_puzzle_3d_model::Puzzle3dKindCompatibility { source: rule.source.clone(), target: rule.target.clone(), bidirectional: rule.bidirectional, important: false, specificity: Default::default() }).collect();
-    let lost = !block.attributes.is_empty() || !block.authors.is_empty() || block.object_kind.variant.is_some() || block.representations.iter().any(|r| !r.attributes.is_empty());
-    let diagnostics = lost.then(|| warning("puzzle3d.block3d.detail-dropped", "block variant, attributes and authors were not imported")).into_iter().collect();
+    let lost = !block.attributes.is_empty() || !block.authors.is_empty() || block.object_kind.variant.is_some() || block.representations.iter().any(|r| !r.attributes.is_empty()) || vortex_kinds_of(block).iter().any(|kind| kind.name != kind.label) || block.compatibility.iter().enumerate().any(|(index, rule)| rule.id != format!("compatibility-{index}"));
+    let diagnostics = lost.then(|| warning("puzzle3d.block3d.detail-dropped", "block variant, attributes, authors, vortex-kind names or compatibility IDs were not imported")).into_iter().collect();
     (snapshot, diagnostics)
 }
 

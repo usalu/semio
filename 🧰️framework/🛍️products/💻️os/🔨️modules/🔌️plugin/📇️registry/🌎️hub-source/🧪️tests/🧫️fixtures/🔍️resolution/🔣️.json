@@ -295,7 +295,10 @@
         "descriptorByteSha256": "c55575ab62f4fd61819493ee02232ebcfac371b3d792c6db9ae67cc232e3f326",
         "receiptSha256": "74da39902b5df614b2ff213e68762affaf3f0573a6b63c1e9a58216687f3246b",
         "dependencies": [
-          "stdio"
+          {
+            "pluginId": "stdio",
+            "version": "=0.1.0"
+          }
         ],
         "dialectArtifactKinds": [
           "s.flow.graph"
@@ -313,8 +316,14 @@
         "descriptorByteSha256": "c55575ab62f4fd61819493ee02232ebcfac371b3d792c6db9ae67cc232e3f326",
         "receiptSha256": "dd5329a32c362c1a567f71d67a3afbcaed0a656baa8dfdfa6892a368ff61ef91",
         "dependencies": [
-          "flow",
-          "stdio"
+          {
+            "pluginId": "flow",
+            "version": "=0.1.0"
+          },
+          {
+            "pluginId": "stdio",
+            "version": "=0.1.0"
+          }
         ],
         "dialectArtifactKinds": [],
         "extendsPluginId": "flow",
@@ -330,7 +339,10 @@
         "descriptorByteSha256": "c55575ab62f4fd61819493ee02232ebcfac371b3d792c6db9ae67cc232e3f326",
         "receiptSha256": "3eda0e0adfbf1fb53de0cb67f22819265c3b7049dfd9c8c4695d7e3693f6f759",
         "dependencies": [
-          "flow-extension-brep"
+          {
+            "pluginId": "flow-extension-brep",
+            "version": "=0.1.0"
+          }
         ],
         "dialectArtifactKinds": [],
         "extendsPluginId": "flow-extension-brep",
@@ -346,7 +358,10 @@
         "descriptorByteSha256": "c55575ab62f4fd61819493ee02232ebcfac371b3d792c6db9ae67cc232e3f326",
         "receiptSha256": "9fff5a38a144283a542bc2dcfa3546505cafd2e56470741243a17de764378dc7",
         "dependencies": [
-          "stdio"
+          {
+            "pluginId": "stdio",
+            "version": "=0.1.0"
+          }
         ],
         "dialectArtifactKinds": [
           "s.gis.gismap",
@@ -365,7 +380,10 @@
         "descriptorByteSha256": "c55575ab62f4fd61819493ee02232ebcfac371b3d792c6db9ae67cc232e3f326",
         "receiptSha256": "4d8d5f584cc6a0f040d4a0072a189d327ed9368529db406c521971cd8001ee6f",
         "dependencies": [
-          "loop-b"
+          {
+            "pluginId": "loop-b",
+            "version": "=0.1.0"
+          }
         ],
         "dialectArtifactKinds": [
           "s.loop.a"
@@ -383,7 +401,10 @@
         "descriptorByteSha256": "c55575ab62f4fd61819493ee02232ebcfac371b3d792c6db9ae67cc232e3f326",
         "receiptSha256": "93ec5cf6b972dc652da4d13826b59d67739e9d4f765ce8d9bcc2309f532e706d",
         "dependencies": [
-          "loop-a"
+          {
+            "pluginId": "loop-a",
+            "version": "=0.1.0"
+          }
         ],
         "dialectArtifactKinds": [],
         "extendsPluginId": null,
@@ -399,7 +420,10 @@
         "descriptorByteSha256": "c55575ab62f4fd61819493ee02232ebcfac371b3d792c6db9ae67cc232e3f326",
         "receiptSha256": "9d81d7c463c12d6b0bd01792a8814959edd260806b50939143e7cc12b290d32a",
         "dependencies": [
-          "missing"
+          {
+            "pluginId": "missing",
+            "version": "=0.1.0"
+          }
         ],
         "dialectArtifactKinds": [
           "s.orphan.orphan"
@@ -517,6 +541,15 @@
       "id": "unknown-plugin",
       "pluginId": "nothing",
       "closure": null
+    },
+    {
+      "id": "dependency-version-mismatch",
+      "pluginId": "gis",
+      "closure": null,
+      "versionOverride": {
+        "pluginId": "stdio",
+        "version": "0.1.1"
+      }
     }
   ],
   "ownerCases": [

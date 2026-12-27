@@ -25,7 +25,7 @@ export async function runBrowserMediaAppAcceptance(segments: readonly string[]):
   try {
     for (const specimen of fixture.cases) {
       const url = new URL(serve);
-      for (const [key, value] of Object.entries({ plugin: fixture.plugin, app: specimen.app, example: fixture.example, role: fixture.role, mode: fixture.mode })) url.searchParams.set(key, value);
+      for (const [key, value] of Object.entries({ plugin: specimen.plugin, app: specimen.app, example: fixture.example, role: fixture.role, mode: fixture.mode })) url.searchParams.set(key, value);
       const page = await context.newPage();
       page.on("console", (message) => { logs.push(`${specimen.id} ${message.type()} ${message.text()}`); });
       page.on("pageerror", (error) => { logs.push(`${specimen.id} pageerror ${error.message}`); });

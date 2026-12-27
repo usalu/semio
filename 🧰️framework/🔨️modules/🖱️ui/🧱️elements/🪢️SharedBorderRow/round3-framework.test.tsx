@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { uiDataLabel } from "../🎗️UiLabel/🟦️.tsx";
 import { Engagement } from "../🎮️Engagement/🟦️.tsx";
 import { Tree } from "../🌳️Tree/🟦️.tsx";
+import { WindowMeasuresTree, WindowMeasureTreeLeaf } from "../🌳️Tree/🔢️window-measures/🟦️.tsx";
 import { ControlTree } from "../🌳️Tree/🕹️control-tree/🟦️.tsx";
 import { dockedAnchorRect } from "../🗨️Popover/🟦️.tsx";
 
@@ -69,7 +70,12 @@ describe("round 3 framework shared-border findings", () => {
   it("keeps native scrollbars out of window and pane bodies so rows reach the frame edge", () => {
     const names = read("../../🔨️modules/🎨️chrome-class-names/🟦️.ts");
     for (const name of ["windowEngagementBodyClass", "utilityBarBodyClass", "windowMeasuresBodyClass"]) expect(names).toMatch(new RegExp(`${name} = "ui-scrollbar-hidden `));
-    expect(read("../📌️WindowPane/🟦️.tsx")).toContain('bodyClassName = "ui-scrollbar-hidden overflow-y-auto p-single"');
+    for (const name of ["windowEngagementBodyClass", "utilityBarBodyClass", "windowMeasuresBodyClass"]) {
+      const body = names.split(`${name} = "`)[1]!.split('"')[0]!;
+      expect(body).toContain("overscroll-contain");
+      expect(body).not.toMatch(/\b(?:gap|p[xy]?)-/);
+    }
+    expect(read("../📌️WindowPane/🟦️.tsx")).toContain('bodyClassName = "ui-scrollbar-hidden min-h-0 min-w-0 overflow-auto overscroll-contain"');
     expect(css).toMatch(/\.ui-scrollbar-hidden \{\s*scrollbar-width: none;\s*&::-webkit-scrollbar \{\s*display: none;/);
   });
   it("sizes unanchored panel tab strips like the chip row so they share the chrome frame line", () => {
@@ -97,6 +103,18 @@ describe("round 3 framework shared-border findings", () => {
     const row = render(<ControlTree controls={[{ path: "A/x", controlKind: "number", value: 1, onChange: () => {} }]} />).container.querySelector('[data-slot="control-tree-row"]')!;
     expect(row.getAttribute("data-shared-border-frame")).toBe("");
     expect(row.getAttribute("data-shared-border-edges")).toBe("bottom");
+  });
+  it("shares one bottom edge and adjacent label and value cells in editor trees", () => {
+    const { container } = render(<>
+      <ControlTree controls={[{ path: "x", controlKind: "number", value: 1, onChange: () => {} }]} />
+      <WindowMeasuresTree><WindowMeasureTreeLeaf label={uiDataLabel("Y")}><input /></WindowMeasureTreeLeaf></WindowMeasuresTree>
+    </>);
+    for (const slot of ["control-tree-row", "window-measure-tree-row"]) {
+      const row = container.querySelector(`[data-slot="${slot}"]`)!;
+      expect(row.getAttribute("data-shared-border-edges")).toBe("bottom");
+      expect(row.querySelectorAll(":scope > [data-shared-border-cell]")).toHaveLength(2);
+      expect(row.className).not.toMatch(/\bgap-/);
+    }
   });
   it("keeps layout stories filled, reserves window control width for the measures pane, and parks the Layout panel folded", () => {
     for (const story of ["../🪟️Window/📖️stories/🧪️.story.tsx", "../🎨️Canvas/📖️stories/🧪️.story.tsx", "../📐️Layout/📖️stories/🧪️.story.tsx"]) expect(read(story)).not.toMatch(/<Window id="[^"]+" defaultSize/);

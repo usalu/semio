@@ -5,8 +5,8 @@ use super::{Known, absolute, holds, learn, note_echo, wall, fault, holds_publish
 use semio_framework_replica_boundary::hash::hash_file;
 use semio_framework_replica_engine_sets::{commit_set, gate_record, Condition, File, Member, State};
 use semio_framework_replica_journal::blob::blob_path;
-use semio_framework_replica_tiers::{base_guard_verdict, BaseGuard, Relation, SetVerdict, SET_HORIZON_SECONDS};
-use std::{collections::{BTreeSet, HashSet}, fs};
+use semio_framework_replica_tiers::{base_guard_verdict, open_set_held, BaseGuard, Relation, SetVerdict, SET_ABANDON_SECONDS, SET_HORIZON_SECONDS};
+use std::{collections::{BTreeMap, BTreeSet, HashSet}, fs};
 
 /// 🧳️ What the gate decided for one turn: the members it committed (path, hlc, sha256) and the paths that must wait out of the ordinary apply.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -40,6 +40,32 @@ fn state_of(replica: &mut impl Follower, member: &Member, left: &HashSet<String>
     }
 }
 
+/// 🧳️ Holds back the queued paths whose put belongs to a set its author has not completed (`origins/<origin>/open-set.json`): none of them lands before the completion mark, however long it takes; the finding names the author and the number and turns louder after the abandon time of a set.
+fn hold_open_sets(replica: &mut impl Follower, queue: &std::collections::VecDeque<String>, now: u64) -> HashSet<String> {
+    let mut queued: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
+    for path in queue {
+        let Some(entry) = replica.manifest().get(path) else { continue };
+        if let Some(origin) = entry.hlc.splitn(3, '-').nth(2) { queued.entry(origin.to_owned()).or_default().push((path.clone(), entry.hlc.clone())); }
+    }
+    let mut held = HashSet::new();
+    for (origin, rows) in queued {
+        let file = replica.settings().store.join("v1").join("origins").join(&origin).join("open-set.json");
+        let Some(record) = fs::read(file).ok().and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok()).filter(|value| value["complete"] == false) else { continue };
+        let id = record["id"].as_str().unwrap_or_default();
+        let released = fs::read_to_string(replica.settings().worktree.join(".cache").join("f").join("released-sets.jsonl")).unwrap_or_default().lines().filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok()).filter(|row| row["origin"] == origin.as_str() && row["id"] == id).filter_map(|row| row["count"].as_u64()).max().unwrap_or(0);
+        let queued: Vec<(&str, &str)> = rows.iter().map(|row| (row.0.as_str(), row.1.as_str())).collect();
+        let waiting = open_set_held(&record, released as usize, &queued);
+        let Some((path, hlc)) = rows.iter().find(|row| waiting.contains(&row.0)).map(|row| (row.0.clone(), row.1.clone())) else { continue };
+        let members = record["count"].as_u64().unwrap_or(0).saturating_sub(released);
+        let started = record["id"].as_str().and_then(|id| semio_framework_replica_journal::hlc::parse_hlc(id).ok()).map_or(now, |at| at.ms);
+        let kind = if now.saturating_sub(started) / 1000 >= SET_ABANDON_SECONDS { "set-stuck" } else { "set-incomplete" };
+        fault(replica, kind, &path, &hlc, &members.to_string());
+        held.extend(waiting);
+    }
+    if held.is_empty() && !queue.is_empty() { for kind in ["set-incomplete", "set-stuck"] { replica.faults_mut().resolve_kind(kind); } }
+    held
+}
+
 /// 🚦️ Gates the queued paths of one follow turn: a set whose members are all ready is committed with one atomic swap, a set that waits, is vetoed or fails to commit keeps its members out of the ordinary apply, a conflicting member leaves the set (a `conflict-detected` event of reason `set`) and is applied like any other path. A set whose first event is older than the horizon is released without a look at the disk (its verdict never depends on the members). A bounded turn spends at most half of its slice on the gate and commits as many sets as fit into it (a set is judged with a disk hash per member, so judging them all each turn and committing one made the cost of a backlog of sets quadratic: 430 open sets kept the workers 100 to 450 seconds in one turn); the sets not reached keep their members out of the ordinary apply for this turn without touching the disk, and the next turn continues behind the last judged set (`Sets::cursor`), so no set starves behind a waiting one.
 /// 🛟️ The first ready set of a turn always lands, whatever the slice and the latency of the store are (the half slice only limits how many further sets are judged): a judgement that is thrown away because the slice ran out would repeat every turn until the horizon released the set (g1-server set 1797784891757, 38 members, 2026-12-20: m11, m12 and m16 applied nothing for 15 minutes); a stop request still ends the judgement between two members, and blobs are read once and verified in memory.
 /// @see ../../⚙️engine/🧪️tests/🧫️fixtures/⏱️set-stall.json
@@ -51,6 +77,8 @@ pub fn gate_sets(replica: &mut impl Follower, queue: &std::collections::VecDeque
     let (started, share) = (std::time::Instant::now(), budget.slice.map(|slice| slice / 2));
     let spent = || bounded && (share.is_some_and(|share| started.elapsed() >= share) || (budget.stop)());
     let now = wall(replica.settings());
+    let open = hold_open_sets(replica, queue, now);
+    turn.held.extend(open.iter().cloned());
     let mut ids: BTreeSet<String> = BTreeSet::new();
     for path in queue {
         let Some(entry) = replica.manifest().get(path) else { continue };
@@ -66,6 +94,7 @@ pub fn gate_sets(replica: &mut impl Follower, queue: &std::collections::VecDeque
         let hlc_ms = semio_framework_replica_journal::hlc::parse_hlc(&id).map_or(0, |at| at.ms);
         if now.saturating_sub(hlc_ms) / 1000 > SET_HORIZON_SECONDS { replica.sets_mut().drop_set(&id); continue; }
         let Some((_, members)) = replica.sets().find(&id) else { continue };
+        if members.iter().any(|member| open.contains(&member.path)) { continue; }
         let mut left: HashSet<String> = HashSet::new();
         let mut states: Vec<(Member, State)> = Vec::new();
         let mut aborted = false;

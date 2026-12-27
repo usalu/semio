@@ -151,6 +151,40 @@ fn field(description: Option<&str>, required: bool, error: Option<&str>) -> UiNo
 }
 
 #[test]
+fn retained_chrome_measurement_refusal_leaves_the_previous_frame_untouched() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🔬️targets-wgpu-text-renderer/🔣️retained-admission.json")).unwrap();
+    let width = fixture["page"][0].as_u64().unwrap() as u32;
+    let height = fixture["page"][1].as_u64().unwrap() as u32;
+    let size = fixture["size"].as_f64().unwrap() as f32;
+    for (ui, editing) in [(loading_section("section"), false), (field(None, true, Some("B")), false), (stepper("stepper", 2.0, true), true)] {
+        let (mut tree, root, theme, mut atlas) = setup(&ui);
+        if editing { tree.node_mut(root).unwrap().state.edit = Some(EditState { text: "2".into(), caret: 1, anchor: 0, composition: None, scroll_x: 0.0 }); }
+        atlas.width = width; atlas.height = height; atlas.pixels = vec![0; width as usize * height as usize];
+        let mut previous = DrawList::default();
+        let mut glyph = semio_ui_wgpu_paint::RetainedGlyphCursor::default();
+        let painted = semio_ui_wgpu_paint::paint_retained_glyph_step(fixture["first"].as_str().unwrap(), Rect::new(0.0, 0.0, 100.0, 100.0), size, theme.text, &mut atlas, &mut previous, &mut glyph);
+        assert_eq!(painted, semio_ui_wgpu_paint::RetainedGlyphStep::Pending);
+        let previous_count = previous.layers.iter().map(|layer| layer.ui_instances.len()).sum::<usize>();
+        let pixels = atlas.pixels.clone();
+        let mut candidate = DrawList::default();
+        let mut cursor = RetainedNodePaintCursor::default();
+        let layout = tree.accepted_layout(root).unwrap();
+        let absolute = tree.absolute_rect(root).unwrap();
+        let mut fault = false;
+        for _ in 0..64 {
+            match paint_node_step_with_driver(&tree, root, absolute.x - layout.x, absolute.y - layout.y, &theme, &mut atlas, None, false, semio_ui_wgpu_paint::RetainedPaintPresentation::default(), false, ui_contract::FlowInline::Ltr, None, &mut candidate, &mut cursor) {
+                RetainedNodePaintStep::Pending => {},
+                RetainedNodePaintStep::Fault => { fault = true; break; },
+                RetainedNodePaintStep::Complete => break,
+            }
+        }
+        assert!(fault, "the full atlas refuses chrome measurement");
+        assert_eq!(atlas.pixels, pixels);
+        assert_eq!(previous.layers.iter().map(|layer| layer.ui_instances.len()).sum::<usize>(), previous_count);
+    }
+}
+
+#[test]
 fn painting_a_field_with_description_required_and_error_emits_extra_glyphs() {
     let (mut bare_tree, bare_root, theme, mut bare_atlas) = setup(&field(None, false, None));
     let mut bare_draw = DrawList::default();

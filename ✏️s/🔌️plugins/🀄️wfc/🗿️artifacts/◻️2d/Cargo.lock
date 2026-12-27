@@ -17721,7 +17721,6 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
  "semio-s-artifact-stdio-dwg-write",
  "semio-s-artifact-stdio-dxf",
- "semio-s-artifact-stdio-png",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-document",
  "semio-s-artifact-stdio-semio-drawing",
@@ -17730,8 +17729,6 @@ dependencies = [
  "semio-s-artifact-stdio-semio-drawing-svg-export",
  "semio-s-artifact-stdio-semio-image",
  "semio-s-artifact-stdio-semio-image-export",
- "semio-s-artifact-stdio-svg",
- "semio-s-artifact-stdio-xml",
 ]
 
 [[package]]
@@ -20408,6 +20405,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-ui-retained-tree-content"
+version = "0.1.0"
+dependencies = [
+ "semio-ui-contract",
+ "semio-ui-scene",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-ui-retained-tree-reveal-grace"
 version = "0.1.0"
 
@@ -20422,6 +20429,7 @@ dependencies = [
  "semio-ui-declaration",
  "semio-ui-layout",
  "semio-ui-locale",
+ "semio-ui-retained-tree-content",
  "semio-ui-retained-tree-reveal-grace",
  "semio-ui-scene",
  "semio-ui-select-behavior",

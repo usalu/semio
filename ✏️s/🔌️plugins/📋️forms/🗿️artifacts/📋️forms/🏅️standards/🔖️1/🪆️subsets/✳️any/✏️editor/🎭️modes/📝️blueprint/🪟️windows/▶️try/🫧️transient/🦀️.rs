@@ -172,13 +172,31 @@ impl RetireOwned for FormsTryValues {
     fn controlled_retirement_supported() -> bool { true }
 }
 
+/// 🚧️ One bounded refusal stays available when the answer budget is full.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase")]
+#[dsl(keyword = "try-bound-notice")]
+pub struct FormsTryBoundNotice {
+    pub question_id: String,
+    pub code: String,
+    pub limit: String,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
 #[value(rename_all = "camelCase")]
 pub struct FormsTryWindowTransient {
     pub try_values: FormsTryValues,
+    pub view_values: FormsTryValues,
+    pub notice: Option<FormsTryBoundNotice>,
 }
 
-semio_framework_value::artifact_retire_struct!(FormsTryWindowTransient { try_values });
+impl FormsTryWindowTransient {
+    pub fn view_value(&self, question: &str, facet: &str) -> Option<semio_framework_pack_json::Value> {
+        self.view_values.value(question)?.as_object()?.get(facet).cloned()
+    }
+}
+
+semio_framework_value::artifact_retire_struct!(FormsTryWindowTransient { try_values, view_values, notice });
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct FormsTryWindowLease {
@@ -215,7 +233,7 @@ semio_plugin::transient_root! {
     payload_schema: "forms.try-window-transient",
     envelope: "s.forms.forms.try-window-transient",
     extension: "formstrywindowtransient",
-    fields: { try_values: FormsTryValues },
+    fields: { try_values: FormsTryValues, view_values: FormsTryValues, notice: Option<FormsTryBoundNotice> },
 }
 
 semio_plugin::window_transient_owners! {

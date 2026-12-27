@@ -34,7 +34,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
     pub fn document_blocks_pending_effects(&self) -> bool {
         let mut blocked = false;
         self.document_archive_loads.each_id(|operation| {
-            blocked |= self.document_archive_loads.get(operation).is_some_and(|load| !load.merge && !load.terminal());
+            blocked |= self.document_archive_loads.get(operation).is_some_and(|load| !load.is_merge() && !load.terminal());
         });
         if !blocked {
             self.store_replacement_jobs.each_id(|operation| {

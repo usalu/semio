@@ -10,12 +10,12 @@ import type { PluginInstallOutcome } from "../../../🛠️ShellHelpers/🛣️r
 type Installer = (pluginId: string, rebuiltAt?: number, signal?: AbortSignal) => Promise<PluginInstallOutcome>;
 
 /** 🧩️ Builds the host's activator; `activate` rejects for a plugin that did not load so the activator reports it `unavailable` instead of throwing at its caller; a plugin that did load owes the live session one full refresh, whose contributions pass pushes the new operators to the guest (the push is keyed by the loaded plugin ids, and a late install triggers no refresh of its own). */
-export function useOnDemandActivation({ core, installPlugin }: { readonly core: ShellCoreAfterDirectoryAndRoute; readonly installPlugin: Installer }): { readonly activator: OnDemandActivator; readonly activateOnDemand: (request: OnDemandRequest, signal?: AbortSignal) => Promise<OnDemandOutcome>; readonly cancelOnDemand: (pluginId?: string) => number } {
+export function useOnDemandActivation({ core, installPlugin, suppressedPluginIdsRef }: { readonly core: ShellCoreAfterDirectoryAndRoute; readonly installPlugin: Installer; readonly suppressedPluginIdsRef: { readonly current: Set<string> } }): { readonly activator: OnDemandActivator; readonly activateOnDemand: (request: OnDemandRequest, signal?: AbortSignal) => Promise<OnDemandOutcome>; readonly cancelOnDemand: (pluginId?: string) => number } {
   const { catalog, registry, loadedPluginsRef, refreshUiRef, sessionRef, showTransientNoticeRef, uiLocaleRef } = core;
   const catalogRows = useMemo(() => catalogPluginRegistryEntries(catalog), [catalog]);
   const deferred = useMemo(() => core.hostMode ? hostDemandCandidatesV1(catalogRows) : deferredPluginEntries(catalog, registry), [catalog, catalogRows, registry, core.hostMode]);
   const activator = useMemo(() => createOnDemandActivator({
-    candidates: () => deferred,
+    candidates: () => [...deferred, ...catalogRows.filter(entry => suppressedPluginIdsRef.current.has(entry.pluginId) && !deferred.some(candidate => candidate.pluginId === entry.pluginId))],
     installed: () => catalogRows,
     active: () => new Set(loadedPluginsRef.current.map((entry) => entry.handle.pluginId)),
     activate: async (entry, context) => {

@@ -161,7 +161,7 @@ export function SyncAttachCard({ uiLocale, onPayloadTransferPaused, activeUri, c
     folder: useLabel("ui.sync.backboneFolder"),
     remote: useLabel("ui.sync.backboneRemote"),
   };
-  const placeholder = cardKind === "remote" ? "127.0.0.1:8787/studio-1/demo" : cardKind === "folder" ? "/absolute/project/folder" : "/absolute/document.json";
+  const placeholder = cardKind === "remote" ? "hub.example.org/studio-1/demo" : cardKind === "folder" ? "/absolute/project/folder" : "/absolute/document.json";
 
   const attachFromDraft = () => {
     const target = cardKind ? syncAttachTargetV1(cardKind, draftPath) : null;

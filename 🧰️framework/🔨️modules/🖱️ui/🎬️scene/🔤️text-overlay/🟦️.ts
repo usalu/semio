@@ -9,6 +9,7 @@ export interface TextOverlayStyle {
   readonly color: readonly [number, number, number, number];
   readonly align: TextOverlayAlign;
   readonly italic?: boolean;
+  readonly bold?: boolean;
 }
 /** 🎹️ One mod chord of a live field: the key pressed with the platform modifier and the action it sends. */
 export interface TextOverlayChord { readonly key: string; readonly action: string }
@@ -55,6 +56,7 @@ export function parseTextOverlay(value: unknown): TextOverlay | null {
   if (!text.every((entry) => typeof entry === "string") || !numbers(value.transform, 6) || !numbers(style.color, 4)) return null;
   if (![style.fontSize, style.lineHeight, style.letterSpacing].every(Number.isFinite) || !["start", "center", "end"].includes(style.align as string)) return null;
   if (style.italic !== undefined && typeof style.italic !== "boolean") return null;
+  if (style.bold !== undefined && typeof style.bold !== "boolean") return null;
   if (value.width !== undefined && !Number.isFinite(value.width)) return null;
   if (value.escape !== undefined && value.escape !== "commit" && value.escape !== "cancel") return null;
   const line = (entry: unknown): boolean => record(entry) && Number.isFinite(entry.top) && Number.isFinite(entry.height) && Array.isArray(entry.stops) && entry.stops.every((stop) => record(stop) && Number.isInteger(stop.offset) && Number.isFinite(stop.x) && (stop.frame === undefined || numbers(stop.frame, 4)));

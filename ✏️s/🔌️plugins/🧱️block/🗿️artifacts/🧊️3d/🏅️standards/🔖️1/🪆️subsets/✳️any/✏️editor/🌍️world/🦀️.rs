@@ -8,7 +8,7 @@ use semio_s_artifact_block_3d_model::{Block3dSnapshot, Block3dVortexKind};
 use semio_s_artifact_block_3d_editor_config::Block3dConfig;
 use crate::edit::windows::world::transient::Block3dBrushPreview;
 use semio_s_plugin_block::BlockRepresentation;
-use semio_plugin::{world3d_camera_projection_json, world3d_mesh_id_from_url, world3d_selection_json, WorldProjectionConfig};
+use semio_plugin::{world3d_camera_projection_json, world3d_selection_json, WorldProjectionConfig};
 
 use semio_framework_pack_json::{json, parse, Value};
 
@@ -18,10 +18,12 @@ fn vec3(v: [f64; 3]) -> Value {
 
 //#region 🔖️Visibility
 pub fn visible_representations<'a>(definition: &'a Block3dSnapshot, view: &Block3dWindowView) -> Vec<&'a BlockRepresentation> {
-    if view.representation_ids.is_empty() {
-        return definition.representations.iter().collect();
-    }
-    view.representation_ids.iter().filter_map(|id| definition.representations.iter().find(|representation| representation.id == *id)).collect()
+    let hidden: std::collections::HashSet<&str> = view.hidden_representation_ids.iter().map(String::as_str).collect();
+    definition.representations.iter().filter(|representation| !hidden.contains(representation.id.as_str())).collect()
+}
+
+pub fn representation_control_value(id: &str) -> String {
+    format!("representation:{id}")
 }
 
 pub fn arrangement_offset(arrangement: &str, index: usize, spacing: f64) -> [f64; 3] {
@@ -45,40 +47,31 @@ pub fn effective_camera<'a>(definition: &'a Block3dSnapshot, config: &'a Block3d
     config.camera.as_ref().unwrap_or(&definition.camera3d)
 }
 
-pub fn representation_mesh_id(representation: &BlockRepresentation) -> String {
-    representation.mesh_url.as_deref().map_or_else(|| format!("block3d-rep-{}", representation.id), world3d_mesh_id_from_url)
-}
-
-pub fn world_meshes_json(_definition: &Block3dSnapshot, visible: &[&BlockRepresentation]) -> String {
-    let meshes: Vec<Value> = visible
-        .iter()
-        .filter_map(|representation| {
-            let url = representation.mesh_url.as_deref()?;
-            Some(json!({ "id": representation_mesh_id(representation), "url": url }))
-        })
-        .collect();
+pub fn world_meshes_json(definition: &Block3dSnapshot, visible: &[&BlockRepresentation]) -> String {
+    let ids = semio_s_artifact_block_3d_model::block3d_mesh_ids(definition);
+    let selected: std::collections::HashSet<*const BlockRepresentation> = visible.iter().map(|representation| *representation as *const _).collect();
+    let mut seen = std::collections::HashSet::new();
+    let meshes: Vec<Value> = definition.representations.iter().zip(&ids).filter(|(representation, _)| selected.contains(&(*representation as *const _))).filter_map(|(representation, id)| {
+        let url = representation.mesh_url.as_deref()?;
+        let id = id.as_deref()?;
+        seen.insert(id).then(|| json!({ "id": id, "url": url }))
+    }).collect();
     Value::from(meshes).to_string()
 }
 
 pub fn world_instances_json(definition: &Block3dSnapshot, visible: &[&BlockRepresentation], view: &Block3dWindowView) -> String {
     let label = if definition.object_kind.label.is_empty() { definition.object_kind.name.clone() } else { definition.object_kind.label.clone() };
-    let instances: Vec<Value> = visible
-        .iter()
-        .enumerate()
-        .map(|(index, representation)| {
-            let offset = arrangement_offset(&view.arrangement, index, view.spacing);
-            let mesh_id = representation_mesh_id(representation);
-            json!({
-                "id": representation.id.as_str(),
-                "meshId": mesh_id,
-                "position": vec3(offset),
-                "rotation": [0.0, 0.0, 0.0, 1.0],
-                "scale": [1.0, 1.0, 1.0],
-                "label": format!("{} — {}", label, representation.name),
-                "objectKind": definition.object_kind.id.as_str(),
-            })
-        })
-        .collect();
+    let ids = semio_s_artifact_block_3d_model::block3d_mesh_ids(definition);
+    let indices: std::collections::HashMap<*const BlockRepresentation, usize> = definition.representations.iter().enumerate().map(|(index, representation)| (representation as *const _, index)).collect();
+    let instances: Vec<Value> = visible.iter().enumerate().filter_map(|(index, representation)| {
+        let document_index = *indices.get(&(*representation as *const _))?;
+        let mesh_id = ids[document_index].as_deref()?;
+        Some(json!({
+            "id": representation.id.as_str(), "meshId": mesh_id, "position": vec3(arrangement_offset(&view.arrangement, index, view.spacing)),
+            "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0],
+            "label": format!("{} — {}", label, representation.name), "objectKind": definition.object_kind.id.as_str(),
+        }))
+    }).collect();
     Value::from(instances).to_string()
 }
 

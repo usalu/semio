@@ -87,7 +87,7 @@ export async function attachNativeImageV1(run:CommandRunnerV1,root:string,image:
    const code=nativeImageAttachCodeV1(error);
    if(code==="attach-refused")throw error;
    if(await attachedAtRootV1(run,root,image)){marked();return "";}
-   if(code==="attach-timeout")fallback=true;
+   if(code==="attach-timeout"&&!nativeImageIsAsifV1(image))fallback=true;
    if(error instanceof NativeImageAttachDeadlineErrorV1)await detachStrandedNativeImageV1(run,image);
    else await detachDeadOwnerNativeImageV1(run,image,ports.alive);
    if(!imageProtocol.attachRetryableCodes.includes(code)||attempt>=attempts){

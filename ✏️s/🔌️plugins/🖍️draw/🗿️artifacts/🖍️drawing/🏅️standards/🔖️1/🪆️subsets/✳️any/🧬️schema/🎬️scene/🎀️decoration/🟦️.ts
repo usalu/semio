@@ -91,7 +91,7 @@ export class DocumentDecorationJob{
   }
   const{assets,nodes}=this.#view;
   if(this.#paint!==null){this.#builder.appendNode(this.#paint);this.#paint=null;this.#node++;}
-  else if(this.#asset<assets.length){const{id,image}=assets.at(this.#asset++)!,pixels=image.pixels;this.#builder.appendAsset({id,width:image.width,height:image.height,samples:{length:image.width*image.height,at:at=>[pixels[at*4]!,pixels[at*4+1]!,pixels[at*4+2]!,pixels[at*4+3]!]}});}
+  else if(this.#asset<assets.length){const{id,image,picture}=assets.at(this.#asset++)!,pixels=image.pixels;this.#builder.appendAsset({id,picture,width:image.width,height:image.height,samples:{length:image.width*image.height,at:at=>[pixels[at*4]!,pixels[at*4+1]!,pixels[at*4+2]!,pixels[at*4+3]!]}});}
   else if(this.#node<nodes.length){
    const node=nodes.at(this.#node)!,content=decorated(node);
    if(content===null){this.#builder.appendNode(node);this.#node++;}

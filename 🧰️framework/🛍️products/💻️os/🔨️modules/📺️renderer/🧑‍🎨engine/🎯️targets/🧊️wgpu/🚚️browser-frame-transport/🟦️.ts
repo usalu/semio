@@ -32,7 +32,8 @@ export class BrowserFrameTransport {
   private readonly setTimer: (callback: () => void, delayMs: number) => number;
   private readonly onReady?: () => void;
   private readonly onProgress?: (stage: string, progress: number, worker: BrowserFrameWorkerStepReport) => void;
-  private readonly hostIo?: (requestJson: string, bytes: Uint8Array | null) => Promise<string>;
+  private readonly hostIo?: (requestJson: string, bytes: Uint8Array | null, signal?: AbortSignal) => Promise<string>;
+  private readonly hostIoRequests = new Map<number, AbortController>();
   /** 🧵️ The frame Worker's last reported step ledger — a measurement the boot UI renders. */
   private workerSteps: BrowserFrameWorkerStepReport = { degraded: false, recordedOverruns: 0, sustainedOverruns: 0, worstStepMs: 0, worstStepSite: "" };
   /** 🧵️ Frame steps the Worker attributed to its OWN work (a sustained run, not one wall sample). */
@@ -540,7 +541,13 @@ export class BrowserFrameTransport {
    * answers it by `requestId`. A refusal is named on the wire so the shell can log why the user saw
    * nothing, instead of the silent `None` its own `web_sys::window()` used to return inside the Worker. */
   private answerHostIo(message: Extract<BrowserFrameWorkerMessage, { readonly kind: "host-io" }>): void {
+    if (this.closeRequested || this.workerRetired) return;
+    if (this.hostIoRequests.has(message.requestId)) return;
+    const controller = new AbortController();
+    this.hostIoRequests.set(message.requestId, controller);
     const reply = (json: string | null, detail?: string): void => {
+      if (this.hostIoRequests.get(message.requestId) !== controller) return;
+      this.hostIoRequests.delete(message.requestId);
       try {
         this.worker.postMessage({ kind: "host-io-result", lifecycle: this.lifecycle, requestId: message.requestId, json, detail });
       } catch {}
@@ -549,7 +556,10 @@ export class BrowserFrameTransport {
       reply(null, "wgpu-host-io: this transport was constructed without a page host-io door");
       return;
     }
-    void this.hostIo(message.request, message.bytes).then(
+    let answer: Promise<string>;
+    try { answer = this.hostIo(message.request, message.bytes, controller.signal); }
+    catch (error) { reply(null, error instanceof Error ? error.message : String(error)); return; }
+    void answer.then(
       (json) => reply(json),
       (error: unknown) => reply(null, error instanceof Error ? error.message : String(error)),
     );
@@ -604,6 +614,11 @@ export class BrowserFrameTransport {
     }
     if (message.kind === "host-io") {
       this.answerHostIo(message);
+      return;
+    }
+    if (message.kind === "host-io-cancel") {
+      const request = this.hostIoRequests.get(message.requestId);
+      if (request) { this.hostIoRequests.delete(message.requestId); request.abort(); }
       return;
     }
     if (message.kind === "image-decode") {
@@ -812,6 +827,8 @@ export class BrowserFrameTransport {
   private requestWorkerClose(): void {
     if (this.closeRequested) return;
     this.closeRequested = true;
+    for (const request of this.hostIoRequests.values()) request.abort();
+    this.hostIoRequests.clear();
     try {
       this.worker.postMessage({ kind: "close", lifecycle: this.lifecycle });
     } catch { this.retireWorker(); }
@@ -820,6 +837,8 @@ export class BrowserFrameTransport {
   private retireWorker(): void {
     if (this.workerRetired) return;
     this.workerRetired = true;
+    for (const request of this.hostIoRequests.values()) request.abort();
+    this.hostIoRequests.clear();
     this.worker.terminate();
     const drain = () => {
       const next = this.shardWorkers.keys().next();

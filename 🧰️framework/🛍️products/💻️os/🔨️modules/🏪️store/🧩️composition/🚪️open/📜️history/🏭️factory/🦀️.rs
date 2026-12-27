@@ -336,6 +336,10 @@ impl<M: MemberFactory> SelectedVerifiedMemberHistory<M> {
         self.input.as_mut().ok_or(MemberOpenDiagnostic::Stale)?.initial_identity_allocation_bytes(cx)
     }
 
+    pub fn take_archived_parent_id(&mut self, cx: &StepContext<'_>) -> Result<Option<String>, MemberOpenDiagnostic> {
+        self.input.as_mut().ok_or(MemberOpenDiagnostic::Stale)?.take_archived_parent_id(cx)
+    }
+
     pub fn clone_initial_identity(&mut self, cx: &StepContext<'_>) -> Result<(semio_framework_artifact_reference::ArtifactRef, Option<semio_os_store_envelope::owner::OwnerRef>, &'static str, semio_os_spr::ActorId), MemberOpenDiagnostic> {
         let (expected, owner, schema, actor) = self.input.as_mut().ok_or(MemberOpenDiagnostic::Stale)?.clone_initial_identity(cx)?;
         if schema != self.declaration.schema {

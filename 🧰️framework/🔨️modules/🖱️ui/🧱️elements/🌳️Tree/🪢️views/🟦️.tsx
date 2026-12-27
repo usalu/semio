@@ -77,6 +77,8 @@ const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { r
   const palettePointerClassName = dragAndDropController?.pointerPaletteDrag && dragRoles.includes("transfer") ? "touch-none" : undefined;
   const surfaceTransferPointerDown = dragRoles.includes("transfer") && !dragRoles.includes("sort") ? palettePointerProps.onPointerDown : undefined;
 
+  const surfaceReorder = Boolean(reorderMime && item.dragData?.[reorderMime]) && !(item.rename && renamingId === item.id);
+
   return (
     <TreeItem
       id={item.id}
@@ -104,7 +106,7 @@ const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { r
       contextMenu={item.contextMenu}
       draggable={Boolean(item.draggable) || Boolean(item.dragData)}
       dragRoles={dragRoles}
-      dragInitiation="handle"
+      dragInitiation={surfaceReorder ? "surface" : "handle"}
       transferPointerDown={palettePointerProps.onPointerDown}
       onPointerDown={surfaceTransferPointerDown}
       dragData={item.dragData}
@@ -176,7 +178,7 @@ export const TreeDataSectionView = reactHostPort.memo(function TreeDataSectionVi
   const isWaiting = Boolean(section.waiting);
   const hasDynamicChildren = Boolean(section.getItems);
   const isExpandable = items.length > 0 || hasDynamicChildren || Boolean(section.emptyState) || windowTotal > 0;
-  const sectionReorderable = sortableSections || Boolean(section.draggable);
+  const sectionReorderable = (sortableSections && Boolean(section.label)) || Boolean(section.draggable);
   const sectionDragging = draggedSectionId === section.id;
   const sectionDropReady = Boolean(draggedSectionId && draggedSectionId !== section.id) || (draggedIds.length > 0 && Boolean(dragAndDropController?.handleDrop));
 

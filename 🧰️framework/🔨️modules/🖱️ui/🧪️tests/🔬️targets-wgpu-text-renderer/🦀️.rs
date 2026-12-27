@@ -5,6 +5,41 @@ use semio_ui_text::text_reference::KERNED_PANGRAM;
 const TOUR_BODY: &str = "A quick tour of the viewport, utilities, and panels before you start composing.";
 
 #[test]
+fn retained_glyph_refusal_closes_its_output_grant_and_preserves_prior_output() {
+    use semio_ui_draw_contract::DrawList;
+    use semio_ui_theme::{geometry::Rect, Rgba};
+    use semio_ui_wgpu_paint::{paint_retained_glyph_step_flowed, RetainedGlyphCursor, RetainedGlyphStep, RetainedTextFlow};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️retained-admission.json")).unwrap();
+    let width = fixture["page"][0].as_u64().unwrap() as u32;
+    let height = fixture["page"][1].as_u64().unwrap() as u32;
+    let size = fixture["size"].as_f64().unwrap() as f32;
+    let mut atlas = FontAtlas::builtin();
+    atlas.width = width; atlas.height = height; atlas.pixels = vec![0; width as usize * height as usize];
+    let mut draw = DrawList::default();
+    let mut first = RetainedGlyphCursor::default();
+    let rect = Rect::new(0.0, 0.0, 100.0, 100.0);
+    let color = Rgba::new(1.0, 1.0, 1.0, 1.0);
+    assert_eq!(paint_retained_glyph_step_flowed(fixture["first"].as_str().unwrap(), rect, size, color, RetainedTextFlow::Clip, &mut atlas, &mut draw, &mut first), RetainedGlyphStep::Pending);
+    let before = draw.layers.iter().map(|layer| layer.ui_instances.len()).sum::<usize>();
+    let pixels = atlas.pixels.clone();
+    let mut refused = RetainedGlyphCursor::default();
+    assert_eq!(paint_retained_glyph_step_flowed(fixture["refused"].as_str().unwrap(), rect, size, color, RetainedTextFlow::Clip, &mut atlas, &mut draw, &mut refused), RetainedGlyphStep::Fault);
+    assert_eq!(refused.byte(), 0);
+    assert_eq!(atlas.pixels, pixels);
+    assert_eq!(draw.layers.iter().map(|layer| layer.ui_instances.len()).sum::<usize>(), before);
+    let mut next = RetainedGlyphCursor::default();
+    assert_eq!(paint_retained_glyph_step_flowed(fixture["next"].as_str().unwrap(), rect, size, color, RetainedTextFlow::Clip, &mut atlas, &mut draw, &mut next), RetainedGlyphStep::Pending);
+    let mut wrapped = RetainedGlyphCursor::default();
+    assert_eq!(paint_retained_glyph_step_flowed("A B", rect, size, color, RetainedTextFlow::Wrap, &mut atlas, &mut draw, &mut wrapped), RetainedGlyphStep::Pending);
+    assert_eq!(paint_retained_glyph_step_flowed("A B", rect, size, color, RetainedTextFlow::Wrap, &mut atlas, &mut draw, &mut wrapped), RetainedGlyphStep::Fault);
+    assert_eq!(wrapped.byte(), 1);
+    assert!(matches!(atlas.try_pen_advance("B", 0, size), Err(GlyphAdmissionRefusal::Full)));
+    assert!(matches!(atlas.try_measure_text_face(TextFace::Sans, "AB", size), Err(GlyphAdmissionRefusal::Full)));
+    assert!(matches!(atlas.try_measure_text_wrapped("AB", 100.0, size), Err(GlyphAdmissionRefusal::Full)));
+    assert!(matches!(atlas.try_measure_range_face(TextFace::Sans, "AB", 0, 2, size), Err(GlyphAdmissionRefusal::Full)));
+}
+
+#[test]
 fn the_retained_painter_pens_the_kerned_caret_and_breaks_where_the_kerned_wrap_does() {
     use semio_ui_draw_contract::{DrawList, KIND_GLYPH};
     use semio_ui_theme::geometry::Rect;

@@ -27,9 +27,8 @@
   "unbound": ["mod+1", "mod+2", "mod+7", "mod+8", "mod+alt+7", "mod+alt+8", "mod+shift+k"],
   "deselect": ["mod+shift+a", "mod+alt+a"],
   "utilities": [
-    { "keys": "v", "utility": "selectMarquee" },
-    { "keys": "a", "utility": "selectDirect" },
-    { "keys": "n", "utility": "editNodes" },
+    { "keys": "v", "utility": "selectDirect" },
+    { "keys": "a", "utility": "editNodes" },
     { "keys": "p", "utility": "pen" },
     { "keys": "r", "utility": "shapeRect" },
     { "keys": "o", "utility": "shapeEllipse" },

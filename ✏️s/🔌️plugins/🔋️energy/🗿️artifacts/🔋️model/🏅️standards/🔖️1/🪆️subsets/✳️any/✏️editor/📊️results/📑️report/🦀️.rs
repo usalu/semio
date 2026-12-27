@@ -631,9 +631,12 @@ pub fn duration_values(samples: &[(u32, u32, f64)]) -> Vec<f64> {
     values
 }
 
+/// 🔢️ The one-based rank of an hourly sample on the duration curve.
+pub fn duration_rank(index: usize) -> usize { index + 1 }
+
 pub fn duration_chart(values: &[f64], label: &str, locale: Locale) -> ChartView {
-    let ticks = (0..=4).map(|quarter| values.len().saturating_sub(1) * quarter / 4).map(|index| (index, index.to_string())).collect();
-    ChartView { kind: ChartKind::Lines, x_title: say(locale, "Hours at or above [h]", "Stunden mit mindestens [h]").into(), y_title: label.to_string(), x_ticks: ticks, series: vec![ChartSeries { label: label.to_string(), values: values.to_vec() }], width: CHART_WIDTH, height: CHART_HEIGHT, decimal_comma: locale == Locale::De }
+    let ticks = if values.is_empty() { Vec::new() } else { (0..=4).map(|quarter| (values.len() - 1) * quarter / 4).map(|index| (index, duration_rank(index).to_string())).collect() };
+    ChartView { kind: ChartKind::Lines, x_title: say(locale, "Ranked hour [h]", "Rang der Stunde [h]").into(), y_title: label.to_string(), x_ticks: ticks, series: vec![ChartSeries { label: label.to_string(), values: values.to_vec() }], width: CHART_WIDTH, height: CHART_HEIGHT, decimal_comma: locale == Locale::De }
 }
 
 /// 📋️ The table behind the duration curve: the value exceeded for given shares of the run.

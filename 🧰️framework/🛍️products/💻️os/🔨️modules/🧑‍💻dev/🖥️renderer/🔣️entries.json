@@ -1,0 +1,4 @@
+{
+  "react": "🖥️renderer/⚛️react.ts",
+  "wgpu": "🖥️renderer/🧊️wgpu.ts"
+}

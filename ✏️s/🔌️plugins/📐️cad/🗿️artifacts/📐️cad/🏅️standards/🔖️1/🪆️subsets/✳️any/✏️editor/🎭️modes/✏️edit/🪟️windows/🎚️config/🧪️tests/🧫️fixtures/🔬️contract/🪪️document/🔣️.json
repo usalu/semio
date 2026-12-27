@@ -21,6 +21,18 @@
   ],
   "patch": [{ "op": "replace", "path": "/camera/zoom", "value": 2.5 }],
   "patchedZoom": 2.5,
+  "nativeReopen": {
+    "ownerKinds": ["cad-play-shape", "cad-play-building", "cad-play-energy", "cad-play-structure-classic"],
+    "maximumHeaderCopyBytes": 32768,
+    "defaultProjectionLabelBytes": 40,
+    "persistedOperationPrefix": [1, 0],
+    "patch": [
+      { "op": "add", "path": "/camera/up", "value": [0, 0, 1] },
+      { "op": "replace", "path": "/view/isolationHiddenIds", "value": ["shape-1", "shape-2"] },
+      { "op": "replace", "path": "/view/snapsOff", "value": ["nearest", "grid"] },
+      { "op": "add", "path": "/activePlaneId", "value": "world.xz" }
+    ]
+  },
   "ownership": {
     "leftId": "cad-shape-left",
     "rightId": "cad-shape-right",

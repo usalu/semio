@@ -35,16 +35,16 @@ where
     if validate(p, base).is_err() {
         return Vec::new();
     }
-    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_accessor::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_accessor::GltfCreateAccessorPayload { position: p.index, component_type: base.document.accessors[p.index].component_type, count: base.document.accessors[p.index].count, kind: base.document.accessors[p.index].kind, accessor: Some(Box::new(base.document.accessors[p.index].clone())) })];
+    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::create_accessor::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_accessor::GltfCreateAccessorPayload { restoring: crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::check_accessor(&base.document.accessors[p.index], &crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::GltfLengths::of(base)).is_err(), position: p.index, component_type: base.document.accessors[p.index].component_type, count: base.document.accessors[p.index].count, kind: base.document.accessors[p.index].kind, accessor: Some(Box::new(base.document.accessors[p.index].clone())) })];
     for (mesh, entry) in base.document.meshes.iter().enumerate() {
         for (primitive, item) in entry.primitives.iter().enumerate() {
             if item.indices == Some(p.index) {
-                rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_indices::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_indices::GltfBindPrimitiveIndicesPayload { mesh, primitive, accessor: p.index }));
+                rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_indices::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_indices::GltfBindPrimitiveIndicesPayload { restoring: false, mesh, primitive, accessor: p.index }));
             }
             let dropped: Vec<usize> = item.attributes.iter().enumerate().filter(|(_, (_, accessor))| *accessor == p.index).map(|(position, _)| position).collect();
             let kept = item.attributes.len() - dropped.len();
             for (offset, position) in dropped.iter().enumerate() {
-                rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_attribute::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_attribute::GltfBindPrimitiveAttributePayload { mesh, primitive, semantic: item.attributes[*position].0.clone(), accessor: p.index }));
+                rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_attribute::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_attribute::GltfBindPrimitiveAttributePayload { restoring: false, mesh, primitive, semantic: item.attributes[*position].0.clone(), accessor: p.index }));
                 if kept + offset != *position {
                     rows.push(crate::standards::v2_0::subsets::any::schema::mutations::move_primitive_attribute::mutation(crate::standards::v2_0::subsets::any::schema::mutations::move_primitive_attribute::GltfMovePrimitiveAttributePayload { mesh, primitive, semantic: item.attributes[*position].0.clone(), position: *position }));
                 }
@@ -53,7 +53,7 @@ where
                 let dropped: Vec<usize> = morph.0.iter().enumerate().filter(|(_, (_, accessor))| *accessor == p.index).map(|(position, _)| position).collect();
                 let kept = morph.0.len() - dropped.len();
                 for (offset, position) in dropped.iter().enumerate() {
-                    rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_morph_target_attribute::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_morph_target_attribute::GltfBindMorphTargetAttributePayload { mesh, primitive, target, semantic: morph.0[*position].0.clone(), accessor: p.index }));
+                    rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_morph_target_attribute::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_morph_target_attribute::GltfBindMorphTargetAttributePayload { restoring: false, mesh, primitive, target, semantic: morph.0[*position].0.clone(), accessor: p.index }));
                     if kept + offset != *position {
                         rows.push(crate::standards::v2_0::subsets::any::schema::mutations::move_morph_target_attribute::mutation(crate::standards::v2_0::subsets::any::schema::mutations::move_morph_target_attribute::GltfMoveMorphTargetAttributePayload { mesh, primitive, target, semantic: morph.0[*position].0.clone(), position: *position }));
                     }

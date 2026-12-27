@@ -1,6 +1,8 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import type { Duplex } from "node:stream";
 import { writeLocalFrame } from "../../🚀️local-bootstrap/📡️framing/🟦️.ts";
+import {validateJsonSchemaSubset} from "../../../🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import protectedBootstrapSchema from "./🔣️native-protected-bootstrap.json" with {type:"json"};
 
 export const DIRECT_CHILD_BENIGN_ENV_KEY = "SEMIO_DIRECT_CHILD_BENIGN";
 export const DIRECT_CHILD_BENIGN_ENV_VALUE = "preserved";
@@ -30,6 +32,7 @@ export function isProtectedDirectChildEnvironmentKey(key: string): boolean {
     normalized === "S_USER" ||
     normalized === "VITE_S_USER" ||
     normalized === "S_HUB_URL" ||
+    normalized === "SEMIO_NATIVE_GENERATION_FD" ||
     normalized.includes("TOKEN") ||
     normalized.includes("SESSION") ||
     normalized.includes("CREDENTIAL") ||
@@ -56,11 +59,14 @@ export function directChildEnvironment(source: NodeJS.ProcessEnv): NodeJS.Proces
 }
 
 /** 🧾 Projects one native or MCP child launch before any process is started. */
-export function directChildLaunch(executable: string, args: readonly string[], expectedClass: "native" | "mcp", environmentSource: NodeJS.ProcessEnv, cwd?: string): CredentialChildLaunch {
+export function directChildLaunch(executable: string, args: readonly string[], expectedClass: "native" | "mcp", environmentSource: NodeJS.ProcessEnv, cwd?: string, generation = false): CredentialChildLaunch {
+  if (generation && expectedClass !== "native") throw new Error("Native generation requires a native child");
+  const env = directChildEnvironment(environmentSource);
+  if (generation) env.SEMIO_NATIVE_GENERATION_FD = "3";
   return {
     executable,
     args: [...args],
-    env: directChildEnvironment(environmentSource),
+    env,
     ...(cwd === undefined ? {} : { cwd }),
     stdio: [expectedClass === "mcp" ? "pipe" : "ignore", "pipe", "pipe", "pipe"],
   };
@@ -76,23 +82,30 @@ export async function deliverCredentialEnvelopeToChild(
   environmentSource: NodeJS.ProcessEnv = process.env,
   operations: CredentialChildOperations = nativeCredentialChildOperations,
   cwd?: string,
+  generationBootstrap?: string,
 ): Promise<ChildProcess> {
   let child: ChildProcess | undefined;
+  let credential: Record<string, any> | undefined;
+  let generation: Record<string, any> | undefined;
   try {
     if (envelope.clientClass !== expectedClass) throw new Error("credential envelope client class mismatch");
     if (!/^http:\/\/127\.0\.0\.1:\d+$/u.test(hubOrigin)) throw new Error("credential hub origin mismatch");
-    child = operations.spawnChild(directChildLaunch(executable, args, expectedClass, environmentSource, cwd));
+    credential = {
+      schema: "semio.local.consumer-credential/v1", clientClass: expectedClass, hubOrigin,
+      sessionId: envelope.sessionId, authorizationGeneration: envelope.authorizationGeneration,
+      expiresAtMs: envelope.expiresAt, capability: envelope.capability,
+    };
+    let payload: object = credential;
+    if (generationBootstrap !== undefined) {
+      if (expectedClass !== "native" || Buffer.byteLength(generationBootstrap, "utf8") > 512) throw new Error("Bounded native generation bootstrap required");
+      generation = JSON.parse(generationBootstrap);
+      payload = {schema:"semio.native.protected-bootstrap/v1",credential,generation};
+      if (validateJsonSchemaSubset(protectedBootstrapSchema,payload).length || Buffer.byteLength(JSON.stringify(payload),"utf8") > protectedBootstrapSchema.$defs.Policy.const.maximumBytes) throw new Error("Closed protected native bootstrap required");
+    }
+    child = operations.spawnChild(directChildLaunch(executable, args, expectedClass, environmentSource, cwd, generation !== undefined));
     const pipe = child.stdio[3] as Duplex;
     if (!pipe) throw new Error("one-shot credential endpoint was not created");
-    await writeLocalFrame(pipe, {
-      schema: "semio.local.consumer-credential/v1",
-      clientClass: expectedClass,
-      hubOrigin,
-      sessionId: envelope.sessionId,
-      authorizationGeneration: envelope.authorizationGeneration,
-      expiresAtMs: envelope.expiresAt,
-      capability: envelope.capability,
-    });
+    await writeLocalFrame(pipe, payload);
     pipe.end();
     return child;
   } catch (error) {
@@ -100,6 +113,8 @@ export async function deliverCredentialEnvelopeToChild(
     throw error;
   } finally {
     envelope.capability = "";
+    if (credential) credential.capability = "";
+    if (generation && typeof generation === "object") generation.capability = "";
   }
 }
 

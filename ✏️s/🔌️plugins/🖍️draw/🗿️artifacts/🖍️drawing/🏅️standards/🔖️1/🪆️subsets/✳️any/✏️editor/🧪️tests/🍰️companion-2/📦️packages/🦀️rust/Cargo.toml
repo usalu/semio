@@ -31,6 +31,7 @@ semio-framework-artifact-reference = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-persistent = { workspace = true }
 semio-s-artifact-draw-drawing-editor = { workspace = true, features = ["testkit"] }
+semio-s-artifact-draw-drawing-editor-io-commands = { workspace = true }
 semio-s-artifact-draw-drawing-editor-commands = { workspace = true }
 semio-s-artifact-draw-drawing-editor-interaction = { workspace = true, features = ["testkit"] }
 semio-s-artifact-draw-drawing-editor-tool = { workspace = true }
@@ -39,6 +40,7 @@ semio-s-artifact-draw-drawing-model = { workspace = true, features = ["testkit"]
 semio-s-artifact-draw-drawing-mutations = { workspace = true, features = ["testkit"] }
 semio-s-artifact-draw-drawing-scene = { workspace = true, features = ["testkit"] }
 serde_json = { workspace = true }
+semio-framework-pixels = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
 semio-s-artifact-draw-drawing = { path = "../../../../../../../../../📦️packages/🦀️rust" }
 semio-s-artifact-draw-drawing-scene-mounted = { workspace = true }

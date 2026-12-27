@@ -20,8 +20,11 @@ export function treeFoldChevronIcon(direction: TreeDirection, inline: FlowInline
 export const treeRowShellClassName = "relative h-[var(--tree-row-height,var(--size-workbench))] min-h-[var(--tree-row-min-height,var(--tree-row-height))] max-h-[var(--tree-row-max-height,var(--tree-row-height))] w-full min-w-0 select-none overflow-hidden";
 const detailPanelPropertyLabelColumnWidthPx = domSizePx("propertyLabelColumnUiSpacing");
 const detailPanelPropertyStackedRowGapPx = domSizePx("propertyStackedGapUiSpacing");
-export const treePropertyHeaderGridClassName = "grid min-w-0 w-full items-center gap-x-tiny min-h-[var(--tree-row-min-height,var(--tree-row-height))]";
-export const treePropertyHeaderGridStyle: React.CSSProperties = { gridTemplateColumns: `minmax(min(${uiSpacingLen(STYLING_DOM.controlValueColumnUiSpacing / 2)}, 40%), 1fr) minmax(min(var(--tree-value-column, ${uiSpacingLen(STYLING_DOM.controlValueColumnUiSpacing)}), 60%), max-content)` };
+/** 🗜️ The one property row rule: the label takes its natural width and the control the rest; when the label and the control's share do not both fit, the control wraps below the label. */
+export const treePropertyHeaderClassName = "flex min-w-0 w-full flex-wrap items-center gap-x-double min-h-[var(--tree-row-min-height,var(--tree-row-height))]";
+export const treePropertyLabelGroupClassName = "flex min-h-[var(--tree-row-min-height,var(--tree-row-height))] min-w-0 max-w-full flex-[999_1_auto] items-center gap-double";
+export const treePropertyLabelClassName = "min-w-0 flex-auto text-xs select-text [overflow-wrap:anywhere]";
+export const treePropertyControlStyle: React.CSSProperties = { flex: `1 1 min(var(--tree-value-column, ${uiSpacingLen(STYLING_DOM.controlValueColumnUiSpacing)}), 60%)`, minWidth: "min-content" };
 export const treeItemControlClassName =
   "min-w-0 w-full max-w-full self-stretch flex items-stretch overflow-x-clip [justify-content:var(--tree-value-justify,flex-end)] [&_[data-detail-panel-control='fill']]:min-w-0 [&_[data-detail-panel-control='fill']]:w-full [&_[data-detail-panel-control='fit']]:ms-auto [&_[data-detail-panel-control='fit']]:max-w-full [&_[data-detail-panel-control='fit']]:shrink-0 [&_:is(input,textarea,select):not([type=checkbox],[type=radio],[type=range])]:min-w-[48px] [&_.flex-wrap]:w-0 [&_.flex-wrap]:grow [&[data-captions=icons]_[data-slot=inline-label]]:hidden [&[data-captions=icons]_[data-slot=control-hotkey]]:hidden [&[data-captions=icons]_[data-slot=button-group-item]]:px-single";
 /** 🌳️ Continue the owning non-final sibling through its children; outer branches already paint earlier ancestors, and rows own their terminating parent connector. */
@@ -45,9 +48,14 @@ export const TreeValueText: React.FC<{ children: React.ReactNode; id?: string; s
   <span id={id} data-slot={secondary ? "tree-description" : "tree-value-text"} title={typeof children === "string" || typeof children === "number" ? String(children) : undefined} className={cn(secondary && treeItemSecondaryTextClassName, "min-w-0 max-w-[60%] shrink-0 truncate")}>
     {children}
   </span>
-);export const treeSectionLabelSlotClassName = "flex h-full min-w-0 flex-1 items-center truncate text-xs font-semibold uppercase leading-none tracking-wide text-element transition-colors select-text";
+);
+export const treeSectionLabelSlotClassName = "flex h-full min-w-0 flex-1 items-center truncate text-xs font-semibold uppercase leading-none tracking-wide text-element transition-colors select-text";
 export const treeSectionChevronClassName = "size-small flex-shrink-0 text-element transition-colors";
 const treeRowDefaultIconClassName = "size-tiny flex-shrink-0 transition-colors";
+
+/** 🔤️ A row label that may be cut: it ends in an ellipsis and keeps its full text as tooltip. */
+export const treeLabelText = (label: React.ReactNode, hint?: string): React.ReactNode =>
+  typeof label === "string" || typeof label === "number" ? <span className="min-w-0 truncate" title={hint ?? String(label)}>{label}</span> : label;
 
 /** 🖼️ Renders a tree row glyph before the label; uses {@link DefaultIcon} when `icon` is omitted. `emphasized` mirrors the row's active/highlighted/drop-ready state so the icon reads as clearly as the label beside it. */
 export const renderTreeRowIcon = (icon: React.ReactNode | undefined, defaultIcon: IconName, emphasized = false) => (

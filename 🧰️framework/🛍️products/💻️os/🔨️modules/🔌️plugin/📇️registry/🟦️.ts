@@ -3,6 +3,8 @@ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import type { PluginCatalogAdmissionV1, PluginCatalogRowV1, PluginCatalogRowsV1 } from "@semio-tech/framework/plugin-catalog";
 export const PLUGIN_CATALOG_POLICY_V1 = Object.freeze(schema["x-semio-admission"]);
 const idPattern = new RegExp(schema.$defs.PluginCatalogIdV1.pattern, "u");
+const tagContract = schema.$defs.PluginCatalogTargetV1.properties.tags;
+const tagPattern = new RegExp(tagContract.items.pattern, "u");
 const refused = (detail: string): never => { throw new Error(`plugin-catalog-invalid: ${detail}`); };
 
 /** 🛂️ Admits finite serializable first-party inventory under the caller's explicit execution authority. */
@@ -54,7 +56,7 @@ export function admitPluginCatalogV1(input: unknown, control: PluginCatalogAdmis
   const next = () => { check(); control.progress({ completed: ++completed, total, work }); check(); };
   const identities = new Set<string>(), urls = new Set<string>();
   const targets = (root.targets as unknown[]).map(value => {
-    const row = object(value, ["pluginId", "wasmOut", "moduleUrl", "role", "dependsOn", "contributes", "consumes", "activationEvents", "capabilities", "extends"], ["pluginId", "wasmOut", "moduleUrl", "role", "dependsOn", "contributes", "consumes", "activationEvents", "capabilities"]);
+    const row = object(value, ["pluginId", "wasmOut", "moduleUrl", "role", "dependsOn", "contributes", "consumes", "activationEvents", "capabilities", "extends", "tags"], ["pluginId", "wasmOut", "moduleUrl", "role", "dependsOn", "contributes", "consumes", "activationEvents", "capabilities"]);
     const pluginId = string(row.pluginId, true), moduleUrl = string(row.moduleUrl, false, 4096);
     if (identities.has(pluginId)) return refused("duplicate plugin identity");
     let url: URL;
@@ -64,7 +66,9 @@ export function admitPluginCatalogV1(input: unknown, control: PluginCatalogAdmis
     identities.add(pluginId); urls.add(moduleUrl);
     const dependsOn = list(row.dependsOn, true), parent = row.role === "extension" ? string(row.extends, true) : undefined;
     if ((row.role === "plugin" && row.extends !== undefined) || (parent !== undefined && dependsOn[0] !== parent)) return refused("extension parent identity");
-    const target: PluginCatalogRowV1 = Object.freeze({ pluginId, moduleUrl, wasmOut: string(row.wasmOut), role: row.role, dependsOn, capabilities: list(row.capabilities), ...(parent === undefined ? {} : { extends: parent }), contributes: list(row.contributes), consumes: list(row.consumes), activationEvents: list(row.activationEvents) });
+    const tags = row.tags === undefined ? undefined : list(row.tags);
+    if (tags && (tags.length > tagContract.maxItems || tags.some(tag => tag.length > tagContract.items.maxLength || !tagPattern.test(tag)))) return refused("plugin tags");
+    const target: PluginCatalogRowV1 = Object.freeze({ pluginId, moduleUrl, wasmOut: string(row.wasmOut), role: row.role, dependsOn, capabilities: list(row.capabilities), ...(parent === undefined ? {} : { extends: parent }), contributes: list(row.contributes), consumes: list(row.consumes), activationEvents: list(row.activationEvents), ...(tags === undefined ? {} : { tags }) });
     next(); return target;
   });
   for (const row of targets) for (const dependency of row.dependsOn) { check(); if (!identities.has(dependency)) return refused("missing dependency identity"); }

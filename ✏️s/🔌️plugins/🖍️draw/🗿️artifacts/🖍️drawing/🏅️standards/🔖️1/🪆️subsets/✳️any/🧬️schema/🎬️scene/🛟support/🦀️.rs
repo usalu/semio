@@ -6,3 +6,5 @@ use semio_framework_value_testing_allocator as _;
 pub mod error;
 #[path = "../📷️raster/🦀️.rs"]
 pub mod raster;
+#[path = "../🖼️picture/🦀️.rs"]
+pub mod picture;

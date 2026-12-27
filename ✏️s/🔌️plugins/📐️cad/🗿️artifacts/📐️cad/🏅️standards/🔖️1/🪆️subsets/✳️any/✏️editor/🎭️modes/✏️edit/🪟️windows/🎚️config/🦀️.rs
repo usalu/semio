@@ -13,7 +13,7 @@ use semio_s_artifact_cad_cad_model::snapshot::CadCamera;
 use protocol::Mutation;
 use semio_framework_value_derive::{FromValue, ToValue};
 
-#[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 #[artifact(extension = "cadworldwindowcfg")]
@@ -86,6 +86,23 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for CadWo
 
 impl store::ConfigRecord for CadWorldWindowConfig {}
 
+impl store::os_store::codec_registry::native_snapshot::OriginalArtifactPackReceiving for CadWorldWindowConfig {
+    type Receiving = store::os_store::codec_registry::native_snapshot::OriginalSnapshotRecordReceiving<Self>;
+
+    fn original_pack_birth_demand() -> semio_framework_value::RetirementDemand {
+        semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Self::Receiving>(), depth: 1, ..Default::default() }
+    }
+
+    fn admit_original_pack(
+        source: &[u8],
+        limits: protocol::PackLimits,
+        native: &semio_framework_value::NativeDecodeControl<'_>,
+        grant: semio_framework_value::RetainedCloneGrant,
+    ) -> Result<Option<(Self::Receiving, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
+        Self::Receiving::admit(source, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), limits, native, grant)
+    }
+}
+
 /// 🔺️ Sparse delta of one world window's preferences: only the sub-records a mutation actually changes.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
 #[value(rename_all = "camelCase", default)]
@@ -143,7 +160,7 @@ impl protocol::ColdDiffAlgebra<CadWorldWindowConfig> for CadWorldWindowConfigDif
 }
 
 /// 🎚️ The whole-record payload of [`CadWorldWindowConfigMutation::Set`]; its wire is `{"config": …}`.
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[dsl(keyword = "set")]
 pub struct CadWorldWindowConfigSet {
@@ -151,13 +168,13 @@ pub struct CadWorldWindowConfigSet {
     pub config: Box<CadWorldWindowConfig>,
 }
 
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub enum CadWorldWindowConfigMutation {
     #[dsl(key = "set")]
     Set(CadWorldWindowConfigSet),
 }
-dsl::original_pack_value_operation_receiving!(CadWorldWindowConfigMutation);
+dsl::original_ordinal_operation_receiving!(CadWorldWindowConfigMutation);
 
 impl store::snapshot_clone_preparation::ConfigApplyMutation<CadWorldWindowConfig> for CadWorldWindowConfigMutation {
     fn exchange(self, post: &mut CadWorldWindowConfig) -> Result<Self, (semio_framework_value::ValueError, Self)> {
@@ -246,6 +263,27 @@ macro_rules! cad_world_window_config_owner {
             type Mutation = crate::windows::config::CadWorldWindowConfigMutation;
             type Edit = store::snapshot_clone_preparation::ConfigApplyEdit<crate::windows::config::CadWorldWindowConfig, crate::windows::config::CadWorldWindowConfigMutation>;
             const MAXIMUM_PREPARATION_DEPTH: usize = 64;
+
+            fn native_pair_demands() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+                Ok(semio_plugin::window_config_native_pair_demands::<Self::State>())
+            }
+
+            fn admit_native_pair(
+                pack: &[u8],
+                spr: &[u8],
+                pack_limits: protocol::PackLimits,
+                history_limits: store::os_store::codec_registry::native_snapshot::OriginalArtifactHistoryReadLimits,
+                native: &mut semio_framework_value::NativeDecodeControl<'_>,
+                grant: semio_framework_value::RetainedCloneGrant,
+                output: &mut Option<Box<dyn semio_plugin::WindowConfigNativePairReceiving<Self::State>>>,
+            ) -> Result<semio_framework_value::RetainedCloneProgress, store::os_store::codec_registry::native_snapshot::OriginalArtifactPairFailure> {
+                semio_plugin::admit_window_config_native_pair::<Self::State>(pack, spr, pack_limits, history_limits, native, grant, output)
+            }
+
+            fn native_operation_wire() -> store::os_store::ArtifactOperationWire<Self::Mutation> {
+                store::os_store::ArtifactOperationWire::canonical().with_original_ordinal_binary_receiving()
+            }
+
             fn build_retained_edit() -> std::sync::Arc<Self::Edit> {
                 std::sync::Arc::new(store::snapshot_clone_preparation::ConfigApplyEdit::new())
             }

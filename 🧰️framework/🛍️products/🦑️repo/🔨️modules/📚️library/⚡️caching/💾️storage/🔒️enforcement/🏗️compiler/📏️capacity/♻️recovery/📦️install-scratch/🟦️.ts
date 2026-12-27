@@ -25,6 +25,32 @@ export function planInstallScratchV1(entries:readonly Entry[]):Readonly<{names:r
  return Object.freeze({names:Object.freeze(names.sort()),bytes});
 }
 
+/** 🧰️ Identifies installed binary depfiles and validates matching installed-package library depfiles. */
+export function installScratchWitnessV1(installs:unknown,entries:readonly Readonly<{name:string;kind:string}>[]):readonly Readonly<{name:string;version:string}>[]{
+ if(!installs||typeof installs!=="object"||Array.isArray(installs)||!Array.isArray(entries)||entries.length>policy.maximumEntries)throw Error("Cargo installation records required");
+ const installed=new Map<string,string>(),packages=new Map<string,string>();
+ for(const [key,value] of Object.entries(installs)){
+  const match=/^([A-Za-z0-9_-]+) ([0-9][0-9A-Za-z.+-]*) \(/u.exec(key),bins=(value as {bins?:unknown})?.bins;
+  if(!match||!Array.isArray(bins)||bins.length===0)throw Error("Exact installed tool records required");
+  const packageName=match[1]!,library=packageName.replaceAll("-","_");
+  if(packages.has(library)&&packages.get(library)!==packageName)throw Error("Ambiguous installed library records");
+  packages.set(library,packageName);
+  for(const name of bins){if(typeof name!=="string"||!/^[A-Za-z0-9_-]+$/u.test(name))throw Error("Bounded installed tool name required");if(installed.has(name)&&installed.get(name)!==match[2])throw Error("Conflicting installed tool records");installed.set(name,match[2]!);}
+ }
+ const files=new Map<string,string>();
+ for(const row of entries){if(!row||typeof row.name!=="string"||!row.name||row.name.includes("/")||row.name.includes("\\")||files.has(row.name))throw Error("Exact release scratch census required");files.set(row.name,row.kind);}
+ const witnesses:{name:string;version:string}[]=[];
+ for(const row of entries){
+  if(!row.name.endsWith(policy.depfileSuffix))continue;
+  if(row.kind!=="file")throw Error("Installed tool scratch witness required");
+  const name=row.name.slice(0,-policy.depfileSuffix.length),version=installed.get(name);
+  if(version){witnesses.push({name,version});continue;}
+  if(!name.startsWith(policy.libraryPrefix)||!packages.has(name.slice(policy.libraryPrefix.length))||files.get(name+policy.librarySuffix)!=="file")throw Error("Installed tool scratch witness required");
+ }
+ if(!witnesses.length)throw Error("Installed tool scratch witness required");
+ return Object.freeze(witnesses);
+}
+
 import {createHash} from "node:crypto";
 import {lstatSync,readFileSync,readdirSync} from "node:fs";
 import {join,resolve} from "node:path";
@@ -86,9 +112,8 @@ async function withInstallScratchV1<T>(input:ScratchInput,body:(plan:ScratchPlan
   try{
    const receiptFacts=lstatSync(receipt);if(!receiptFacts.isFile()||receiptFacts.isSymbolicLink()||receiptFacts.size>1048576)throw Error("Bounded Cargo installation receipt required");
    const records=JSON.parse(readFileSync(receipt,"utf8")) as {installs?:Record<string,{bins?:unknown}>};if(!records.installs||typeof records.installs!=="object")throw Error("Cargo installation records required");
-   const installed=new Map<string,string>();for(const [key,value] of Object.entries(records.installs)){const match=/^[^ ]+ ([0-9][0-9A-Za-z.+-]*) \(/u.exec(key);if(!match||!Array.isArray(value.bins))throw Error("Exact installed tool records required");for(const bin of value.bins){if(typeof bin!=="string"||!/^[A-Za-z0-9_-]+$/u.test(bin))throw Error("Bounded installed tool name required");if(installed.has(bin)&&installed.get(bin)!==match[1])throw Error("Conflicting installed tool records");installed.set(bin,match[1]!);}}
-   const entries=readdirSync(target,{withFileTypes:true}),depfiles=entries.filter(row=>row.isFile()&&row.name.endsWith(".d"));if(!depfiles.length)throw Error("Installed tool scratch witness required");
-   for(const entry of depfiles){const name=entry.name.slice(0,-2),version=installed.get(name);if(!version)throw Error("Installed tool scratch witness required");const binary=requireNativeStoragePathV1(storage.backing.root,join(layout.homeDirectory,"bin",name+(process.platform==="win32"?".exe":""))),facts=lstatSync(binary);if(!facts.isFile()||facts.isSymbolicLink())throw Error("Original installed tool required");const output=await captureOwnedCommandV1(binary,["--version"],layout.homeDirectory,{control,output:{maximumBytes:4096,maximumLines:8}});if(!output.split(/\s+/u).includes(version))throw Error("Installed tool does not match Cargo receipt");}
+   const entries=readdirSync(target,{withFileTypes:true}),witnesses=installScratchWitnessV1(records.installs,entries.map(row=>({name:row.name,kind:row.isSymbolicLink()?"symlink":row.isFile()?"file":row.isDirectory()?"directory":"other"})));
+   for(const {name,version} of witnesses){const binary=requireNativeStoragePathV1(storage.backing.root,join(layout.homeDirectory,"bin",name+(process.platform==="win32"?".exe":""))),facts=lstatSync(binary);if(!facts.isFile()||facts.isSymbolicLink())throw Error("Original installed tool required");const output=await captureOwnedCommandV1(binary,["--version"],layout.homeDirectory,{control,output:{maximumBytes:4096,maximumLines:8}});if(!output.split(/\s+/u).includes(version))throw Error("Installed tool does not match Cargo receipt");}
    const census=()=>{let count=0;const digest=createHash("sha256"),digests=new Map<string,string>(),rows:Entry[]=[],current=lstatSync(target,{bigint:true});if(current.dev!==root.dev||current.ino!==root.ino||!current.isDirectory()||current.isSymbolicLink())throw Error("Original release target changed");for(const entry of readdirSync(target,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){checkResourceLeaseControl(control);guard.check();const path=join(target,entry.name),facts=lstatSync(path,{bigint:true}),kind=facts.isSymbolicLink()?"symlink":facts.isDirectory()?"directory":facts.isFile()?"file":"other";let bytes=0;if(kind==="directory"&&policy.directories.includes(entry.name)){const own=createHash("sha256"),stack=[path];while(stack.length){const current=stack.pop()!,row=lstatSync(current,{bigint:true});if(++count>policy.maximumEntries||row.dev!==root.dev||row.isSymbolicLink()||!row.isDirectory()&&!row.isFile())throw Error("Bounded original release scratch required");const record=JSON.stringify([current,String(row.dev),String(row.ino),String(row.size),String(row.mtimeNs),String(row.ctimeNs)]);digest.update(record);own.update(record);if(row.isFile()){bytes+=Number(row.size);if(!Number.isSafeInteger(bytes)||bytes>policy.maximumBytes)throw Error("Bounded release scratch bytes required");}else for(const child of readdirSync(current).sort())stack.push(join(current,child));}digests.set(entry.name,own.digest("hex"));}rows.push({name:entry.name,kind,bytes});}return{plan:planInstallScratchV1(rows),stamp:digest.digest("hex"),rows,digests};};
    const first=census(),second=census();if(first.stamp!==second.stamp||JSON.stringify(first.plan)!==JSON.stringify(second.plan))throw Error("Release scratch changed during preview");
    const latest=lstatSync(receipt);if(latest.dev!==receiptFacts.dev||latest.ino!==receiptFacts.ino||latest.size!==receiptFacts.size||latest.mtimeMs!==receiptFacts.mtimeMs||latest.ctimeMs!==receiptFacts.ctimeMs)throw Error("Cargo installation receipt changed during preview");

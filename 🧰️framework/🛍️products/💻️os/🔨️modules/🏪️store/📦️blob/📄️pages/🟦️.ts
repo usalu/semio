@@ -7,6 +7,43 @@ export const PAGED_BLOB_PAYLOAD = PAGED_BLOB_BYTES - PAGED_BLOB_HEADER;
 export const PAGED_BLOB_MAXIMUM = 268435456;
 export const PAGED_BLOB_MEDIA_TYPE = "application/vnd.semio.blob-page";
 
+/** 🧺 Maximum loose bytes before immutable Blob pages are sealed. */
+export const BLOB_ACCUMULATOR_PAGE_BYTES = 4 * 1024 * 1024;
+
+/** 📦️ Gathers an ordered Blob from copied chunks, sealing bounded immutable pages. */
+export function createBlobPageAccumulator() {
+  let pages: Blob[] | undefined = [], chunks: Uint8Array<ArrayBuffer>[] = [], size = 0;
+  const seal = () => {
+    if (size) pages!.push(new Blob(chunks));
+    chunks = [];
+    size = 0;
+  };
+  return {
+    write(bytes: Uint8Array) {
+      if (!pages) throw new Error("blob-page-accumulator-retired");
+      for (let offset = 0; offset < bytes.length;) {
+        const end = Math.min(bytes.length, offset + BLOB_ACCUMULATOR_PAGE_BYTES - size);
+        chunks.push(bytes.slice(offset, end));
+        size += end - offset;
+        offset = end;
+        if (size === BLOB_ACCUMULATOR_PAGE_BYTES) seal();
+      }
+    },
+    finish(type: string) {
+      if (!pages) throw new Error("blob-page-accumulator-retired");
+      seal();
+      const blob = new Blob(pages, { type });
+      pages = undefined;
+      return blob;
+    },
+    discard() {
+      pages = undefined;
+      chunks = [];
+      size = 0;
+    },
+  };
+}
+
 const MAGIC = new Uint8Array([83, 80, 66, 49]);
 
 export type PagedBlobReference = Readonly<{ version: 1; size: number; pages: number; root: string }>;

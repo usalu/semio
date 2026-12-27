@@ -1,15 +1,13 @@
 /** 🔤️ A text edited where it stands: the window's entry line at the spot the scene names (`textEntry` on a meta layer; a canvas draft text editor publishes `textEdit` instead), speaking the same `engagementInput`, `engagementSubmit` and `canvasEscape`. */
+import { canvasMetaValueV1 } from "../🧾️meta/🟦️.ts";
 import { memo, useCallback, useLayoutEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
-import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { worldToScreenLogical, type ObservedCameraRefV1 } from "../📷️camera-math/🟦️.ts";
 
 export type CanvasTextEditV1 = Readonly<{ x: number; y: number; text: string; multiline: boolean; name: string }>;
 
 /** 🔎️ The text edit the layers ask for, `null` when none. */
 export function canvasTextEditV1(layersJson: string | undefined): CanvasTextEditV1 | null {
-  if (!layersJson) return null;
-  const records = canvas2dLayerRecords(layersJson) as readonly { readonly role?: string; readonly textEntry?: CanvasTextEditV1 }[];
-  const edit = records.find((record) => record.role === "meta" && record.textEntry)?.textEntry;
+  const edit = canvasMetaValueV1<CanvasTextEditV1>(layersJson, "textEntry");
   return edit && Number.isFinite(edit.x) && Number.isFinite(edit.y) && typeof edit.text === "string" ? edit : null;
 }
 

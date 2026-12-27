@@ -15,7 +15,6 @@ use futures::{SinkExt, StreamExt};
 use semio_framework_async_slots::ShardedMap;
 use semio_framework_trace::record::{TraceOutcome, TraceRecord, Tracer};
 use semio_hub_artifact_authority::chunk_cas::{ArtifactChunkBlobStore, ArtifactChunkCasStorage};
-use semio_hub_artifact_creation_service::ArtifactCreationServiceV1;
 use semio_hub_native_openable::NativeCodecProviderSetV1;
 use semio_hub_trusted_catalog_descriptor::NativeCodecProviderSourceV1;
 use semio_hub_trusted_catalog_contract::schema::{TrustedCatalogGuestResidencyV1, GUEST_RESIDENCY_BYTES_ENV};
@@ -28,11 +27,7 @@ use semio_hub_directory::{AgentDelegationDirectory, ArtifactCasDirectory, Projec
 use semio_hub_directory_contract::{IdentityAssertionVerifier, IdentityVerificationControl, LocalBootstrapTransport, SessionCapability};
 #[cfg(feature="integration-fixtures")]
 use semio_hub_inference_runtime::InferenceCheckpointTestGateV1;
-use semio_hub_inference_runtime_contract::GisMapApprovalCheckpointPublisherV1;
-use semio_hub_inference_runtime::HubInferenceRuntimeV1;
-use semio_hub_inference_committer::{GIS_MAP_DURABLE_BUDGET_ENV, GisMapDurableSourcePolicyV1, RetainedGisMapApprovalCommitterV1};
-use semio_hub_inference_ledger::InferenceJobLedgerV1;
-use semio_hub_inference_catalog::verified_gis_map_binding;
+use semio_hub_inference_runtime_contract::GisMapApprovalCommitErrorV1;
 use semio_hub_inference_binding::MapInferenceProposalBindingV1;
 use semio_hub_gis::inference::GisMapInferenceBindingV1;
 use semio_hub_lag_rebootstrap::{RebootstrapTransferControl, VerifiedRebootstrapSource};
@@ -42,7 +37,7 @@ use std::sync::Arc;
 use db::storage::PayloadStorage as _;
 use semio_hub_route_models::admin::{ADMIN_OPERATION_SHUTDOWN_DEADLINE, AdminOperationTaskOwner};
 use semio_hub_runtime::readiness::{AGENT_DELEGATION_READINESS_PROBE_SCOPE, BootReadinessServerV1, CHECKPOINT_POLICY_BYTES_ENV, CHECKPOINT_POLICY_EDITS_ENV, HubCheckpointPolicyV1, HubMode, declare_public_session_issuance, hub_readiness, hub_starting_readiness, readiness_trace_detail, startup_readiness_line, with_checkpoint_policy};
-use semio_hub_runtime::startup::{ArtifactCasMaintenanceSupervisor, DocumentOpenCatalogAuthorityV1, HubBootstrapControl, HubError, SAGA_DRAIN_INTERVAL, SagaDrainSupervisor, StartupArtifactAuthority, StartupCancellationV1, StartupCatalogControl, StartupProgressCellV1, TRUSTED_CATALOG_STARTUP_STALL_BOUND_MS, artifact_authority_closed_reason, artifact_cas_sweep_execute_from_env, compose_hub_server, configured_artifact_authority, merge_policy_from_env, verify_pending_catalog_guests};
+use semio_hub_runtime::startup::{ArtifactCasMaintenanceSupervisor, HubBootstrapControl, HubError, SAGA_DRAIN_INTERVAL, SagaDrainSupervisor, StartupArtifactAuthority, StartupCancellationV1, StartupCatalogControl, StartupProgressCellV1, TRUSTED_CATALOG_STARTUP_STALL_BOUND_MS, artifact_authority_closed_reason, artifact_cas_sweep_execute_from_env, compose_hub_server, configured_artifact_authority, merge_policy_from_env};
 use semio_hub_route_models::artifact_creation::{ArtifactCreationHttpTaskOwnerV1, HubArtifactCreationCommitAuthorityV1};
 use semio_hub_runtime::transport::{CrossOriginPolicyV1, ForwardedTlsTrustV1};
 use semio_hub_runtime::lifecycle::{DATABASE_SHUTDOWN_DEADLINE, HUB_RUNTIME_THREAD_STACK_BYTES, HubSocketDrainV1, SOCKET_DRAIN_DEADLINE, close_hub_database, connect_artifact_cas, connect_db, connect_directory};
@@ -56,6 +51,13 @@ use semio_hub_runtime::support::now_ms;
 use semio_hub_routes::router;
 #[cfg(unix)]
 use semio_hub_runtime::lifecycle::termination_signal;
+
+#[path = "🧬️catalog-generation/🦀️.rs"]
+mod catalog_generation;
+#[path = "🔁️catalog-refresh/🦀️.rs"]
+mod catalog_refresh;
+#[path = "💡️inference/🏭️assembly/🦀️.rs"]
+mod inference_assembly;
 
 //#region 🔖️Main
 fn main() -> Result<(), HubError> {
@@ -200,58 +202,40 @@ async fn serve() -> Result<(), HubError> {
         let open_plan_ready = artifact_authority.as_ref().is_some_and(|configured| configured.catalog.open_target_count() > 0);
         let agent_delegation_ready = directory.list_agent_delegations(AGENT_DELEGATION_READINESS_PROBE_SCOPE, AGENT_DELEGATION_READINESS_PROBE_SCOPE, 1).await.is_ok();
         let verified_catalog = artifact_authority.as_ref().map(|configured| configured.catalog.clone());
+        drop(artifact_authority);
         let gis_map_inference_binding: Arc<dyn MapInferenceProposalBindingV1> = Arc::new(GisMapInferenceBindingV1);
-        let gis_map_binding = match verified_catalog.as_ref() {
-            Some(catalog) => verified_gis_map_binding(catalog.clone(), gis_map_inference_binding.as_ref()).map_err(|error| AuthorityError::Catalog(format!("verified GIS Map inference binding rejected: {error:?}")))?,
-            None => None,
-        };
-        let openable_catalog = artifact_authority.as_ref().map(|configured| -> Arc<dyn DocumentOpenCatalogAuthorityV1> { configured.catalog.clone() });
+        let prepared_generation = catalog_generation::PreparedHubCatalogGenerationV1::new(verified_catalog, directory_service.clone(), artifact_cas.clone(), gis_map_inference_binding.as_ref())?;
         let socket_binding_gates = Arc::new(SocketBindingGatesV1::default());
         let artifact_creation_commit_authority = Arc::new(HubArtifactCreationCommitAuthorityV1 { directory: directory.clone(), gates: socket_binding_gates.clone() });
         let artifact_creation_tasks = Arc::new(ArtifactCreationHttpTaskOwnerV1::new());
-        let artifact_creation = verified_catalog.as_ref().map(|catalog| Arc::new(ArtifactCreationServiceV1::new(directory_service.clone(), catalog.clone(), artifact_cas.clone())));
-        if let Some(service) = artifact_creation.as_ref() {
-            artifact_creation_tasks.start_recovery(service.clone(), artifact_creation_commit_authority.clone(), tracer.clone());
-        }
         let fanout = Arc::new(ShardedMap::new());
         let fanout_capacity = 256;
-        let inference_runtime = match gis_map_binding.as_ref() {
-            Some(binding) => {
-                let budget = match std::env::var(GIS_MAP_DURABLE_BUDGET_ENV) {
-                    Ok(value) => Some(value),
-                    Err(std::env::VarError::NotPresent) => None,
-                    Err(std::env::VarError::NotUnicode(_)) => return Err(AuthorityError::Catalog(format!("{GIS_MAP_DURABLE_BUDGET_ENV} must be Unicode")).into()),
-                };
-                let durable_source_policy = GisMapDurableSourcePolicyV1::configured(budget.as_deref()).map_err(AuthorityError::Catalog)?;
-                let root = data_dir.join("inference");
-                std::fs::create_dir_all(&root)?;
-                let ledger = Arc::new(InferenceJobLedgerV1::open(&root.join("gis-map-jobs.sqlite3")).map_err(|error| AuthorityError::Catalog(format!("inference job ledger unavailable: {error:?}")))?);
-                let configured = artifact_authority.as_ref().ok_or_else(|| AuthorityError::Catalog("GIS Map approval requires the configured canonical artifact authority".into()))?;
-                let publisher: Arc<dyn GisMapApprovalCheckpointPublisherV1> = Arc::new(GisMapApprovalCheckpointPublisherV1Impl {
-                    directory: directory.clone(),
-                    directory_service: directory_service.clone(),
-                    artifact_cas: artifact_cas.clone(),
-                    authority: configured.authority.clone(),
-                    fanout: fanout.clone(),
-                    fanout_capacity,
-                });
-                let wall_clock_us = || u64::try_from(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()?.as_micros()).ok();
-                let committer: Arc<RetainedGisMapApprovalCommitterV1<GisMapInferenceBindingV1>> = Arc::new(RetainedGisMapApprovalCommitterV1::new(db.clone(), db.storage().await, ledger.clone(), publisher).with_durable_source_policy(durable_source_policy, wall_clock_us));
-                let runtime = Arc::new(HubInferenceRuntimeV1::new(binding.clone(), ledger, committer, gis_map_inference_binding.clone()));
-                #[cfg(feature = "integration-fixtures")]
-                if let Some(descriptor) = std::env::var_os("OS_HUB_TEST_INFERENCE_CHECKPOINT_FD") {
-                    if mode != HubMode::Development || descriptor.to_str() != Some("4") {
-                        return Err(HubError::UnsafeAuthConfiguration("test inference checkpoint control requires development mode and inherited descriptor 4".into()));
-                    }
-                    runtime
-                        .install_checkpoint_test_gate(Arc::new(InferenceCheckpointTestGateV1::open_inherited().map_err(|_| HubError::UnsafeAuthConfiguration("test inference checkpoint control unavailable".into()))?))
-                        .map_err(|_| HubError::UnsafeAuthConfiguration("test inference checkpoint control already installed".into()))?;
-                }
-                Some(runtime)
+        let inference_assembly = Arc::new(inference_assembly::HubInferenceAssemblyV1::new(db.clone(), data_dir.join("inference"), gis_map_inference_binding.clone(), Box::new({
+            let directory = directory.clone();
+            let directory_service = directory_service.clone();
+            let artifact_cas = artifact_cas.clone();
+            let fanout = fanout.clone();
+            move |authority| Arc::new(GisMapApprovalCheckpointPublisherV1Impl {
+                directory: directory.clone(),
+                directory_service: directory_service.clone(),
+                artifact_cas: artifact_cas.clone(),
+                authority,
+                fanout: fanout.clone(),
+                fanout_capacity,
+            })
+        })));
+        let inference_runtime = inference_assembly.bind(&prepared_generation).await?;
+        #[cfg(feature = "integration-fixtures")]
+        if let (Some(runtime), Some(descriptor)) = (inference_runtime.as_ref(), std::env::var_os("OS_HUB_TEST_INFERENCE_CHECKPOINT_FD")) {
+            if mode != HubMode::Development || descriptor.to_str() != Some("4") {
+                return Err(HubError::UnsafeAuthConfiguration("test inference checkpoint control requires development mode and inherited descriptor 4".into()));
             }
-            None => None,
-        };
+            runtime
+                .install_checkpoint_test_gate(Arc::new(InferenceCheckpointTestGateV1::open_inherited().map_err(|_| HubError::UnsafeAuthConfiguration("test inference checkpoint control unavailable".into()))?))
+                .map_err(|_| HubError::UnsafeAuthConfiguration("test inference checkpoint control already installed".into()))?;
+        }
         let inference_ready = inference_runtime.is_some();
+        let catalog_generation = prepared_generation.finish(inference_runtime)?;
         let artifact_authority_reason =
             artifact_authority_closed_reason(true, trusted_catalog_stalled, data_dir.join("trusted-catalog/current.json").try_exists().unwrap_or(false));
         let readiness = Arc::new(declare_public_session_issuance(
@@ -272,7 +256,7 @@ async fn serve() -> Result<(), HubError> {
             record
         });
         let check_ins = Arc::new(DocumentCheckInJobs::default());
-        let state: HubState = semio_hub_state::HubStateParts {
+        let (state, catalog_publisher) = semio_hub_state::HubStateParts {
             tracer: tracer.clone(),
             route_metrics: Arc::default(),
             instance,
@@ -280,14 +264,9 @@ async fn serve() -> Result<(), HubError> {
             artifact_cas,
             directory: directory.clone(),
             rebootstrap,
-            artifact_authority: artifact_authority.map(|configured| configured.authority),
-            verified_catalog,
-            artifact_creation,
+            catalog_generation,
             artifact_creation_commit_authority,
             artifact_creation_tasks: artifact_creation_tasks.clone(),
-            gis_map_binding,
-            inference_runtime: inference_runtime.clone(),
-            openable_catalog,
             artifact_publication,
             artifact_maintenance: artifact_maintenance.clone(),
             check_ins: check_ins.clone(),
@@ -318,11 +297,46 @@ async fn serve() -> Result<(), HubError> {
             merge_policy,
             actor_key: Arc::new(semio_hub_ledgers::access_grants::HubActorKey::load_or_create(&data_dir)?),
         }
-        .into();
+        .into_catalog_owned_state();
+        let recovery_anchor = Arc::new(state.clone());
+        let recovery_state = Arc::downgrade(&recovery_anchor);
+        artifact_creation_tasks.start_recovery(Arc::new(move || {
+            let state = recovery_state.upgrade()?.as_ref().clone().capture_current_catalog();
+            let service = state.catalog_generation().artifact_creation.clone()?;
+            let authority = semio_hub_state::bind_catalog_creation_authority(&state);
+            Some((service, authority))
+        }), tracer.clone());
         let listener = tokio::net::TcpListener::from_std(bound)?;
         boot_server.hand_over().await;
         let saga_drain = SagaDrainSupervisor::start(state.instance.clone(), state.tracer.clone(), SAGA_DRAIN_INTERVAL);
-        let catalog_verification = state.verified_catalog.clone().map(|catalog| tokio::spawn(verify_pending_catalog_guests(catalog, tracer.clone(), startup_cancellation.clone(), startup_progress.clone())));
+        let catalog_refresh = {
+            let directory_service = state.directory_service.clone();
+            let artifact_cas = state.artifact_cas.clone();
+            let proposals = gis_map_inference_binding.clone();
+            let inference_assembly = inference_assembly.clone();
+            let state = state.clone();
+            let data_dir = data_dir.clone();
+            let tracer = tracer.clone();
+            let cancellation = startup_cancellation.clone();
+            let progress = startup_progress.clone();
+            let transition_inference = inference_assembly.clone();
+            let admission_state = state.clone();
+            tokio::spawn(catalog_refresh::watch_catalog(data_dir, state, catalog_publisher, tracer, cancellation, progress, move |previous, catalog| {
+                let directory_service = directory_service.clone();
+                let artifact_cas = artifact_cas.clone();
+                let proposals = proposals.clone();
+                let inference_assembly = inference_assembly.clone();
+                let current = admission_state.clone().capture_current_catalog();
+                async move {
+                    catalog.configure_guest_residency(guest_residency);
+                    let prepared = catalog_generation::PreparedHubCatalogGenerationV1::new(Some(catalog), directory_service, artifact_cas, proposals.as_ref())?;
+                    if !Arc::ptr_eq(current.catalog_generation(), &previous) { return Err(AuthorityError::Catalog("catalog changed before inference preparation".into())); }
+                    inference_assembly.drain_current(&current).await?;
+                    let inference = inference_assembly.bind(&prepared).await?;
+                    Ok(Arc::new(prepared.finish(inference)?))
+                }
+            }, move |previous, generation| transition_inference.admit_transition(previous, generation)))
+        };
         let admin_operation_tasks = state.admin_operation_tasks.clone();
         let artifact_creation_tasks = state.artifact_creation_tasks.clone();
         let bootstrap_task = local_bootstrap.clone().map(|transport| {
@@ -373,6 +387,9 @@ async fn serve() -> Result<(), HubError> {
                 server.await.map_err(HubError::Io)
             }
         };
+        startup_cancellation.cancel();
+        catalog_refresh.abort();
+        let _ = catalog_refresh.await;
         socket_drain.begin();
         let retained_sockets = socket_drain.drained(SOCKET_DRAIN_DEADLINE).await;
         admin_operation_tasks.shutdown().await;
@@ -382,15 +399,19 @@ async fn serve() -> Result<(), HubError> {
         while check_ins.live_count() != 0 && check_in_drain_started.elapsed() < SOCKET_DRAIN_DEADLINE {
             tokio::time::sleep(std::time::Duration::from_millis(10)).await;
         }
-        let inference_close_result = match inference_runtime {
-            Some(inference_runtime) => inference_runtime.close().await.map_err(HubError::InferenceShutdown),
-            None => Ok(()),
+        let inference_state = recovery_anchor.as_ref().clone().capture_current_catalog();
+        drop(recovery_anchor);
+        let inference_close_result = match (inference_assembly.owner(), &inference_state.catalog_generation().inference_runtime) {
+            (Some(owner), Some(inference_runtime)) => owner.close(inference_runtime, semio_hub_routes::captured_inference_catalog_authority(&inference_state)).await.map_err(HubError::InferenceShutdown),
+            (Some(owner), None) => {
+                let closed = if owner.runs_are_parked() { owner.close_parked() } else { owner.close_unpublished() };
+                closed.and_then(|closed| closed.then_some(()).ok_or(GisMapApprovalCommitErrorV1::Unavailable)).map_err(HubError::InferenceShutdown)
+            }
+            (None, None) => Ok(()),
+            (None, Some(_)) => Err(HubError::UnsafeAuthConfiguration("current inference runtime and process owner differ".into())),
         };
         artifact_maintenance.shutdown().await;
-        if let Some(verification) = catalog_verification {
-            verification.abort();
-            let _ = verification.await;
-        }
+
         saga_drain.shutdown().await;
         Ok((retained_sockets, result.and(inference_close_result)))
     }

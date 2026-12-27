@@ -14,7 +14,7 @@ export function TreeSearchBox({ query, hits, onChange, onEnterRows }: { readonly
         aria-label={label}
         placeholder={label}
         value={query}
-        className="w-full min-w-0 rounded border bg-transparent px-single text-xs"
+        className="w-full min-w-0 border bg-transparent px-single text-xs"
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Escape") {

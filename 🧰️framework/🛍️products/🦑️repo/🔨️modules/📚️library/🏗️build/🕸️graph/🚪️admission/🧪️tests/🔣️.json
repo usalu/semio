@@ -1,5 +1,18 @@
 {
   "version": 1,
+  "ownerClosureTrace": {
+    "selection": {"kind": "tasks", "tasks": [{"project": "app", "target": "build"}]},
+    "foreignSource": "registry/data.ts",
+    "expected": {
+      "owners": 2,
+      "pass": 1,
+      "kinds": {"selection": 1, "file": 1},
+      "top": [
+        {"owner": "app", "admitted": 1, "via": ["registry/data.ts"]},
+        {"owner": "selection", "admitted": 1, "via": []}
+      ]
+    }
+  },
   "registry": {
     "version": 1,
     "owners": [

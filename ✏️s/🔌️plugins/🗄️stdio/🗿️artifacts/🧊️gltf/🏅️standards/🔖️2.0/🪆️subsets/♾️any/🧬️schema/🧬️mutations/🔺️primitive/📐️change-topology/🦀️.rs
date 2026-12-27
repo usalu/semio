@@ -3,7 +3,7 @@ use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::di
 use crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::*;
 use crate::standards::v2_0::subsets::any::schema::modules::mutation_support::structure_geometry::checked_index;
 use crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level::rejection_outcome;
-use crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level::{reject, GltfTopLevelMutationRejection};
+use crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level::GltfTopLevelMutationRejection;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSnapshot;
 pub const ID: &str = "s.stdio.gltf.mutation.change-primitive-topology-mode.v1";
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree)]
@@ -19,9 +19,6 @@ pub struct GltfChangePrimitiveTopologyModePayload {
 pub fn validate(payload: &GltfChangePrimitiveTopologyModePayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
     checked_index(payload.mesh, base.document.meshes.len(), "document/meshes")?;
     checked_index(payload.primitive, base.document.meshes[payload.mesh].primitives.len(), "document/meshes/primitives")?;
-    if payload.mode.is_some_and(|mode| mode > 6) {
-        return Err(reject("gltf.mutation.invalid-topology-mode", "document/meshes/primitives/mode", "mode must be in the glTF topology domain"));
-    }
     Ok(())
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

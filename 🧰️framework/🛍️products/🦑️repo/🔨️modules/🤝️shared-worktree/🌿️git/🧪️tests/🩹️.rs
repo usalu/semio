@@ -149,12 +149,9 @@ fn the_spelling_check_names_absent_paths_and_their_variants() {
     for name in ["present.txt", "foo.txt", "dir/x.txt", "cafe\u{301}.txt"] { put(&root, name, ""); }
     let found = spelling(&root, &["present.txt", "Foo.txt", "gone.txt", "Dir/x.txt", "dir/X.txt", "caf\u{e9}.txt"].map(str::to_owned));
     let insensitive = volume(&root).case_insensitive;
-    assert_eq!(insensitive, cfg!(any(target_os = "macos", windows)));
-    if insensitive {
-        assert_eq!(found.absent, ["Foo.txt", "gone.txt", "Dir/x.txt", "dir/X.txt", "caf\u{e9}.txt"]);
-    } else {
-        assert_eq!(found.absent, ["Foo.txt", "gone.txt", "Dir/x.txt", "dir/X.txt", "caf\u{e9}.txt"]);
-    }
+    put(&root, "probe-Aa", "");
+    assert_eq!(insensitive, root.join("probe-aA").exists());
+    assert_eq!(found.absent, ["Foo.txt", "gone.txt", "Dir/x.txt", "dir/X.txt", "caf\u{e9}.txt"]);
     assert_eq!(found.variants, ["Foo.txt", "Dir/x.txt", "dir/X.txt", "caf\u{e9}.txt"]);
     assert_eq!(found.composed, ["caf\u{e9}.txt"]);
     let _ = fs::remove_dir_all(root);

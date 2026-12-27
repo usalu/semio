@@ -12,7 +12,7 @@ import { pollFolderOnce, watchFolder } from "../📁️folder/🟦️.ts";
 import { documentSocketGrantTestIssue } from "../🔐️hub-session/🟦️.ts";
 import { connectHub } from "../🔌️hub-connection/🟦️.ts";
 import { restoreFolderOutbox } from "../📮️hub-outbox/🔁️restore/🟦️.ts";
-import { folderBinding } from "../🚦️document-status/🟦️.ts";
+import { archiveBinding } from "../🚦️document-status/🟦️.ts";
 
 export function openArtifact(request: ArtifactActorConfig & { readonly clientInstanceId?: string }): void {
   const config: ArtifactActorConfig = request;
@@ -43,7 +43,7 @@ export function openArtifact(request: ArtifactActorConfig & { readonly clientIns
       emitEvent(state, { kind: "remoteMutations", envelopes });
     }
   };
-  const folder = folderBinding(config);
+  const folder = archiveBinding(config);
     if (!folder) seedConfigFacet(state, null);
 if (folder) {
     state.revalidateFolder = latestWins(() => pollFolderOnce(state, folder));

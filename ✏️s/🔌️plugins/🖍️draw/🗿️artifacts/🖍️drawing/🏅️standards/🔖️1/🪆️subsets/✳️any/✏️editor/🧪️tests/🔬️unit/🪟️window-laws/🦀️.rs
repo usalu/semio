@@ -143,7 +143,7 @@ async fn eight_concurrently_admitted_nudges_all_settle_and_move_eight_steps() {
     assert_eq!(selected_strokes(&app).await, vec![id.clone()]);
     settle_drawing_geometry(&mut app, meta.view_state.as_deref()).await;
     let before = semio_s_artifact_draw_drawing_model::layer_base(&app.snapshot().unwrap().layers[0]).transform.x;
-    let command = DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast {});
+    let command = DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast::default());
     let mut admitted_ids = std::collections::BTreeSet::new();
     for _ in 0..8 {
         let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("admit one nudge before any settles");

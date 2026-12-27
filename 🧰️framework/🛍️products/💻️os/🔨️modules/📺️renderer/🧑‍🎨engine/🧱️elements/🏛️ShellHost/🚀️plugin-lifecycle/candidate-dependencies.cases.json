@@ -1,0 +1,160 @@
+[
+  {
+    "name": "resident closure",
+    "candidate": {
+      "pluginId": "a",
+      "version": "2.0.0",
+      "dependencies": [
+        {
+          "pluginId": "b",
+          "version": "=1.0.0"
+        }
+      ]
+    },
+    "active": [
+      {
+        "pluginId": "b",
+        "version": "1.0.0"
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "missing required",
+    "candidate": {
+      "pluginId": "a",
+      "version": "2.0.0",
+      "dependencies": [
+        {
+          "pluginId": "b"
+        }
+      ]
+    },
+    "active": [],
+    "valid": false
+  },
+  {
+    "name": "missing on demand",
+    "candidate": {
+      "pluginId": "a",
+      "version": "2.0.0",
+      "dependencies": [
+        {
+          "pluginId": "b",
+          "activation": "on-demand"
+        }
+      ]
+    },
+    "active": [],
+    "valid": true
+  },
+  {
+    "name": "resident version mismatch",
+    "candidate": {
+      "pluginId": "a",
+      "version": "2.0.0",
+      "dependencies": [
+        {
+          "pluginId": "b",
+          "version": "=2.0.0"
+        }
+      ]
+    },
+    "active": [
+      {
+        "pluginId": "b",
+        "version": "1.0.0"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "transitive missing",
+    "candidate": {
+      "pluginId": "a",
+      "version": "2.0.0",
+      "dependencies": [
+        {
+          "pluginId": "b"
+        }
+      ]
+    },
+    "active": [
+      {
+        "pluginId": "b",
+        "version": "1.0.0",
+        "dependencies": [
+          {
+            "pluginId": "c"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "cycle",
+    "candidate": {
+      "pluginId": "a",
+      "version": "2.0.0",
+      "dependencies": [
+        {
+          "pluginId": "b"
+        }
+      ]
+    },
+    "active": [
+      {
+        "pluginId": "b",
+        "version": "1.0.0",
+        "dependencies": [
+          {
+            "pluginId": "a"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "dependent pin mismatch",
+    "candidate": {
+      "pluginId": "a",
+      "version": "2.0.0"
+    },
+    "active": [
+      {
+        "pluginId": "b",
+        "version": "1.0.0",
+        "dependencies": [
+          {
+            "pluginId": "a",
+            "version": "=1.0.0"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "optional dependent pin",
+    "candidate": {
+      "pluginId": "a",
+      "version": "2.0.0"
+    },
+    "active": [
+      {
+        "pluginId": "b",
+        "version": "1.0.0",
+        "dependencies": [
+          {
+            "pluginId": "a",
+            "version": "=1.0.0",
+            "activation": "on-demand"
+          }
+        ]
+      }
+    ],
+    "valid": true
+  }
+]

@@ -5,7 +5,7 @@ import "../../../../🧰️framework/🛍️products/🎤️presentation/🧪️
 import "../../../../✏️s/🧑‍💻dev/📐️cad/🧪️tests/🎨️storybook-renderer/🟦️.ts";
 import "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📚️storybook-hosts-no-wasm/🟦️.ts";
 import "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📚️storybook-hosts-wasm/🟦️.ts";
-import "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🧪️tests/📚️storybook-plugins/🟦️.ts";
+import "../../../../✏️s/🧑‍💻dev/📖️stories/🧪️tests/📚️storybook-plugins/🟦️.ts";
 import "../../../../✏️s/🔌️plugins/🧩️puzzle/🧪️tests/◻️storybook-2d/🟦️.ts";
 import "../../../../✏️s/🔌️plugins/🧩️puzzle/🧪️tests/🧊️storybook-spatial/🟦️.ts";
 import "../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/🧪️tests/🎨️storybook/🟦️.ts";

@@ -105,7 +105,8 @@ export type InputRefusalReasonV1 =
   | "dispatch-failed"
   | "not-applied"
   | "completion-unconfirmed"
-  | "catching-up";
+  | "catching-up"
+  | "document-switching";
 
 /** 🧾️ Exact native terminal identity for one committed document mutation. Decimal strings preserve
  * both u64 lanes across JSON, logs and renderer state without JavaScript number narrowing. */
@@ -145,6 +146,7 @@ export const INPUT_REFUSAL_RETRYABLE_V1: Readonly<Record<InputRefusalReasonV1, b
   "not-applied": true,
   "completion-unconfirmed": false,
   "catching-up": true,
+  "document-switching": true,
 };
 
 /** 🔇️ Reasons a USER-origin refusal is shown as a shell notice. A guest echo that lost a CAS race is logged,
@@ -164,6 +166,7 @@ export const INPUT_REFUSAL_NOTIFIED_V1: Readonly<Record<InputRefusalReasonV1, bo
   "not-applied": true,
   "completion-unconfirmed": true,
   "catching-up": true,
+  "document-switching": true,
 };
 
 export function inputCommitReceiptV1(operation: bigint, revision: bigint): InputCommitReceiptV1 {
@@ -229,23 +232,30 @@ export function inputRefusalTextV1(action: string, outcome: Extract<InputOutcome
 
 /** 🔔️ Should a user-facing notice fire for this refusal? Only a CONTROL-originated input (`user`, or the
  * tutorial/replay lanes replaying one) may toast, and only for the reasons the table admits; `gesture`,
- * `guest` and `tick` origins are logged only. */
+ * `guest` and `tick` origins are logged only unless the action commits a gesture. */
 /** 🔔️ Whether an input origin represents a control whose refusal can notify the person. */
 export function inputOriginNotifiesV1(origin: InputOriginV1): boolean {
   return origin === "user" || origin === "tutorial" || origin === "replay";
 }
 
+export function inputActionNotifiesV1(origin: InputOriginV1, action: string): boolean {
+  return inputOriginNotifiesV1(origin) || COMMITTING_GESTURES_V1.has(action);
+}
+
 export function inputRefusalNotifiesV1(outcome: Extract<InputOutcomeV1, { kind: "refused" }>, provenance: InputProvenanceV1, action = ""): boolean {
-  return (inputOriginNotifiesV1(provenance.origin) || COMMITTING_GESTURES_V1.has(action)) && INPUT_REFUSAL_NOTIFIED_V1[outcome.reason];
+  return inputActionNotifiesV1(provenance.origin, action) && INPUT_REFUSAL_NOTIFIED_V1[outcome.reason];
 }
 
 /** ✍️ Gestures whose release commits: a refused one is a lost edit, so it is shown like a refused command. */
 const COMMITTING_GESTURES_V1: ReadonlySet<string> = new Set(["worldPointerDown", "worldPointerUp", "engagementSubmit", "previewResult"]);
 
-/** 🧯️ What a person is told when an operation ends in a fault, whoever started it; `null` for one that did not, and for an overtaken attempt, which its dispatch gives again and refuses by itself when every attempt was overtaken. */
-export function refusedCompletionNoticeV1(completion: { readonly fault?: { readonly fault: { readonly code: string } } } | null, locale: string): string | null {
+/** 🔔️ A shell fault subscriber owns router fan-out; other completions retain their notice. */
+export function completionFaultNotifiesV1(quiet: boolean, settling: boolean, shellSubscriber: boolean): boolean { return !quiet && !(settling && shellSubscriber); }
+
+/** 🧯️ What a person is told when an operation ends in a fault; `null` when notice is quiet, for one that did not, and for an overtaken attempt, which its dispatch gives again and refuses by itself when every attempt was overtaken. */
+export function refusedCompletionNoticeV1(completion: { readonly fault?: { readonly fault: { readonly code: string } } } | null, locale: string, quiet = false): string | null {
   const code = completion?.fault?.fault.code;
-  if (code === undefined || backgroundWorkOvertakenV1(code)) return null;
+  if (quiet || code === undefined || backgroundWorkOvertakenV1(code)) return null;
   return locale.toLowerCase().startsWith("de") ? `Die letzte Änderung wurde nicht durchgeführt (${code}).` : `The last change was not made (${code}).`;
 }
 //#endregion 🚦️Outcome
@@ -308,6 +318,7 @@ function freshRefusalCounts(): Record<InputRefusalReasonV1, number> {
     "not-applied": 0,
     "completion-unconfirmed": 0,
     "catching-up": 0,
+    "document-switching": 0,
   };
 }
 
@@ -454,6 +465,7 @@ export const INPUT_REFUSAL_LABELS_V1: Readonly<Record<InputRefusalReasonV1, Inpu
   "completion-unconfirmed": { en: "The app has not confirmed completion. Check the result before trying again.", de: "Die App hat den Abschluss noch nicht bestätigt. Bitte prüfe das Ergebnis vor einem erneuten Versuch." },
   "not-applied": { en: "Not applied — the document is reopening. Try again.", de: "Nicht angewendet — das Dokument wird neu geöffnet. Bitte erneut versuchen." },
   "catching-up": { en: "Not applied — the document is still catching up with the hub. Try again in a moment.", de: "Nicht angewendet — das Dokument gleicht sich noch mit dem Hub ab. Bitte gleich erneut versuchen." },
+  "document-switching": { en: "Not applied — another document was being opened. Try again once it is shown.", de: "Nicht angewendet — ein anderes Dokument wurde gerade geöffnet. Bitte erneut versuchen, sobald es angezeigt wird." },
 };
 export function inputRefusalNoticeTextV1(reason: InputRefusalReasonV1, locale: string): string {
   return localizedLabelTextV1(INPUT_REFUSAL_LABELS_V1[reason], locale);
@@ -498,7 +510,7 @@ export type GestureSampleLanePortsV1<Sample, Extra> = Readonly<{
    * command's wire size; a long stall still loses nothing, it costs one more send). */
   readonly maxBatch?: number;
   /** 🌊️ What a full live batch does with the next sample: `split` (default) starts one more batch behind it and loses nothing; `newest` keeps the batch at `maxBatch` by dropping its oldest sample, so a stalled receiver sees where the pointer is, not where it was. */
-  readonly overflow?: "split" | "newest";
+  readonly overflow?: "split" | "newest" | (() => "split" | "newest");
 }>;
 
 /** 🚧️ A viewport queue whose outstanding input must settle before a key command can run. */
@@ -577,7 +589,7 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
     },
     offer(sample) {
       const tail = owed[owed.length - 1];
-      if (tail !== undefined && tail.phase === "live" && tail.gestureId === active && (tail.samples.length < maxBatch || ports.overflow === "newest")) {
+      if (tail !== undefined && tail.phase === "live" && tail.gestureId === active && (tail.samples.length < maxBatch || (typeof ports.overflow === "function" ? ports.overflow() : ports.overflow) === "newest")) {
         if (tail.samples.length >= maxBatch) tail.samples.shift();
         tail.samples.push(sample);
       }

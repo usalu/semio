@@ -163,14 +163,14 @@ fn referenced_payloads_survive_a_restart_and_check_in_like_the_inline_edits() {
         drop(socket);
 
         let CheckInFixture { state, author, spectator, scope, handle, genesis, pack, spr, _profile } = fixture;
-        let (authority, catalog) = (state.artifact_authority.clone(), state.verified_catalog.clone());
+        let (authority, catalog) = (state.catalog_generation().artifact_authority.clone(), state.catalog_generation().verified_catalog.clone());
         drop(handle);
         stop_recovery_server(state, shutdown, server).await;
         let directory = SqliteDirectory::connect(path.to_str().expect("path")).await.expect("reopened directory");
         let mut state = test_state_with_directory(dir.join("db"), directory, 1024, 256).await;
-        state.artifact_authority = authority;
-        state.openable_catalog = catalog.clone();
-        state.verified_catalog = catalog;
+        state.update_fixture_catalog(|generation, _| generation.artifact_authority = authority);
+        state.update_fixture_catalog(|generation, _| generation.openable_catalog = catalog.clone());
+        state.update_fixture_catalog(|generation, _| generation.verified_catalog = catalog);
         let handle = state.ensure_document(&db_artifact_id(&scope)).await.expect("reopened document");
         let snapshot = handle.checkpoint_publication_snapshot().await.expect("snapshot");
         let head = directory::os_directory::io::binary::artifact_hash::encode_edited_artifact_frontier_v1(&ledger_artifact_frontier(&scope, &snapshot).expect("head")).expect("wire head");

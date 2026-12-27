@@ -7,6 +7,7 @@ use semio_plugin_decl_views::history_view::{CommandView, HistoryCommandFilter, H
 use semio_plugin_command::{FRAMEWORK_CHECKIN_CONTROLLER_ID, history_panel_alternative_row, history_panel_icon_id, history_panel_mutation_row, history_panel_unavailable_row, uncommitted_command_count};
 use semio_ui_layout::layout::FRAMEWORK_HISTORY_BODY_KEY;
 use semio_plugin_command::lifted_command::{HistoryMutationPages, TimeTravelPanel, history_mutation_entry};
+use semio_framework::kernel::history_notice;
 use semio_framework::{IconName, REVERT_TO_COMMAND_ACTION_ID, SET_HISTORY_COMMAND_FILTER_ACTION_ID, ViewModel};
 use semio_ui_locale::{Locale, Terminology};
 use semio_plugin_window_kits_rich::tree_kit::{TreeWindows, tree_window_indexed_item, tree_window_section};
@@ -58,9 +59,8 @@ pub(crate) fn debit_fixed(windows: &TreeWindows<'_>, nodes: usize) -> UiAssembly
 /// revert are frozen during the edit, and every row's mutations carry the session overlay (replay outcome,
 /// pending, edited).
 ///
-/// ↩️ Undo is enabled exactly where its chord and palette entry are: for every editor outside a history edit. The
-/// host routes an `undo` to a remote (inference) history it owns, which this guest cannot see, and an undo with
-/// nothing to undo is a benign no-op; `can_undo` therefore never disables it here.
+/// ↩️ Undo and Redo are enabled only while this actor has a step to take (`can_undo`, `can_redo`); disabled, each row
+/// says why in the viewer's language, naming another author when applied edits of theirs are all that is left.
 ///
 /// 🧾️ Build order is ledger priority, not document order: the body shares ONE node ledger ([`TreeWindows`], 103 of the surface's 128 nodes), and a window takes what is left when it is built. The draft editor and the alternatives are therefore built first and the commands window — the one container that grows with the log — last, so it fills the remainder and a history of any length keeps the editor's input rows (a log of 37 entries once starved them to nothing).
 ///
@@ -161,10 +161,17 @@ pub async fn ui_history_panel(
     };
     let has_uncommitted = uncommitted_command_count(history) > 0;
     let nothing_to_commit = text_of(semio_plugin_command::lifted_command::HistoryPanelText::NothingToCommit);
+    let others_applied = history.commands.iter().any(|row| row.applied && row.edit_id.is_some() && row.author.is_some() && !row.revertible);
+    let refusal = |code: &str| history_notice(code).map(|(en, de)| match locale {
+        Locale::En => en,
+        Locale::De => de,
+    });
+    let undo_refusal = (mutable && !history.can_undo).then(|| refusal(if others_applied { "history.undo-of-another-author" } else { "history.nothing-to-undo" })).flatten();
+    let redo_refusal = (mutable && !history.can_redo).then(|| refusal("history.nothing-to-redo")).flatten();
     let mut action_items = BuiltChildren::default();
     for item in [
-        Some(action_item("framework.history.undo", IconName::Undo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Undo), "undo", mutable, Some(HISTORY_UNDO_SHORTCUT), None)?),
-        Some(action_item("framework.history.redo", IconName::Redo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Redo), "redo", history.can_redo && mutable, Some(HISTORY_REDO_SHORTCUT), None)?),
+        Some(action_item("framework.history.undo", IconName::Undo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Undo), "undo", history.can_undo && mutable, Some(HISTORY_UNDO_SHORTCUT), undo_refusal)?),
+        Some(action_item("framework.history.redo", IconName::Redo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Redo), "redo", history.can_redo && mutable, Some(HISTORY_REDO_SHORTCUT), redo_refusal)?),
         Some(action_item("framework.history.commitCheckpoint", IconName::GitCommit, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CommitCheckpoint), "commitCheckpoint", mutable && has_uncommitted, None, (mutable && !has_uncommitted).then_some(nothing_to_commit))?),
         Some(action_item("framework.history.checkoutCheckpoint", IconName::GitBranch, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CheckoutCheckpoint), "checkoutCheckpoint", mutable && history.current_checkpoint_id.is_some(), None, None)?),
         checkin_item,

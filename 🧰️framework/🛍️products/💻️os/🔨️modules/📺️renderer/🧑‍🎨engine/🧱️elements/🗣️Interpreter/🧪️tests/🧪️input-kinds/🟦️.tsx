@@ -2,6 +2,8 @@
  * document store: the DOM the person gets and the intents the guest receives, with `@testing-library/user-event` as the
  * third-party oracle of what typing and arrow keys do, over the shared `🧫️input-constraints` fixture. */
 import userEvent from "@testing-library/user-event";
+import { hexColourV1 } from "../../🎨️hex-field/🟦️.tsx";
+import hexColours from "../../🎨️hex-field/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import fixture from "../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/🧪️tests/🧫️fixtures/🧫️input-constraints/🔣️.json" with { type: "json" };
 
 type TestSource = { readonly url: string };
@@ -43,6 +45,56 @@ export async function registerInputKindTests(vitest: NonNullable<ImportMeta["vit
         expect([kind, element.tagName === "TEXTAREA" ? "longText" : element.type]).toEqual([kind, kind === "longText" ? "longText" : types[kind]]);
         view.unmount();
       }
+    });
+
+    it("sends a typed colour although swatches beside the field run the same command", async () => {
+      const { render, fireEvent } = await import("@semio-tech/ui-react/test");
+      const colour = (id: number, value: string, commit: string) => ({ ...input("color", { value, commit }), id, key: `colour-${id}`, accessibility: { ...input("color").accessibility, label: `Fill ${value}` } });
+      const store = new UiDocumentStore("swatch-draft-law");
+      store.loadSnapshot({ surface: "swatch-draft-law", revision: 0, root: 0, nodes: [colour(0, "#33b3a6", "blur"), colour(1, "#1a2633", "swatch")], layoutEpoch: 0n });
+      const intents: UiIntent[] = [];
+      const context = { store, onAction: () => {}, onIntent: (intent: UiIntent) => void intents.push(intent) };
+      const view = render(<><UiNodeView store={store} id={0} context={context} /><UiNodeView store={store} id={1} context={context} /></>);
+      const field = view.container.querySelector<HTMLInputElement>("input")!;
+      expect(field.value).toBe("#33b3a6");
+      fireEvent.focus(field);
+      fireEvent.change(field, { target: { value: "#1f77e0" } });
+      fireEvent.blur(field);
+      expect(intents.map((intent) => intent.input)).toEqual(["#1f77e0"]);
+      expect(view.container.querySelector('[role="alert"]')).toBeNull();
+      view.unmount();
+    });
+
+    it("reads typed hex colours as the fixture says, like the platform reads the same digits", async () => {
+      for (const row of hexColours) {
+        expect([row.typed, hexColourV1(row.typed)]).toEqual([row.typed, row.colour]);
+        if (row.colour === null) continue;
+        const platform = document.createElement("span");
+        platform.style.color = `#${row.typed.trim().replace("#", "")}`;
+        const own = document.createElement("span");
+        own.style.color = row.colour;
+        expect(own.style.color).toBe(platform.style.color);
+      }
+    });
+
+    it("commits a typed hex colour once on Enter and leaving, restores on Escape, and keeps the colour when the text is none", async () => {
+      const { render, fireEvent } = await import("@semio-tech/ui-react/test");
+      const store = new UiDocumentStore("hex-field-law");
+      store.loadSnapshot({ surface: "hex-field-law", revision: 0, root: 0, nodes: [input("color", { value: "#33b3a6" })], layoutEpoch: 0n });
+      const intents: UiIntent[] = [];
+      const view = render(<UiNodeView store={store} id={0} context={{ store, onAction: () => {}, onIntent: (intent: UiIntent) => void intents.push(intent) }} />);
+      const hex = view.container.querySelector<HTMLInputElement>('input[type="text"]')!;
+      const type = (value: string) => fireEvent.change(hex, { target: { value } });
+      type("nonsense");
+      fireEvent.keyDown(hex, { key: "Enter" });
+      expect(view.container.querySelector('[role="alert"]')).not.toBeNull();
+      fireEvent.keyDown(hex, { key: "Escape" });
+      expect([hex.value, view.container.querySelector('[role="alert"]')]).toEqual(["#33b3a6", null]);
+      type("  1F77E0 ");
+      fireEvent.keyDown(hex, { key: "Enter" });
+      fireEvent.blur(hex);
+      expect(intents.map((intent) => intent.input)).toEqual(["#1f77e0"]);
+      view.unmount();
     });
 
     it("keeps exact authored number text while preserving the number input", async () => {
@@ -96,6 +148,19 @@ export async function registerInputKindTests(vitest: NonNullable<ImportMeta["vit
       expect(field.value).toBe("🧊🧊");
       await user.tab();
       expect(received()).toEqual(["🧊🧊"]);
+      view.unmount();
+    });
+
+    it("shows a long number rounded at rest and whole on focus, and sends nothing when nothing was changed", async () => {
+      const user = userEvent.setup();
+      const { view, received } = await mount(input("number", { value: "89.62300812743823" }));
+      const field = view.container.querySelector("input")!;
+      expect(field.value).toBe("89.623");
+      await user.click(field);
+      expect(field.value).toBe("89.62300812743823");
+      await user.tab();
+      expect(received()).toEqual([]);
+      expect(field.value).toBe("89.623");
       view.unmount();
     });
 

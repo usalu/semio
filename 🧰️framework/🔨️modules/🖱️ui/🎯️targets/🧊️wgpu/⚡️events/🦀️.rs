@@ -78,6 +78,9 @@ mod widget_keyboard_and_commit;
 #[path = "🌳️tree-roving-and-keys/🦀️.rs"]
 mod tree_roving_and_keys;
 
+#[path = "🧹️row-action-sweep/🦀️.rs"]
+mod row_action_sweep;
+
 //#region 🔖️Overlay
 
 /// 🪟️ The anchored-overlay placement vocabulary and its positioner are the CONTRACT's, not this

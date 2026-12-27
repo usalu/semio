@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/repo/remote-cache/stall.json",
+  "title": "The self-check of the cache server: when slots are full and no exchange finishes, name the holders and release them",
+  "description": "Incident 12/26: writes that waited on work of the store held all 614 slots for up to 51 minutes; the server answered nothing but its health, and its log said only that all slots run. Every exchange that takes a slot is now held by this watch. Two sets of slots are watched: all of them (the ceiling) and those of writes (their share of the ceiling). A set is stalled when it is full and, since the later of the moment it was seen full and the last exchange of the set that finished, at least `stallMilliseconds` passed. The watch then names the holders in the log (method, path shape, machine, how many, the oldest age; at most `namedGroups` groups), and releases every holder of the set that holds its slot for `stallMilliseconds` or longer: its client is answered 503 and its slot goes back, while the work it waits for is left behind. A server that finishes exchanges never releases anything, however long a single one takes.",
+  "definitions": {
+    "Policy": {"const": {"stallMilliseconds": 120000, "tickMilliseconds": 5000, "namedGroups": 8, "retryAfterSeconds": 2}},
+    "Texts": {
+      "const": {
+        "en": {
+          "stalled": "Stalled: {held} of {limit} slots ({set}) are taken and none was given back for {seconds} s; releasing {released} exchange(s), {abandoned} released earlier are still unfinished. Holders: {holders}",
+          "holder": "{count} x {method} {path} from {peer} (oldest {age} s)",
+          "answer": "The cache server gave up this exchange: it held its slot while the server was stalled, try again in {seconds} s"
+        },
+        "de": {
+          "stalled": "Festgefahren: {held} von {limit} Plätzen ({set}) sind belegt und seit {seconds} s wurde keiner zurückgegeben; {released} Austausch(e) werden freigegeben, {abandoned} früher freigegebene sind noch nicht beendet. Inhaber: {holders}",
+          "holder": "{count} x {method} {path} von {peer} (ältester {age} s)",
+          "answer": "Der Cache-Server hat diesen Austausch aufgegeben: er belegte seinen Platz, während der Server festgefahren war, bitte in {seconds} s erneut versuchen"
+        }
+      }
+    }
+  }
+}

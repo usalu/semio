@@ -15,14 +15,14 @@ async function readRequest(request:IncomingMessage):Promise<unknown>{
 }
 
 /** 🌐️ Owns an authenticated bounded component transport through its callback and all admitted flights. */
-export async function withComponentDemandTransportV1<T>(ids:readonly string[],produce:(id:string,signal:AbortSignal)=>Promise<void>,body:(channel:ComponentDemandChannelV1)=>Promise<T>):Promise<T>{
- const declared=new Set(ids);if(declared.size!==ids.length||ids.some(id=>validateJsonSchemaSubset(schema,{version:1,id}).length))throw refuseDevV1("invalid","playground.unique-declared-component-ids-required");
+export async function withComponentDemandTransportV1<T>(revision:string,ids:readonly string[],produce:(id:string,signal:AbortSignal)=>Promise<void>,body:(channel:ComponentDemandChannelV1)=>Promise<T>):Promise<T>{
+ const declared=new Set(ids);if(declared.size!==ids.length||validateJsonSchemaSubset(schema,{version:1,id:"x",revision}).length||ids.some(id=>validateJsonSchemaSubset(schema,{version:1,id,revision}).length))throw refuseDevV1("invalid","playground.unique-declared-component-ids-required");
  const secret=randomBytes(32).toString("hex"),pending=new Set<Promise<void>>(),flights=new Map<string,Flight>();let accepting=true;
  const respond=async(request:IncomingMessage,response:ServerResponse)=>{
   const supplied=request.headers[protocol.header];if(request.method!=="POST"||request.url!==protocol.path||typeof supplied!=="string"||!/^[0-9a-f]{64}$/u.test(supplied)||!timingSafeEqual(Buffer.from(supplied),Buffer.from(secret))){request.resume();response.writeHead(403);response.end();return;}
   let value:unknown;try{value=await readRequest(request);}catch{response.writeHead(400);response.end();return;}
   if(validateJsonSchemaSubset(schema,value).length){response.writeHead(400);response.end();return;}
-  if(response.destroyed)return;const id=(value as {id:string}).id;if(!declared.has(id)){response.writeHead(404);response.end();return;}
+  if(response.destroyed)return;const requestValue=value as {id:string;revision:string};if(requestValue.revision!==revision){response.writeHead(409);response.end();return;}const id=requestValue.id;if(!declared.has(id)){response.writeHead(404);response.end();return;}
   let flight=flights.get(id);if(!flight){const controller=new AbortController();const work=Promise.resolve().then(()=>produce(id,controller.signal));flight={controller,work,clients:0};flights.set(id,flight);const own=flight;void work.then(()=>{if(flights.get(id)===own)flights.delete(id);},()=>{if(flights.get(id)===own)flights.delete(id);});}
   const active=flight;active.clients++;let joined=true;const leave=()=>{if(!joined)return;joined=false;if(--active.clients===0&&!active.controller.signal.aborted)active.controller.abort(refuseDevV1("failed","playground.component-demand-disconnected"));};response.once("close",leave);
   try{await active.work;if(!response.destroyed){response.writeHead(204);response.end();}}catch{if(!response.destroyed){response.writeHead(503);response.end();}}finally{response.off("close",leave);leave();}

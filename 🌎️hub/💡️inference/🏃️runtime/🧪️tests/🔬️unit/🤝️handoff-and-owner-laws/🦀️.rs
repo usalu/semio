@@ -69,8 +69,8 @@ async fn wait_for_abandoned_prepared_handoff(
 async fn resume_parked_cleanup(committer: &GisRetainedCommitterV1) {
     tokio::time::timeout(std::time::Duration::from_secs(5), async {
         loop {
-            committer.resume_parked_requests();
-            committer.resume_parked_prepared();
+            committer.resume_parked_requests(test_inference_catalog());
+            committer.resume_parked_prepared(test_inference_catalog());
             let maintenance_is_empty = committer.maintenance.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty();
             let cleanup_is_empty = committer.cleanup_jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty();
             if maintenance_is_empty && cleanup_is_empty {

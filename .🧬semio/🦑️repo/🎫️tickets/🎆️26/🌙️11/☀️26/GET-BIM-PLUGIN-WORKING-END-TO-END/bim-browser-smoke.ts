@@ -9,6 +9,7 @@ import { houseFormatMode, viewerOnlyMode, wasmTierOptionsV1 } from "./bim-smoke-
 import { checkViewerAfterExportV1, openBcfExportV1, openPdfExportV1 } from "./bim-export-navigation.mjs";
 import { guestConsoleModeV1, guestConsolePrefixV1 } from "./bim-console-sample.mjs";
 import { waitForGbxmlResultV1, watchGbxmlActorTerminalV1 } from "./bim-gbxml-guard.mjs";
+import { staticAutosaveDocumentV1, staticDocumentKeysV1 } from "./bim-static-archive-probe.mjs";
 
 const viewerOnly = viewerOnlyMode(process.env);
 const workspace = process.cwd();
@@ -367,6 +368,8 @@ console.error = (...args) => {
     await editor.waitFor({ timeout: 180000 });
     await drawingCanvases(["bim-edit-world", "bim-edit-plan", "bim-edit-section"]);
     assert.equal(await (await projectNameControl()).inputValue(), expected.name, "The fresh document must start from the bundled example");
+    const { STATIC_SITE_DATABASE } = await load("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🛰️routes/🟦️.ts");
+    const previousStaticKeys = new Set(await page.evaluate(staticDocumentKeysV1, STATIC_SITE_DATABASE));
     if (trace) traceLines.push(`${Math.round(performance.now())}ms opening edited archive in fresh session`);
     const [chooser] = await Promise.all([
       page.waitForEvent("filechooser", { timeout: 60000 }),
@@ -383,20 +386,37 @@ console.error = (...args) => {
     if (trace) traceLines.push(`${Math.round(performance.now())}ms archive import notice shown`);
     const parentPackDigest = (bytes: Uint8Array) =>
       createHash("sha256").update(decodeDocumentArchiveBytes(bytes).parent_pack).digest("hex");
-    const targetPack = parentPackDigest(await readFile(archivePath));
-    await page.waitForFunction((ids: string[]) => ids.some(id => Object.values(localStorage).some(value => value.includes("attachLocalFolder") && value.includes(id))), [...importedDocuments.keys()], { timeout: 60000 });
+    const { openPortableArchiveBlobV1 } = await load("🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️portable/🌐️browser/🟦️.ts");
+    const portable = await openPortableArchiveBlobV1(Bun.file(archivePath), { signal: AbortSignal.timeout(60_000) });
+    const targetPack = parentPackDigest(portable.archive);
+    const deadline = performance.now() + 60_000;
+    let stored = false;
+    while (!stored && performance.now() < deadline) {
+      const currentKeys = await page.evaluate(staticDocumentKeysV1, STATIC_SITE_DATABASE);
+      for (const key of currentKeys) {
+        if (previousStaticKeys.has(key)) continue;
+        const document = staticAutosaveDocumentV1(home, key);
+        if (document) importedDocuments.set(...document);
+      }
+      const attached = await page.evaluate((ids: string[]) => {
+        const records = Object.values(localStorage);
+        return ids.filter(id => records.some(value => value.includes("attachLocalFolder") && value.includes(id)));
+      }, [...importedDocuments.keys()]);
+      for (const id of attached) {
+        const bytes = await page.evaluate(async (url: string) => {
+          const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
+          return response.status === 200 ? [...new Uint8Array(await response.arrayBuffer())] : null;
+        }, importedDocuments.get(id)!);
+        if (bytes && parentPackDigest(Uint8Array.from(bytes)) === targetPack) {
+          stored = true;
+          break;
+        }
+      }
+      if (!stored) await Bun.sleep(200);
+    }
     await finishLocalArchiveWrites();
     trackImport = false;
-    const storedPacks: string[] = [];
-    for (const url of importedDocuments.values()) {
-      const response = await page.request.get(url, { maxRedirects: 0, timeout: 15000 });
-      try {
-        if (response.status() === 200) storedPacks.push(parentPackDigest(await response.body()));
-      } finally {
-        await response.dispose();
-      }
-    }
-    assert.ok(storedPacks.includes(targetPack), "The imported document is not stored in the program's autosave folder");
+    assert.ok(stored, "The imported document is not stored in the program’s autosave folder");
     assert.equal(await page.locator('[data-notice-code="sync.attach.failed"]').count(), 0, "The import reported a failed attach");
     const restored = await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
     assert.equal(restored?.status(), 200);
@@ -487,12 +507,19 @@ console.error = (...args) => {
     console.log("BIM editor downloaded selected House exports; independent validation is required");
   }
   const manifestSuffix = "/🏬️bim/🔣️.json";
+  const coreNames = ["semio_hub_bim_component.core.wasm", "semio_hub_bim_component.core2.wasm", "semio_hub_bim_component.core3.wasm"];
+  let corePaths = coreNames.map(name => "/🏬️bim/" + name);
+  if (process.env.BIM_STATIC_CORES === "1") {
+    const { selectStaticCoreV1, staticCoreNetworkPathsV1 } = await import("./bim-static-core.mjs");
+    const packed = await page.request.get(new URL("/semio-site.json", home).href);
+    assert.equal(packed.status(), 200);
+    const site = await packed.json(), module = new URL("/🔌️plugin-modules/🏬️bim/", home);
+    corePaths = (await Promise.all(coreNames.map(async name => staticCoreNetworkPathsV1(await selectStaticCoreV1(module, name, site))))).flat();
+  }
   for (const suffix of [
     manifestSuffix,
     "/🏬️bim/🌉️bridge.js",
-    "/🏬️bim/semio_hub_bim_component.core.wasm",
-    "/🏬️bim/semio_hub_bim_component.core2.wasm",
-    "/🏬️bim/semio_hub_bim_component.core3.wasm",
+    ...corePaths,
     "/🔌️plugin-modules/🧵️shard/🟨️shard-worker.js",
   ]) {
     const match = [...responses].find(([url]) => url.endsWith(suffix));

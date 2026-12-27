@@ -42,11 +42,52 @@ fn cad_document_contract_world_window_config_matches_neutral_fixture_and_codecs(
     let restored = mutation.inverse(&base).expect("valid retained mutation inverse fixture").into_iter().fold(after, |state, inverse| protocol::apply_diff_cold(inverse.diff(&state).diff(), &state).expect("window config inverse"));
     assert_eq!(restored, base);
     assert_eq!(CadWorldWindowConfigMutation::parse_op(&mutation.print_op()).expect("text mutation"), mutation);
-    assert_eq!(CadWorldWindowConfigMutation::decode_op(&mutation.encode_op().expect("binary mutation")).expect("decoded mutation"), mutation);
+    let persisted = mutation.encode_op().expect("binary mutation");
+    let prefix: Vec<u8> = serde_json::from_value(fixture["nativeReopen"]["persistedOperationPrefix"].clone()).expect("persisted operation prefix");
+    assert!(persisted.starts_with(&prefix));
+    assert_eq!(CadWorldWindowConfigMutation::decode_op(&persisted).expect("decoded mutation"), mutation);
+    use semio_plugin::WindowConfigOwner;
+    use semio_os_kernel::os_store::ArtifactPreparedOperationSource;
+    let wire = shape::config::CadShapeWindowConfigOwner::native_operation_wire();
+    let Some(ArtifactPreparedOperationSource::Pack { tag, .. }) = wire.source(&mutation) else {
+        panic!("the retained publisher must use the persisted ordinal Pack operation");
+    };
+    assert_eq!(tag, u64::from(prefix[1]));
     let text = pack::snapshot::ArtifactDsl::print_dsl(&next);
     assert_eq!(<CadWorldWindowConfig as pack::snapshot::ArtifactDsl>::parse_dsl(&text).expect("window config text"), next);
     let bytes = pack::snapshot::ArtifactPack::encode_pack(&next);
     assert_eq!(<CadWorldWindowConfig as pack::snapshot::ArtifactPack>::decode_pack(&bytes).expect("window config pack"), next);
+}
+
+#[test]
+fn cad_world_window_native_reopen_fits_the_mounted_header_budget_for_every_kind() {
+    use semio_plugin::WindowConfigOwner;
+
+    fn native_owner<O: WindowConfigOwner<State = CadWorldWindowConfig, Mutation = CadWorldWindowConfigMutation>>(maximum_copy_bytes: usize) -> &'static str {
+        let demand = O::native_pair_demands().expect("registered CAD window needs an original Pack receiver");
+        assert!(demand.copy_bytes > 0 && demand.copy_bytes <= maximum_copy_bytes, "{}: {demand:?}", O::WINDOW_KIND_ID);
+        assert!(O::native_operation_wire().original_receiving.is_some(), "{}: no saved operation receiver", O::WINDOW_KIND_ID);
+        O::WINDOW_KIND_ID
+    }
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔬️contract/🪪️document/🔣️.json")).expect("CAD world-window fixture");
+    let maximum_copy_bytes = fixture["nativeReopen"]["maximumHeaderCopyBytes"].as_u64().unwrap() as usize;
+    let owners = [
+        native_owner::<shape::config::CadShapeWindowConfigOwner>(maximum_copy_bytes),
+        native_owner::<building::config::CadBuildingWindowConfigOwner>(maximum_copy_bytes),
+        native_owner::<energy::config::CadEnergyWindowConfigOwner>(maximum_copy_bytes),
+        native_owner::<structure_classic::config::CadStructureClassicWindowConfigOwner>(maximum_copy_bytes),
+    ];
+    assert_eq!(serde_json::json!(owners), fixture["nativeReopen"]["ownerKinds"]);
+    let demand = <semio_s_artifact_cad_cad_model::snapshot::CadProjectionDsl as semio_framework_value::native_decoding::owned::NativeDefaultValue>::default_demand();
+    let label_bytes = fixture["nativeReopen"]["defaultProjectionLabelBytes"].as_u64().unwrap() as usize;
+    assert_eq!((demand.capacity_bytes, demand.release_bytes), (label_bytes, label_bytes));
+    assert!(demand.copy_bytes <= maximum_copy_bytes);
+    let mut camera = fixture["valid"][0]["camera"].clone();
+    camera.as_object_mut().unwrap().remove("projection").unwrap();
+    let defaulted: CadCamera = semio_framework_pack_json::from_json_str(&camera.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("camera projection defaults when omitted");
+    assert_eq!(serde_json::Value::from(&semio_framework_value::ToValue::to_value(&defaulted.projection)), fixture["valid"][0]["camera"]["projection"]);
+
 }
 
 #[test]
@@ -215,6 +256,22 @@ fn cad_document_contract_world_window_runtime_isolates_commands_and_restores_exa
                         return Err("CAD window commands changed app configuration bytes".into());
                     }
                     let packs = app.window_config_packs().await.map_err(|error| format!("{error:?}"))?;
+                    let left_pack = packs.iter().find(|pack| pack.window_id == left_id).ok_or("edited Shape window pack is absent")?;
+                    let (_, spr) = left_pack.source.pair().map_err(|error| format!("{error:?}"))?;
+                    let history = protocol::os_spr::decode_history(spr, &Default::default()).await.map_err(|error| format!("{error:?}"))?;
+                    let prefix: Vec<u8> = serde_json::from_value(fixture["nativeReopen"]["persistedOperationPrefix"].clone()).map_err(|error| error.to_string())?;
+                    let mut operations = 0;
+                    for operation in history.edits.iter().flat_map(|edit| edit.ops.iter()) {
+                        let bytes = operation.binary.as_deref().ok_or("persisted CAD window operation is not binary")?;
+                        let decoded = CadWorldWindowConfigMutation::decode_op(bytes).map_err(|error| error.to_string())?;
+                        if !bytes.starts_with(&prefix) || decoded.encode_op().map_err(|error| error.to_string())? != bytes {
+                            return Err("persisted CAD window operation is not byte-exact ordinal Pack".into());
+                        }
+                        operations += 1;
+                    }
+                    if operations == 0 {
+                        return Err("edited Shape window history has no saved operation to replay".into());
+                    }
                     let mut owners: Vec<(String, String)> = packs.iter().map(|pack| (pack.window_id.clone(), pack.window_kind_id.clone())).collect();
                     owners.sort();
                     let mut expected_owners: Vec<(String, String)> = vec![

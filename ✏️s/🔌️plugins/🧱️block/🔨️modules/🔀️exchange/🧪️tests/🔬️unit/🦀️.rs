@@ -48,3 +48,40 @@ fn a_small_file_downloads_inline_and_a_large_one_streams() {
 fn an_oversized_payload_is_refused_before_decoding() {
     assert_eq!(opened("a.glb", &"a".repeat(IMPORT_PAYLOAD_BYTES + 1)), Err(Refusal::TooLarge));
 }
+
+#[test]
+fn imported_files_respect_the_decoded_byte_limit() {
+    let at_limit = "x".repeat(IMPORT_FILE_BYTES);
+    let over_limit = "x".repeat(IMPORT_FILE_BYTES + 1);
+    assert_eq!(raw_bytes(&at_limit).expect("limit").len(), IMPORT_FILE_BYTES);
+    assert_eq!(raw_bytes(&over_limit), Err(Refusal::TooLarge));
+    assert_eq!(opened("a.txt", &over_limit), Err(Refusal::TooLarge));
+    let encoded = format!("data:application/octet-stream;base64,{}", semio_framework_io_base64::base64_standard_encode(over_limit.as_bytes()));
+    assert_eq!(raw_bytes(&encoded), Err(Refusal::TooLarge));
+    assert_eq!(opened("a.glb", &encoded), Err(Refusal::TooLarge));
+}
+
+#[test]
+fn upload_fixture_matches_third_party_json() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️upload.json")).expect("fixture");
+    let payload = fixture["payload"].as_str().expect("payload");
+    let expected: serde_json::Value = serde_json::from_str(fixture["decoded"].as_str().expect("decoded")).expect("expected JSON");
+    let bytes = raw_bytes(payload).expect("decoded bytes");
+    assert_eq!(serde_json::from_slice::<serde_json::Value>(&bytes).expect("actual JSON"), expected);
+    assert_eq!(opened("a.json", payload), Ok(Upload::Document(fixture["decoded"].as_str().unwrap().into())));
+}
+
+#[test]
+fn exported_surface_files_can_be_imported_as_representations() {
+    let triangle = include_bytes!("../../../../../🧩️puzzle/🔨️modules/🧩️assembly/🧪️tests/🧫️fixtures/🔺️triangle.gltf");
+    let original = part_representation("triangle.gltf", triangle, &[]).unwrap();
+    for format in [AssemblyFormat::Obj, AssemblyFormat::Stl, AssemblyFormat::Ply] {
+        let file = export_representation(&[original.clone()], format).unwrap();
+        let name = format!("triangle.{}", format.extension());
+        let payload = format!("data:application/octet-stream;base64,{}", semio_framework_io_base64::base64_standard_encode(&file.bytes));
+        assert_eq!(opened(&name, &payload), Ok(Upload::Part(file.bytes.clone())));
+        let imported = part_representation(&name, &file.bytes, &[]).expect("import representation");
+        let again = export_representation(&[imported], AssemblyFormat::Glb).unwrap();
+        assert!(again.losses.is_empty());
+    }
+}

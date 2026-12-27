@@ -94,6 +94,13 @@ export class TypedOperationFaultError extends SemioFaultError {}
 
 const quietOperationFaults = new Set<string>();
 const QUIET_OPERATION_CAPACITY = 256;
+const settlingOperationFaults = new Set<string>();
+
+/** 🏁️ Whether completion callbacks are receiving this fault synchronously. */
+export function operationFaultIsSettlingV1(receiver: number, operation: bigint): boolean { return settlingOperationFaults.has(`${receiver}/${operation}`); }
+
+/** 🔕️ Whether a pending operation was started without user-facing notice authority. */
+export function operationFaultIsQuietV1(receiver: number, operation: bigint): boolean { return quietOperationFaults.has(`${receiver}/${operation}`); }
 
 /** 🤫️ Marks an operation the host started on its own (a framing tick): its refusal is logged, never announced to the person. */
 export function quietOperationFaultsV1(receiver: number, operation: bigint): void {
@@ -160,11 +167,17 @@ export const operationFaultSettlers = new Map<number, Set<(operation: bigint, er
 export function settleOperationFault(receiver: number, operation: bigint, error: SemioFaultError): boolean {
   const sinks = operationFaultSettlers.get(receiver);
   if (sinks === undefined || sinks.size === 0) return false;
-  for (const sink of [...sinks]) {
-    try { sink(operation, error); }
-    catch (failure) { console.error("operation-fault settler failed", failure); }
-  }
-  return true;
+  let delivered = false;
+  const key = `${receiver}/${operation}`;
+  const nested = settlingOperationFaults.has(key);
+  settlingOperationFaults.add(key);
+  try {
+    for (const sink of [...sinks]) {
+      try { sink(operation, error); delivered = true; }
+      catch (failure) { console.error("operation-fault settler failed", failure); }
+    }
+  } finally { if (!nested) settlingOperationFaults.delete(key); }
+  return delivered;
 }
 
 /** 🚨️ Shell fault path for a typed-operation fault page no host call may be rejected with. */
@@ -357,9 +370,11 @@ export class TypedOperationRouter {
     return entry.effect;
   }
   private announce(receiver: number, operation: bigint, error: SemioFaultError): boolean {
-    if (!quietOperationFaults.delete(`${receiver}/${operation}`)) return this.publishFault(receiver, error);
-    console.debug(`[os-shell] a host operation was refused: ${error.fault.code}: ${error.fault.message}`);
-    return true;
+    if (quietOperationFaults.delete(`${receiver}/${operation}`)) {
+      console.debug(`[os-shell] a host operation was refused: ${error.fault.code}: ${error.fault.message}`);
+      return true;
+    }
+    return this.publishFault(receiver, error);
   }
   takeFault(call: TypedOperationCall): string | null {
     const index = this.parked.findIndex((entry) => entry.call === call);

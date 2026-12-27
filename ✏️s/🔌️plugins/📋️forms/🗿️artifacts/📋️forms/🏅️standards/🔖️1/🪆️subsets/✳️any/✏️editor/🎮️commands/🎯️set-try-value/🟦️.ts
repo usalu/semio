@@ -29,13 +29,14 @@ export function setTryPartialValue(question: FormQuestion, current: DslValue | u
   return parseFormsValue({kind:"array",items});
 }
 
-export type TryValueTarget = { readonly key:string; readonly windowId:string; readonly windowKindId:"forms-try"; readonly inputId?:string|null; readonly paramKey?:string|null; readonly optionValue?:string|null };
+export type TryValueTarget = { readonly key:string; readonly windowId:string; readonly windowKindId:"forms-try"; readonly facet?:"filter"|"offset"|"columnOffset"|null; readonly inputId?:string|null; readonly paramKey?:string|null; readonly optionValue?:string|null };
 
 /** 🎟️ Target metadata has explicit UTF-8 bounds before command ingress. */
 export function validateTryValueTarget(value:unknown): value is TryValueTarget {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const target = value as Record<string,unknown>;
   if (target.windowKindId !== "forms-try") return false;
+  if (target.facet != null && (typeof target.facet !== "string" || !["filter","offset","columnOffset"].includes(target.facet))) return false;
   for (const [key, maximum, minimum] of [["key",512,1],["windowId",512,1],["inputId",512,1],["paramKey",128,1],["optionValue",512,0]] as const) {
     const field = target[key];
     if ((field === undefined || field === null) && key !== "key" && key !== "windowId") continue;

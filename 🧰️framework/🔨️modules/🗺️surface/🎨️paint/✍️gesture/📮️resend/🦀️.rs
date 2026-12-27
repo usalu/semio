@@ -3,7 +3,8 @@
 //! dispatchable, or unknown to be contained when the guest session changed.
 //!
 //! @see `📌️held-previews`
-use super::{PaintEditCommand,STROKE_POINT_CAP};
+use super::PaintEditCommand;
+use semio_framework_surface_paint_pixel_keys::STROKE_POINT_CAP;
 use super::held_previews::Presses;
 use std::collections::VecDeque;
 
@@ -11,7 +12,7 @@ use std::collections::VecDeque;
 const REMEMBERED_EDITS:usize=64;
 
 /// 🎨️ The session style an edit was painted with; the edit itself does not carry it.
-pub(crate) type Style=(super::PaintTarget,u32,u32,[u8;4],u32,u8);
+pub type Style=(super::PaintTarget,u32,u32,[u8;4],u32,u8);
 
 /// 🔂️ Where an edit stands on its way to a second dispatch.
 #[derive(Clone,Copy,PartialEq)]
@@ -20,11 +21,11 @@ enum Resent{No,Queued,Yes}
 struct Sent{command:PaintEditCommand,style:Style,whole:bool,resent:Resent}
 
 #[derive(Default)]
-pub(crate) struct Resends{sent:VecDeque<Sent>,pub(crate) queue:VecDeque<PaintEditCommand>,pub(crate) lost:usize,session:Option<String>}
+pub struct Resends{sent:VecDeque<Sent>,pub queue:VecDeque<PaintEditCommand>,pub lost:usize,session:Option<String>}
 
 impl Resends{
     /// 📤️ Remembers a dispatched edit, joining the ticks and the commit of a streamed stroke into one whole stroke.
-    pub(crate) fn sent(&mut self,edit:&PaintEditCommand,style:Style){
+    pub fn sent(&mut self,edit:&PaintEditCommand,style:Style){
         let at=self.sent.iter().position(|sent|sent.command.press==edit.press);
         match (edit.phase,at){
             (Some("abort"),Some(at))=>{self.sent.remove(at);}
@@ -46,7 +47,7 @@ impl Resends{
     }
 
     /// 🔄️ Notes the guest session of a publication; `true` when it is another one than before.
-    pub(crate) fn restarted(&mut self,session:Option<String>)->bool{
+    pub fn restarted(&mut self,session:Option<String>)->bool{
         let Some(session)=session else{return false};
         let changed=self.session.as_ref().is_some_and(|previous|*previous!=session);
         if changed{self.sent.clear();self.queue.clear();}
@@ -56,7 +57,7 @@ impl Resends{
 
     /// 🧾️ Takes what a publication says about the sent presses: queues each newly `failed` one that can be sent again as
     /// it was, and returns those that cannot and are lost.
-    pub(crate) fn observe(&mut self,presses:&Presses,style:Style)->Vec<String>{
+    pub fn observe(&mut self,presses:&Presses,style:Style)->Vec<String>{
         let mut gone=Vec::new();
         for ledger in presses.values(){
             for press in &ledger.failed{
@@ -88,7 +89,7 @@ impl Resends{
 
     /// 📵️ Takes a turned down dispatch of `press`: the first one queues it again, one of the second dispatch loses it.
     /// `true` when it is lost; another host's press changes nothing.
-    pub(crate) fn rejected(&mut self,press:&str,style:Style)->bool{
+    pub fn rejected(&mut self,press:&str,style:Style)->bool{
         let Some(at)=self.sent.iter().position(|sent|sent.command.press==press) else{return false};
         match self.sent[at].resent{
             Resent::No=>self.again(at,style),
@@ -98,8 +99,8 @@ impl Resends{
     }
 
     /// 🧯️ Forgets a press that could not be dispatched.
-    pub(crate) fn forget(&mut self,press:&str){self.sent.retain(|sent|sent.command.press!=press);}
+    pub fn forget(&mut self,press:&str){self.sent.retain(|sent|sent.command.press!=press);}
 
     /// 🧹️ Releases one edit per call; `false` once empty.
-    pub(crate) fn pop(&mut self)->bool{self.queue.pop_back().is_some()||self.sent.pop_back().is_some()}
+    pub fn pop(&mut self)->bool{self.queue.pop_back().is_some()||self.sent.pop_back().is_some()}
 }

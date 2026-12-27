@@ -56,7 +56,13 @@ scalar UInt32
 type DrawingImageAsset {
   width: UInt32!
   height: UInt32!
-  samples: [[Int!]!]!
+  mediaType: String!
+  source: DrawingImageSource!
+}
+type DrawingImageSource {
+  kind: String!
+  hash: String!
+  data: String!
 }
 
 type DrawingArtboard {
@@ -76,7 +82,7 @@ union PathSegment = PathMove | PathLine | PathQuad | PathCubic | PathArc | PathC
 
 enum DrawingFontFamily { anta kellySlab shareTechMono notoEmoji libertinusSerif }
 enum TextAlignment { start center end }
-type DrawingTextTypography { align: TextAlignment boxWidth: Float lineHeight: Float letterSpacing: Float italic: Boolean }
+type DrawingTextTypography { align: TextAlignment boxWidth: Float lineHeight: Float letterSpacing: Float italic: Boolean weight: Int }
 enum DrawingTextPathSide { left right }
 type DrawingTextPath { layerId: ID! startOffset: Float! side: DrawingTextPathSide! }
 type DrawingImageCrop { x: Float! y: Float! width: Float! height: Float! }

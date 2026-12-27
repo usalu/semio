@@ -50,6 +50,19 @@ pub struct DrawingSession {
     pub snapping: DrawingSnapping,
     /// 🎚️ Inspector edits a drag is previewing, never history.
     pub field_preview: Vec<DrawingMutation>,
+    /// ⏸️ The press of a held arrow key, painted like a drag until its release commits it.
+    pub held_nudge: Option<HeldNudge>,
+}
+
+/// ⏸️ A held keyboard nudge: the selection and tool it started with, how far it has gone and what to paint.
+#[derive(Clone, Debug, Default)]
+pub struct HeldNudge {
+    pub utility: String,
+    pub ids: Vec<String>,
+    pub points: Vec<String>,
+    pub total: [f64; 2],
+    pub transformation: Option<(Vec<String>, [f64; 6])>,
+    pub node_translation: Option<DrawingNodeTranslation>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -67,6 +80,8 @@ pub enum DrawingGesturePreviewPhase {
 /// 👁️ What the Canvas window paints of an in-flight gesture — derived from the tool's context only, never history.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DrawingGesturePreview {
+    /// 🪪️ The program instance that shows the drawing; with the drawing's id it names what the layers show.
+    pub instance: u32,
     /// 👻️ Outlines, in drawing coordinates, of a path operation that is not applied yet.
     pub outlines: Vec<Vec<PathSegment>>,
     pub sequence: u64,
@@ -192,6 +207,8 @@ fn next_layer_path(document: &DrawingSnapshot, mut path: TracePath) -> Option<Tr
 
 /// 🧵️ Path vertices one press step samples while it looks for the start-offset handle.
 const TEXT_PATH_PRESS_STEP: usize = 2048;
+/// ✏️ The utilities a person keeps drawing with: they stay active after a creation, whatever `keep_tool_active` says.
+const FREEHAND_UTILITIES: [&str; 4] = ["pencil", "brush", "eraser", "pen"];
 
 /// 🌈️ The gradient handle a select press hits on the one selected, unlocked and visible layer with a gradient fill.
 fn gradient_grab(document: &DrawingSnapshot, ids: &[String], paths: &[TracePath], start: [f64; 2], tolerance: f64) -> Option<DrawingGrab> {
@@ -486,6 +503,7 @@ impl DrawingSession {
             identity_cancel:None,identity_checkpoints:0,
             preview_seq: 0,
             field_preview: Vec::new(),
+            held_nudge: None,
             interaction: DrawingInteractionSnapshot::default(),
             active_utility_id: active_utility_id.into(),
             window_config: DrawingCanvasWindowConfig::default(),
@@ -527,7 +545,7 @@ impl DrawingSession {
         let step = self.tool.send(event);
         self.preview_seq = self.preview_seq.wrapping_add(1);
         let mut emit = drawing_tool_emit(step)?;
-        if self.window_config.keep_tool_active {
+        if self.window_config.keep_tool_active || FREEHAND_UTILITIES.contains(&self.active_utility_id.as_str()) {
             emit.effects.retain(|effect| !matches!(effect, semio_plugin::kernel::Effect::SetActiveUtility { .. }));
         }
         Ok(emit)
@@ -593,10 +611,26 @@ impl DrawingSession {
         }
     }
 
+    /// ⏸️ Keeps the held nudge and repaints it.
+    pub fn hold_nudge(&mut self, held: HeldNudge) {
+        self.held_nudge = Some(held);
+        self.preview_seq = self.preview_seq.wrapping_add(1);
+    }
+
+    /// ⏏️ Takes the held nudge off the canvas.
+    pub fn drop_held_nudge(&mut self) -> Option<HeldNudge> {
+        let held = self.held_nudge.take();
+        if held.is_some() {
+            self.preview_seq = self.preview_seq.wrapping_add(1);
+        }
+        held
+    }
+
     /// 🚪️ Escape: a drag aborts with zero trace, a marquee, shape or draft is dropped, a node marquee forgotten.
     pub fn escape(&mut self) -> Result<Emit<DrawingMutation, NoConfigMutation>, Fault> {
         self.node_marquee = None;
         self.preview_fields(Vec::new());
+        self.drop_held_nudge();
         self.step(canvas_tool::Event::Escape)
     }
 
@@ -967,6 +1001,10 @@ impl DrawingSession {
             },
             Some(DrawingGrab::Gradient { .. } | DrawingGrab::TextPath { .. }) | None => (None, None),
         };
+        let (transformation, node_translation) = match &self.held_nudge {
+            Some(held) => (held.transformation.clone(), held.node_translation.clone()),
+            None => (transformation, node_translation),
+        };
         let gradient = context.grab.as_ref().filter(|grab| dragging || matches!(grab, DrawingGrab::Gradient { part: GradientPart::Line, .. })).and_then(|grab| match (grab, drawing_grab_leaf(grab, context.start, context.cursor, context.constrained, context.centered)) {
             (DrawingGrab::Gradient { layer_id, .. }, Some(DrawingMutation::ReplaceLayerFill(replacement))) => replacement.fill.map(|fill| (layer_id.clone(), fill)),
             _ => None,
@@ -976,7 +1014,7 @@ impl DrawingSession {
             _ => None,
         };
         let duplicate = transformation.is_some() && context.centered && matches!(context.grab, Some(DrawingGrab::Layers { handle: None, .. }));
-        DrawingGesturePreview { text_path, peers: Vec::new(), crop: context.crop.as_ref().and_then(DrawingCropDraft::preview), duplicate, outlines: Vec::new(), sequence: self.preview_seq, phase, context: context.clone(), transformation, node_translation, gradient, guides: if self.tool.at_rest() { Vec::new() } else { self.snapping.guides.clone() }, pressed: self.tool.matches("pulling"), pen_hint: self.visible_pen_hint(), text_edit: None, effect: self.field_preview.clone() }
+        DrawingGesturePreview { instance: 0, text_path, peers: Vec::new(), crop: context.crop.as_ref().and_then(DrawingCropDraft::preview), duplicate, outlines: Vec::new(), sequence: self.preview_seq, phase, context: context.clone(), transformation, node_translation, gradient, guides: if self.tool.at_rest() { Vec::new() } else { self.snapping.guides.clone() }, pressed: self.tool.matches("pulling"), pen_hint: self.visible_pen_hint(), text_edit: None, effect: self.field_preview.clone() }
     }
 }
 //#endregion 🔖️DrawingSession

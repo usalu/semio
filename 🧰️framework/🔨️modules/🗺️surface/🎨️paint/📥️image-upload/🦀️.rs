@@ -11,7 +11,7 @@ impl RasterHost {
     pub fn begin_upload_image_key(&mut self,key:&str,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{self.upload_error=None;self.uploads.begin(key,None,bytes)}
     /// 🏷️ [`RasterHost::begin_upload_image_key`] for bytes a publication names `name`.
     pub fn begin_upload_named_image_key(&mut self,key:&str,name:&str,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{self.upload_error=None;self.uploads.begin(key,Some(name.to_owned()),bytes)}
-    pub fn begin_upload_layer_image(&mut self,layer_id:&str,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{self.begin_upload_image_key(&Self::layer_pixel_buffer_key(layer_id),bytes)}
+    pub fn begin_upload_layer_image(&mut self,layer_id:&str,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{self.begin_upload_image_key(&layer_pixel_buffer_key(layer_id),bytes)}
     pub fn uploads_pending(&self)->bool{!self.uploads.is_empty()}
     /// 🩶️ Gives `key` a flat picture of `width`×`height` until its own arrives, and answers that picture's identity.
     pub fn show_placeholder_key(&mut self,key:&str,width:u32,height:u32,rgba:[u8;4])->Option<usize>{

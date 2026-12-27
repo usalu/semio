@@ -345,32 +345,6 @@ pub fn comfort_vote(air_temperature_c: f64, radiant_temperature_c: f64, relative
     }
 }
 
-/// 🗓️ `(month, day)` of the run hour `hour` counted from `start`.
-pub fn date_of(start: (u16, u8, u8), hour: u32) -> (u16, u8, u8) {
-    let (mut year, mut month, mut day) = start;
-    for _ in 0..hour / 24 {
-        day += 1;
-        if day > days_in_month(year, month) {
-            day = 1;
-            month += 1;
-            if month > 12 {
-                month = 1;
-                year += 1;
-            }
-        }
-    }
-    (year, month, day)
-}
-
-pub fn days_in_month(year: u16, month: u8) -> u8 {
-    match month {
-        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
-        2 => 28,
-        4 | 6 | 9 | 11 => 30,
-        _ => 31,
-    }
-}
-
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct Offsets {
     book: usize,
@@ -777,6 +751,10 @@ pub fn end_use_kwh(image: &[u8], end_use: EndUse) -> f64 {
     let end_use = usize::from(end_use_code(end_use));
     Carrier::ALL.into_iter().filter(|carrier| *carrier != Carrier::OnSiteGeneration && end_use < END_USES.len()).map(|carrier| booked_kwh(image, carrier, end_use)).sum()
 }
+
+#[path = "📅️date/🦀️.rs"]
+mod date;
+pub use date::{date_of, days_in_month};
 
 #[path = "📐️sizing-basis/🦀️.rs"]
 mod sizing_basis;

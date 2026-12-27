@@ -98,6 +98,24 @@
             "--handover"
           ]
         },
+        "sync": {
+          "valued": [
+            "--worktree",
+            "--intent",
+            "--language"
+          ],
+          "plain": []
+        },
+        "release-set": {
+          "valued": [
+            "--worktree",
+            "--store",
+            "--origin",
+            "--count",
+            "--language"
+          ],
+          "plain": []
+        },
         "self-check": {
           "valued": [
             "--boot-seconds",

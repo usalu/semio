@@ -152,7 +152,7 @@ async fn gis_map_approval_committed_event_reaches_actor_frontier_and_public_chec
         let Some(RetainedGisMapDocumentStateV1::Publishing { identity: retained, .. }) = documents.get(&document_key(&scope)) else { panic!("retry retains the admitted publication") };
         assert_eq!(retained.request_deadline_ms, Some(60_000), "a matching retry cannot extend the admitted request deadline");
     }
-    let mut close = Box::pin(committer.close());
+    let mut close = Box::pin(committer.close(test_inference_catalog()));
     let close_wake = Arc::new(ApprovalPollWakeV1 { ready: std::sync::atomic::AtomicBool::new(true) });
     let close_waker = std::task::Waker::from(close_wake);
     let mut close_context = std::task::Context::from_waker(&close_waker);
@@ -303,7 +303,7 @@ async fn gis_map_approval_committed_event_reaches_actor_frontier_and_public_chec
         Ok(semio_hub_inference_ledger::GisMapApprovalUndoAdmissionV1::Replayed(receipt)) if receipt.frontier == undo_receipt.frontier
     ));
 
-    committer.close().await.unwrap_or_else(|error| panic!("committer close: {error:?}, last close-store step {:?}", last_close_store_step()));
+    committer.close(test_inference_catalog()).await.unwrap_or_else(|error| panic!("committer close: {error:?}, last close-store step {:?}", last_close_store_step()));
     assert_eq!(Arc::strong_count(&committer.documents), 1, "close joins every maintenance task after its full retained committer owner is physically dropped");
     assert!(committer.maintenance.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty());
     assert!(committer.cleanup_jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty());

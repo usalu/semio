@@ -43,6 +43,21 @@ pub use staged_plugins__session_and_topology::*;
 mod staged_plugins__panel_records;
 pub use staged_plugins__panel_records::*;
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "⏳️reload-deferral/🦀️.rs"]
+mod reload_deferral;
+#[cfg(not(target_arch = "wasm32"))]
+pub use reload_deferral::partition_native_reload;
+
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+/// 🛑️ Dispatches the retained plugin-progress action through the framework input route.
+pub const CANCEL_PLUGIN_INSTALL_ACTION: &str = "cancelPluginInstall";
+
+/// 🧬️ Identifies a generation-wide progress record outside the plugin ID grammar.
+pub const NATIVE_GENERATION_INSTALL_TARGET: &str = "native generation";
+
+/// 🌐️ Identifies a scoped Hub discovery outside the plugin ID grammar.
+pub const HUB_DISCOVERY_INSTALL_TARGET: &str = "hub discovery";

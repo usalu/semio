@@ -681,6 +681,12 @@ where
 {
     ensure_durable_group_idle(store)?;
     let no_op_report = |policy: semio_os_spr::MergePolicy, insertion_index: usize| semio_os_spr::MergeReport { policy, accepted: true, insertion_index: insertion_index as u32, replayed: Vec::new(), worst: None, conflict: None };
+    if !store.log.peer_operations_fit(std::slice::from_ref(&envelope)) {
+        if store.log.dag.note_peer_refused() {
+            bump(store)?;
+        }
+        return Ok(semio_os_spr::MergeReport { accepted: false, worst: Some(semio_framework_diagnostic::Severity::Error), ..no_op_report(store.log.merge_policy, store.log.applied_edit_ids.len()) });
+    }
     store.owners.displaced_retirements.reserve(2)?;
     let mut candidate_dag = (*store.log.dag).clone();
     let insertion = match candidate_dag.insert(envelope.clone()) {

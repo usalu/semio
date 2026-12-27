@@ -11,7 +11,7 @@ import {
   type DescriptorProgress
 } from "../📇️descriptor/📥️text/🟦️.ts";
 import { readPackageReceiptIdentity, type PackageReceiptIdentity, type PackageReceiptSource } from "../📇️descriptor/📦️package/🟦️.ts";
-import { actionSetsFault, resolveManifestActionSets, type PluginManifest } from "../../🛂️manifest/🟦️.ts";
+import { actionSetsFault, resolveManifestActionSets, validPluginTags, type PluginManifest } from "../../🛂️manifest/🟦️.ts";
 import { readPackageAssetDeclarations, type PackageAssetDeclaration } from "../📦️package-assets/🟦️.ts";
 import { PackageComponentError, readPackageComponents, type PackageComponents } from "../🧩️package-components/🟦️.ts";
 import { parseIoEntryDescriptor, type IoEntryDescriptor } from "../../🚪️io/🧬️schema/📦️packages/🟦️typescript/🟦️.ts";
@@ -88,10 +88,10 @@ function readPackageIoEntries(pluginId: string, descriptor: object): readonly Io
   }
 }
 
-const manifestIoEntries = new WeakMap<PluginManifest, readonly IoEntryDescriptor[]>();
+const manifestIoEntries = new WeakMap<Pick<PluginManifest, "pluginId">, readonly IoEntryDescriptor[]>();
 
 /** 🚪️ The conversion hops the descriptor behind `manifest` declared when {@link fetchDescriptorManifest} read it; none for a manifest that was not read by it. */
-export function descriptorIoEntries(manifest: PluginManifest): readonly IoEntryDescriptor[] {
+export function descriptorIoEntries(manifest: Pick<PluginManifest, "pluginId">): readonly IoEntryDescriptor[] {
   return manifestIoEntries.get(manifest) ?? [];
 }
 
@@ -169,6 +169,7 @@ async function fetchDescriptorDocument(pluginId: string, moduleUrl: string, sign
     const manifest = descriptor && typeof descriptor === "object" && "manifest" in descriptor ? descriptor.manifest : undefined;
     if (!manifest || typeof manifest !== "object" || !("pluginId" in manifest) || typeof manifest.pluginId !== "string") throw fault("plugin.descriptor-invalid", "missing manifest owner");
     if (manifest.pluginId !== pluginId) throw fault("plugin.descriptor-identity-mismatch", `expected ${pluginId}, received ${manifest.pluginId}`);
+    if ("tags" in manifest && !validPluginTags(manifest.tags)) throw fault("plugin.descriptor-invalid", "invalid plugin tags");
     if (!("apps" in manifest) || !Array.isArray(manifest.apps)) throw fault("plugin.descriptor-invalid", "missing app roster");
     if (manifest.apps.some(app => typeof app?.id !== "string" || !app.id.length)) throw fault("plugin.descriptor-invalid", "missing app identity");
     if ("examples" in manifest && Array.isArray(manifest.examples)) for (const row of manifest.examples) if (!row?.dialect) throw fault("plugin.descriptor-invalid", `example ${String(row?.id ?? "?")} misses its dialect`);

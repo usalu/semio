@@ -1,0 +1,17 @@
+{
+  "instance": 20,
+  "fault": {
+    "origin": "plugin",
+    "code": "media.payload",
+    "severity": "error",
+    "message": "The native media payload could not be decoded.",
+    "scope": {
+      "pluginId": "media-fixture",
+      "instanceId": "20"
+    },
+    "params": {
+      "port": "artifact:native"
+    },
+    "retryable": false
+  }
+}

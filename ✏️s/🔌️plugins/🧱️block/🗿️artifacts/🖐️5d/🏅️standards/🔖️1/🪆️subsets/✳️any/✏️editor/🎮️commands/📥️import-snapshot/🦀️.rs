@@ -1,6 +1,6 @@
-//! 📥️ `import-snapshot` command: JSON, text or ZIP replaces the whole block, a glTF or GLB file adds one representation.
+//! 📥️ `import-snapshot` command: JSON, text or ZIP replaces the whole block, a mesh file adds one representation.
 
-use semio_s_artifact_block_5d_io_read::deserializers::artifacts::{gltf::v2_0::any as gltf, json::v_rfc8259::any::from_json_text, txt::v_utf_8::any::from_dsl_text, zip::v2_0::any::from_zip_bytes};
+use semio_s_artifact_block_5d_io_read::deserializers::artifacts::{json::v_rfc8259::any::from_json_text, txt::v_utf_8::any::from_dsl_text, zip::v2_0::any::from_zip_bytes};
 use semio_s_artifact_block_5d_model::Block5dSnapshot;
 use semio_s_artifact_block_5d_mutations::Block5dMutation;
 use crate::config::{Block5dConfig, Block5dConfigMutation};
@@ -8,7 +8,7 @@ use crate::commands::set_active_example::load_document_effect;
 use semio_framework::kernel::Effect;
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
-use semio_s_plugin_block_exchange::{language, opened, Refusal, Upload};
+use semio_s_plugin_block_exchange::{language, opened, part_representation, Refusal, Upload};
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "importSnapshot")]
@@ -23,7 +23,7 @@ pub fn import_emit(payload: &ImportSnapshot, snapshot: &Block5dSnapshot) -> Resu
     let loaded = match opened(&payload.name, &payload.payload)? {
         Upload::Part(bytes) => {
             let existing: Vec<&str> = snapshot.representations.iter().map(|representation| representation.id.as_str()).collect();
-            let representation = gltf::deserialize_bytes(&payload.name, &bytes, &existing)?;
+            let representation = part_representation(&payload.name, &bytes, &existing)?;
             return Ok(Emit::mutations(vec![semio_s_artifact_block_5d_mut_representations::create_representation::create_representation(representation)]));
         }
         Upload::Archive(bytes) => from_zip_bytes(&bytes),

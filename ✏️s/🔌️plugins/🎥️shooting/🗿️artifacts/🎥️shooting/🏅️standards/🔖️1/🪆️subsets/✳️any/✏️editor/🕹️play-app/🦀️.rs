@@ -22,7 +22,51 @@ fn shooting_transient_transfer(mutation: ShootingTransientMutation) -> ShootingT
 #[derive(Default)]
 pub struct ShootingPlayApp;
 
+#[cfg(test)]
+mod archive_reference_query_tests {
+    use super::*;
+
+    #[test]
+    fn typed_query_obeys_reference_fixture_and_admission() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("../🎮️commands/📦️asset/🚚️interchange/🧪️tests/🔬️unit/references.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let mut snapshot = ShootingSnapshot::default();
+            for (index, url) in row["urls"].as_array().unwrap().iter().enumerate() {
+                snapshot.assets.push(crate::ShootingAsset { id: index.to_string(), name: String::new(), url: url.as_str().unwrap().into(), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None });
+            }
+            let mut output = [0u8; 4096];
+            let len = <ShootingPlayApp as ArtifactEditor>::document_query(&snapshot, 1, "archive-byte-references-v1", &[], &mut output, &mut |_| true).unwrap();
+            let actual: serde_json::Value = serde_json::from_slice(&output[..len]).unwrap();
+            let expected = if row["expected"].is_null() { serde_json::json!({"version":1,"error":"invalid-reference"}) } else { serde_json::json!({"version":1,"references":row["expected"]}) };
+            assert_eq!(actual, expected);
+            assert!(<ShootingPlayApp as ArtifactEditor>::document_query(&snapshot, 1, "archive-byte-references-v1", &[], &mut output, &mut |_| false).is_none());
+            assert!(<ShootingPlayApp as ArtifactEditor>::document_query(&snapshot, 1, "archive-byte-references-v1", b"x", &mut output, &mut |_| true).is_none());
+        }
+    }
+}
+
 impl ArtifactEditor for ShootingPlayApp {
+    fn document_query(snapshot: &ShootingSnapshot, _revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        if capability != "archive-byte-references-v1" || !payload.is_empty() { return None; }
+        let count = snapshot.assets.len();
+        if count.checked_mul(std::mem::size_of::<replication::ByteReference>())? > output.len() || !admit(u64::try_from(count).ok()?.checked_mul(256)?.checked_add(1)?) { return None; }
+        let reply = match asset::interchange::snapshot_byte_references(snapshot) {
+            Ok(references) => {
+                let mut text = String::from("{\"version\":1,\"references\":[");
+                for (index, reference) in references.into_iter().enumerate() {
+                    let line = replication::StoredReference::line(&[reference.into()])?;
+                    if text.len().checked_add(line.len())?.checked_add(3)? > output.len() { return None; }
+                    if index > 0 { text.push(','); }
+                    text.push('"'); text.push_str(&line); text.push('"');
+                }
+                text.push_str("]}"); text
+            }
+            Err(_) => String::from("{\"version\":1,\"error\":\"invalid-reference\"}"),
+        };
+        output.get_mut(..reply.len())?.copy_from_slice(reply.as_bytes());
+        Some(reply.len())
+    }
+
     /// 📢️ The localized notices of the refusals a shooting command raises.
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 3]> = std::sync::LazyLock::new(|| {

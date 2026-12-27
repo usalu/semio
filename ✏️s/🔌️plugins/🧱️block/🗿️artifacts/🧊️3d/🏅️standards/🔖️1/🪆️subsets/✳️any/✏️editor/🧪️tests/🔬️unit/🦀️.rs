@@ -186,7 +186,7 @@ fn every_command() -> Vec<Block3dCommand> {
         Block3dCommand::SetActiveExample(set_active_example::SetActiveExample { id: "capsule".into() }),
         Block3dCommand::Edit(edit::Edit { text: "{}".into() }),
         Block3dCommand::SetActiveRepresentation(set_active_representation::SetActiveRepresentation { representation_id: Some("r0".into()) }),
-        Block3dCommand::SetWindowRepresentations(set_window_representations::SetWindowRepresentations { window_id: "w0".into(), representation_ids: vec!["r0".into()] }),
+        Block3dCommand::SetWindowRepresentations(set_window_representations::SetWindowRepresentations { window_id: "w0".into(), representation_ids: Some(vec!["r0".into()]) }),
         Block3dCommand::ToggleWindowRepresentation(toggle_window_representation::ToggleWindowRepresentation { window_id: "w0".into(), representation_id: "r0".into(), visible: true }),
         Block3dCommand::SetWindowArrangement(set_window_arrangement::SetWindowArrangement { window_id: "w0".into(), arrangement: "x".into() }),
         Block3dCommand::SetWindowSpacing(set_window_spacing::SetWindowSpacing { window_id: "w0".into(), spacing: 8.0 }),
@@ -669,4 +669,27 @@ async fn set_active_example_empty_id_loads_the_empty_document() {
     assert_ne!(app.snapshot().expect("snapshot"), Block3dSnapshot::default());
     crate::unit_tests::context::load_example(&mut app, "").await;
     assert_eq!(app.snapshot().expect("snapshot"), Block3dSnapshot::default());
+}
+
+#[test]
+fn surface_import_command_creates_a_representation() {
+    let input = import_snapshot::ImportSnapshot { name: "triangle.obj".into(), payload: "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n".into() };
+    let result = import_snapshot::import_emit(&input, &Block3dSnapshot::default()).expect("surface import");
+    assert_eq!(result.mutations.len(), 1);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn representation_control_values_round_trip_without_reserved_collisions() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../🎚️config/🧪️tests/🔬️unit/🔣️selector.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let value = case["value"].as_str().unwrap();
+        assert_eq!(semio_s_artifact_block_3d_editor_modes::world::representation_control_value(id), value);
+        let mut args = Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({"value": value})));
+        assert!(matches!(<Block3dPlayApp as ArtifactEditor>::command_from_action("setWindowRepresentations", &mut args, &mut None), Ok(Block3dCommand::SetWindowRepresentations(payload)) if payload.representation_ids == Some(vec![id.to_string()])));
+    }
+    for (value, expected) in [("all", Some(Vec::<String>::new())), ("custom", None)] {
+        let mut args = Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({"value": value})));
+        assert!(matches!(<Block3dPlayApp as ArtifactEditor>::command_from_action("setWindowRepresentations", &mut args, &mut None), Ok(Block3dCommand::SetWindowRepresentations(payload)) if payload.representation_ids == expected));
+    }
 }

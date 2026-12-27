@@ -15,9 +15,11 @@ import { type AssetModelOptions, type SharedModelOptions, type StyleOptions, Mod
 import { PHASES, cancellable, jobOf, qualityOf, type Job } from "../../🧊️volume/⏱️job/🟦️.ts";
 import { fbxName, glbName, modelName, zipName } from "./🏷️names/🟦️.ts";
 import { resolveScenes } from "./🧩️scenes/🟦️.ts";
+import { exportQuality, type ModelGeometryQuality } from "./🎚️quality/🟦️.ts";
 
 export { scaleOfScene } from "./🧩️scenes/🟦️.ts";
-export { fbxName, glbName, modelName, zipName } from "./🏷️names/🟦️.ts";
+export { fbxName, glbClipName, glbName, modelName, zipName } from "./🏷️names/🟦️.ts";
+export type { ModelGeometryQuality } from "./🎚️quality/🟦️.ts";
 
 /** ⚙️ The options of one model file: the style of the body scenes ({@link StyleOptions}), what the analytic looks read, the authored `scales` to include (default every authored scale), the pose or the clip, and whether the document is resolved. */
 export type ModelFileOptions = SharedModelOptions & StyleOptions & { readonly scales?: readonly number[]; readonly pose?: Slug; readonly clip?: Slug; readonly resolved?: boolean };
@@ -41,9 +43,9 @@ export function singleOptions(asset: Asset, options: ModelFileOptions): AssetMod
 export const trianglesOf = (document: ModelDocument): number => document.meshes.reduce((sum, mesh) => sum + mesh.primitives.reduce((n, p) => n + (p.mode === "triangles" ? p.indices.length / 3 : 0), 0), 0);
 
 /** 🏭️ The resolved multi-scene document of one pose or clip: every scene tessellated at the quality of its scale, then the feature edges (the weighted phases tessellate and edges of `job`, which starts them at `first`). */
-export async function resolvedOf(asset: Asset, document: ModelDocument, job: Job, first: number, options: { readonly shareVertices?: boolean } = {}): Promise<ModelDocument> {
-  const resolved = await resolveScenes(document, (scale) => qualityOf(asset, scale), job.operation(first));
-  return featureEdges(resolved, EDGE_ANGLE_RAD, { ...options, material: edgeMaterialOf(document) }, job.operation(first + 1));
+export async function resolvedOf(asset: Asset, document: ModelDocument, job: Job, first: number, options: { readonly shareVertices?: boolean; readonly geometryQuality?: ModelGeometryQuality } = {}): Promise<ModelDocument> {
+  const resolved = await resolveScenes(document, (scale) => exportQuality(qualityOf(asset, scale), options.geometryQuality), job.operation(first));
+  return featureEdges(resolved, EDGE_ANGLE_RAD, { shareVertices: options.shareVertices, material: edgeMaterialOf(document) }, job.operation(first + 1));
 }
 
 /** ⏳️ The model document of one pose or clip as JSON text (a trailing newline). Rejects with the signal's reason when cancelled. */

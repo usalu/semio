@@ -1,3 +1,5 @@
+import{Database}from"bun:sqlite";
+import pressure from"./📉️pressure.json";
 import{afterAll,expect,test}from"bun:test";
 import{existsSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
@@ -82,4 +84,19 @@ test("a replaced progress ancestor cannot redirect retirement",async()=>{
  const swap={async hold<T>(_kind:"selection",_identity:string,body:()=>Promise<T>){renameSync(base,base+"-original");symlinkSync(outside,base,"dir");return {held:true as const,value:await body()};}};
  await expect(scan.retireSupersededBuildGraphProgressV1(root,swap,control(),{now})).rejects.toThrow();
  expect(existsSync(join(outside,id1,"0a.pack"))).toBe(true);
+});
+
+
+test("pressure removes only unpinned confirmed-dead recognized progress and preserves owner packs",async()=>{
+ const now=Date.now(),root=mkdtempSync(join(realpathSync(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"pressure-dead-"));roots.push(root);
+ for(const n of [1,2,3]){const dir=join(root,"inference","progress",id(n));mkdirSync(dir,{recursive:true});for(const [name,value] of [["0a.pack","data"],["holder.json",JSON.stringify({version:1,holders:[{pid:2147483646,startMs:1}]})],...(n===3?[["foreign.txt","data"]]:[])] as string[][]){const path=join(dir,name);writeFileSync(path,value);const at=(now-8*HOUR)/1000;utimesSync(path,at,at);}}
+ const owner=join(root,"inference","selections",id(1),"oc","0a.pack");mkdirSync(dirname(owner),{recursive:true});writeFileSync(owner,"owner");
+ const pins=()=>({keys:new Set<string>(),groups:new Set(["selections/"+id(1),"selections/"+id(2)]),graceGroups:new Set(["selections/"+id(1)]),sinceMs:undefined});
+ const result=await scan.retireSupersededBuildGraphProgressV1(root,port(),control(),{now,allowNewest:true,pins,maximumScopes:1,enough:async()=>false});
+ expect(result.retiredScopes).toBe(1);expect(existsSync(join(root,"inference","progress",id(1)))).toBe(false);expect(existsSync(join(root,"inference","progress",id(2)))).toBe(true);expect(existsSync(join(root,"inference","progress",id(3)))).toBe(true);expect(existsSync(owner)).toBe(true);
+});
+
+
+test("pressure planner matches neutral cases and independent SQLite",()=>{
+ const db=new Database(":memory:");try{for(const row of pressure){const scopes=row.holders.map((holder,i)=>({identity:id(i+1),bytes:10,newestMs:(i+1)*100,holder})),actual=planSupersededProgressRetirementV1({nowMs:1000,protectedMs:0,allowNewest:row.allowNewest,scopes}),oracle=db.query("select json_group_array(identity) result from (select json_extract(value,'$.identity') identity from json_each(?1) where json_extract(value,'$.holder')='dead' and (?2=1 or json_extract(value,'$.newestMs')<(select max(json_extract(value,'$.newestMs')) from json_each(?1))) order by json_extract(value,'$.newestMs'),identity)").get(JSON.stringify(scopes),Number(row.allowNewest)) as {result:string};expect(actual,row.id).toEqual(row.retired.map(id));expect(actual,row.id).toEqual(JSON.parse(oracle.result));}}finally{db.close();}
 });

@@ -2,6 +2,8 @@
   "version": 1,
   "namespace": "canvas",
   "modes": ["prototype", "release"],
+  "producerInput": "🧰️framework/🔨️modules/🖼️canvas/🔌️runtime-assets/🚚️staging/🏗️producer/🟦️.ts",
+  "optionalAsset": "🧰️framework/🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🌐️complete/📖️regular/🔤️outline.ttf",
   "trees": ["port-assets/compiler-fonts", "port-assets/canvas-fonts", "port-assets/icon-pack", "port-assets/emoji-fallback", "guest-assets/compiler-fonts", "guest-assets/canvas-fonts", "guest-assets/icon-pack"],
   "invalidModes": ["debug", "production", "", null],
   "invalidRoots": ["relative", "", "/products/../foreign"]

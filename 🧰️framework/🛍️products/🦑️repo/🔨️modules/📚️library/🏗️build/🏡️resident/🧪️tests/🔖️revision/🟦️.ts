@@ -108,3 +108,17 @@ test("only the capacity modules the service files import (directly or through ea
   write(capacity+"c/\u{1F7E6}\uFE0F.ts","export const c=3;");const settled=hostServiceRevisionV1(deep);write(capacity+"c/\u{1F7E6}\uFE0F.ts","export const c=4;");expect(hostServiceRevisionV1(deep)).toBe(settled);
  }finally{rmSync(base,{recursive:true,force:true});}
 });
+
+
+test("the resident root capacity implementation changes service identity",()=>{
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync}=require("node:fs") as typeof import("node:fs"), {tmpdir}=require("node:os") as typeof import("node:os");
+ const root=mkdtempSync(join(tmpdir(),"host-capacity-revision-")), path="🌡️host-capacity/🟦️.ts";
+ try {
+  expect(hostServiceRevisionPathsV1()).toContain(path);
+  mkdirSync(join(root,"🌡️host-capacity"),{recursive:true});
+  writeFileSync(join(root,path),"old requester");
+  const before=hostServiceRevisionV1(root);
+  writeFileSync(join(root,path),"owned requester");
+  expect(hostServiceRevisionV1(root)).not.toBe(before);
+ } finally { rmSync(root,{recursive:true,force:true}); }
+});

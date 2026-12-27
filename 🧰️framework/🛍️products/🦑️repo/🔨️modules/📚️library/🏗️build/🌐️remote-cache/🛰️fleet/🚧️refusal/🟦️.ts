@@ -3,6 +3,7 @@ import {mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {fleetCredentialStampV1,fleetRegistrationPathV1,readFleetMachineV1} from "../🪪️identity/🟦️.ts";
+import {readStoreFilesV1} from "./🪞️store-read/🟦️.ts";
 
 /** 🚧️ Why a remote cache refused this machine, the closed list of `🧬️schema/🔣️.json` (`RefusalCause`): `retired` (the group store marks this origin as retired, so the server accepts nothing but cache reads of it), `credential` (the registration of this machine in the group store is missing or older than its own, so the server cannot know its key) or `unknown` (the signature is valid as far as this machine can tell). */
 export type CacheRefusalCauseV1="retired"|"credential"|"unknown"|"unreachable";
@@ -22,21 +23,32 @@ export const cacheRequestClassV1=(method:string):CacheRequestClassV1=>method==="
  * @see ./../🧪️tests/🔑️hold-keys/🐍️.py */
 export const cacheRefusalKeyV1=(method:string,url:string):string=>`${cacheRequestClassV1(method.toUpperCase())}:${new URL(url).origin}`;
 
-const retirementOf=(root:string):Readonly<{retired:boolean;wallMs:number}>=>{
- const machine=readFleetMachineV1(root);if(machine===undefined||machine.storeRoot===undefined)return {retired:false,wallMs:0};
- try{const value=JSON.parse(readFileSync(join(machine.storeRoot,"v1","origins",machine.originId,"retired.json"),"utf8")) as {retired?:unknown;wallMs?:unknown};return {retired:value.retired===true,wallMs:typeof value.wallMs==="number"?value.wallMs:0};}catch{return {retired:false,wallMs:0};}
-};
-const sequenceOf=(path:string):number=>{try{const value=(JSON.parse(readFileSync(path,"utf8")) as {sequence?:unknown}).sequence;return typeof value==="number"?value:0;}catch{return 0;}};
-const localSequenceOf=(root:string):number=>sequenceOf(join(machinePathV1(root,".cache","f","identity"),"registration.json"));
-const publishedSequenceOf=(root:string):number=>{const machine=readFleetMachineV1(root);return machine===undefined||machine.storeRoot===undefined?0:sequenceOf(fleetRegistrationPathV1(machine.storeRoot,machine.originId));};
+type StoreFactsV1=Readonly<{retired:boolean;wallMs:number;published:number}>;
 
-/** 🪪️ Names the credential of this machine as the server would see it: the stamp of its read key, the sequence of its own registration and of the one the group store holds, and whether the store retires it. A hold ends the moment any of these changes. An operator token enters as a short hash, never as itself. */
-export const cacheRefusalStampV1=(root:string,token?:string):string=>{const retired=retirementOf(root);return `${fleetCredentialStampV1(root)}|${localSequenceOf(root)}|${publishedSequenceOf(root)}|${retired.retired?retired.wallMs:0}|${token===undefined?"":createHash("sha256").update(token).digest("hex").slice(0,12)}`;};
+const parsed=(text:string|null):{retired?:unknown;wallMs?:unknown;sequence?:unknown}=>{try{return text===null?{}:JSON.parse(text) as Record<string,unknown>;}catch{return {};}};
+const sequenceOf=(value:{sequence?:unknown}):number=>typeof value.sequence==="number"?value.sequence:0;
+const localSequenceOf=(root:string):number=>{try{return sequenceOf(parsed(readFileSync(join(machinePathV1(root,".cache","f","identity"),"registration.json"),"utf8")));}catch{return 0;}};
+
+/** 🗃️ What the group store says about this machine, `undefined` while the store does not answer. */
+function storeFactsOf(root:string):StoreFactsV1|undefined{
+ const machine=readFleetMachineV1(root);if(machine===undefined||machine.storeRoot===undefined)return {retired:false,wallMs:0,published:0};
+ const texts=readStoreFilesV1(root,[join(machine.storeRoot,"v1","origins",machine.originId,"retired.json"),fleetRegistrationPathV1(machine.storeRoot,machine.originId)]);
+ if(texts===undefined)return undefined;
+ const retired=parsed(texts[0]!);
+ return {retired:retired.retired===true,wallMs:typeof retired.wallMs==="number"?retired.wallMs:0,published:sequenceOf(parsed(texts[1]!))};
+}
+
+/** 🪪️ Names the credential of this machine as the server would see it: the stamp of its read key, the sequence of its own registration and of the one the group store holds, and whether the store retires it. A hold ends the moment any of these changes. An operator token enters as a short hash, never itself. What the store does not answer is `?`, which never counts as a change. */
+export const cacheRefusalStampV1=(root:string,token?:string):string=>{const facts=storeFactsOf(root);return `${fleetCredentialStampV1(root)}|${localSequenceOf(root)}|${facts===undefined?"?":facts.published}|${facts===undefined?"?":facts.retired?facts.wallMs:0}|${token===undefined?"":createHash("sha256").update(token).digest("hex").slice(0,16)}`;};
+
+/** 🟰️ Whether two stamps name the same credential: a part either of them could not read is not a change. */
+export const cacheRefusalStampSameV1=(left:string,right:string):boolean=>{const other=right.split("|"),parts=left.split("|");return parts.length===other.length&&parts.every((part,index)=>part===other[index]||part==="?"||other[index]==="?");};
 
 /** 🔎️ Names why this machine is refused, from what the group store says about it alone (nothing is sent). */
 export function classifyCacheRefusalV1(root:string):CacheRefusalCauseV1{
- if(retirementOf(root).retired)return "retired";
- const local=localSequenceOf(root);return local===0||publishedSequenceOf(root)<local?"credential":"unknown";
+ const facts=storeFactsOf(root);if(facts===undefined)return "unknown";
+ if(facts.retired)return "retired";
+ const local=localSequenceOf(root);return local===0||facts.published<local?"credential":"unknown";
 }
 
 export const cacheRefusalPathV1=(root:string):string=>machinePathV1(root,".cache","f","remote-cache-client","refusal.json");
@@ -75,7 +87,7 @@ export function createCacheRefusalHoldsV1(options:Readonly<{root:string;policy:C
     if(row.cause==="unreachable"){save({...load(),[kind]:{...row,untilMs:clock()+cacheRefusalHoldMillisecondsV1(row.attempts,options.policy)}});}
     return undefined;
    }
-   if(row.cause!=="unreachable"&&row.stamp!==stamp()){const rows={...load()};delete rows[kind];save(rows);return undefined;}
+   if(row.cause!=="unreachable"&&!cacheRefusalStampSameV1(row.stamp,stamp())){const rows={...load()};delete rows[kind];save(rows);return undefined;}
    return row;
   },
   refuse:(kind,stamp,cause)=>{

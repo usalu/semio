@@ -16,10 +16,11 @@ async function inBrowser(run: (document: Document, navigator: Navigator) => Prom
     queueMicrotask(() => request.onsuccess());
     return request;
   } };
-  const overrides = { document, navigator, indexedDB, WebAssembly: { Suspending() {}, promising() {} }, ...services };
-  const original = Object.fromEntries(Object.keys(overrides).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const overrides = { document, navigator, indexedDB, WebAssembly: { Suspending() {}, promising() {} } };
+  const supplied = { ...Object.getOwnPropertyDescriptors(overrides), ...Object.getOwnPropertyDescriptors(services) };
+  const original = Object.fromEntries(Object.keys(supplied).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   try {
-    for (const [key, value] of Object.entries(overrides)) Object.defineProperty(globalThis, key, { configurable: true, value });
+    for (const [key, descriptor] of Object.entries(supplied)) Object.defineProperty(globalThis, key, { ...descriptor, configurable: true });
     await run(document, navigator);
   } finally {
     for (const [key, descriptor] of Object.entries(original)) {
@@ -38,7 +39,7 @@ for (const entry of fixture.cases) {
       if (operation === entry.refused) throw new DOMException(operation, "SecurityError");
       return value;
     };
-    const caches = { open: async () => ({
+    const caches = { open: async () => succeed("open", {
       keys: async () => succeed("keys", [new Request("https://forms.example/parts/old.gz")]),
       delete: async () => succeed("delete", true),
       match: async () => succeed("match", undefined),
@@ -54,13 +55,16 @@ for (const entry of fixture.cases) {
       await inBrowser(async (document, navigator) => {
         Object.defineProperty(navigator, "locks", { value: {
           query: async () => succeed("query", { held: [] }),
-          request: async () => succeed("request", undefined),
+          request: async (_name: string, _options: LockOptions, run: () => Promise<never>) => {
+            succeed("request", undefined);
+            return run();
+          },
         } });
         await startStaticSiteV1({ version: 1, entries: [], files: [{ path: "/app.wasm", bytes: body.length, type: "application/wasm", sha256: digest, parts: [part] }] });
         expect(requested).toEqual([part.path]);
         expect(document.getElementById("semio-loader")?.textContent).toBeUndefined();
         expect(logged).not.toHaveBeenCalled();
-      }, { caches, fetch });
+      }, { get caches() { return succeed("access", caches); }, fetch });
     } finally {
       logged.mockRestore();
     }
@@ -96,6 +100,73 @@ for (const state of fixture.persistence) {
     } finally {
       logged.mockRestore();
     }
+  });
+}
+
+for (const entry of fixture.tabLocks) {
+  test(entry.name, async () => {
+    const inquiry = Promise.withResolvers<LockManagerSnapshot>();
+    let held: LockInfo[] = [];
+    let queried = false;
+    await inBrowser(async (document, navigator) => {
+      Object.defineProperty(navigator, "locks", { value: {
+        query: async () => {
+          queried = true;
+          return entry.pending ? inquiry.promise : { held };
+        },
+        request: async (name: string, { mode }: LockOptions, run: () => Promise<never>) => {
+          held = [{ name, mode, clientId: "current" }];
+          if (entry.concurrent) held.push({ name, mode, clientId: "other" });
+          return run();
+        },
+      } });
+      const startup = startStaticSiteV1({ version: 1, entries: [], files: [] });
+      let alarm: ReturnType<typeof setTimeout> | undefined;
+      try {
+        expect(await Promise.race([
+          startup.then(() => true),
+          new Promise<boolean>(resolve => { alarm = setTimeout(() => resolve(false), 80); }),
+        ])).toBe(true);
+        expect(queried).toBe(true);
+        expect(document.getElementById("semio-loader")).toBeNull();
+        expect(document.getElementById("semio-second-tab") !== null).toBe(entry.notice);
+      } finally {
+        clearTimeout(alarm);
+        inquiry.resolve({ held });
+        await startup;
+      }
+    });
+  });
+}
+
+for (const state of fixture.storageProbe.failures) {
+  test(`a browser storage probe offers recovery when ${state}`, async () => {
+    let closed = false;
+    const request: { onblocked?: () => void; onsuccess?: () => void; result: { close(): void } } = {
+      result: { close() { closed = true; } },
+    };
+    const indexedDB = { open: () => {
+      if (state === "blocked") queueMicrotask(() => request.onblocked?.());
+      return request;
+    } };
+    const timeout = setTimeout;
+    let reloaded = false;
+    const location = { reload() { reloaded = true; } };
+    await inBrowser(async document => {
+      let alarm: ReturnType<typeof setTimeout> | undefined;
+      const observed = new Promise<boolean>(resolve => { alarm = timeout(() => resolve(false), 80); });
+      try {
+        const startup = startStaticSiteV1({ version: 1, entries: [], files: [] });
+        expect(await Promise.race([startup.then(() => true), observed])).toBe(true);
+        expect(document.querySelector("#semio-loader [role=status]")?.textContent).toBe(fixture.storageProbe.status);
+        request.onsuccess?.();
+        expect(closed).toBe(true);
+        const retry = document.querySelector<HTMLButtonElement>("#semio-loader button");
+        expect(retry?.textContent).toBe(fixture.storageProbe.retry);
+        retry?.click();
+        expect(reloaded).toBe(true);
+      } finally { clearTimeout(alarm); }
+    }, { indexedDB, location, setTimeout: (callback: () => void, delay?: number) => timeout(callback, delay === fixture.storageProbe.deadline ? 0 : delay) });
   });
 }
 

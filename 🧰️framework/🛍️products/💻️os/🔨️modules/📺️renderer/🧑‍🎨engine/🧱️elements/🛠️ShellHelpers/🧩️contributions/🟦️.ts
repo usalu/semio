@@ -14,6 +14,7 @@ export type ContributionsPublishOutcome =
   | { readonly status: "installed"; readonly chars: number }
   | { readonly status: "unchanged" }
   | { readonly status: "empty" }
+  | { readonly status: "retired" }
   | { readonly status: "failed"; readonly reason: string };
 
 /** 🔌️ Everything the publisher needs from its host, as three ports over an `environment` the caller
@@ -59,7 +60,7 @@ let lastManifestSerial = 0;
  */
 export function createContributionsPublisher<E>(ports: ContributionsPublisherPorts<E>): ContributionsPublisher<E> {
   const packByKey = new Map<string, string>();
-  type Delivery = { installed?: string; pending?: { json: string; done: Promise<boolean> } };
+  type Delivery = { installed?: string; pending?: { json: string; done: Promise<"installed" | "unchanged" | "retired"> } };
   const deliveries = new Map<number, Delivery>();
   return {
     async publish(session, environment) {
@@ -70,28 +71,30 @@ export function createContributionsPublisher<E>(ports: ContributionsPublisherPor
           json = ports.buildPack(session, environment);
           packByKey.set(packKey, json);
         }
-        if (json.length === 0 || (json === "[]" && deliveries.get(session.instanceId)?.installed === undefined)) return { status: "empty" };
+        if (json.length === 0 || (json === "[]" && deliveries.get(session.instanceId)?.installed === undefined && deliveries.get(session.instanceId)?.pending === undefined)) return { status: "empty" };
         const pack = json;
         const id = session.instanceId;
         const delivery: Delivery = deliveries.get(id) ?? {};
         deliveries.set(id, delivery);
         const previous = delivery.pending;
         if (previous?.json === pack) {
-          await previous.done;
-          return { status: "unchanged" };
+          const status = await previous.done;
+          return { status: status === "retired" || deliveries.get(id) !== delivery ? "retired" : "unchanged" };
         }
         if (!previous && delivery.installed === pack) return { status: "unchanged" };
         const install = async () => {
-          if (deliveries.get(id) !== delivery) throw new Error("Contribution receiver retired");
-          if (delivery.installed === pack) return false;
+          if (deliveries.get(id) !== delivery) return "retired" as const;
+          if (delivery.installed === pack) return "unchanged" as const;
           await ports.install(session, pack, environment);
+          if (deliveries.get(id) !== delivery) return "retired" as const;
           delivery.installed = pack;
-          return true;
+          return "installed" as const;
         };
         const done = previous ? previous.done.then(install, install) : Promise.resolve().then(install);
         delivery.pending = { json: pack, done };
         try {
-          return await done ? { status: "installed", chars: pack.length } : { status: "unchanged" };
+          const status = await done;
+          return status === "installed" ? { status, chars: pack.length } : { status };
         } finally {
           if (delivery.pending?.done === done) delete delivery.pending;
         }

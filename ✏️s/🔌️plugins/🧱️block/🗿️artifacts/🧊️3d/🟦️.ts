@@ -6,7 +6,7 @@ export interface Block3dVortexKind{id:string;name:string;label:string;color:stri
 /** 🪟 Per-window-instance view state (representation subset, layout, active utility). */
 export interface Block3dWindowView {
   windowId: string;
-  representationIds: string[];
+  hiddenRepresentationIds: string[];
   arrangement: string;
   spacing: number;
 }

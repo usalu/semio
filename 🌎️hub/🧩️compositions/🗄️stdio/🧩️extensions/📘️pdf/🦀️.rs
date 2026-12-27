@@ -139,7 +139,11 @@ impl From<VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17x::P
 /// 🔌️ Builds the exact present artifact and app contributions.
 pub fn plugin() -> Result<Plugin<StdioPdfApps>, PluginAssemblyError> {
     let mut builder = semio_plugin::PluginBuilder::<semio_plugin::NeedsLabel, StdioPdfApps>::new("stdio-pdf").label(semio_plugin::LocalizedLabel::native("Stdio PDF", "Stdio PDF")).version(env!("CARGO_PKG_VERSION")).package_id("semio:stdio-pdf").schema_documents("stdio", semio_s_artifact_stdio_contract::STDIO_REGISTRY_SCHEMA_DOCUMENTS).depends_on("stdio", semio_framework::tree_pin!());
-    builder = builder.host_artifact(semio_s_artifact_stdio_pdf::declaration(semio_s_artifact_stdio_pdf::definition()?).map_err(PluginAssemblyError::definition)?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_pdf::assembly()?.into_runtime()?);
+    let mut native_factories = Vec::new();
+    native_factories.extend(semio_s_artifact_stdio_pdf::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.pdf.v1" | "stdio.native.pdf17.v1")));
+    for kind in semio_hub_stdio_catalog_projection::native_codec_kind_specs(native_factories)? { builder = builder.artifact_kind(kind); }
+    builder = builder.contributes_topic(semio_hub_stdio_catalog_projection::hosted_artifact_catalog_contribution_for("stdio-pdf", "semio:stdio-pdf", &[semio_s_artifact_stdio_pdf::contribution()])?);
     builder = builder.component("semio-hub-stdio-pdf-1-4");
     builder = builder.editor::<semio_s_artifact_stdio_pdf::editor::pdf14a::Pdf14AEditor>(semio_s_artifact_stdio_pdf::editor::pdf14a::create_pdf14_a_editor());
     builder = builder.viewer::<semio_s_artifact_stdio_pdf::viewer::pdf14a::Pdf14AViewer>(semio_s_artifact_stdio_pdf::viewer::pdf14a::create_pdf14_a_viewer());
@@ -163,7 +167,9 @@ pub fn plugin() -> Result<Plugin<StdioPdfApps>, PluginAssemblyError> {
     builder = builder.viewer::<semio_s_artifact_stdio_pdf::viewer::pdf17ua::Pdf17UaViewer>(semio_s_artifact_stdio_pdf::viewer::pdf17ua::create_pdf17_ua_viewer());
     builder = builder.viewer::<semio_s_artifact_stdio_pdf::viewer::pdf17vt::Pdf17VtViewer>(semio_s_artifact_stdio_pdf::viewer::pdf17vt::create_pdf17_vt_viewer());
     builder = builder.viewer::<semio_s_artifact_stdio_pdf::viewer::pdf17x::Pdf17XViewer>(semio_s_artifact_stdio_pdf::viewer::pdf17x::create_pdf17_x_viewer());
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_pdf::artifact_kind().id });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_pdf::definition()?.identity().as_str().into() });
     builder = builder.execution(ExecutionMode::Isolated).requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist contributed editor operations to the open document".into(), optional: false });
-    builder.try_build()
+    let mut plugin = builder.try_build()?;
+    plugin.manifest.tags = vec!["stdio".into()];
+    Ok(plugin)
 }

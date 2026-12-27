@@ -8,7 +8,7 @@
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio-media",
+      "owner": "stdio-video",
       "editorApp": "s.stdio.avi@1.0/*#editor",
       "viewerApp": "s.stdio.avi@1.0/*#viewer",
       "naturalFile": "declared"
@@ -32,7 +32,7 @@
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio-text",
+      "owner": "stdio-office",
       "editorApp": "s.stdio.csv@rfc4180/*#editor",
       "viewerApp": "s.stdio.csv@rfc4180/*#viewer",
       "naturalFile": "declared"
@@ -44,19 +44,19 @@
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "editorApp": "s.stdio.docx@ecma-376/*#editor",
       "viewerApp": "s.stdio.docx@ecma-376/*#viewer",
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "editorApp": "s.stdio.docx@ecma-376/strict#editor",
       "viewerApp": "s.stdio.docx@ecma-376/strict#viewer",
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "editorApp": "s.stdio.docx@ecma-376/transitional#editor",
       "viewerApp": "s.stdio.docx@ecma-376/transitional#viewer",
       "naturalFile": "declared"
@@ -110,7 +110,7 @@
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "editorApp": "s.stdio.idml@8.0/*#editor",
       "viewerApp": "s.stdio.idml@8.0/*#viewer",
       "naturalFile": "declared"
@@ -194,7 +194,7 @@
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio-media",
+      "owner": "stdio-video",
       "editorApp": "s.stdio.mp4@isobmff/*#editor",
       "viewerApp": "s.stdio.mp4@isobmff/*#viewer",
       "naturalFile": "declared"
@@ -278,19 +278,19 @@
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "editorApp": "s.stdio.pptx@ecma-376/*#editor",
       "viewerApp": "s.stdio.pptx@ecma-376/*#viewer",
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "editorApp": "s.stdio.pptx@ecma-376/strict#editor",
       "viewerApp": "s.stdio.pptx@ecma-376/strict#viewer",
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "editorApp": "s.stdio.pptx@ecma-376/transitional#editor",
       "viewerApp": "s.stdio.pptx@ecma-376/transitional#viewer",
       "naturalFile": "declared"
@@ -488,7 +488,7 @@
       "naturalFile": "declared"
     },
     {
-      "owner": "stdio-text",
+      "owner": "stdio-office",
       "editorApp": "s.stdio.tsv@iana/*#editor",
       "viewerApp": "s.stdio.tsv@iana/*#viewer",
       "naturalFile": "declared"

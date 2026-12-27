@@ -53,6 +53,33 @@ impl AssemblyPlan {
         &self.receipts
     }
 
+    /// 🧩️ Combines the validated local runtime with the ordered prepared definition roster.
+    pub fn apply_prepared<PA: PluginApp>(self, mut builder: PluginBuilder<Ready, PA>, definitions: Vec<semio_plugin::ArtifactDefinition>) -> Result<PluginBuilder<Ready, PA>, PluginAssemblyError> {
+        let mut local = self.assemblies;
+        let mut seen = BTreeSet::new();
+        for definition in definitions {
+            let identity = definition.identity().as_str().to_owned();
+            if !seen.insert(identity.clone()) {
+                return Err(PluginAssemblyError::new("stdio.assembly", format!("repeated prepared artifact {identity}")));
+            }
+            if let Some(index) = local.iter().position(|assembly| assembly.definition().identity() == definition.identity()) {
+                let assembly = local.remove(index);
+                if assembly.definition() != &definition {
+                    return Err(PluginAssemblyError::new("stdio.assembly", format!("prepared definition differs from local runtime {identity}")));
+                }
+                builder = match assembly {
+                    ArtifactAssembly::Definition(definition) => builder.artifact_definition(definition),
+                    ArtifactAssembly::Runtime(declaration) => builder.artifact(*declaration),
+                };
+            } else {
+                builder = builder.artifact_definition(definition);
+            }
+        }
+        if !local.is_empty() { return Err(PluginAssemblyError::new("stdio.assembly", "prepared definitions omit a local artifact")); }
+        for kind in self.kinds { builder = builder.artifact_kind(kind); }
+        Ok(builder)
+    }
+
     /// 🧩️ Adds the selected definitions and runtime declarations to the caller's app builder.
     pub fn apply<PA: PluginApp>(self, mut builder: PluginBuilder<Ready, PA>) -> PluginBuilder<Ready, PA> {
         for assembly in self.assemblies {

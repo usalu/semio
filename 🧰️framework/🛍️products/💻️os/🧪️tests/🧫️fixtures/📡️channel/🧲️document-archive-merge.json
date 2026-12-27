@@ -4,6 +4,7 @@
   "archive": { "parent_pack": [1, 2], "parent_spr": [3], "members": [] },
   "LoadDocumentArchive": "2007020102010300",
   "MergeDocumentArchive": "2b07020102010300",
+  "CopyDocumentArchive": "3407020102010300",
   "status": { "in_reply_to": 9, "operation": 7, "state": "ready", "completed": 5, "total": 5, "ahead": 3, "fault": [] },
   "DocumentArchiveLoad": "1b09070205050300"
 }

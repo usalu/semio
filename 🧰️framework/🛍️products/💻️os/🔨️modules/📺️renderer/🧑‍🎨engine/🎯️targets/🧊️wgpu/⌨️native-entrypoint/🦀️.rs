@@ -105,7 +105,27 @@ pub fn run_native_entrypoint(services: Vec<semio_os_kernel::os_directory::client
         eprintln!("[TRACE] native protected credential environment rejected");
         std::process::exit(1);
     }
-    if IdentityEnv::from_process_env().is_some() && claim_inherited_local_hub_credential("native").is_err() {
+    let generation_marker = env::var_os("SEMIO_NATIVE_GENERATION_FD");
+    let credential_requested = IdentityEnv::from_process_env().is_some();
+    if generation_marker.as_ref().is_some_and(|marker| marker != "3") {
+        eprintln!("native generation channel marker rejected");
+        std::process::exit(1);
+    }
+    if generation_marker.is_some() && credential_requested {
+        let admitted = semio_os_kernel::os_directory::client::take_inherited_private_frame()
+            .map_err(|_| "native protected frame unavailable")
+            .and_then(|frame| semio_os_kernel::os_directory::client::decode_native_protected_bootstrap(&frame.bytes, "native").map_err(|_| "native protected bootstrap invalid"))
+            .and_then(|(credential, generation)| {
+                semio_renderer_wgpu_host_base::native_generation_channel::install(&generation.bytes)?;
+                semio_os_kernel::os_directory::identity::claim_decoded_local_hub_credential("native", credential).map(|_| ()).map_err(|_| "native credential claim failed")
+            });
+        if admitted.is_err() { eprintln!("native protected bootstrap rejected"); std::process::exit(1); }
+    } else if generation_marker.is_some() {
+        let admitted = semio_os_kernel::os_directory::client::take_inherited_private_text(512)
+            .map_err(|_| "native generation frame unavailable")
+            .and_then(|frame| semio_renderer_wgpu_host_base::native_generation_channel::install(&frame.bytes));
+        if admitted.is_err() { eprintln!("native generation channel rejected"); std::process::exit(1); }
+    } else if credential_requested && claim_inherited_local_hub_credential("native").is_err() {
         eprintln!("[TRACE] native local credential claim failed");
         std::process::exit(1);
     }

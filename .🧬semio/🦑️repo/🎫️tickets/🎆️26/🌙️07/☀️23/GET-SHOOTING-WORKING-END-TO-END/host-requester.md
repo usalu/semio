@@ -1,0 +1,5 @@
+# Resident host capacity requester
+
+The graph service requests its standing capacity through reserveRootCommandCapacityV1 with service:true. That path inherited SEMIO_HOST_CAPACITY_REQUESTER from its launcher; the capacity gate refuses a request once that recorded PID and start time are gone. A resident service can outlive that launcher even while the service itself is alive. The same codebase already provides ownedRequesterEnvironmentV1 to bind a request to the current process. The service-only root reservation now uses it, while foreground reservations retain their originating requester.
+
+The focused regression test reproduced the abandoned-requester refusal before the change. Afterward it passes five assertions, including a neutral service/foreground fixture checked with SQLite and the explicit abandoned refusal for a foreground request. The failure log does not record the actual requester PID, so stale inheritance is a strongly supported mechanism rather than a directly observed PID for this specific production run. A new promoted implementation is needed to exercise the fix in a resident host; the existing pinned host cannot pick it up.

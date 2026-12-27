@@ -65,6 +65,22 @@ impl Port<'_, '_, '_> {
         self.offset.set(offset);
     }
 }
+#[derive(Default)]
+struct SourceExtent { line: usize, extent: usize }
+impl SourceExtent {
+    fn complete(&self, source: &TxtSnapshot) -> bool { self.line == source.lines.len() }
+    fn advance(&mut self, source: &TxtSnapshot, maximum_lines: usize, maximum_bytes: usize, pay: &mut impl FnMut() -> Result<(), ValueError>) -> Result<(), ValueError> {
+        let end = self.line.saturating_add(maximum_lines).min(source.lines.len());
+        while self.line < end {
+            pay()?;
+            let line = &source.lines[self.line];
+            let extent = self.extent.checked_add(line.len()).and_then(|n| n.checked_add(if self.line + 1 < source.lines.len() || source.trailing_newline { source.line_ending.as_str().len() } else { 0 })).filter(|n| *n <= maximum_bytes).ok_or_else(|| limit("STEP source exceeds byte admission"))?;
+            self.extent = extent;
+            self.line += 1;
+        }
+        Ok(())
+    }
+}
 /// 📥️ Reads actual TXT line storage under the caller's original decoder and five-axis physical wallet.
 pub fn read(source: &TxtSnapshot, owner: &mut NativeSnapshotDecodeOwner<'_, '_>) -> Result<IfcSnapshot, NativeStepReadError> {
     let offset = Cell::new(0);
@@ -79,17 +95,12 @@ pub fn read(source: &TxtSnapshot, owner: &mut NativeSnapshotDecodeOwner<'_, '_>)
             let mut port = Port { native, body, offset: &offset };
             let state = slot.as_mut().unwrap();
             port.text(256, &mut state.error_text)?;
-            let mut extent = 0usize;
             if !port.effect(size_of::<&str>(), || source.schema == "stdio.txt")? {
                 return Err(invalid("STEP import requires actual stdio.txt source storage"));
             }
-            for (i, line) in source.lines.iter().enumerate() {
-                port.effect(size_of::<usize>(), || ())?;
-                extent = extent
-                    .checked_add(line.len())
-                    .and_then(|n| n.checked_add(if i + 1 < source.lines.len() || source.trailing_newline { source.line_ending.as_str().len() } else { 0 }))
-                    .filter(|n| *n <= MAX_SOURCE_BYTES)
-                    .ok_or_else(|| limit("STEP source exceeds byte admission"))?;
+            let mut extent = SourceExtent::default();
+            while !extent.complete(source) {
+                extent.advance(source, 256, MAX_SOURCE_BYTES, &mut || port.effect(size_of::<usize>(), || ()))?;
             }
             if let Err(mut error) = parse::receive(source, state, &mut port) {
                 if error.kind == ValueRefusalKind::InvalidValue && matches!(error.message, std::borrow::Cow::Borrowed(_)) {

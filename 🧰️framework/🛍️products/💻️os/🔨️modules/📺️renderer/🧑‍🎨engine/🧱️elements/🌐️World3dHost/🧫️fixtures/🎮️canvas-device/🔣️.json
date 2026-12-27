@@ -1,0 +1,9 @@
+{
+  "lost": {
+    "event": "webglcontextlost",
+    "canceled": true,
+    "fault": { "code": "gpu.unavailable", "message": "Graphics driver reset", "retryable": true }
+  },
+  "restored": { "event": "webglcontextrestored", "fault": null, "attempt": 0 },
+  "retried": { "fault": null, "attempt": 1, "oldCanvasLossCanceled": false }
+}

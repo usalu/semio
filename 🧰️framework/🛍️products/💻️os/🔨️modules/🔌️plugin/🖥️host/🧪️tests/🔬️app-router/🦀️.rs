@@ -57,6 +57,7 @@ pub(super) async fn fixture_app(id: &str, dialect: semio_framework_artifact_refe
         default_layout: None,
         terminologies: Vec::new(),
         terminology_breadcrumbs: Default::default(),
+        utility_groups: Default::default(),
         introduction: None,
         tutorials: Vec::new(),
         dialogs: Vec::new(),
@@ -82,6 +83,7 @@ async fn fixture_manifest(plugin_id: &str, dependency_ids: Vec<&str>, artifact_k
         dependencies.push(semio_framework::PluginDependency::new(id, semio_framework::tree_pin!()));
     }
     PluginManifest {
+        tags: Vec::new(),
         child_slots: Vec::new(),
         plugin_id: plugin_id.into(),
         label: semio_ui_locale::LocalizedLabel::data(plugin_id),

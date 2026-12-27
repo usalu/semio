@@ -99,7 +99,7 @@ test("neutral image asset deltas and inverses agree with independent JSON Patch"
  const removal=removeImageAssetDiff(actual,{assetId:"bitmap"});expect(foldImageAssetDelta(actual,removal)).toEqual(before);
  expect(jsonPatch.applyPatch(structuredClone(actual),[{op:"remove",path:"/assets/bitmap"}]).newDocument).toEqual(before);
  const inverse=removeImageAssetInverse(actual,{assetId:"bitmap"});expect(foldImageAssetDelta(before,importImageAssetDiff(before,inverse))).toEqual(actual);
- expect(()=>importImageAssetDiff(actual,{assetId:"bitmap",asset})).toThrow();expect(()=>importImageAssetDiff(before,{assetId:"invalid",asset:{...asset,width:2}})).toThrow();
+ expect(()=>importImageAssetDiff(actual,{assetId:"bitmap",asset})).toThrow();expect(()=>importImageAssetDiff(before,{assetId:"invalid",asset:{...asset,source:{...asset.source,hash:"abc"}}})).toThrow();
 });
 test("clipboard metadata membership agrees with independent JSON Patch",()=>{
  const actual=new Set<string>();let oracle:Record<string,boolean>={};

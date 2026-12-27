@@ -196,3 +196,14 @@ fn refusal_notices_are_the_shared_vocabulary_in_both_languages() {
     assert!(joined.contains("No editor for") && joined.contains("kein Editor") && joined.contains(" | "));
     assert_eq!(picked_file_refusal_code("content-mismatch"), "shell.openFile.content-mismatch");
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn kept_continuation_matches_portable_cases() {
+    fn parse(value: &Value) -> KeptFileContinuation {
+        let text = |key| value[key].as_str().unwrap().to_string();
+        KeptFileContinuation { request: KeptFileRequest { document_id: text("documentId"), schema: text("schema"), name: text("name"), target: text("target") }, plugin_id: text("plugin"), app_id: text("app"), source_instance: value["sourceInstance"].as_u64().unwrap() as u32, admitted_at_ms: value["admittedAt"].as_u64().unwrap(), source_plugin_id: text("sourcePlugin"), source_app_id: text("sourceApp"), space: value["space"].as_str().map(str::to_string), pins: serde_json::from_value(value["pins"].clone()).unwrap() }
+    }
+    let cases: Vec<Value> = serde_json::from_str(include_str!("🗂️kept-continuation.json")).unwrap();
+    for case in cases { assert_eq!(kept_file_continuation_is_current(&parse(&case["expected"]), &parse(&case["actual"])), case["current"].as_bool().unwrap(), "{}", case["name"]); }
+}

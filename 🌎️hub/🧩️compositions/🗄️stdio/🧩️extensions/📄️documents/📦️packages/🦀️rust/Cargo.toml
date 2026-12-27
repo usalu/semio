@@ -1,0 +1,56 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-hub-stdio-documents"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Stdio document and presentation composition"
+
+[package.metadata.semio]
+role = "hub"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+# 🧩️ Composition Dependencies
+semio-hub-stdio-catalog-projection = { workspace = true }
+semio-s-artifact-stdio-docx = { workspace = true }
+semio-s-artifact-stdio-docx-base = { workspace = true }
+semio-s-artifact-stdio-docx-base-model = { workspace = true }
+semio-s-artifact-stdio-docx-base-mutations = { workspace = true }
+semio-s-artifact-stdio-docx-strict = { workspace = true }
+semio-s-artifact-stdio-docx-strict-mutations = { workspace = true }
+semio-s-artifact-stdio-docx-transitional = { workspace = true }
+semio-s-artifact-stdio-pptx = { workspace = true }
+semio-s-artifact-stdio-pptx-base = { workspace = true }
+semio-s-artifact-stdio-pptx-base-model = { workspace = true }
+semio-s-artifact-stdio-pptx-base-mutations = { workspace = true }
+semio-s-artifact-stdio-pptx-strict = { workspace = true }
+semio-s-artifact-stdio-pptx-strict-mutations = { workspace = true }
+semio-s-artifact-stdio-pptx-transitional = { workspace = true }
+semio-s-artifact-stdio-idml = { workspace = true }
+semio-s-artifact-stdio-idml-any = { workspace = true }
+semio-s-artifact-stdio-idml-story = { workspace = true }
+semio-hub-stdio-docx-apps = { path = "../../../../🗃️apps/📝️docx/📦️packages/🦀️rust" }
+semio-hub-stdio-pptx-apps = { path = "../../../../🗃️apps/📽️pptx/📦️packages/🦀️rust" }
+semio-hub-stdio-idml-apps = { path = "../../../../🗃️apps/📰️idml/📦️packages/🦀️rust" }
+semio-hub-stdio-docx-registration = { path = "../../../../🗃️apps/📝️docx/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-pptx-registration = { path = "../../../../🗃️apps/📽️pptx/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-idml-registration = { path = "../../../../🗃️apps/📰️idml/🪪️registration/📦️packages/🦀️rust" }
+# /🧩️ Composition Dependencies
+semio-s-artifact-stdio-contract = { workspace = true }
+semio-framework = { workspace = true }
+semio-framework-dispatch-macros = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-value-derive-root = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+
+[package.metadata.semio.preparation]
+script = "../../../../📦️packages/🦀️rust/🛠️prepare/📜️script.ts"
+command = ["composition", "prepare"]

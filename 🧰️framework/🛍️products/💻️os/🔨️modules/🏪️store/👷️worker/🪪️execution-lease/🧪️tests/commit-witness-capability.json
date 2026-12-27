@@ -6,13 +6,13 @@
   "cases": [
     {
       "name": "a declaring guest on the witness channel",
-      "appChannelVersion": 27,
+      "appChannelVersion": 28,
       "commitWitnessVersion": 1,
       "admitted": true
     },
     {
       "name": "a guest that declares nothing",
-      "appChannelVersion": 27,
+      "appChannelVersion": 28,
       "commitWitnessVersion": null,
       "admitted": false
     },
@@ -24,7 +24,7 @@
     },
     {
       "name": "an unknown protocol version",
-      "appChannelVersion": 27,
+      "appChannelVersion": 28,
       "commitWitnessVersion": 2,
       "admitted": false
     }

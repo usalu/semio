@@ -2,7 +2,7 @@ use semio_framework_value_native_receiving_original::NativeReceivingOriginal;
 use super::*;
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneStep,RetirementDemand,retirement::RetireOwned,shared_issuance::SealedShared};
 use semio_framework_value_native_owned::{NativeDecodeControl,NativeReceive,OriginalReceivingPrimary};
-#[path="../../🫴️receiving/🎟️work/🧪️tests/📥️bank/🦀️.rs"]mod funding;
+#[path="../../🫴️receiving/📥️owned/🎟️work/🧪️tests/📥️bank/🦀️.rs"]mod funding;
 use funding::{Bank,observe};
 fn bank()->Bank{let row:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::repo_text!("🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/🎟️work/📐️.json")).unwrap();Bank::new(&row["stock"])}
 fn advance<A:RetireOwned+Sync,T:NativeReceive<A>>(receiver:&mut NativeReceivingOriginal<A,T>,control:&mut NativeDecodeControl<'_>,g:RetainedCloneGrant,bank:&mut Bank)->Result<RetainedCloneStep,OriginalReceivingPrimary>{let(turn,h)=observe(||funding::receive(control,g,|native|receiver.advance(native,4096,g)));let p=turn.result.as_ref().map(|s|s.progress()).unwrap_or_else(|e|e.retained_progress());bank.post(g,p,turn.work,h);turn.result}

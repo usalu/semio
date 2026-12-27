@@ -414,6 +414,7 @@
     "theme",
     "prefill",
     "everyKind",
+    "expandedMultiChoice",
     "phones",
     "targetPx"
    ],
@@ -660,6 +661,36 @@
        "shown": {
         "$ref": "#/$defs/text"
        }
+      }
+     }
+    },
+    "expandedMultiChoice": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "title",
+      "optionPrefix",
+      "group",
+      "groupCount",
+      "additional"
+     ],
+     "properties": {
+      "title": {
+       "$ref": "#/$defs/text"
+      },
+      "optionPrefix": {
+       "$ref": "#/$defs/text"
+      },
+      "group": {
+       "$ref": "#/$defs/text"
+      },
+      "groupCount": {
+       "type": "integer",
+       "minimum": 17,
+       "maximum": 29
+      },
+      "additional": {
+       "$ref": "#/$defs/text"
       }
      }
     },

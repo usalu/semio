@@ -1,5 +1,7 @@
 # 📏️ Ruler guides: phase B edit list
 
+**2026-12-24: the list is `🧾️edits/guides.json` (batch 12b); it supersedes the steps below.** Changed against them: digest tags 40–43, SQLite table 42, `SnapGesture::with_guides`, the host drag lives in `📐️Canvas2dHost/📏️guides/🎛️session` (handles a turned view; grabs existing guides only under selection tools).
+
 Written 2026-12-22, phase A. **Nothing here is compiled or run.** Phase B starts after "tree compiles". Guides land before fonts (agreed: fonts take binary tags 33/34 and SQLite table 41).
 
 `D` = `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing`, `S` = `D/🏅️standards/🔖️1/🪆️subsets/✳️any`, `E` = `S/✏️editor`, `A` = `S/🧬️schema`, `M` = `D/🏅️standards/🔖️1/🪆️subsets/🏷️metadata`, `H` = `D/🔨️modules/🏠️host/🧰️owned`, `F` = `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost`, `T` = this folder.

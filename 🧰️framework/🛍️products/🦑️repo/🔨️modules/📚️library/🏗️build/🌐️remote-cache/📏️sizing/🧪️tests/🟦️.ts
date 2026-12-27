@@ -18,6 +18,15 @@ describe("remote cache sizing",()=>{
   const directory=mkdtempSync(join(tmpdir(),"sizing-"));
   try{const bytes=remoteCacheSizedBytesV1(join(directory,"absent","deeper"),0,vectors.policy);expect(bytes).toBeGreaterThanOrEqual(vectors.policy.minimumBytes);expect(bytes).toBeLessThanOrEqual(vectors.policy.maximumBytes);}finally{rmSync(directory,{recursive:true,force:true});}
  });
+ test("the keeper never bounds a store that has not read its index: the bound would be derived from bytes it does not know yet",async()=>{
+  const directory=mkdtempSync(join(tmpdir(),"sizing-")),seen:number[]=[],stop=new AbortController();let held=0,read!:()=>void;const indexed=new Promise<void>(done=>{read=done;});
+  try{
+   const keeper=startRemoteCacheSizingV1({store:{usage:()=>({bytes:held,maximumEntryBytes:1024,maximumBytes:777}),retune:bytes=>{seen.push(bytes);},indexed:()=>indexed},directory,policy:vectors.policy,intervalMilliseconds:3600000,signal:stop.signal});
+   expect(keeper.tick()).toBe(777);expect(seen).toEqual([]);
+   held=vectors.policy.minimumBytes+4096;read();await indexed;await Bun.sleep(0);
+   expect(seen.length).toBe(1);expect(seen[0]!).toBeGreaterThanOrEqual(held);
+  }finally{stop.abort();rmSync(directory,{recursive:true,force:true});}
+ });
  test("the keeper retunes the store at once and again on a tick, and a refused bound never throws",()=>{
   const directory=mkdtempSync(join(tmpdir(),"sizing-")),seen:number[]=[],stop=new AbortController();
   try{

@@ -33,22 +33,47 @@ fn close(work: &mut Work, mut caller: OriginalJobFixtureCaller) {
     }
     panic!("Image close did not finish");
 }
+/// 🏃️ Drives one import on turns as the mounted worker lends them, with the registered work quantum as the only fuel; answers the stored asset and the turns it took.
+fn admitted(payload: String) -> (semio_s_artifact_draw_drawing_model::DrawingImageAsset, usize) {
+ use semio_framework::ToolJobFactory as _;
+ let snapshot=DrawingSnapshot::default();let command=DrawingCommand::ImportImage(import_image::ImportImage {payload,name:Some("Artwork.png".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None});
+ let config=NoConfig {};let history=semio_plugin::HistoryView::empty();let interaction=protocol::InteractionState::default();let hover=semio_plugin::app::InteractionHoverState::new();
+ let operation=semio_plugin::AppOperationContext {app_instance_id:1,parent_document_id:"images".into(),operation_id:1,generation:1,canonical_base_revision:[0;32],retained:semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation,authoring_seed:"images".into()};
+ let input=ArtifactCommandInputs::<App> {command:&command,snapshot:&snapshot,snapshot_owner:None,snapshot_read:semio_plugin::retained_command::ArtifactCommandSnapshotRead::unavailable(&operation),config:&config,history:&history,interaction:&interaction,hover:&hover,context:None,operation:&operation};
+ let quantum=DrawingImageCommandJobFactory::new("s.draw.drawing@1/*#editor").execution_contract().max_work_units_per_step;
+ let ample=RetainedCloneGrant {maximum_items:1<<24,maximum_copy_bytes:1<<29,..TURN};
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(operation.operation_id),Generation(operation.generation),RetainedCloneGrant {maximum_copy_bytes:1<<31,..ample},||Some(0),u64::MAX,1<<30);
+ let mut work=Work::new();let mut asset=None;let mut turns=0;
+ while asset.is_none()&&turns<64 {
+  turns+=1;
+  caller.turn(ample,|cx|cx.with_original_work_loan(quantum,u64::MAX,|cx|{if let ArtifactCommandWorkStep::Complete(emit)=work.step(&input,cx)?{let mut after=snapshot.clone();for mutation in emit.artifact_mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,&mutation).unwrap();}asset=after.assets.values().next().cloned();}Ok(())})).unwrap();
+ }
+ close(&mut work,caller);
+ (asset.expect("the picture is admitted"),turns)
+}
+
 #[test]
 fn retained_image_import_shared_cases() {
  let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🎮️commands/📥️import-image/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
  for row in fixture["cases"].as_array().unwrap() {
-  let snapshot=DrawingSnapshot::default();let saved=snapshot.clone();let command=DrawingCommand::ImportImage(import_image::ImportImage {payload:row["input"]["payload"].as_str().unwrap().into(),name:Some("Artwork.png".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None});
-  let config=NoConfig {};let history=semio_plugin::HistoryView::empty();let interaction=protocol::InteractionState::default();let hover=semio_plugin::app::InteractionHoverState::new();
-  let operation=semio_plugin::AppOperationContext {app_instance_id:1,parent_document_id:"images".into(),operation_id:1,generation:1,canonical_base_revision:[0;32],retained:semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation,authoring_seed:"images".into()};
-  let input=ArtifactCommandInputs::<App> {command:&command,snapshot:&snapshot,snapshot_owner:None,snapshot_read:semio_plugin::retained_command::ArtifactCommandSnapshotRead::unavailable(&operation),config:&config,history:&history,interaction:&interaction,hover:&hover,context:None,operation:&operation};
-  for stop in [0,1,25,100,usize::MAX] {
-   let mut work=Work::new();let mut completed=false;
-   let mut caller = job_caller(&operation);
-   for at in 0..100000 {if at==stop {break;}
-    match caller.turn(TURN, |cx| work.step(&input, cx)).unwrap() {ArtifactCommandWorkStep::Progress {..}=>{},ArtifactCommandWorkStep::Complete(emit)=>{assert_eq!(emit.artifact_mutations.len(),2);let mut after=snapshot.clone();for mutation in emit.artifact_mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,&mutation).unwrap();}let asset=after.assets.values().next().unwrap();assert_eq!(serde_json::to_value(asset).unwrap(),row["expected"]);completed=true;break;},_=>panic!("Unexpected image import result")}
-    assert_eq!(snapshot,saved);
-   }
-   if stop==usize::MAX {assert!(completed);}assert_eq!(snapshot,saved);close(&mut work, caller);
-  }
+  let payload=row["input"]["payload"].as_str().unwrap();
+  let file=base64_codec::base64_standard_decode(payload.split_once(',').unwrap().1.as_bytes()).unwrap();
+  let (asset,_)=admitted(payload.into());
+  assert_eq!((u64::from(asset.width),u64::from(asset.height)),(row["expected"]["width"].as_u64().unwrap(),row["expected"]["height"].as_u64().unwrap()),"{}",row["name"]);
+  assert_eq!(asset.bytes(),semio_framework_pixels::remove_image_metadata(&file),"{}",row["name"]);
  }
+}
+
+/// ⏱️ A photograph is admitted without being decoded: a few quanta whatever its pixel count.
+#[test]
+fn a_large_picture_imports_within_few_registered_work_quanta() {
+ let (width, height) = (2048_u32, 1536_u32);
+ let mut encoded = Vec::new();
+ let mut encoder = png::Encoder::new(&mut encoded, width, height);
+ encoder.set_color(png::ColorType::Rgba);
+ encoder.set_depth(png::BitDepth::Eight);
+ encoder.write_header().unwrap().write_image_data(&vec![127; (width * height * 4) as usize]).unwrap();
+ let (asset,turns)=admitted(format!("data:image/png;base64,{}",base64_codec::base64_standard_encode(&encoded)));
+ assert_eq!((asset.width,asset.height),(width,height));
+ assert!(turns<=8,"{turns} work quanta");
 }

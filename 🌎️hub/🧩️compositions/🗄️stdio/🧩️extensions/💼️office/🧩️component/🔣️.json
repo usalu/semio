@@ -4,6 +4,7 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-office",
+    "tags": ["stdio","spreadsheets"],
     "label": {
       "native": {
         "en": "Stdio Office",

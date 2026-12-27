@@ -39,7 +39,8 @@ export function emitTypeScript(entries: DeployedRegistryEntryV1[], directories: 
     const host = entry.host ? `, host: { landingAppId: ${JSON.stringify(entry.host.landingAppId)}, hostAppId: ${JSON.stringify(entry.host.hostAppId)} }` : "";
     const extendsHost = entry.extends ? `, extends: ${JSON.stringify(entry.extends)}` : "";
     const executionMode = entry.executionMode ? `, executionMode: ${JSON.stringify(entry.executionMode)}` : "";
-    return `\t{ pluginId: ${JSON.stringify(entry.pluginId)}, directoryName: parseInstallationDirectoryV1(${JSON.stringify(entry.directoryName)}), packageId: ${JSON.stringify(entry.packageId)}, packageName: ${JSON.stringify(entry.packageName)}, cratePath: ${JSON.stringify(entry.cratePath)}, wasmOut: ${JSON.stringify(entry.wasmOut)}, role: ${JSON.stringify(entry.role)}, capabilities: ${JSON.stringify(entry.capabilities)}, contributes: ${JSON.stringify(entry.contributes)}, consumes: ${JSON.stringify(entry.consumes)}, dependsOn: ${JSON.stringify(entry.dependsOn)}, activationEvents: ${JSON.stringify(entry.activationEvents)}, extensionPoints: ${JSON.stringify(entry.extensionPoints)}${extendsHost}${host}${executionMode} },`;
+    const tags = entry.tags?.length ? `, tags: ${JSON.stringify(entry.tags)}` : "";
+    return `\t{ pluginId: ${JSON.stringify(entry.pluginId)}, directoryName: parseInstallationDirectoryV1(${JSON.stringify(entry.directoryName)}), packageId: ${JSON.stringify(entry.packageId)}, packageName: ${JSON.stringify(entry.packageName)}, cratePath: ${JSON.stringify(entry.cratePath)}, wasmOut: ${JSON.stringify(entry.wasmOut)}, role: ${JSON.stringify(entry.role)}, capabilities: ${JSON.stringify(entry.capabilities)}, contributes: ${JSON.stringify(entry.contributes)}, consumes: ${JSON.stringify(entry.consumes)}, dependsOn: ${JSON.stringify(entry.dependsOn)}, activationEvents: ${JSON.stringify(entry.activationEvents)}, extensionPoints: ${JSON.stringify(entry.extensionPoints)}${tags}${extendsHost}${host}${executionMode} },`;
   };
   const pluginRows = pluginEntries.map(formatTargetRow).join("\n");
   const extensionRows = extensionEntries.map(formatTargetRow).join("\n");
@@ -62,6 +63,7 @@ export type PluginHostConfig = PluginHostMetadata & {
  * pair and \`🤖️generated/🔌️plugins.json\`, where \`validateCatalogDescriptorValue\` still verifies it. */
 export type PluginBuildTarget = {
 \treadonly pluginId: string;
+\treadonly tags?: readonly string[];
 \treadonly directoryName: InstallationDirectoryV1;
 \treadonly packageId: string;
 \treadonly packageName: string;
@@ -585,6 +587,6 @@ export function catalogFilesCurrentV1(outDir:string,files:Readonly<Record<string
 
 /** 🦀️ Publishes the schema-owned native receiver document from the caller's admitted inventory. */
 export function emitNativeCatalogV1(entries:readonly DeployedRegistryEntryV1[],playgrounds:readonly PlaygroundEntry[]):string{
-  const document={version:1,plugins:entries.map(row=>({pluginId:row.pluginId,cratePath:row.cratePath,wasmOut:row.wasmOut,role:row.role,extends:row.extends??null,capabilities:row.capabilities,activationEvents:row.activationEvents,host:row.host??null})),playgrounds:playgrounds.map(row=>({variant:row.variant,pluginId:row.pluginId,app:row.app??null,aliases:row.aliases}))};
+  const document={version:1,plugins:entries.map(row=>({pluginId:row.pluginId,cratePath:row.cratePath,wasmOut:row.wasmOut,role:row.role,extends:row.extends??null,capabilities:row.capabilities,activationEvents:row.activationEvents,host:row.host??null,...(row.tags?.length ? {tags:row.tags} : {}),...(row.dependsOn.length ? {dependsOn:row.dependsOn} : {})})),playgrounds:playgrounds.map(row=>({variant:row.variant,pluginId:row.pluginId,app:row.app??null,aliases:row.aliases}))};
   return JSON.stringify(readNativeCatalogV1(document),null,2)+"\n";
 }

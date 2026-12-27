@@ -1,6 +1,7 @@
 /** 🔁️ Binds an open document to the durable outbox and puts what an earlier page left unacknowledged back in front of the
  * outbox. A hub document is bound at `Welcome`, when the signed-in user is known and before the canonical pair is applied, so
  * the pair's install replays the restored edits; a folder document is bound at open and restored after its first read. */
+import { UNREPLAYED_CHANNEL_V1, beyondReplayV1 } from "../../../🌐️browser-store/🧱️readable/🟦️.ts";
 import type { ExactWireMutationEnvelope, MutationEnvelope } from "@semio-tech/framework-replication";
 import { acceptBrowserSessionAuthority, browserSessionAuthority, hubSessionCapability, hubSessionFetch } from "../../🔐️hub-session/🟦️.ts";
 import { type ArtifactState, emitEvent } from "../../🧾️document-state/🟦️.ts";
@@ -10,7 +11,7 @@ import { durableOutbox, type DurableRecord } from "../🗄️durable/🟦️.ts"
 import { atomicEditBackbone, bindDurableOutbox, durableOutboxBound, restoreToOutbox } from "../🟦️.ts";
 import { restoreAtomicHubEdit } from "../../📦️atomic-hub-group/🟦️.ts";
 import { hubBinding } from "../../🧩️actor-wire-helpers/🟦️.ts";
-import { setStatus, folderBinding } from "../../🚦️document-status/🟦️.ts";
+import { setStatus, archiveBinding } from "../../🚦️document-status/🟦️.ts";
 import { type AtomicEdit } from "../../📦️atomic-hub-group/🚿️queue/🟦️.ts";
 
 type Group = Readonly<{ id: string; size: number; parts?: readonly Uint8Array[] }>;
@@ -75,6 +76,12 @@ async function adopt(state: ArtifactState, replayed: boolean): Promise<Restored>
     setStatus(state, { writeFailure: { code: "edit-not-stored" } });
     return [];
   });
+  if (beyondReplayV1(records)) {
+    const channel = new BroadcastChannel(UNREPLAYED_CHANNEL_V1);
+    channel.postMessage({ document: state.config.documentId });
+    channel.close();
+    return { singles: [], edits: [] };
+  }
   const held = records.filter(record => (record.payload as { localOnly?: true }).localOnly === true);
   for (const record of held) {
     state.localOnly.set(record.id, (record.payload as { exact: ExactWireMutationEnvelope }).exact);
@@ -103,7 +110,7 @@ async function restore(state: ArtifactState, replayed: boolean): Promise<void> {
 }
 
 export async function restoreFolderOutbox(state: ArtifactState): Promise<void> {
-  if (!outbox() || folderBinding(state.config) === null) return;
+  if (!outbox() || archiveBinding(state.config) === null) return;
   bind(state, "local");
   while (!state.folderBootstrapped && !state.docAbort.signal.aborted) await new Promise(resolve => setTimeout(resolve, 25));
   if (state.docAbort.signal.aborted) return;

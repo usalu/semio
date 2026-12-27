@@ -1,5 +1,5 @@
 {
-  "mutation": "reorderMeshs",
+  "mutation": "reorderMeshes",
   "payload": {
     "phase": "apply",
     "value": {

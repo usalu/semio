@@ -15,3 +15,5 @@ export declare function hasGeneratedCargoComponentLibraryV1(manifest: unknown): 
 export declare const generatedCargoComponentModelTargetV1: Readonly<{name: string; output: string}>;
 /** 🎯 Projects the intrinsic model target without granting execution authority. */
 export declare function generatedCargoComponentModelArgumentsV1(manifest: unknown, manifestPath: string): readonly string[] | undefined;
+
+export declare const generatedCargoComponentDescribeTargetV1: Readonly<{name:string;driver:string;command:string;profile:string;facet:string}>;

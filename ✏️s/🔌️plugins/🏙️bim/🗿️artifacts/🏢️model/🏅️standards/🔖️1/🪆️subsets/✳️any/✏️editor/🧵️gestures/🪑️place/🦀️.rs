@@ -235,12 +235,13 @@ impl Place {
     }
 
     fn typed(&mut self, ctx: &mut ToolContext<'_>, word: &str, rest: &str) -> Step {
+        let numeric = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::localized_input(rest, ctx.decimal_comma);
         match word {
-            "z" => length(rest).map_or_else(|| Step::refuse(INVALID), |elevation| {
+            "z" => length(&numeric).map_or_else(|| Step::refuse(INVALID), |elevation| {
                 self.elevation = elevation;
                 Step::default()
             }),
-            "rot" => rest.trim().parse::<f64>().ok().filter(|degrees| degrees.is_finite()).map_or_else(|| Step::refuse(INVALID), |degrees| {
+            "rot" => numeric.trim().parse::<f64>().ok().filter(|degrees| degrees.is_finite()).map_or_else(|| Step::refuse(INVALID), |degrees| {
                 self.rotation = normalized(degrees.to_radians());
                 Step::default()
             }),

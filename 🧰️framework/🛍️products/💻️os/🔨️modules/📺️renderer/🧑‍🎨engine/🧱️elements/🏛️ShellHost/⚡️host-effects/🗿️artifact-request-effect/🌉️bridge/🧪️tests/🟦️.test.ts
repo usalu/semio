@@ -89,3 +89,11 @@ for (const scenario of fixtures.sharedOpenings) test(scenario.name, async () => 
   }
   expect([attached, destroyed]).toEqual([scenario.attached, scenario.destroyed]);
 });
+
+for (const row of fixtures.titles.cases) test(`artifact kind title uses its own localized owner label: ${row.locale}/${row.terminology}/${row.kind}`, () => {
+  const bridge = createShellArtifactBridgeV1({
+    loadedPluginsRef: {current:[{handle:{pluginId:"s.note"},manifest:{apps:[],artifactKinds:[{id:"s.note.note",label:fixtures.titles.label}]}}]},
+    uiLocaleRef:{current:row.locale},uiTerminologyRef:{current:row.terminology},
+  } as unknown as Parameters<typeof createShellArtifactBridgeV1>[0]);
+  expect(bridge.title(row.kind)).toBe(row.expected);
+});

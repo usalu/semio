@@ -10,6 +10,7 @@ import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
 import {readinessReportV1,type ReadinessRowV1} from "../../🩺️attest/🚦️readiness/🟦️.ts";
 import {attestPathV1,readActivityV1,codeDigestV1,fleetReportV1,freshSecondsV1,readAttestationV1,readRetirementV1,requireAttestShapeV1,viewDiffV1,writeRetirementV1,type FleetReportV1} from "../../🩺️attest/🟦️.ts";
 import {formatHlcV1,listOriginsV1,parseHlcV1} from "../../📒️journal/🟦️.ts";
+import {readOpenSetV1,releaseSetV1,releasedOfSetV1} from "../🧳️change-sets/🟦️.ts";
 import {installBootStageV1,readFallbackV1,readHealthV1,selfCheckV1} from "../../🛡️resilience/🟦️.ts";
 import type {LatencyReportV1} from "../../🎣️tiers/🟦️.ts";
 import {refreshBootstrapV1,runBootstrapCommandV1} from "../🥾️bootstrap/🟦️.ts";
@@ -45,7 +46,7 @@ export type ReplicaCommandResultV1=Readonly<{exitCode:number}>;
 /** 🗣️ The languages of all messages; there is no default among them. */
 export type ReplicaLanguageV1="en"|"de";
 
-type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"park"|"unpark"|"self-check"|"touch"|"relocate"|"edit-health"|"conflicts"|"confirm"|"undo"|"intend"|"restore"|"quarantine";
+type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"park"|"unpark"|"self-check"|"touch"|"relocate"|"edit-health"|"conflicts"|"confirm"|"release-set"|"undo"|"intend"|"restore"|"quarantine";
 type Variables=Readonly<Record<string,string|number>>;
 
 const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
@@ -75,6 +76,7 @@ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
   touch:{valued:["--worktree","--language"],plain:["--stdin","--hook"]},
   conflicts:{valued:["--worktree","--store","--language","--loser","--show","--out","--resolve"],plain:["--json","--ack","--keep-local","--take-theirs","--merge"]},
   confirm:{valued:["--worktree","--origin","--language"],plain:["--discard"]},
+  "release-set":{valued:["--worktree","--store","--origin","--count","--language"],plain:[]},
   undo:{valued:["--worktree","--store","--origin","--since","--until","--language"],plain:["--dry-run","--json"]},
   intend:{valued:["--worktree","--store","--origin","--prefix","--path","--max","--minutes","--reason","--agent","--language"],plain:["--revert"]},
   quarantine:{valued:["--worktree","--store","--origin","--since","--path","--stale","--language"],plain:["--dry-run","--json","--release","--reassert"]},
@@ -120,7 +122,7 @@ export function parseReplicaArgumentsV1(args:readonly string[]):ReplicaArguments
  const operation=args[0];
  if(operation===undefined||!Object.hasOwn(OPTIONS,operation))throw Error(both("error.syntax"));
  const allowed=OPTIONS[operation as Operation],seen=new Set<string>(),values:Record<string,string>={},flags=new Set<string>(),paths:string[]=[];
- const target=(operation==="retire"||operation==="park"||operation==="unpark")&&args[1]!==undefined&&!args[1].startsWith("--")?args[1]:undefined;
+ const target=(operation==="retire"||operation==="park"||operation==="unpark"||operation==="sync")&&args[1]!==undefined&&!args[1].startsWith("--")?args[1]:undefined;
  for(let index=target===undefined?1:2;index<args.length;index++){
   const argument=args[index]!,cut=argument.indexOf("="),name=cut<0?argument:argument.slice(0,cut);
   if(operation==="touch"&&!argument.startsWith("--")){paths.push(argument);continue;}
@@ -187,7 +189,13 @@ export function replicaAccessNoticeV1(access:NonNullable<StatusReportV1["access"
  return {key:`status.access.${access.state==="denied"?"denied":"waiting-for-consent"}`,variables:{worktree:access.worktree,platform:access.platform,hint:`@access.hint.${macos?"macos":"other"}`,...macos?{label,binary:responsibleBinaryV1(plist,"@access.program.unknown")}:{}}};
 }
 
-function showStatus(report:StatusReportV1,say:(key:string,variables?:Variables)=>void,agent:Readonly<{label:string;plist:string|undefined}>):void{
+/** 🩺️ Selects confirmation guidance only for the two delete findings the confirm command accepts. */
+export function replicaFindingNoticeV1(finding:NonNullable<NonNullable<StatusReportV1["health"]>["findings"]>[number],language:ReplicaLanguageV1):Readonly<{key:string;variables:Variables}>{
+ const key=finding.kind==="publish-paused"||finding.kind==="apply-quarantined"?`status.health.finding.${finding.kind}`:"status.health.finding";
+ return {key,variables:{kind:finding.kind,origin:finding.origin,count:finding.count,detail:finding[language]}};
+}
+
+function showStatus(report:StatusReportV1,say:(key:string,variables?:Variables)=>void,agent:Readonly<{label:string;plist:string|undefined}>,sayFinding:(finding:NonNullable<NonNullable<StatusReportV1["health"]>["findings"]>[number])=>void):void{
  if(report.access!==undefined){const notice=replicaAccessNoticeV1(report.access,agent.label,agent.plist);say(notice.key,notice.variables);}
  say("status.header",{origin:report.originId,group:report.groupId,store:report.storeRoot,state:report.reachable?"@status.reachable":"@status.unreachable"});
  if(report.sync)say("status.sync.on");else say("status.sync.off");
@@ -214,7 +222,7 @@ function showStatus(report:StatusReportV1,say:(key:string,variables?:Variables)=
   if(report.health.pending!==null)say("status.health.pending",{digest:report.health.pending.code.slice(0,12),reason:report.health.pending.reason});
   if(report.health.trust.verifiedMs===null)say("status.health.trust.pending");
   else if(report.health.trust.lostMs!==null&&report.health.trust.verifiedMs<=report.health.trust.lostMs)say("status.health.trust.lost",{seconds:seconds(report.health.trust.lostMs),kind:report.health.trust.lostKind??"-"});
-  for(const finding of report.health.findings??[])say("status.health.finding",{kind:finding.kind,origin:finding.origin,count:finding.count});
+  for(const finding of report.health.findings??[])sayFinding(finding);
   for(const failure of report.health.failures)say("status.health.failure",{kind:failure.kind,count:failure.count,seconds:seconds(failure.lastMs)});
   for(const item of report.health.sidecars??[])say("status.health.sidecar",{name:item.name,state:`@status.sidecar.${item.state}`,pid:item.pid??"-",restarts:item.restarts,seconds:seconds(item.sinceMs),exit:item.lastExit??"-"});
  }
@@ -406,6 +414,30 @@ async function confirm(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
  for(const language of replicaLanguagesV1(parsed.values["--language"],context.environment))context.notice(found[language]);
  await writeDeleteConfirmV1(join(worktree,".cache","f"),{version:1,wallMs:Date.now(),scope:origin===undefined?"publish":"origin",...origin===undefined?{}:{origin},decision:discard?"discard":"confirm",count:found.count});
  say("confirm.recorded",{count:found.count,scope:origin===undefined?"publish":`${origin}${discard?" (discard)":""}`});
+ return {exitCode:0};
+}
+
+/** 🔓️ Lists the members of the set `--origin` never completed and releases them on this machine once `--count` names their number. */
+async function releaseSet(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
+ const origin=parsed.values["--origin"];
+ if(origin===undefined){say("releaseSet.origin");return {exitCode:1};}
+ const {worktree,storeRoot}=await storeOf(parsed,context),record=readOpenSetV1(storeRoot,origin);
+ const released=record===undefined?0:releasedOfSetV1(worktree,origin,record.id),held=record===undefined||record.complete?[]:record.members.slice(released);
+ if(record===undefined||held.length===0){say("releaseSet.none",{origin});return {exitCode:1};}
+ const wanted=new Set(held),paths=new Map<string,string>(),segments=join(storeRoot,"v1","origins",origin,"segments");
+ for(const name of await readdir(segments)){
+  context.signal.throwIfAborted();
+  for(const line of (await readFile(join(segments,name),"utf8")).split("\n")){
+   if(line==="")continue;
+   const event=JSON.parse(line) as {hlc:string;path:string};
+   if(wanted.has(event.hlc))paths.set(event.hlc,event.path);
+  }
+ }
+ say("releaseSet.list",{origin,count:held.length});
+ for(const hlc of held)say("releaseSet.member",{path:paths.get(hlc)??hlc});
+ if(parsed.values["--count"]!==String(record.count)){say("releaseSet.confirm",{origin,count:record.count});return {exitCode:1};}
+ releaseSetV1(worktree,origin,record.id,record.count,Date.now());
+ say("releaseSet.released",{origin,count:held.length});
  return {exitCode:0};
 }
 
@@ -611,14 +643,15 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   return {exitCode:report.ok?0:1};
  }
  if(parsed.operation==="confirm")return confirm(parsed,context,say);
+ if(parsed.operation==="release-set")return releaseSet(parsed,context,say);
  if(parsed.operation==="undo")return undo(parsed,context,say);
  if(parsed.operation==="intend")return intend(parsed,context,say);
  if(parsed.operation==="restore")return restore(parsed,context,say);
  if(parsed.operation==="quarantine")return quarantine(parsed,context,say);
  const resolved=await resolveOptions(parsed,context),{options,storeRoot}=resolved;
  if(parsed.operation==="sync"){
-  const on=parsed.flags.has("--on"),off=parsed.flags.has("--off");
-  if(on===off)throw Error(both("error.sync"));
+  const on=parsed.flags.has("--on")||parsed.target==="on",off=parsed.flags.has("--off")||parsed.target==="off";
+  if(on===off||parsed.target!==undefined&&parsed.target!=="on"&&parsed.target!=="off")throw Error(both("error.sync"));
   const intent=parsed.values["--intent"];
   if(intent!==undefined&&(on||(intent!=="deliberate"&&intent!=="temporary")))throw Error(both("error.sync-intent"));
   await setSyncEnabledV1(resolved.worktree,on,intent);
@@ -704,7 +737,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   if(parsed.flags.has("--json"))context.write(JSON.stringify(report));
   else{
    const agent=macosReplicaAgentV1(context.environment.HOME??homedir());
-   showStatus(report,say,{label:agent.label,plist:report.access===undefined?undefined:await readFile(agent.plist,"utf8").catch(()=>undefined)});
+   showStatus(report,say,{label:agent.label,plist:report.access===undefined?undefined:await readFile(agent.plist,"utf8").catch(()=>undefined)},finding=>{for(const language of replicaLanguagesV1(parsed.values["--language"],context.environment)){const notice=replicaFindingNoticeV1(finding,language);context.notice(replicaNoticeV1(language,notice.key,notice.variables));}});
    await noticeConflicts(conflictHomeOf(options.worktree,options.storeRoot,options.originId),say);
    if(report.reachable){const fleet=await fleetReportV1(storeRoot,Date.now(),signal).catch(()=>undefined);if(fleet!==undefined&&(fleet.rows.length>0||fleet.warnings.length>0))await showFleet(fleet,say,"status.fleet.header",storeRoot);}
    await showPeerStores(options.groupId,options.originId,say);

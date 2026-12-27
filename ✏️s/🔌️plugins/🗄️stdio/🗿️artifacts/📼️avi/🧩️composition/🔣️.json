@@ -8,7 +8,7 @@
   ],
   "apps": [
     {
-      "owner": "stdio-media",
+      "owner": "stdio-video",
       "order": 6,
       "variant": "AviEditor",
       "role": "editor",
@@ -21,7 +21,7 @@
       }
     },
     {
-      "owner": "stdio-media",
+      "owner": "stdio-video",
       "order": 7,
       "variant": "AviViewer",
       "role": "viewer",
@@ -33,10 +33,11 @@
   ],
   "openTargets": [],
   "catalogPackage": null,
+  "runtimeHost": "stdio-video",
   "symbolPackages": [],
   "playgrounds": [
     {
-      "owner": "stdio-media",
+      "owner": "stdio-video",
       "variant": "stdio-avi",
       "app": "s.stdio.avi@1.0/*#editor",
       "aliases": [
@@ -67,6 +68,7 @@
   ],
   "nativeFactories": [
     {
+      "owner": "stdio-video",
       "factoryId": "stdio.native.avi.v1",
       "definitionPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📼️avi/📜️artifact-definition.json",
       "protocolPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📼️avi/🏅️standards/🔖️1.0/🪆️subsets/🎛️hdrl/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio"

@@ -47,6 +47,31 @@ fn the_energyplus_formats_open_and_are_readable_by_third_party_readers() {
 }
 
 #[test]
+fn natural_idf_import_retains_the_exact_reason_without_publishing_a_model() {
+    use crate::editor_impl::natural_file::{fault_notices, stream};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("idf-admission.json")).unwrap();
+    let bytes = |key: &str| serde_json::from_value::<Vec<u8>>(fixture[key].clone()).unwrap();
+    let (_, idf) = download(&export_model(&bestest(), "case 600", "idf", None).unwrap());
+    let trailing = fixture["trailingObject"].as_str().unwrap().as_bytes();
+    for (body, code) in [([idf.clone(), trailing.to_vec()].concat(), "malformedCode"), ([bytes("invalidUtf8"), idf.clone()].concat(), "encodingCode")] {
+        let mut decoder = stream();
+        for chunk in body.chunks(127) { decoder.push(chunk).unwrap(); }
+        assert!(decoder.finish().is_err());
+        let notice = decoder.take_notice().unwrap();
+        assert!(notice.is_refusal());
+        assert_eq!(notice.code, fixture[code].as_str().unwrap());
+        assert!(fault_notices().iter().any(|(code, _)| *code == notice.code.as_str()));
+        if code == "malformedCode" {
+            assert!(notice.params.iter().any(|(name, value)| name == "en" && value.contains("terminating semicolon")));
+            assert!(notice.params.iter().any(|(name, value)| name == "de" && value.contains("ungültige Eingabe")));
+        }
+    }
+    let (signed, _) = decode(&[bytes("utf8Signature"), idf.clone()].concat()).unwrap();
+    let (plain, _) = decode(&idf).unwrap();
+    assert_eq!(semio_framework_pack_json::to_json_string(&signed), semio_framework_pack_json::to_json_string(&plain));
+}
+
+#[test]
 fn a_zip_export_is_a_zip_archive_to_a_third_party_reader() {
     let (name, bytes) = download(&export_model(&bestest(), "case 600", "zip", None).unwrap());
     assert!(name.ends_with(".zip"));

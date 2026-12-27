@@ -533,3 +533,22 @@ fn a_held_batch_is_judged_against_the_head_the_batch_left_like_the_typescript_tw
         assert_eq!(held_batch_released(&|path| heads.get(path).cloned(), &events), expected, "{}", case["name"]);
     }
 }
+
+#[test]
+fn the_open_set_vectors_hold() {
+    let vectors: Value = serde_json::from_str(include_str!("🧫️fixtures/🧳️open-sets.json")).unwrap();
+    let text = |value: &Value| value.as_str().unwrap().to_owned();
+    let list = |value: &Value| value.as_array().unwrap().iter().map(text).collect::<Vec<String>>();
+    for case in vectors["records"].as_array().unwrap() {
+        let events: Vec<(String, String)> = case["events"].as_array().unwrap().iter().map(|row| (text(&row[0]), text(&row[1]))).collect();
+        let events: Vec<(&str, &str)> = events.iter().map(|row| (row.0.as_str(), row.1.as_str())).collect();
+        let differing = list(&case["differing"]);
+        let got = open_set_record(Some(&case["open"]).filter(|open| !open.is_null()), &events, &list(&case["waiting"]), &list(&case["held"]), &|path| differing.iter().any(|each| each == path));
+        assert_eq!(got.unwrap_or(Value::Null), case["expected"], "{}", case["name"]);
+    }
+    for case in vectors["holds"].as_array().unwrap() {
+        let queued: Vec<(String, String)> = case["queued"].as_array().unwrap().iter().map(|row| (text(&row[0]), text(&row[1]))).collect();
+        let queued: Vec<(&str, &str)> = queued.iter().map(|row| (row.0.as_str(), row.1.as_str())).collect();
+        assert_eq!(open_set_held(&case["record"], case["released"].as_u64().unwrap() as usize, &queued), list(&case["expected"]), "{}", case["name"]);
+    }
+}

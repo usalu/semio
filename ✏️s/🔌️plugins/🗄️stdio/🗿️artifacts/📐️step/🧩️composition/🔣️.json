@@ -369,8 +369,10 @@
       "prefix": ""
     }
   ],
+  "runtimeHost": "stdio-cad",
   "nativeFactories": [
     {
+      "owner": "stdio-cad",
       "factoryId": "stdio.native.step.v1",
       "definitionPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/📜️artifact-definition.json",
       "protocolPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio"

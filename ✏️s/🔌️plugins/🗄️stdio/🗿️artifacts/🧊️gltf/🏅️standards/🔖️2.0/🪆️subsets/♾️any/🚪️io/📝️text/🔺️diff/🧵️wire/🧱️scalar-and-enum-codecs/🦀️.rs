@@ -256,6 +256,7 @@ pub fn enc_animation_path(p: GltfAnimationPath) -> String {
         GltfAnimationPath::Rotation => "rotation",
         GltfAnimationPath::Scale => "scale",
         GltfAnimationPath::Weights => "weights",
+        GltfAnimationPath::Pointer => "pointer",
     }
     .to_string()
 }
@@ -266,6 +267,7 @@ pub fn dec_animation_path(s: &str) -> Result<GltfAnimationPath, String> {
         "rotation" => Ok(GltfAnimationPath::Rotation),
         "scale" => Ok(GltfAnimationPath::Scale),
         "weights" => Ok(GltfAnimationPath::Weights),
+        "pointer" => Ok(GltfAnimationPath::Pointer),
         other => Err(format!("animation path: unknown {other:?}")),
     }
 }

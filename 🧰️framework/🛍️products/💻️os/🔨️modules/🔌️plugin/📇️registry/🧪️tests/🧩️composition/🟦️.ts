@@ -55,6 +55,15 @@ describe("injected catalog portable laws", () => {
     expect(one.moduleUrl("custom.core")).not.toBe(two.moduleUrl("custom.core"));
     expect(Object.isFrozen(one.plugins[0]?.consumes)).toBe(true);
   });
+  test("catalog tags are available before plugin activation", () => {
+    for (const [tags, valid] of [[["stdio", "3d-artifacts"], true], [["Video"], false], [["stdio", "stdio"], false]] as const) {
+      const input = synthetic();
+      input.targets[0] = { ...input.targets[0]!, tags } as typeof input.targets[number];
+      expect(validate(input)).toBe(valid);
+      if (valid) expect(pluginCatalogV1(admitPluginCatalogV1(input, authority())).plugins[0]?.tags).toEqual(tags);
+      else expect(() => admitPluginCatalogV1(input, authority())).toThrow();
+    }
+  });
   test("identity references and alias collisions are refused", () => {
     for (const mutation of [(v: any) => v.targets.push(v.targets[0]), (v: any) => v.targets[0].dependsOn.push("absent"), (v: any) => v.hosts[0].pluginId = "absent", (v: any) => v.playgrounds[1].aliases.push("studio"), (v: any) => v.targets[0].moduleUrl = "https://user:pass@example.test/core.js"]) {
       const input = synthetic(); mutation(input);

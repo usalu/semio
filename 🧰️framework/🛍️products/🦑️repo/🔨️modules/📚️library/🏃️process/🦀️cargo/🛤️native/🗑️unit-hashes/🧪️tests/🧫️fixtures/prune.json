@@ -15,7 +15,8 @@
      }
     ],
     "stdout": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-   }
+   },
+   "why": null
   },
   {
    "name": "every object present keeps the entry",
@@ -30,7 +31,8 @@
      }
     ],
     "stdout": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-   }
+   },
+   "why": null
   },
   {
    "name": "a missing output object loses the entry",
@@ -44,6 +46,11 @@
      }
     ],
     "stdout": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   },
+   "why": {
+    "cause": "missing",
+    "role": "output",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
    }
   },
   {
@@ -58,6 +65,11 @@
      }
     ],
     "stderr": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "why": {
+    "cause": "missing",
+    "role": "stderr",
+    "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
    }
   },
   {
@@ -72,13 +84,74 @@
      }
     ],
     "stdout": null
-   }
+   },
+   "why": null
   },
   {
    "name": "a record without outputs is no entry",
    "present": [],
    "entry": {
     "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "why": {
+    "cause": "malformed",
+    "role": null,
+    "digest": null
+   }
+  },
+  {
+   "name": "a missing stdout object is named before a missing stderr object",
+   "present": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "entry": {
+    "outputs": [
+     {
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     }
+    ],
+    "stdout": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "stderr": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "why": {
+    "cause": "missing",
+    "role": "stdout",
+    "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   }
+  },
+  {
+   "name": "a reference that is no digest makes the record no entry",
+   "present": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "entry": {
+    "outputs": [
+     {
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     }
+    ],
+    "stderr": ""
+   },
+   "why": {
+    "cause": "malformed",
+    "role": null,
+    "digest": null
+   }
+  },
+  {
+   "name": "an output without a digest makes the record no entry",
+   "present": [],
+   "entry": {
+    "outputs": [
+     {
+      "name": "x"
+     }
+    ]
+   },
+   "why": {
+    "cause": "malformed",
+    "role": null,
+    "digest": null
    }
   }
  ]

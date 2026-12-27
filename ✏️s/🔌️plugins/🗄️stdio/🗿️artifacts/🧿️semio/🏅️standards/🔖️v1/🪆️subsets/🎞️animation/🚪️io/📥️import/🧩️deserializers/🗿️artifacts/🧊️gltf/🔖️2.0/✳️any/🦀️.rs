@@ -51,6 +51,7 @@ impl ArtifactDeserializer for SemioAnimationFromGltf {
                     GltfAnimationPath::Rotation => AnimTargetProperty::Rotation,
                     GltfAnimationPath::Scale => AnimTargetProperty::Scale,
                     GltfAnimationPath::Weights => AnimTargetProperty::Weights,
+                    GltfAnimationPath::Pointer => continue,
                 };
                 let arity = match property {
                     AnimTargetProperty::Translation | AnimTargetProperty::Scale => 3,

@@ -13,7 +13,7 @@ import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { useFirstDraggableElementAlias } from "../🆔️ElementId/🟦️.tsx";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { type PanelProps, Panel, PanelTreeUnitsPane } from "../🖼️Panel/🟦️.tsx";
-import { type PanelTabNode, usePanelTabSelection, findPanelTabNode, PanelTabBar, progressPanelTabSelection } from "../🧭️PanelTabBar/🟦️.tsx";
+import { type PanelTabNode, openPanelTabLeafPath, usePanelTabSelection, findPanelTabNode, PanelTabBar, progressPanelTabSelection } from "../🧭️PanelTabBar/🟦️.tsx";
 import { Scrollable } from "../📜️Scrollable/🟦️.tsx";
 import { CanvasSkeleton } from "../🦴️Skeletons/🟦️.tsx";
 import { CanvasBottomChipRow, type CanvasBottomChips } from "../🎨️Canvas/🦶️bottom-chips/🟦️.tsx";
@@ -51,7 +51,12 @@ export interface LayoutMobilePanelProps {
 
 /** 🗂️ Full-height tabbed panel for Layout's mobile branch. */
 const LayoutMobilePanel: React.FC<LayoutMobilePanelProps> = ({ visible = false, tabs, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange, treeOpenStates, onTreeOpenStateChange, treeContentRevision, className = "" }) => {
-  const { resolvedPath, handlePathChange } = usePanelTabSelection({ tabs, visible: true, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange });
+  const openPath = openPanelTabLeafPath(tabs, activeTabPath ?? [], pathMemory ?? {});
+  const { resolvedPath, handlePathChange } = usePanelTabSelection({ tabs, visible: true, activeTabPath: openPath, onActiveTabPathChange, pathMemory, onPathMemoryChange });
+  const unannounced = visible && activeTabPath !== undefined && openPath.join("/") !== activeTabPath.join("/") ? openPath.join("/") : null;
+  reactHostPort.useEffect(() => {
+    if (unannounced !== null) onActiveTabPathChange?.(openPath);
+  }, [unannounced]);
   const panelContentRef = reactHostPort.useRef<HTMLDivElement>(null);
   const activeNode = findPanelTabNode(tabs, resolvedPath);
   const firstDraggableAlias = visible && activeNode ? panelTabFirstDraggableElementId(activeNode.id) : null;

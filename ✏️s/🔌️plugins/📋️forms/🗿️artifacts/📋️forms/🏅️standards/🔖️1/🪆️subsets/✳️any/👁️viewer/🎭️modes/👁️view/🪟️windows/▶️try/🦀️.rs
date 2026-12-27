@@ -6,7 +6,7 @@ use crate::forms_config::FormsConfig;
 use crate::question_extensions::ExtensionSurface;
 use crate::schema::definition::FormsDefinition;
 use crate::schema::response::report::piping::preview;
-use crate::viewer::forms::walkthrough::{describe_condition, question_offsets, screen_at, screen_count, Screen};
+use crate::viewer::forms::walkthrough::{describe_condition, question_chunks_for, screen_at, screen_count, QuestionChunk, Screen};
 use crate::viewer::forms::FORMS_VIEW_APP_ID;
 use crate::{FormExpr, FormQuestion, FormStep, FormsSnapshot};
 use semio_ui_locale::LocalizedLabel;
@@ -101,7 +101,7 @@ fn lacking(words: &Words, question: &FormQuestion) -> Option<&'static str> {
 }
 
 /// 🧱️ One chunk of one question: its condition on the first chunk, then the disabled control.
-fn chunk(words: &Words, definition: &FormsDefinition, contributions: &[semio_framework::ProgramContributionEntry], question: &FormQuestion, offset: usize) -> UiAssemblyResult<Vec<ui::BuiltNode>> {
+fn chunk(words: &Words, definition: &FormsDefinition, contributions: &[semio_framework::ProgramContributionEntry], question: &FormQuestion, offset: usize, view: &semio_plugin::ViewModel) -> UiAssemblyResult<Vec<ui::BuiltNode>> {
     let mut nodes = Vec::new();
     let key = if offset == 0 { question.id.clone() } else { format!("{}.from{offset}", question.id) };
     if offset == 0 {
@@ -113,19 +113,32 @@ fn chunk(words: &Words, definition: &FormsDefinition, contributions: &[semio_fra
         return Ok(nodes);
     }
     let prefix = if offset == 0 { PREFIX.to_string() } else { format!("{PREFIX}.from{offset}") };
-    let form = answering::Form { prefix: &prefix, german: words.german, bind: None, text_route: None, contributions, extension: ExtensionSurface::View, controller_id: FORMS_VIEW_APP_ID };
+    let form = answering::Form { prefix: &prefix, german: words.german, bind: None, text_route: None, resources: view.window_id.as_deref().map(|window_id| semio_plugin::WindowResourceRequests { window_id, body_key: BODY_KEY, requests: &view.tree_windows }), contributions, extension: ExtensionSurface::View, controller_id: FORMS_VIEW_APP_ID };
     let value = initial_answer(question);
     let mut shown = question.clone();
     shown.label = preview(definition, &question.label);
     shown.description = question.description.as_deref().map(|text| preview(definition, text));
     shown.text = question.text.as_deref().map(|text| preview(definition, text));
-    nodes.push(answering::render_question(&form, &shown, &answering::Answer { value: &value, error: None, filter: "", offset })?);
+    nodes.push(answering::render_question(&form, &shown, &answering::Answer { value: &value, error: None, filter: "", offset, column_offset: 0 })?);
     if offset == 0 {
         if let Some(formula) = question.expression.as_ref().filter(|_| question.kind == "calculated").and_then(crate::schema::definition::formula::format) {
             nodes.push(line(&format!("{key}.formula"), &format!("{}: {formula}", words.say("Computed from", "Berechnet aus")))?);
         }
     }
     if let Some(missing) = missing { nodes.push(line(&format!("{key}.empty"), missing)?); }
+    Ok(nodes)
+}
+
+/** 📋️ A bounded list exposes every column of a wide matrix without multiplying row pages. */
+fn column_chunk(words: &Words, definition: &FormsDefinition, question: &FormQuestion, offset: usize) -> UiAssemblyResult<Vec<ui::BuiltNode>> {
+    let columns = question.options.as_deref().unwrap_or_default();
+    let end = (offset + answering::SHOWN_CHOICES).min(columns.len());
+    let key = format!("{}.columns{offset}", question.id);
+    let title = preview(definition, &question.label);
+    let mut nodes = vec![heading(&key, &format!("{} — {} {}–{} / {}", title, words.say("Columns", "Spalten"), offset + 1, end, columns.len()))?];
+    for (index, column) in columns[offset..end].iter().enumerate() {
+        nodes.push(line(&format!("{key}.{}", offset + index), &column.label)?);
+    }
     Ok(nodes)
 }
 
@@ -148,7 +161,7 @@ fn bind_move(command: &str, args: Vec<(&'static str, ui::UiValue)>) -> UiAssembl
 /// 🔘️ A navigation button; without a target it is shown disabled.
 fn step_button(words: &Words, key: &str, text: &str, icon: &str, target: Option<Target>) -> UiAssemblyResult<ui::BuiltNode> {
     let bind: &answering::Bind<'_> = &bind_move;
-    let form = answering::Form { prefix: PREFIX, german: words.german, bind: target.as_ref().map(|_| bind), text_route: None, contributions: &[], extension: ExtensionSurface::View, controller_id: FORMS_VIEW_APP_ID };
+    let form = answering::Form { prefix: PREFIX, german: words.german, bind: target.as_ref().map(|_| bind), text_route: None, resources: None, contributions: &[], extension: ExtensionSurface::View, controller_id: FORMS_VIEW_APP_ID };
     let args = match &target { Some(target) => move_args(target)?, None => Vec::new() };
     answering::button(&form, &format!("{PREFIX}.{key}"), text, icon, "goToViewPage", args)
 }
@@ -181,7 +194,7 @@ fn jump(words: &Words, definition: &FormsDefinition, current: usize) -> UiAssemb
 }
 
 /// 📄️ The questions of the shown part of one page; only this page is measured and only this part is built.
-fn step_screen(words: &Words, definition: &FormsDefinition, contributions: &[semio_framework::ProgramContributionEntry], index: usize, page: usize, children: &mut Vec<ui::BuiltNode>) -> UiAssemblyResult<(usize, usize)> {
+fn step_screen(words: &Words, definition: &FormsDefinition, contributions: &[semio_framework::ProgramContributionEntry], index: usize, page: usize, children: &mut Vec<ui::BuiltNode>, view: &semio_plugin::ViewModel) -> UiAssemblyResult<(usize, usize)> {
     let step: &FormStep = &definition.steps[index];
     if definition.settings.as_ref().and_then(|settings| settings.show_progress) != Some(false) {
         let total = definition.steps.len();
@@ -190,14 +203,20 @@ fn step_screen(words: &Words, definition: &FormsDefinition, contributions: &[sem
     if !step.title.is_empty() { children.push(heading("step-title", &preview(definition, &step.title))?); }
     if let Some(description) = &step.description { children.extend(prose("step-description", &preview(definition, description))?); }
     if let Some(condition) = &step.condition { children.push(condition_line(words, definition, "step-condition", true, condition)?); }
-    let chunks: Vec<(&FormQuestion, usize)> = step.blocks.iter().flat_map(|question| question_offsets(question).into_iter().map(move |offset| (question, offset))).collect();
-    let costs: Vec<usize> = chunks.iter().map(|(question, offset)| answering::node_cost(question) + usize::from(*offset == 0 && question.expression.is_some()) + usize::from(*offset == 0 && question.condition.is_some()) + usize::from(lacking(words, question).is_some())).collect();
+    let chunks: Vec<(&FormQuestion, QuestionChunk)> = step.blocks.iter().flat_map(|question| question_chunks_for(question, view.window_id.is_some()).into_iter().map(move |chunk| (question, chunk))).collect();
+    let costs: Vec<usize> = chunks.iter().map(|(question, chunk)| match chunk {
+        QuestionChunk::Control(offset) => answering::node_cost(question) + usize::from(*offset == 0 && question.expression.is_some()) + usize::from(*offset == 0 && question.condition.is_some()) + usize::from(lacking(words, question).is_some()),
+        QuestionChunk::Columns(offset) => 1 + question.options.as_ref().map_or(0, |columns| columns.len().saturating_sub(*offset).min(answering::SHOWN_CHOICES)),
+    }).collect();
     let parts = pages(&costs, PART_NODES);
     let page = page.min(parts.len() - 1);
     let (from, to) = parts[page];
     if chunks.is_empty() { children.push(line("no-questions", words.say("This page has no questions yet.", "Diese Seite hat noch keine Fragen."))?); }
-    for (question, offset) in &chunks[from..to] {
-        children.extend(chunk(words, definition, contributions, question, *offset)?);
+    for (question, part) in &chunks[from..to] {
+        match part {
+            QuestionChunk::Control(offset) => children.extend(chunk(words, definition, contributions, question, *offset, view)?),
+            QuestionChunk::Columns(offset) => children.extend(column_chunk(words, definition, question, *offset)?),
+        }
     }
     if parts.len() > 1 {
         children.push(line("part", &if words.german { format!("Teil {} von {}", page + 1, parts.len()) } else { format!("Part {} of {}", page + 1, parts.len()) })?);
@@ -237,7 +256,7 @@ pub fn render(document: &FormsSnapshot, config: &FormsConfig, view: &semio_plugi
             forward = welcome.button.filter(|button| !button.is_empty()).unwrap_or_else(|| words.say("Start", "Starten").to_string());
         }
         Screen::Step(index) => {
-            (page, parts) = step_screen(&words, definition, &contributions, index, config.viewer_page as usize, &mut children)?;
+            (page, parts) = step_screen(&words, definition, &contributions, index, config.viewer_page as usize, &mut children, view)?;
             if index + 1 == definition.steps.len() && page + 1 == parts {
                 let settings = definition.settings.as_ref();
                 if settings.and_then(|settings| settings.review) == Some(true) { children.push(line("review", words.say("Answers are reviewed before they are sent.", "Die Antworten werden vor dem Absenden überprüft."))?); }

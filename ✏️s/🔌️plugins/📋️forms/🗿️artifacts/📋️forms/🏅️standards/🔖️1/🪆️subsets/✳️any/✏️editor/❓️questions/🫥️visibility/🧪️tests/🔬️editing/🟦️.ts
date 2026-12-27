@@ -21,7 +21,7 @@ const parsed = (steps: Json[]) => parseFormsJsonDefinition({ steps }).steps;
 
 /** 🧪️ Rule edits, diagnostics, sentences, meanings and option renames agree with the shared vectors and independent patch application. */
 export function testFormsVisibility(): void {
-  const validate = new Ajv().compile(schema);
+  const validate = new Ajv({ strict: true }).compile(schema);
   for (const item of fixtures.edits as Json[]) {
     const conditions = item.before === null ? {} : { [targetId(item.target)]: item.before };
     const steps = parsed(form(conditions));

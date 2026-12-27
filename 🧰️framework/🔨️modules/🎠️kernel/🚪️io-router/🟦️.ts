@@ -129,13 +129,15 @@ function ioEntryKey(from: ArtifactDialect, into: ArtifactDialect): string {
  * through both.
  */
 export class IoEntryGraph {
+  /** ⚠️ Plugins left out of the graph because a hop of theirs is already owned by an earlier plugin. */
+  readonly conflicts: readonly IoEntryConflict[];
   private readonly ownerByEntry: ReadonlyMap<string, { readonly pluginId: string; readonly descriptor: IoEntryDescriptor }>;
 
   private constructor(
     ownerByEntry: ReadonlyMap<string, { readonly pluginId: string; readonly descriptor: IoEntryDescriptor }>,
-    /** ⚠️ Plugins left out of the graph because a hop of theirs is already owned by an earlier plugin. */
-    readonly conflicts: readonly IoEntryConflict[],
+    conflicts: readonly IoEntryConflict[],
   ) {
+    this.conflicts = conflicts;
     this.ownerByEntry = ownerByEntry;
   }
 

@@ -1,5 +1,7 @@
 import { test, expect } from "bun:test";
 import { JSDOM } from "jsdom";
+import { getByRole } from "@testing-library/dom";
+import fixture from "./handoff.json";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
@@ -22,7 +24,12 @@ test("the mounted continuation yields only to its own actor window", async () =>
   const spawned = guest(document.querySelector("#spawned-body")!);
   const root = createRoot(document.querySelector("#mount")!);
   await act(async () => { root.render(<ShellScopeProvider scope={scope}><OperationDocumentLoadBand loads={loads} locale="en" /></ShellScopeProvider>); });
-  expect(rootElement.querySelector("[data-operation-handoff] button")).not.toBeNull();
+  for (const [locale, labels] of Object.entries(fixture.labels)) {
+    await act(async () => { root.render(<ShellScopeProvider scope={scope}><OperationDocumentLoadBand loads={loads} locale={locale} /></ShellScopeProvider>); });
+    const button = getByRole(rootElement, "button", { name: labels.cancel, description: new RegExp(labels.progress, "u") });
+    expect(button.id).toBe(id);
+    expect(button.querySelector("[data-missing-icon]")).toBeNull();
+  }
   let original!: HTMLButtonElement;
   await act(async () => { original = guest(document.getElementById("primary")!); await Promise.resolve(); });
   expect(rootElement.querySelector("[data-operation-handoff] button")).toBeNull();

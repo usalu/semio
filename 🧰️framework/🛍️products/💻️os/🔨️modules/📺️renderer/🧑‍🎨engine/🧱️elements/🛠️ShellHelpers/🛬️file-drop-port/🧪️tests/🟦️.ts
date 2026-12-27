@@ -5,7 +5,9 @@ import type { AppDefinition } from "@semio-tech/framework";
 import declaration from "../../../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🛬️file-drop-port.json";
 import { preselectedFilesV1, takePastedMediaV1 } from "../../🖼️media-clipboard/🟦️.ts";
 import { readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
-import { DROPPED_FILE_ARG, droppedFileImportEffectV1, fileDropPortV1, holdDroppedPickV1, importDroppedFilesV1, picksDroppedFileV1, takeDroppedPickV1 } from "../🟦️.ts";
+import { installNaturalFileDropV1 } from "../../../🏛️ShellHost/🛬️natural-file-drop/🟦️.ts";
+import sets from "./🧫️fixtures/🔣️.json";
+import { DROPPED_FILE_ARG, FILE_DROP_SET_ARG, FILE_DROP_SET_DOCUMENTS_ARG, droppedFileImportEffectV1, droppedSetNoticeTextV1, fileDropPortV1, holdDroppedPickV1, importDroppedFilesV1, picksDroppedFileV1, takeDroppedPickV1, takesDroppedSetV1 } from "../🟦️.ts";
 
 const { lookup } = createRequire(import.meta.url)("mime-types") as { lookup: (name: string) => string | false };
 const command = { id: "importModel", args: [{ id: declaration.typesArg, schema: { kind: "string", options: declaration.accept.map((value) => ({ value })) } }, { id: declaration.bytesArg, schema: { kind: "number", max: declaration.maximumBytes } }] };
@@ -28,15 +30,15 @@ describe("the file drop port", () => {
     const files = ["a.glb", "notes.txt", "b.glb"].map((name) => new File(["x"], name));
     const log: string[] = [];
     const dispatch = vi.fn(async ({ args }: { args: Record<string, unknown> }) => void log.push(`import ${takePastedMediaV1(args[DROPPED_FILE_ARG])![0]!.name}`));
-    await importDroppedFilesV1(app, "scene", files, { open: async (file) => void log.push(`open ${file.name}`), dispatch });
+    await importDroppedFilesV1(app, "scene", files, { open: async (file) => void log.push(`open ${file.name}`), dispatch, refuse: () => {}, report: () => {} });
     expect(log).toEqual(["import a.glb", "open notes.txt", "import b.glb"]);
     expect(dispatch).toHaveBeenCalledWith({ controllerId: "studio", action: "importModel", args: { windowId: "scene", droppedFile: expect.any(Number) } });
-    expect(importDroppedFilesV1(app, "scene", [files[1]!], { open: async () => {}, dispatch })).toBeUndefined();
+    expect(importDroppedFilesV1(app, "scene", [files[1]!], { open: async () => {}, dispatch, refuse: () => {}, report: () => {} })).toBeUndefined();
   });
 
   it("builds the effect of the picker around the dropped file", () => {
     const file = new File(["x"], "chair.glb");
-    const effect = droppedFileImportEffectV1(port, file);
+    const effect = droppedFileImportEffectV1(port, [file]);
     expect(effect).toEqual({ requestFileOpen: { req: 0, accept: ".glb,model/gltf-binary", readAs: "dataUrl", importAction: "importModel", multiple: false, maxFileBytes: declaration.maximumBytes } });
     expect(preselectedFilesV1(effect as object)).toEqual([file]);
   });
@@ -46,7 +48,7 @@ describe("the file drop port", () => {
     const file = new File(["grid"], "chair.glb");
     const textPort = fileDropPortV1(textApp, file)!;
     expect(textPort).toEqual({ ...port, readAs: "text" });
-    expect(droppedFileImportEffectV1(textPort, file)).toMatchObject({ requestFileOpen: { readAs: "text" } });
+    expect(droppedFileImportEffectV1(textPort, [file])).toMatchObject({ requestFileOpen: { readAs: "text" } });
     expect(await readSelectedFilesBoundedV1([file], "text", port.maximumBytes, { signal: new AbortController().signal, progress: () => {} })).toEqual([{ name: "chair.glb", contents: "grid" }]);
   });
 
@@ -71,5 +73,67 @@ describe("the file drop port", () => {
     await expect(readSelectedFilesBoundedV1([file], "text", 8, { signal: AbortSignal.abort(), progress: () => {} })).rejects.toThrow();
     expect(slice).not.toHaveBeenCalled();
     expect(stream).not.toHaveBeenCalled();
+  });
+});
+
+describe("a port that takes a set", () => {
+  const args = [...command.args, { id: declaration.setArg, schema: { kind: "number", max: sets.maximumSetBytes } }, { id: declaration.setDocumentsArg, schema: { kind: "string", options: sets.documents.map((value) => ({ value })) } }].map((arg) => (arg.id === declaration.typesArg ? { id: arg.id, schema: { kind: "string", options: sets.accept.map((value) => ({ value })) } } : arg));
+  const setApp = { ...app, modes: [{ commands: [{ ...command, args }] }] } as unknown as AppDefinition;
+  const sized = (row: { name: string; bytes: number }) => new File([new Uint8Array(row.bytes)], row.name);
+
+  it.each(sets.drops)("$name", async (row) => {
+    const log: unknown[] = [];
+    await importDroppedFilesV1(setApp, "scene", row.files.map(sized), {
+      open: async (file) => void log.push({ open: file.name }),
+      dispatch: async ({ args: sent }) => void log.push({ import: takePastedMediaV1(sent[DROPPED_FILE_ARG])!.map((file) => file.name) }),
+      refuse: (_names, maximumBytes) => void log.push({ refuse: maximumBytes }),
+      report: (report) => void log.push({ report }),
+    });
+    expect(log).toEqual(row.log);
+  });
+
+  it("is declared by its argument and builds a picker-shaped effect of several files", () => {
+    expect([declaration.setArg, declaration.setDocumentsArg]).toEqual([FILE_DROP_SET_ARG, FILE_DROP_SET_DOCUMENTS_ARG]);
+    const files = [new File(["x"], "model.gltf"), new File(["x"], "model.bin")];
+    const setPort = fileDropPortV1(setApp, files[0]!)!;
+    expect(setPort.maximumSetBytes).toBe(sets.maximumSetBytes);
+    expect(droppedFileImportEffectV1(setPort, files)).toMatchObject({ requestFileOpen: { multiple: true, importAction: command.id } });
+    expect(preselectedFilesV1(droppedFileImportEffectV1(setPort, files) as object)).toEqual(files);
+  });
+
+  it("chooses the notice text by what was left out, in English and German", () => {
+    for (const row of sets.notices) {
+      expect(droppedSetNoticeTextV1(row.report, "en-GB")).toBe(row.en ?? undefined);
+      expect(droppedSetNoticeTextV1(row.report, "de-CH")).toBe(row.de ?? undefined);
+    }
+  });
+
+  it("takes no set for a command that declares the chooser's route too: each file is handed and held by itself", async () => {
+    const picking = { ...app, modes: [{ commands: [{ ...command, args: [...args, { id: declaration.pickArg, schema: { kind: "boolean" } }] }] }] } as unknown as AppDefinition;
+    expect(fileDropPortV1(picking, { name: "a.glb", type: "" })).toMatchObject({ picked: true });
+    expect(fileDropPortV1(picking, { name: "a.glb", type: "" })!.maximumSetBytes).toBeUndefined();
+    expect([takesDroppedSetV1(setApp), takesDroppedSetV1(picking)]).toEqual([true, false]);
+    const handed: (readonly string[])[] = [];
+    await importDroppedFilesV1(picking, "scene", [new File(["1"], "a.glb"), new File(["2"], "b.glb")], { open: async () => {}, dispatch: async ({ args: sent }) => void handed.push(takePastedMediaV1(sent[DROPPED_FILE_ARG])!.map((file) => file.name)), refuse: () => {}, report: () => {} });
+    expect(handed).toEqual([["a.glb"], ["b.glb"]]);
+  });
+
+  it("gives every language to a locale without texts", () => {
+    const row = sets.notices.at(-1)!;
+    const [en, de] = [row.en!.split("\n"), row.de!.split("\n")];
+    expect(droppedSetNoticeTextV1(row.report, "fr")).toBe(en.map((line, index) => `${line} | ${de[index]}`).join("\n"));
+  });
+
+  it.each(sets.folders)("reads a dropped folder: $name", async (row) => {
+    type Node = { name: string; children?: Node[] };
+    const entry = (node: Node): unknown => {
+      if (node.children === undefined) return { name: node.name, isFile: true, isDirectory: false, file: (done: (file: File) => void) => done(new File(["x"], node.name)) };
+      return { name: node.name, isFile: false, isDirectory: true, createReader: () => { const batches = [node.children!.map(entry), []]; return { readEntries: (done: (batch: unknown[]) => void) => done(batches.shift()!) }; } };
+    };
+    const listeners = new Map<string, (event: Event) => void>();
+    let read: Promise<readonly File[]> | undefined;
+    installNaturalFileDropV1({ addEventListener: (type, listener) => void listeners.set(type, listener), removeEventListener: () => {} }, async () => {}, (_files, _target, _client, tree) => { read = tree?.(); return Promise.resolve(); });
+    listeners.get("drop")!({ defaultPrevented: false, preventDefault: () => {}, target: null, dataTransfer: { types: ["Files"], files: [], items: (row.entries as Node[]).map((node) => ({ webkitGetAsEntry: () => entry(node) })) } } as unknown as Event);
+    expect((await read)?.map((file) => file.name)).toEqual(row.files ?? undefined);
   });
 });

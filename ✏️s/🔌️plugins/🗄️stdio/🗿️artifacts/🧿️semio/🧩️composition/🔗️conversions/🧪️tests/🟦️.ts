@@ -39,7 +39,23 @@ export function runSemioConversionDefinitionChecks(): number {
     walk(directory);
     return found;
   };
-  for (const row of authority.conversions) assert.deepEqual([...row.targets].sort(), [...named(resolve(root, row.manifest, "../../.."))].filter((name) => name !== "semio-s-artifact-stdio-contract").sort(), `${row.package} names exactly its authored format crates`);
+  const owned = new Set(authority.owners.flatMap((owner) => [owner.package, ...owner.symbolPackages]));
+  const checkReferences = (targets: readonly string[], references: Set<string>, manifest: string, label: string) => {
+    assert.deepEqual([...targets].sort(), [...references].filter((name) => owned.has(name)).sort(), `${label} names exactly its authored format crates`);
+    const begin = "# 🧩️ Capability Dependencies\n", end = "# /🧩️ Capability Dependencies";
+    const start = manifest.indexOf(begin), finish = manifest.indexOf(end);
+    assert.ok(start >= 0 && finish >= start && manifest.indexOf(begin, start + begin.length) < 0 && manifest.indexOf(end, finish + end.length) < 0, `${label} has one capability region`);
+    const outside = manifest.slice(0, start + begin.length) + manifest.slice(finish);
+    const dependencies = (Bun.TOML.parse(outside) as { dependencies?: Record<string, unknown> }).dependencies ?? {};
+    for (const name of references) if (!owned.has(name)) assert.ok(Object.hasOwn(dependencies, name), `${label} names unowned support crate ${name} without a direct dependency outside the capability region`);
+  };
+  const support = "semio-s-artifact-stdio-test-support", reference = new Set([support]);
+  const capability = "# 🧩️ Capability Dependencies\n# /🧩️ Capability Dependencies\n";
+  assert.ok(!owned.has(support));
+  checkReferences([], reference, `[dependencies]\n${support} = { workspace = true }\n${capability}`, "support fixture");
+  assert.throws(() => checkReferences([], reference, `[dependencies]\n${capability}[dev-dependencies]\n${support} = { workspace = true }\n`, "dev-only fixture"), /without a direct dependency/);
+  assert.throws(() => checkReferences([], reference, `[dependencies]\n${capability.replace("# /🧩️", `${support} = { workspace = true }\n# /🧩️`)}`, "generated fixture"), /without a direct dependency/);
+  for (const row of authority.conversions) checkReferences(row.targets, named(resolve(root, row.manifest, "../../..")), readFileSync(resolve(root, row.manifest), "utf8"), row.package);
   const expected = authority.owners.map((row) => JSON.parse(readFileSync(resolve(root, row.owner, "📜️artifact-definition.json"), "utf8")).id).sort();
   assert.deepEqual(JSON.parse(readFileSync(resolve(root, "📜️artifact-definition.json"), "utf8")).dependencies, [...new Set(expected)]);
   return corpus.cases.length + corpus.admissionCases.length + authority.conversions.length + 1;

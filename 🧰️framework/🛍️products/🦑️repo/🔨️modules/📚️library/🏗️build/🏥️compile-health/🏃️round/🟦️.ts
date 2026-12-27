@@ -54,8 +54,15 @@ export type HealthRoundResultV1=Readonly<{state:"idle"|"limited"|"waiting"|"ran"
 type HealthSchedulerJobV1=Readonly<{priority:string;agents:readonly string[]}>;
 type HealthSchedulerStateV1=Readonly<{queued:readonly HealthSchedulerJobV1[];running:readonly HealthSchedulerJobV1[]}>;
 type HealthWaiterV1=Readonly<{request:Readonly<{priority:string}>}>;
+/** 🎟️ What the busy check reads of a live capacity grant. */
+export type HealthGrantV1=Readonly<{pid:number;operation:string;priority?:string}>;
+/** 🌳️ What the busy check reads of a process. */
+export type HealthProcessV1=Readonly<{pid:number;ppid:number;name:string}>;
 type HealthBusyPortsV1=Readonly<{
  now?:()=>number;
+ self?:number;
+ grants?:(now:number)=>readonly HealthGrantV1[]|Promise<readonly HealthGrantV1[]>;
+ processes?:()=>Promise<readonly HealthProcessV1[]>;
  state?:(now:number)=>Parameters<typeof hostWardenHoldsV1>[1];
  waiters?:(now:number)=>readonly HealthWaiterV1[];
  scheduler?:()=>Promise<HealthSchedulerStateV1>;
@@ -81,6 +88,28 @@ async function healthHostWaitersV1(environment:NodeJS.ProcessEnv,now:number):Pro
 /** 🪶️ The capacity classes of work nobody waits for; every other waiter, the `batch` builds of agents included, preempts a check. */
 const OPPORTUNISTIC:ReadonlySet<string>=new Set(["background","speculative","lent","tooling"]);
 
+/** 🏗️ Whether a foreground grant of another process is building now: a compiler runs in the tree of its holder. A dev server that only serves runs none, a holder that is gone has no tree, and the trees of this process and of its ancestors do not count. */
+export function healthBuildRunningV1(grants:readonly HealthGrantV1[],processes:readonly HealthProcessV1[],self:number,limits:HealthPolicyV1["busy"]=rules.busy):boolean{
+ const rows=new Map(processes.map(row=>[row.pid,row])),children=new Map<number,number[]>();
+ for(const row of processes)children.set(row.ppid,[...children.get(row.ppid)??[],row.pid]);
+ const tree=(root:number,seen=new Set<number>()):Set<number>=>{if(!seen.has(root)){seen.add(root);for(const child of children.get(root)??[])tree(child,seen);}return seen;};
+ const own=tree(self);
+ return grants.some(grant=>grant.priority===limits.priority&&!limits.idleOperations.includes(grant.operation)&&rows.has(grant.pid)&&!own.has(grant.pid)&&[...tree(grant.pid)].some(pid=>!own.has(pid)&&limits.compilers.includes((rows.get(pid)?.name??"").replace(/\.exe$/iu,""))));
+}
+
+async function healthHostGrantsV1(environment:NodeJS.ProcessEnv,now:number):Promise<readonly HealthGrantV1[]>{
+ const [{hostCapacityDirectoryV1,readGrants},{readHostCapacityPolicyV1},{default:buildPolicy}]=await Promise.all([
+  import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts"),
+  import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts"),
+  import("../../🔣️policy.json",{with:{type:"json"}}),
+ ]);
+ return readGrants(hostCapacityDirectoryV1(environment),now,readHostCapacityPolicyV1(buildPolicy.hostCapacity),undefined,undefined,false);
+}
+
+async function healthProcessesV1():Promise<readonly HealthProcessV1[]>{
+ return (await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧺️unmanaged/🟦️.ts")).readHostProcessRowsV1();
+}
+
 /** 🚦️ Holds opportunistic checks for physical pressure and higher-priority work queued or running on this host. */
 export async function healthBusyV1(environment:NodeJS.ProcessEnv=process.env,ports:HealthBusyPortsV1={}):Promise<boolean>{
  const now=(ports.now??Date.now)(),wardenPolicy=HOST_WARDEN_POLICY_V1;
@@ -88,6 +117,8 @@ export async function healthBusyV1(environment:NodeJS.ProcessEnv=process.env,por
  if(hostWardenHoldsV1(wardenPolicy,state,wardenPolicy.holdMinimumMegabytes,now))return true;
  const waiters=ports.waiters===undefined?await healthHostWaitersV1(environment,now):ports.waiters(now);
  if(waiters.some(waiter=>!OPPORTUNISTIC.has(waiter.request.priority)))return true;
+ const grants=ports.grants===undefined?await healthHostGrantsV1(environment,now):await ports.grants(now);
+ if(grants.some(grant=>grant.priority===rules.busy.priority&&!rules.busy.idleOperations.includes(grant.operation))&&healthBuildRunningV1(grants,await (ports.processes??healthProcessesV1)(),ports.self??process.pid))return true;
  const {queued,running}=await (ports.scheduler?.()??healthSchedulerStateV1(environment));
  const foreground=(job:HealthSchedulerJobV1)=>job.priority!=="background"&&(job.agents.length===0||job.agents.some(agent=>agent!==AGENT));
  return queued.some(foreground)||running.some(foreground);

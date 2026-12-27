@@ -1,0 +1,123 @@
+{
+  "manifests": [
+    {
+      "pluginId": "z",
+      "tags": [
+        "drawing",
+        "other"
+      ]
+    },
+    {
+      "pluginId": "a",
+      "tags": [
+        "drawing",
+        "drawing"
+      ]
+    },
+    {
+      "pluginId": "a",
+      "tags": [
+        "drawing"
+      ]
+    },
+    {
+      "pluginId": "b",
+      "tags": [
+        "Drawing"
+      ]
+    },
+    {
+      "pluginId": "missing"
+    },
+    {
+      "pluginId": "𐀀",
+      "tags": [
+        "drawing"
+      ]
+    },
+    {
+      "pluginId": "",
+      "tags": [
+        "drawing"
+      ]
+    },
+    {
+      "pluginId": "aa",
+      "tags": [
+        "drawing"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "tag": "drawing",
+      "expected": [
+        "a",
+        "aa",
+        "z",
+        "",
+        "𐀀"
+      ]
+    },
+    {
+      "tag": "Drawing",
+      "expected": [
+        "b"
+      ]
+    },
+    {
+      "tag": "none",
+      "expected": []
+    }
+  ],
+  "tagValidation": [
+    {
+      "tags": [],
+      "valid": true
+    },
+    {
+      "tags": [
+        "drawing",
+        "Drawing",
+        "drawing",
+        "𐀀"
+      ],
+      "valid": false
+    },
+    {
+      "tags": [
+        ""
+      ],
+      "valid": false
+    },
+    {
+      "tags": "drawing",
+      "valid": false
+    },
+    {
+      "tags": null,
+      "valid": false
+    },
+    {
+      "tags": [
+        1,
+        "drawing"
+      ],
+      "valid": false
+    },
+    {
+      "tags": {
+        "0": "drawing"
+      },
+      "valid": false
+    },
+    {
+      "tags": [
+        [
+          "drawing"
+        ]
+      ],
+      "valid": false
+    }
+  ]
+}

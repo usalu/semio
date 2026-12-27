@@ -85,11 +85,12 @@ export type BrowserDocumentsProps = Readonly<{
   edited: boolean;
   openId: string | null;
   onOpen: (documentId: string) => void;
+  onNew: () => void;
   onForget: (documentId: string) => void;
   onExport: () => void;
 }>;
 
-export function BrowserDocumentsV1({ folder, path, appId, locale, state, edited, openId, onOpen, onForget, onExport }: BrowserDocumentsProps): React.ReactElement | null {
+export function BrowserDocumentsV1({ folder, path, appId, locale, state, edited, openId, onOpen, onNew, onForget, onExport }: BrowserDocumentsProps): React.ReactElement | null {
   const [documents, setDocuments] = React.useState<readonly BrowserDocumentListingV1[]>([]);
   const [expanded, setExpanded] = React.useState(false);
   const [editing, setEditing] = React.useState<Readonly<{ key: string; action: "rename" | "remove"; name: string }> | null>(null);
@@ -148,11 +149,6 @@ export function BrowserDocumentsV1({ folder, path, appId, locale, state, edited,
     onOpen(documentId);
     reload();
   };
-  const create = () => {
-    for (const document of documents) onForget(document.documentId);
-    if (openId !== null) onForget(openId);
-    reload();
-  };
   const remove = async (document: BrowserDocumentListingV1) => {
     setEditing(null);
     if (document.documentId === openId) {
@@ -188,7 +184,7 @@ export function BrowserDocumentsV1({ folder, path, appId, locale, state, edited,
           {text(labels.list, { count: documents.length })}
         </button>}
         {state !== "unopened" ? null : action(text(labels.retry), () => unlessLost(reload), "retry")}
-        {action(text(labels.create), () => unlessLost(create), "new")}
+        {action(text(labels.create), () => unlessLost(onNew), "new")}
         {last === undefined || current !== undefined ? null : action(text(labels.reopen), () => unlessLost(() => open(last.documentId)), "reopen", `${text(labels.reopen)}: ${nameOf(last)}`)}
         {stored === undefined ? null : action(text(labels.forget), () => { setExpanded(true); setEditing({ key: stored.key, action: "remove", name: nameOf(stored) }); }, "forget")}
         {action(text(labels.backup), () => void backup(stored), "backup")}

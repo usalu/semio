@@ -15,6 +15,8 @@ pub mod orient;
 pub mod panel;
 #[path="🧵️text-path/🦀️.rs"]
 pub mod text_path;
+#[path="🔤️text-style/🦀️.rs"]
+pub mod text_style;
 use semio_s_artifact_draw_drawing_editor_interaction::panels::properties::transform_section::selected_roots;
 use semio_s_artifact_draw_drawing_editor_tool::DrawingSession;
 use semio_s_artifact_draw_drawing_model::{drawing_layer_is_locked, find_drawing_layer, find_drawing_layer_location, layer_base, selected_drawing_layers};
@@ -60,6 +62,7 @@ pub fn plan_measured(document: &DrawingSnapshot, ids: &[String], operation: &str
     if selected.is_empty() { return Err(Fault::from("drawing.selection.layer-required")); }
     if selected.iter().any(|layer| drawing_layer_is_locked(document, &layer_base(layer).id)) { return Err(Fault::from("drawing.layer.unlock-the-selected-layers-before-editing")); }
     if text_path::OPERATIONS.contains(&operation) {return text_path::plan(&selected,operation);}
+    if text_style::OPERATIONS.contains(&operation) {return text_style::plan(&selected,operation);}
     if ARRANGEMENTS.contains(&operation) {return plan_arrangement(document,&selected,operation,texts);}
     if ORIENTATIONS.contains(&operation) {return plan_orientation(document,&selected,operation,texts);}
     if operation=="hide" {return Ok(selected.iter().filter(|layer|layer_base(layer).visible).map(|layer|semio_s_artifact_draw_drawing_metadata::set_layer_visible::mutation::set_layer_visible(layer_base(layer).id.clone(),false)).collect());}
@@ -205,6 +208,9 @@ pub fn handle_measured(payload: &EditSelection, doc: &ArtifactView<'_, DrawingSn
     let admission=doc.operation()?;
     let copy_suffix=session.labels.copy_suffix.as_str();
     let mutations=session.with_identity_control(|control|plan_measured(doc.snapshot,&ids,&payload.operation,admission,control,copy_suffix,texts))?;
-    Ok(if mutations.is_empty() { Emit::default() } else { Emit::mutations(mutations) })
+    let grouped=match (payload.operation.as_str(),mutations.first()) {("group"|"makeClippingMask",Some(DrawingMutation::CreateLayer(create)))=>Some(semio_s_artifact_draw_drawing_model::layer_base(&create.layer).id.to_string_owner()),_=>None};
+    let mut emit=if mutations.is_empty() { Emit::default() } else { Emit::mutations(mutations) };
+    if let Some(group)=grouped {emit.effects.push(semio_s_artifact_draw_drawing_editor_tool::interaction_select_effect(&[group],"replace"));}
+    Ok(emit)
 }
 

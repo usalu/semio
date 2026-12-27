@@ -10,11 +10,14 @@ type Pending<T> = { request: DraftPreviewRequest; publish: (result: T) => void; 
 
 /** 🧮️ Serializes queries and retains only the latest unpublished draft. */
 export class DraftPreviewLane<T> {
+  private readonly query: (request: DraftPreviewRequest, signal: AbortSignal) => Promise<T>;
   private sequence = 0;
   private running: AbortController | null = null;
   private pending: Pending<T> | null = null;
 
-  constructor(private readonly query: (request: DraftPreviewRequest, signal: AbortSignal) => Promise<T>) {}
+  constructor(query: (request: DraftPreviewRequest, signal: AbortSignal) => Promise<T>) {
+    this.query = query;
+  }
 
   request(request: DraftPreviewRequest, publish: (result: T) => void): void {
     this.pending = { request, publish, sequence: ++this.sequence };

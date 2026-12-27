@@ -1,5 +1,6 @@
 import { copyFile, lstat, mkdir, open, readdir, readFile, realpath, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
+import rules from "../📏️rules/🔣️.json" with { type: "json" };
 import { preparePersistentPhysicalLockV1 } from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 
 type InstallationPlan = Readonly<{ remove: readonly string[]; add: readonly string[] }>;
@@ -9,6 +10,19 @@ const pathFacts = (path: string) => lstat(path).catch((error: NodeJS.ErrnoExcept
   throw error;
 });
 const exists = async (path: string): Promise<boolean> => (await pathFacts(path)) !== undefined;
+
+/** 📏️ Admits paths against the shared cross-platform maximum. */
+export function assertStaticSitePathsV1(root: string, paths: readonly string[], maximumPathUnits = rules.maximumPathUnits): void {
+  const limit = Math.min(maximumPathUnits, rules.maximumPathUnits);
+  for (const path of paths) if (join(root, path).length > limit) throw new Error(`Path exceeds ${limit} characters: ${path}`);
+}
+
+/** 📏️ Admits every final and journal path before writing staged or backup files. */
+export function assertStaticSiteInstallationPathsV1(target: string, paths: readonly string[], maximumPathUnits = rules.maximumPathUnits): void {
+  const root = resolve(target), work = root + ".publishing";
+  assertStaticSitePathsV1(root, paths, maximumPathUnits);
+  assertStaticSitePathsV1(work, ["journal.json.pending", ".semio-installation", ...paths.flatMap(path => [`new/${path}`, `old/${path}`])], maximumPathUnits);
+}
 
 /** 🧭️ Resolves aliases through the nearest existing parent, including new publication folders. */
 export async function canonicalStaticSiteTargetV1(target: string): Promise<string> {
@@ -151,6 +165,7 @@ export async function installPreparedStaticSiteV1(
   options: Readonly<{ signal?: AbortSignal; progress?: (done: number, total: number, path: string) => void }> = {},
 ): Promise<void> {
   const paths = installPaths(target, plan);
+  assertStaticSiteInstallationPathsV1(target, [...plan.remove, ...plan.add]);
   if (!await ownedInstallationV1(paths.work)) throw new Error("Missing static site installation directory");
   await verifyInstallationAncestors(paths, plan, options.signal);
   const { root, work, journal, staged, saved } = paths;

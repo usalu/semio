@@ -4,16 +4,73 @@
   "title": "FormsTryWindowTransient",
   "type": "object",
   "additionalProperties": false,
-  "required": ["tryValues"],
+  "required": [
+    "tryValues",
+    "viewValues",
+    "notice"
+  ],
   "properties": {
     "tryValues": {
       "type": "object",
       "maxProperties": 4096,
-      "propertyNames": { "maxLength": 512 },
+      "propertyNames": {
+        "maxLength": 512
+      },
       "additionalProperties": {
         "type": "array",
-        "items": { "type": "string", "maxLength": 4096 }
+        "items": {
+          "type": "string",
+          "maxLength": 4096
+        }
       },
+      "x-semio-state": "window-transient"
+    },
+    "viewValues": {
+      "type": "object",
+      "maxProperties": 4096,
+      "propertyNames": {
+        "maxLength": 512
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "maxLength": 4096
+        }
+      },
+      "x-semio-state": "window-transient"
+    },
+    "notice": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "questionId",
+            "code",
+            "limit"
+          ],
+          "properties": {
+            "questionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "code": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "limit": {
+              "type": "string",
+              "pattern": "^[0-9]{1,20}$"
+            }
+          }
+        }
+      ],
       "x-semio-state": "window-transient"
     }
   }

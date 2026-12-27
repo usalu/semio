@@ -7,11 +7,13 @@ use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_s_artifact_draw_drawing_model::DrawingLayerNode;
 
 /// 🔢️ The most layers, nested ones included, one prepared scene holds.
-pub const SCENE_MAX_NODES: usize = 1024;
+pub const SCENE_MAX_NODES: usize = semio_s_artifact_draw_drawing_model::limits::SHOWN_LAYERS;
 /// 🖼️ The most assets one prepared scene holds.
-pub const SCENE_MAX_ASSETS: usize = 1024;
+pub const SCENE_MAX_ASSETS: usize = semio_s_artifact_draw_drawing_model::limits::SHOWN_ASSETS;
 /// 〰️ The most authored path segments one prepared scene holds.
-pub const SCENE_MAX_SEGMENTS: usize = 65_536;
+pub const SCENE_MAX_SEGMENTS: usize = semio_s_artifact_draw_drawing_model::limits::SHOWN_SEGMENTS;
+/// 📍️ The most outline points one prepared scene holds, curves flattened.
+pub const SCENE_MAX_POINTS: usize = 262_144;
 
 /// 🚨️ The first limit a drawing exceeds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,6 +21,7 @@ pub enum SceneExcess {
     Layers,
     Assets,
     Segments,
+    Points,
 }
 
 impl SceneExcess {
@@ -28,6 +31,7 @@ impl SceneExcess {
             Self::Layers => (SCENE_MAX_NODES, "layers", "Ebenen"),
             Self::Assets => (SCENE_MAX_ASSETS, "assets", "Medien"),
             Self::Segments => (SCENE_MAX_SEGMENTS, "path segments", "Pfadsegmente"),
+            Self::Points => (SCENE_MAX_POINTS, "outline points", "Umrisspunkte"),
         };
         [
             format!("This drawing is too large to display: more than {limit} {en}. Nothing was changed or lost."),
@@ -79,9 +83,47 @@ pub fn scene_excess(document: &DrawingSnapshot) -> Option<SceneExcess> {
             return Some(SceneExcess::Segments);
         }
     }
-    None
+    refused(document)
+}
+
+thread_local! {
+    static PREPARED: std::cell::RefCell<Vec<(u32, String, Option<SceneExcess>)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// 👀️ Notes which drawing `instance` prepares, keeping what its last preparation of that drawing could not hold.
+pub fn watch(instance: u32, document: &DrawingSnapshot) {
+    let id = document.id.to_string_owner();
+    PREPARED.with_borrow_mut(|rows| {
+        let kept = rows.iter().find(|row| row.0 == instance && row.1 == id).and_then(|row| row.2);
+        rows.retain(|row| row.0 != instance);
+        rows.push((instance, id, kept));
+    });
+}
+
+/// 🚨️ Records the limit a failed preparation names; any other failure leaves the canvas as it is.
+pub fn failed(instance: u32, reason: &str) {
+    let excess = if reason.contains("segment limit") {
+        SceneExcess::Segments
+    } else if ["cache count limit", "point-limit", "contour-limit", "retained frontier"].iter().any(|part| reason.contains(part)) {
+        SceneExcess::Points
+    } else {
+        return;
+    };
+    PREPARED.with_borrow_mut(|rows| rows.iter_mut().filter(|row| row.0 == instance).for_each(|row| row.2 = Some(excess)));
+}
+
+/// ✅️ A picture was published, so nothing is left to say.
+pub fn shown(instance: u32) {
+    PREPARED.with_borrow_mut(|rows| rows.iter_mut().filter(|row| row.0 == instance).for_each(|row| row.2 = None));
+}
+
+fn refused(document: &DrawingSnapshot) -> Option<SceneExcess> {
+    PREPARED.with_borrow(|rows| rows.iter().find(|row| row.2.is_some() && document.id == row.1.as_str()).and_then(|row| row.2))
 }
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "🧪️tests/🚧️refused/🦀️.rs"]
+mod refused_tests;

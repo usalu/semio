@@ -2,8 +2,8 @@
  *
  * 🧭️ The guest answers `document.loading` to every verb that would read or edit the document being replaced
  * (`🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🧷️command-routes/🦀️.rs`); that refusal fails the whole actor turn and its held
- * refusal then fails the load itself. The host therefore decides first, per input: `pass` it, `drop` an ephemeral chrome
- * note, or `defer` it until the load has settled, in arrival order. */
+ * refusal then fails the load itself. The host therefore decides first, per input: `drop` an ephemeral note or hover,
+ * `pass` the load's own cancel, or `defer` everything else until the load has settled, in arrival order. */
 import { sessionInstanceKeyV1 } from "../🔀️surface-switch/🟦️.ts";
 
 export const DOCUMENT_LOADING_CODE_V1 = "document.loading";
@@ -11,12 +11,13 @@ export const DOCUMENT_LOAD_DEFER_CAPACITY_V1 = 64;
 
 export type DocumentLoadWaitPolicyV1 = "pass" | "drop" | "defer";
 
-/** 🚦️ What a load does to one input: the ephemeral shell-chrome journal note is dropped (the replaced document owns no
- * row for it), every document-touching kind waits, view, history and interaction verbs pass (the guest admits them, and
- * `historyEditCancelReplay` must reach it to cancel the load). */
-export function documentLoadWaitPolicyV1(actionId: string, kind: string | undefined, ephemeralNoteActionId: string): DocumentLoadWaitPolicyV1 {
-  if (actionId === ephemeralNoteActionId) return "drop";
-  return kind === "mutation" || kind === "clipboard" ? "defer" : "pass";
+/** 🚦️ What a load does to one input of the loading document: nothing at all is admitted for it. The ephemeral shell-chrome
+ * journal note, a hover and a tick other than a camera report are dropped (the replaced document owns no row for them), the cancel of the load itself passes,
+ * and everything else, an automatic checkpoint included, waits until the load has ended: a command the guest admits during a
+ * load holds its lane and the load never advances. */
+export function documentLoadWaitPolicyV1(actionId: string, kind: string | undefined, ephemeralNoteActionId: string, origin?: string): DocumentLoadWaitPolicyV1 {
+  if (actionId === ephemeralNoteActionId || kind === "interaction" || (origin === "tick" && actionId !== "setCamera")) return "drop";
+  return actionId === "historyEditCancelReplay" ? "pass" : "defer";
 }
 
 export type DocumentLoadGateV1 = {
@@ -96,11 +97,6 @@ export function createDocumentLoadGateV1(capacity: number = DOCUMENT_LOAD_DEFER_
       });
     },
   };
-}
-
-/** 📷️ Correlates a passive camera cancellation with the one unchanged live load that admitted it. */
-export function passiveCameraLoadCancellationV1(origin: string, verb: string, kind: string | undefined, fault: string, currentLoad: (() => boolean) | null): boolean {
-  return origin === "tick" && verb === "setCamera" && kind === "view" && fault === "interactive-job.cancelled" && currentLoad?.() === true;
 }
 
 /** 🏁️ How a whole-document load ended without a document. */

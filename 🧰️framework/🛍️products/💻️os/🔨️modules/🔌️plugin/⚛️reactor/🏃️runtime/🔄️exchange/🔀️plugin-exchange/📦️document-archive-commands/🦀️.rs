@@ -12,13 +12,20 @@ pub(super) async fn arm_load_document_archive<PA: PluginApp>(
     admission:&mut semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission,
     cx:&mut semio_framework_job::StepContext<'_>,
 ) -> Result<bool, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-    let protocol::AppCommand::LoadDocumentArchive { seq, archive } = command else { unreachable!("arm_load_document_archive is dispatched only for its own command") };
-    let seq=*seq;
+    let (seq, archive, copy) = match command {
+        protocol::AppCommand::LoadDocumentArchive { seq, archive } => (*seq, archive, false),
+        protocol::AppCommand::CopyDocumentArchive { seq, archive } => (*seq, archive, true),
+        _ => unreachable!("archive loading is dispatched only for its own commands"),
+    };
     let admitted = with_instances_original_mut(runtime, |list| {
         let mut instance = find_instance(list, instance_id)?;
-        let admitted = match parent {
-            Some(pages) => instance.app.begin_command_document_archive_load(seq, archive, pages, admission, cx)?,
-            None => instance.app.begin_document_archive_load(seq, archive, admission, cx)?,
+        let admitted = if copy {
+            instance.app.begin_document_archive_copy(seq, archive, parent, admission, cx)?
+        } else {
+            match parent {
+                Some(pages) => instance.app.begin_command_document_archive_load(seq, archive, pages, admission, cx)?,
+                None => instance.app.begin_document_archive_load(seq, archive, admission, cx)?,
+            }
         };
         if admitted { instance.cell.pending_effects.retain(); }
         Ok(admitted)

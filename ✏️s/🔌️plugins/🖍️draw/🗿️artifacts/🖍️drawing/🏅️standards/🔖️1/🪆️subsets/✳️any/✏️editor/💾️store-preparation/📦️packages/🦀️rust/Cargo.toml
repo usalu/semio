@@ -26,6 +26,7 @@ semio-s-artifact-draw-drawing-mutations = { workspace = true }
 semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-value = { workspace = true, features = ["testkit"] }
 semio-framework-pack-json = { workspace = true }
 semio-framework-value-native-owned = { workspace = true }
 semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }

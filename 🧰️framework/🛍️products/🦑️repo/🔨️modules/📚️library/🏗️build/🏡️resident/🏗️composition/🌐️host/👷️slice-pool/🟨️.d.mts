@@ -1,4 +1,5 @@
 /** ✂️ Describes a cut without inventing missing memory measurements. */
+export function predecessorWorkAdvancedV1(before:unknown,after:unknown):boolean;
 export function sliceCutProgressV1(error:Readonly<{currentMegabytes?:number;limitMegabytes?:number;offeredMegabytes?:number;neededMegabytes?:number}>,used:number,budget:number,measured?:string):Readonly<{key:string;used:number;budget:number;kind?:string;limit?:number}>;
 /** 💓 One worker's memory row: its position, whether it runs, the heap and the extra memory it reported, its object census and the age of the report. */
 export type SliceWorkerMemoryRowV1={index:number;running:boolean;heapMb:number;extraMb:number;objectCount:number;objectTypes:unknown[];ageMilliseconds:number};

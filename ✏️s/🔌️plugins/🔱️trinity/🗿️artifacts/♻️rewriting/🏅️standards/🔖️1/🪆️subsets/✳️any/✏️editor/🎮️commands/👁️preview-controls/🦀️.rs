@@ -2,7 +2,7 @@
 //! the document.
 
 use crate::editor::rewriting::commands::rule_edits::refused;
-use crate::editor::rewriting::apply::graph_leaves;
+use crate::editor::rewriting::apply::graph_leaves_fitting;
 use crate::editor::rewriting::expression_editor::{Draft, ExpressionTarget};
 use crate::editor::rewriting::rule_gestures;
 use crate::editor::rewriting::messages::Message;
@@ -52,6 +52,7 @@ pub fn navigate(preview: &mut PreviewStore, command: &Command) {
                 (index, _) => index.parse::<usize>().ok().filter(|index| (1..=count).contains(index)).map(|index| index - 1),
             };
             preview.step = None;
+            preview.scrub_announcement = None;
         }
         Command::ScrubStep { to } => {
             let count = preview.shown().map_or(0, |shown| shown.steps.len());
@@ -62,6 +63,10 @@ pub fn navigate(preview: &mut PreviewStore, command: &Command) {
                 "latest" => None,
                 step => step.parse::<usize>().ok().filter(|step| *step < count),
             };
+            let selected = preview.step.unwrap_or(count);
+            if selected != current {
+                preview.scrub_announcement = Some((selected, count));
+            }
         }
         Command::SetParameter { name, value, .. } => {
             let kind = preview.parameter_kind(name);
@@ -103,16 +108,7 @@ pub const APPLY_LEAVES: usize = 600;
 
 /// ✂️ The leading steps whose leaves fit into one edit, and those leaves.
 pub fn fitting_steps(graph: &SemioGraphSnapshot, steps: &[std::sync::Arc<Step>]) -> (usize, Vec<SemioGraphMutation>) {
-    let whole = graph_leaves(graph, steps);
-    if whole.len() <= APPLY_LEAVES {
-        return (steps.len(), whole);
-    }
-    let (mut fits, mut too_many) = (0, steps.len());
-    while too_many - fits > 1 {
-        let middle = fits + (too_many - fits) / 2;
-        if graph_leaves(graph, &steps[..middle]).len() <= APPLY_LEAVES { fits = middle } else { too_many = middle }
-    }
-    (fits, graph_leaves(graph, &steps[..fits]))
+    graph_leaves_fitting(graph, steps, APPLY_LEAVES)
 }
 
 /// ⏱️ Whether the shown result may be applied to the document as it is now. It may have moved on since the last poll, so the

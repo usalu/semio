@@ -71,7 +71,7 @@ async fn issue_socket_grant(state: &HubState, subject: SocketSubjectV1, audience
     }
     state.socket_grants.issue(&capability, audience.clone(), actor_id.clone(), subject, now, expires_at_ms).map_err(|error| match error {
         SocketGrantLedgerErrorV1::Capacity => StatusCode::SERVICE_UNAVAILABLE,
-        SocketGrantLedgerErrorV1::Rejected => StatusCode::UNAUTHORIZED,
+        SocketGrantLedgerErrorV1::Rejected | SocketGrantLedgerErrorV1::CatalogRetired => StatusCode::UNAUTHORIZED,
     })?;
     let record = state.socket_grants.pending(&capability, &audience, now_ms()).map_err(|_| StatusCode::UNAUTHORIZED)?;
     let validity = socket_binding_validity(state, &record.subject, &record.audience).await;
@@ -136,6 +136,7 @@ pub async fn authenticate_document_credential(state: &HubState, scope: &Document
 }
 
 pub async fn issue_document_open_plan_inner(space_id: String, document_id: String, headers: HeaderMap, state: HubState, body: Bytes) -> Result<DirectoryJson<DocumentOpenPlanV1>, DocumentOpenPlanRouteError> {
+    let state = state.capture_current_catalog();
     let content_types = headers.get_all(axum::http::header::CONTENT_TYPE);
     if !socket_text_bounded(&space_id)
         || !socket_text_bounded(&document_id)
@@ -153,7 +154,7 @@ pub async fn issue_document_open_plan_inner(space_id: String, document_id: Strin
     if intent.scope != scope {
         return Err(document_open_plan_route_error(StatusCode::BAD_REQUEST, DocumentOpenPlanErrorCodeV1::Denied));
     }
-    if !state.readiness.features.open_plan {
+    if !state.document_open_ready() {
         return Err(document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::CatalogUnavailable));
     }
     let (subject, server_actor_id) = authenticate_document_socket_subject(&state, &scope, &headers).await.map_err(document_open_plan_exchange_error)?;
@@ -177,7 +178,7 @@ pub async fn issue_document_open_plan_inner(space_id: String, document_id: Strin
         return Err(document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::Stale));
     }
     let checkpoint = document_open_checkpoint(checkpoint);
-    let catalog = state.openable_catalog.as_ref().ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::CatalogUnavailable))?;
+    let catalog = state.catalog_generation().openable_catalog.as_ref().ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::CatalogUnavailable))?;
     let writable = subject.surface_writable();
     let selected = catalog.resolve_document_open(&descriptor, intent.requested_surface_id.as_deref(), writable).ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::ComponentUnavailable))?;
     let directory_revision = state.directory.head_seq().await.map_err(|_| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::DeadlineExceeded))?;
@@ -231,6 +232,7 @@ pub async fn issue_document_open_plan_inner(space_id: String, document_id: Strin
     if expires_at_ms <= issued_at_ms {
         return Err(document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::Expired));
     }
+    let _catalog = state.catalog_current.retain(state.catalog_generation()).await.ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::Stale))?;
     state.document_open_plans.issue(authority, issued_at_ms, expires_at_ms).map(DirectoryJson).map_err(document_open_plan_exchange_error)
 }
 
@@ -264,6 +266,7 @@ pub async fn issue_document_open_plan(
 /// this caller still holds this scope is decided by membership and session revocation on their own
 /// paths, which is what closes a removed member's socket in the very same exchange.
 pub async fn issue_document_plan_socket_grant_inner(space_id: String, document_id: String, headers: HeaderMap, state: HubState, body: Bytes) -> Result<Json<DocumentSocketGrantReceiptV1>, DocumentOpenPlanRouteError> {
+    let state = state.capture_current_catalog();
     let content_types = headers.get_all(axum::http::header::CONTENT_TYPE);
     if !socket_text_bounded(&space_id)
         || !socket_text_bounded(&document_id)
@@ -277,7 +280,7 @@ pub async fn issue_document_plan_socket_grant_inner(space_id: String, document_i
     let encoded = std::str::from_utf8(&body).map_err(|_| document_open_plan_route_error(StatusCode::BAD_REQUEST, DocumentOpenPlanErrorCodeV1::Denied))?;
     let intent: DocumentPlanSocketGrantIntentV1 = semio_framework_pack_json::from_json_str(encoded, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| document_open_plan_route_error(StatusCode::BAD_REQUEST, DocumentOpenPlanErrorCodeV1::Denied))?;
     intent.validate().map_err(|_| document_open_plan_route_error(StatusCode::BAD_REQUEST, DocumentOpenPlanErrorCodeV1::Denied))?;
-    if !state.readiness.features.open_plan_exchange {
+    if !state.document_open_exchange_ready() {
         return Err(document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::CatalogUnavailable));
     }
     let scope = DocumentScope::new(space_id, document_id);
@@ -295,7 +298,7 @@ pub async fn issue_document_plan_socket_grant_inner(space_id: String, document_i
     if descriptor.as_ref() != Some(&authority.descriptor) {
         return Err(document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::Stale));
     }
-    let catalog = state.openable_catalog.as_ref().ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::CatalogUnavailable))?;
+    let catalog = state.catalog_generation().openable_catalog.as_ref().ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::CatalogUnavailable))?;
     if catalog.generation_id() != authority.catalog.generation_id
         || catalog.resolve_document_open(&authority.descriptor, Some(&authority.surface.surface_id), authority.grant.write).is_none_or(|selected| {
             selected.package != authority.package
@@ -312,6 +315,7 @@ pub async fn issue_document_plan_socket_grant_inner(space_id: String, document_i
     if authority.revalidation.directory_revision > directory_revision || authority.revalidation.membership_generation > directory_revision {
         return Err(document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::Stale));
     }
+    let _catalog = state.catalog_current.retain(state.catalog_generation()).await.ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::Stale))?;
     state.document_open_plans.exchange_to_socket_grant(&intent.plan_receipt, &authority, exchange_at_ms, state.socket_grants.as_ref()).map(Json).map_err(document_open_plan_exchange_error)
 }
 
@@ -324,6 +328,7 @@ pub async fn issue_document_plan_socket_grant_inner(space_id: String, document_i
 /// never a selector. The private browser verifier rejects independently selected reads that differ
 /// from its open plan; this route rejects authorization or directory changes during one selection.
 pub async fn document_execution_target_selection(space_id: String, document_id: String, headers: HeaderMap, state: HubState, body: Bytes) -> Result<(DocumentExecutionTargetLeaseFieldsV1, VerifiedExecutionTargetAssets, RateLimitSubjectV1), DocumentOpenPlanRouteError> {
+    let state = state.capture_current_catalog();
     let content_types = headers.get_all(axum::http::header::CONTENT_TYPE);
     if !socket_text_bounded(&space_id)
         || !socket_text_bounded(&document_id)
@@ -341,7 +346,7 @@ pub async fn document_execution_target_selection(space_id: String, document_id: 
     if intent.scope != scope {
         return Err(document_open_plan_route_error(StatusCode::BAD_REQUEST, DocumentOpenPlanErrorCodeV1::Denied));
     }
-    if !state.readiness.features.open_plan {
+    if !state.document_open_ready() {
         return Err(document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::CatalogUnavailable));
     }
     let (subject, _) = authenticate_document_socket_subject(&state, &scope, &headers).await.map_err(document_open_plan_exchange_error)?;
@@ -369,7 +374,7 @@ pub async fn document_execution_target_selection(space_id: String, document_id: 
         return Err(document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::Stale));
     }
     let checkpoint = document_open_checkpoint(checkpoint);
-    let catalog = state.openable_catalog.as_ref().ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::CatalogUnavailable))?;
+    let catalog = state.catalog_generation().openable_catalog.as_ref().ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::CatalogUnavailable))?;
     let writable = subject.surface_writable();
     let generation_id = catalog.generation_id().to_string();
     let assets = catalog.assets_for_current_selection(&descriptor, intent.requested_surface_id.as_deref(), writable, &generation_id).ok_or_else(|| document_open_plan_exchange_error(DocumentOpenPlanErrorCodeV1::ComponentUnavailable))?;

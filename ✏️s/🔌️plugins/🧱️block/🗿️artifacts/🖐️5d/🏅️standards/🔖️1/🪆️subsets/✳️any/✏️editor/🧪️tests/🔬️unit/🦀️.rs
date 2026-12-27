@@ -387,3 +387,10 @@ async fn set_active_example_empty_id_loads_the_empty_document() {
     crate::unit_tests::context::load_example(&mut app, "").await;
     assert_eq!(app.snapshot().expect("snapshot"), Block5dSnapshot::default());
 }
+
+#[test]
+fn surface_import_command_creates_a_representation() {
+    let input = import_snapshot::ImportSnapshot { name: "triangle.obj".into(), payload: "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n".into() };
+    let result = import_snapshot::import_emit(&input, &Block5dSnapshot::default()).expect("surface import");
+    assert_eq!(result.mutations.len(), 1);
+}

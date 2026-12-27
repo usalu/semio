@@ -58,6 +58,9 @@ export async function applyReplayShellCommandEffect({ showTransientNoticeRef, ui
       setSpaceAdministration(opening.state);
       worker.postMessage({ wire: encodeBackboneWorkerRequest(opening.request) });
     }
+  } else if (actionId === "os.open-kept-document") {
+    const documentId = typeof argsRecord?.documentId === "string" ? argsRecord.documentId : "";
+    if (!(await core.openKeptDocumentRef.current(documentId))) refuseReplay("open-rejected", "no kept document with this id", documentId);
   } else if (actionId === "os.create-space-artifact") {
     const origins = [...openDocumentSessionsRef.current.entries()].filter(
       ([, entry]) => entry.session.pluginId === baseSession.pluginId

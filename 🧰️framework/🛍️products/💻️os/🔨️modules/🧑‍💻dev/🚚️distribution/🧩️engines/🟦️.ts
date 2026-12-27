@@ -5,10 +5,12 @@ import { frameworkOsEngineDeliveriesV1, frameworkOsEngineFacetV1 } from "../../�
 import { declaredEnginesV1, omittedEnginesV1 } from "../../⚙️engine/🧭️omission/🟦️.ts";
 
 /** 🎛️ Applies a site's declared engines unless the caller explicitly selected engines. */
-export function siteEngineEnvironmentV1(site: unknown, environment: Readonly<Record<string, string | undefined>>): Readonly<Record<string, string | undefined>> {
-  if (environment.SEMIO_SITE_ENGINES !== undefined || site === undefined) return environment;
+export function siteEngineEnvironmentV1(site: unknown, environment: Readonly<Record<string, string | undefined>>, fallback?: readonly string[]): Readonly<Record<string, string | undefined>> {
+  if (environment.SEMIO_SITE_ENGINES !== undefined) return environment;
+  if (site === undefined) site = {};
   if (site === null || typeof site !== "object" || Array.isArray(site)) throw new Error("Invalid site declaration");
-  const engines = (site as { engines?: unknown }).engines;
+  const declared = (site as { engines?: unknown }).engines;
+  const engines = declared === undefined ? fallback : declared;
   if (engines === undefined) return environment;
   if (!Array.isArray(engines) || engines.some(engine => typeof engine !== "string")) throw new Error("Invalid site engines");
   omittedEnginesV1(engines);

@@ -60,7 +60,7 @@ use retained_text_steps::{
     retained_tree_index, retained_tree_item_at, retained_tree_item_node_at, retained_tree_item_row,
     retained_tree_row_advance, retained_tree_row_band,
     retained_tree_section_at, retained_tree_sibling_count, retained_tree_text_step,
-    RetainedCaretAlignment,
+    try_field_paint_metrics, try_section_paint_metrics, RetainedCaretAlignment,
 };
 pub use retained_text_steps::{
     chrome_band_rect, field_paint_metrics, section_paint_metrics,

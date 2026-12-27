@@ -20,7 +20,7 @@ shapeLayer: 'shape' layerBase 'shape-kind=' text optRect optEllipse optCircle op
 pathLayer: 'path' layerBase 'segments' '{' pathSegment* '}' ;
 textLayer: 'text' layerBase 'x=' number SP 'y=' number SP 'content=' text SP 'size=' number optTypography optTextPath ;
 optTextPath: ('path' '{' 'layer-id=' text SP 'start-offset=' number SP 'side=' ('left' | 'right') '}')? ;
-optTypography: ('typography' '{' (SP? 'align=' text)? (SP? 'box-width=' number)? (SP? 'line-height=' number)? (SP? 'letter-spacing=' number)? (SP? 'italic=' ('true' | 'false'))? '}')? ;
+optTypography: ('typography' '{' (SP? 'align=' text)? (SP? 'box-width=' number)? (SP? 'line-height=' number)? (SP? 'letter-spacing=' number)? (SP? 'italic=' ('true' | 'false'))? (SP? 'weight=' number)? '}')? ;
 imageLayer: 'image' layerBase 'image-key=' text SP 'width=' number SP 'height=' number optCrop ;
 optCrop: ('crop' '{' SP? 'x=' number SP 'y=' number SP 'width=' number SP 'height=' number '}')? ;
 groupLayer: 'group' layerBase 'children' '{' layer* '}' ;

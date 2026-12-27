@@ -70,13 +70,13 @@ export const snapshotKeyV1=(snapshot:Readonly<{digest:string;graph?:string}>|und
 
 const refreshers=new Map<string,(signal?:AbortSignal)=>Promise<SnapshotReadV1|undefined>>();
 
-/** 🔁️ Registers (or, with `undefined`, removes) how the command that holds the snapshot of this receipt file brings it up to date: an incremental capture into the same held folder that replaces the receipt, the manifest and the judged digest.
+/** 🔁️ Registers (or, with `undefined`, removes) how the command holding this receipt obtains a new leased planning snapshot and replaces its receipt and manifest without changing the prior cut.
  * @see ../🟦️.ts `snapshotRunV1` */
 export function snapshotRefresherSetV1(receiptFile:string,refresher:((signal?:AbortSignal)=>Promise<SnapshotReadV1|undefined>)|undefined):void{
  if(refresher===undefined)refreshers.delete(receiptFile);else refreshers.set(receiptFile,refresher);
 }
 
-/** 🔁️ Brings the snapshot the environment names up to date and returns the snapshot a repeated graph read is bound to; nothing when this process holds no snapshot to refresh (the read then fails as it did). */
+/** 🔁️ Obtains the replacement registered for the receipt in the environment and returns the snapshot a repeated graph read is bound to; nothing when this process holds no snapshot to refresh (the read then fails as it did). */
 export async function snapshotRefreshV1(environment:EnvironmentV1,signal?:AbortSignal):Promise<SnapshotReadV1|undefined>{
  const file=environment[names.receipt];
  return file===undefined?undefined:refreshers.get(file)?.(signal);

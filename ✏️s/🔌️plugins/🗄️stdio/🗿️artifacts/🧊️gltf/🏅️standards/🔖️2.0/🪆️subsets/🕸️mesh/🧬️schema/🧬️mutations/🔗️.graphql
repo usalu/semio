@@ -25,7 +25,7 @@
 # move-primitive
 # move-primitive-attribute
 # reorder-accessors
-# reorder-meshs
+# reorder-meshes
 # reorder-morph-target-attributes
 # reorder-morph-targets
 # reorder-primitive-attributes
@@ -61,7 +61,7 @@ enum GltfMeshMutationKind {
   MOVE_PRIMITIVE
   MOVE_PRIMITIVE_ATTRIBUTE
   REORDER_ACCESSORS
-  REORDER_MESHS
+  REORDER_MESHES
   REORDER_MORPH_TARGET_ATTRIBUTES
   REORDER_MORPH_TARGETS
   REORDER_PRIMITIVE_ATTRIBUTES

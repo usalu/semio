@@ -351,6 +351,11 @@ impl ArtifactEditor for FlowPlayApp {
             "setGridFactor" => Ok(FlowCommand::SetGridFactor(set_grid_factor::SetGridFactor { value: f64_arg(&["value", "factor"]).unwrap_or_default() })),
             "contextMenuAt" => Ok(FlowCommand::ContextMenuAt(context_menu_at::ContextMenuAt { id: str_arg(&["id"]).unwrap_or_default() })),
             "setPreviewOff" => Ok(FlowCommand::SetPreviewOff(set_preview_off::SetPreviewOff { ids: string_list(&["ids", "widgetIds", "widget_ids"]), value: bool_arg(&["value", "off"]).unwrap_or(false) })),
+            "setPreviewOutlinePage" => {
+                let offset = args.get("offset").and_then(semio_framework_value::DslValue::as_f64).and_then(set_preview_outline_page::page_offset).ok_or_else(|| Fault::from("flow-preview-outline-offset-invalid"))?;
+                let anchor = str_arg(&["anchor"]).filter(|anchor| anchor.len() <= FLOW_STORE_MAX_TEXT_BYTES).ok_or_else(|| Fault::from("flow-preview-outline-anchor-invalid"))?;
+                Ok(FlowCommand::SetPreviewOutlinePage(set_preview_outline_page::SetPreviewOutlinePage { offset, anchor }))
+            },
             "setPreviewMesh" => Ok(FlowCommand::SetPreviewMesh(set_preview_mesh::SetPreviewMesh { display: str_arg(&["display"]), quality: str_arg(&["quality"]) })),
             "openSpotlight" => Ok(FlowCommand::OpenSpotlight(open_spotlight::OpenSpotlight {})),
             "replaceImage" => Ok(FlowCommand::ReplaceImage(replace_image::ReplaceImage { id: str_arg(&["id", "widgetId", "widget_id"]).unwrap_or_default() })),
@@ -615,7 +620,7 @@ impl ArtifactEditor for FlowPlayApp {
         let render=|source:&dyn semio_framework_artifact_flow_flow::FlowSnapshotSource,session:&mut FlowEvalSession| match body_key {
             FLOW_PLAY_BODY_MAIN => main::render_source(source, &main::annotations_of(doc.snapshot, &doc.children), &config, session, &[], view_state.locale).map(semio_plugin::built_to_component_tree),
             FLOW_PLAY_BODY_COMPILED => compiled::render_source(source, &config, session, view_state.locale).map(semio_plugin::built_to_component_tree),
-            FLOW_PLAY_BODY_PREVIEW => shape_preview::render_source(source, &main::config::from_snapshot(doc.linked_window_config()), &[], session, view_state.locale).map(semio_plugin::built_to_component_tree),
+            FLOW_PLAY_BODY_PREVIEW => shape_preview::render_source(source, &main::config::from_snapshot(doc.linked_window_config()), &[], None, session, view_state.locale).map(semio_plugin::built_to_component_tree),
             FLOW_PLAY_BODY_GENERATIONS => generations::render(&transient, view_state.locale, view_state.terminology, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_GENERATIONS))
                 .map(semio_plugin::built_to_component_tree),
             FLOW_PLAY_BODY_GENERATE_FORM => form::render_source(source, &config, &transient, labels).map(semio_plugin::built_to_component_tree),
@@ -656,7 +661,7 @@ impl ArtifactEditor for FlowPlayApp {
                     match body_key {
                     FLOW_PLAY_BODY_MAIN => main::render_source(source, &main::annotations_of(doc.snapshot, &doc.children), &config, session, &graph_selection, view_state.locale).map(semio_plugin::built_to_component_tree),
                     FLOW_PLAY_BODY_COMPILED => compiled::render_source(source, &config, session, view_state.locale).map(semio_plugin::built_to_component_tree),
-                    FLOW_PLAY_BODY_PREVIEW => shape_preview::render_source(source, &main::config::from_snapshot(doc.linked_window_config()), &graph_selection, session, view_state.locale).map(semio_plugin::built_to_component_tree),
+                    FLOW_PLAY_BODY_PREVIEW => shape_preview::render_source(source, &main::config::from_snapshot(doc.linked_window_config()), &graph_selection, Some((&transient.preview_outline_anchor, transient.preview_outline_offset)), session, view_state.locale).map(semio_plugin::built_to_component_tree),
                     FLOW_PLAY_BODY_GENERATIONS => {
                         generations::render(&transient, view_state.locale, view_state.terminology, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_GENERATIONS))
                             .map(semio_plugin::built_to_component_tree)

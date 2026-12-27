@@ -25,3 +25,14 @@ test("a reconciler fault replaces the shown content of its window with the notic
   surfaces.set(`${instance}:${body}`, { view: { ...view, revision: 2 } });
   expect((await refresh([]))[0]).toEqual({ key: body, hash: shown });
 });
+
+test("a render fault without a locale keeps both available languages", async () => {
+  const view = { hash: shown, revision: 1, root: 1 };
+  const surfaces = new Map([[`${instance}:${body}`, { view }]]);
+  const scope = { lifecycleByInstance: new Map([[instance, {}]]), uiOwnerByInstance: new Map([[instance, {}]]), uiSurfaceByInstance: new Map([[instance, surfaces]]), uiReadsByInstance: new Map(), turnOutcomes: { push: () => {} } };
+  const { ownedUiRefreshResponse } = createRetainedUiIntake(scope as never, {} as never);
+  const request = { windows: [{ key: body, hash: shown }], viewState: {} } as never;
+  const response = await ownedUiRefreshResponse(instance, "actor", request, [faultEffect] as never);
+  const notice = response.windows![0]!.value as { children: { component: { value?: string } }[] };
+  expect(notice.children[0]!.component.value).toBe(cases.notices[2]!.title);
+});

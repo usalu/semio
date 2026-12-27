@@ -1,0 +1,5 @@
+# Broker retry and playground inference tests
+
+The restored native generation broker used Date.now for its retry deadline while its integration test injected a monotonic performance clock. This made the deterministic retry test fail and let wall-clock adjustments alter retry timing. The broker now uses performance.now consistently. Language-neutral JSON vectors exercise elapsed 0, 999 and 1000 ms, independently evaluated against the schema policy using SQLite. The production offer is still checked using Ajv. Focused run 20261226T224507417Z-90134-onyrpv: one pass, 568 assertions.
+
+The playground cache integration fixture now explicitly declares an empty browser session factory list and uses a realistic project root. Its assertions include the renderer runtime source and retain viteBundleSources; the generic target remains checked without a freshness override and with viteBundleSources. The separate schema-validated fixture also covers a declared factory. Combined run 20261226T224617842Z-92499-l7huuv: 15 pass, zero failures, 844 assertions. No playground production implementation was changed.

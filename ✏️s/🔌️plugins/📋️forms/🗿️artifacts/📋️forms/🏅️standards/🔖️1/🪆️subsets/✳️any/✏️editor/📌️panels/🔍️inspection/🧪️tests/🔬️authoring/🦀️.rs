@@ -82,3 +82,38 @@ fn numeric_default_control_keeps_authored_integer_text() {
     assert!(output.contains(r#""value":"9007199254740993""#), "{output}");
     assert!(output.contains(r#""commit":"numberText""#), "{output}");
 }
+
+#[test]
+fn oversized_choice_image_can_be_replaced_or_removed() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/🔣️image-source.json")).unwrap();
+    let question: crate::FormQuestion = serde_json::from_value(fixture["question"].clone()).unwrap();
+    let source = fixture["unit"].as_str().unwrap().repeat(fixture["repeat"].as_u64().unwrap() as usize);
+    assert!(source.len() > semio_ui_contract::UI_TEXT_MAX_BYTES);
+    let option = crate::playbook::PlaybookBlockOption { value: fixture["option"]["value"].as_str().unwrap().into(), label: fixture["option"]["label"].as_str().unwrap().into(), src: Some(source.clone()) };
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let node = controls::option_row(&question, &option, crate::editor::forms::terminology::forms_play_labels(&view)).unwrap();
+    let output = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+    let tree: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert!(output.contains("forms-play-inspector.option.a.src.remove"));
+    assert!(output.contains("Image source is set"));
+    assert!(assert_bound_commands(&tree) > 0);
+    assert_eq!(option.src.as_deref(), Some(source.as_str()));
+    let mut image = question.clone();
+    image.kind = "image".into();
+    image.src = Some(source);
+    let node = controls::scalar_row(&image, &["q".into()], "src", &view, &Default::default()).unwrap();
+    let output = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+    let tree: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert!(output.contains("forms-play-inspector.question.src.remove"));
+    assert!(output.contains("forms-play-inspector.question.src.replace"));
+    assert!(output.contains("Image source is set"));
+    assert!(assert_bound_commands(&tree) > 0);
+    for case in fixture["labels"].as_array().unwrap() {
+        let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::parse(case["locale"].as_str().unwrap()).unwrap(), semio_ui_locale::Terminology::Native);
+        let labels = crate::editor::forms::terminology::forms_play_labels(&view);
+        assert_eq!(labels.remove_image.as_str(), case["image"].as_str().unwrap());
+        assert_eq!(labels.remove_source.as_str(), case["source"].as_str().unwrap());
+        assert_eq!(labels.image_source_set.as_str(), case["present"].as_str().unwrap());
+    }
+}

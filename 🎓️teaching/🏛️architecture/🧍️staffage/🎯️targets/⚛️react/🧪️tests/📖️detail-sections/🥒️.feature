@@ -8,6 +8,14 @@ Feature: The asset detail sections state scale, time, assumptions, provenance an
     When the walker detail closes
     Then its clock is disposed and its drawing preview returns
 
+  Scenario: A catalog only loads the viewer when the reader intends to open an asset
+    Given the asset category has opened on a phone
+    Then the viewer runtime has not been requested
+    When the reader hovers an asset with speculative downloads enabled
+    Then the viewer runtime starts loading and the asset stays closed
+    When the reader uses Data Saver and hovers an asset
+    Then the viewer runtime loads only after the reader opens the asset
+
   Scenario: Size on paper at every preset scale
     Given the reference walker, 1.73 m high
     When the dimensions section is shown

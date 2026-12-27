@@ -624,3 +624,15 @@ test("a command of a bootstrap stage whose promotion failed and whose store hold
   expect(text).toContain("No sealed partition group of the door");expect(text).toContain("Keine versiegelte Partitionsgruppe der Tür");expect(text).not.toContain("No coherent authenticated partition group");
  }finally{process.exitCode=exit??0;}
 });
+
+
+test("a captured source never runs the previous lane implementation",async()=>{
+ const root=await fresh(),receipt=root+".receipt.json",env={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"600000"};
+ writeFileSync(receipt,JSON.stringify({version:1,mode:"root",digest:"sha256:"+"a".repeat(64),liveRoot:root+"/..",snapshotRoot:root}));
+ try {
+  expect(await run(root,["x"],env)).toMatchObject({code:0,out:"DOOR A x\n"});
+  setFixtureTreeV1(root,"B");
+  expect(await run(root,["x"],{...env,FIXTURE_PROMOTER:"broken"})).toMatchObject({code:75,out:""});
+  expect(await run(root,["x"],env)).toMatchObject({code:0,out:"DOOR B x\n"});
+ } finally { rmSync(receipt,{force:true}); }
+},120_000);

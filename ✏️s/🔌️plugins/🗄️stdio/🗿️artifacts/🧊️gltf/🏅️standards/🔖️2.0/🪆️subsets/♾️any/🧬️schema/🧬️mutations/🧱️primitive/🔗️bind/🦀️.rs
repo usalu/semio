@@ -13,12 +13,16 @@ pub struct GltfBindPrimitiveMaterialPayload {
     pub mesh: usize,
     pub primitive: usize,
     pub material: usize,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfBindPrimitiveMaterialPayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
     checked_index(payload.mesh, base.document.meshes.len(), "document/meshes")?;
     checked_index(payload.primitive, base.document.meshes[payload.mesh].primitives.len(), "document/meshes/primitives")?;
-    checked_index(payload.material, base.document.materials.len(), "document/materials")?;
+    if !payload.restoring {
+        checked_index(payload.material, base.document.materials.len(), "document/materials")?;
+    }
     Ok(())
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -37,7 +41,7 @@ where
     }
     match base.document.meshes[p.mesh].primitives[p.primitive].material {
         Some(current) if current == p.material => Vec::new(),
-        Some(current) => vec![mutation(GltfBindPrimitiveMaterialPayload { mesh: p.mesh, primitive: p.primitive, material: current })],
+        Some(current) => vec![mutation(GltfBindPrimitiveMaterialPayload { restoring: current >= base.document.materials.len(), mesh: p.mesh, primitive: p.primitive, material: current })],
         None => vec![crate::standards::v2_0::subsets::any::schema::mutations::unbind_primitive_material::mutation(crate::standards::v2_0::subsets::any::schema::mutations::unbind_primitive_material::GltfUnbindPrimitiveMaterialPayload { mesh: p.mesh, primitive: p.primitive })],
     }
 }

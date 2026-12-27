@@ -53,7 +53,7 @@ pub fn identity(render:AppRenderOperationContext)->SceneIdentity{SceneIdentity{i
 pub const CANVAS_FLATNESS:f64=0.1/32.0;
 pub fn limits()->DocumentSceneLimits{Default::default()}
 pub fn algorithms()->DocumentAlgorithmLimits{Default::default()}
-pub fn paint_limits()->PaintedSceneLimits{PaintedSceneLimits{max_nodes:1024,max_segments:65536,max_points:262144,max_contours:65536,max_work:1000000000}}
+pub fn paint_limits()->PaintedSceneLimits{PaintedSceneLimits{max_nodes:1024,max_segments:65536,max_points:excess::SCENE_MAX_POINTS,max_contours:65536,max_work:1000000000}}
 struct State{
  identity:SceneIdentity,job_id:u64,producer:Option<DocumentVectorJob<'static>>,cache:Option<ScenePaintJob>,paint_cleanup:Option<ScenePaintRetirement>,cleanup:Option<DocumentVectorRetirement<'static>>,returned:Option<ControlledRetirement<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>,
  visual:Option<PreparedScene>,publication:Option<publication::Publication>,discard:Option<PreparedSceneCloseJob>,raw_discard:Option<ScenePlanCloseJob>,cancelled:bool,work:u64,
@@ -199,7 +199,7 @@ impl GeometryJob{
      let source=guard.as_ref().and_then(|owner|(**owner).as_ref()).and_then(|owner|owner.visual.as_ref());
      let Some(cache)=state.cache.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};let result=cache.advance_original_reusing(cx,source);let actual=cache.last_turn_work();state.work+=actual;match result{
       Ok(_)=>{if actual==0{return JobStep::Running(None);}}
-      Err(error)=>{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(error.domain_message().as_bytes().to_vec());}
+      Err(error)=>{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);excess::failed(self.identity.instance,error.domain_message());return JobStep::Failed(error.domain_message().as_bytes().to_vec());}
      }
     }
     if state.cache.as_ref().is_some_and(|cache|cache.result().is_ok())||state.cache.is_none()&&state.staged.is_some(){
@@ -223,14 +223,14 @@ impl GeometryJob{
      let authority=state.producer.as_ref().is_some_and(|producer|producer.snapshot_authority_matches(self.identity.generation,self.identity.revision));
      if authority&&state.delta.is_some(){match patch(self.identity,self.slot,state){None=>return JobStep::Running(None),Some(false)=>return abort(state,self.identity,self.slot,b"drawing.geometry.patch-lost"),Some(true)=>{}}}
      else if authority{let Some(cache)=state.cache.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};match adopt(self.identity,self.slot,cache){None=>return JobStep::Running(None),Some(false)=>{if cache.forgo_reuse(){continue;}state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.reuse-lost".to_vec());},Some(true)=>{}}}
-     state.transfer(authority&&state.delta.is_none());if !authority{state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}state.indexing=true;drop(shell);
+     state.transfer(authority&&state.delta.is_none());if !authority{state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}state.indexing=true;excess::shown(self.identity.instance);drop(shell);
      MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=self.identity.instance as usize%INSTANCES;if let Some(mut i)=r.instances[index]{if i.identity.matches(self.identity)&&i.candidate==Some(self.slot){if let Some(old)=i.visual.filter(|old|*old!=self.slot){r.retiring[old]=true;let mut gone=false;if let Ok(mut owner)=r.shells[old].try_borrow_mut(){if let Some(previous)=owner.as_mut(){previous.begin_close();if previous.empty(){*owner=None;gone=true;}}}if gone{r.retiring[old]=false;}}i.visual=Some(self.slot);r.instances[index]=Some(i);}}});return self.shell.try_borrow_mut().ok().and_then(|mut shell|shell.as_mut().filter(|state|state.indexing).map(|state|index_candidates(state,cx))).unwrap_or(JobStep::Done(Vec::new()));
     }
    }else{
     let Some(producer)=&mut state.producer else{return JobStep::Done(Vec::new())};
     match producer.advance_original(cx){
      Ok(progress)=>{let actual=producer.last_turn_work();state.work+=actual;if actual==0{return JobStep::Running(None);}if progress.done{if !producer.snapshot_authority_matches(self.identity.generation,self.identity.revision){state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}let Ok(plan)=producer.result()else{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};match &state.delta{Some(delta) if !delta.geometry=>state.staged=Some(plan),_=>state.cache=Some(ScenePaintJob::new(plan,CANVAS_FLATNESS,paint_limits()))}}}
-     Err(error)=>{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(error.domain_message().as_bytes().to_vec());}
+     Err(error)=>{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);excess::failed(self.identity.instance,error.domain_message());return JobStep::Failed(error.domain_message().as_bytes().to_vec());}
     }
    }
   }JobStep::Running((state.work!=previous_work).then(||state.work.to_le_bytes().to_vec()))
@@ -269,6 +269,7 @@ pub fn initialize(){MOUNTED.with(|r|{let _=r.borrow().counter;});if !REGISTERED.
 pub fn prepare(render:AppRenderOperationContext,document:&DrawingSnapshot)->bool{prepare_source(identity(render),document)}
 fn prepare_source(id:SceneIdentity,document:&DrawingSnapshot)->bool{
  initialize();
+ excess::watch(id.instance,document);
  if id.instance==0||document.layers.len()>excess::SCENE_MAX_NODES||document.assets.len()>excess::SCENE_MAX_ASSETS{return false;}
  MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=id.instance as usize%INSTANCES;let mut i=match r.instances[index]{Some(i)if i.identity.instance!=id.instance=>return false,Some(i)if i.identity.matches(id)=>return i.pending.is_some(),Some(i)=>i,None=>Instance{identity:id,candidate:None,visual:None,pending:None,failed:false}};
   if let Some(old)=i.pending.take(){r.retiring[old]=false;}

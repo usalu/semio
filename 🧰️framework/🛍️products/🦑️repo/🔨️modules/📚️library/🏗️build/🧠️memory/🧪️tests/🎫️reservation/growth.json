@@ -1,0 +1,41 @@
+[
+  {
+    "name": "original grant",
+    "reserved": 2651,
+    "initial": 1325
+  },
+  {
+    "name": "grown grant",
+    "reserved": 6794,
+    "initial": 1325
+  },
+  {
+    "name": "reduced grant",
+    "reserved": 2100,
+    "initial": 1325
+  },
+  {
+    "name": "foreign grant",
+    "reserved": 6794,
+    "initial": 1325,
+    "foreign": true
+  },
+  {
+    "name": "quiet grant",
+    "reserved": 6794,
+    "initial": 1325,
+    "quiet": true
+  },
+  {
+    "name": "missing grant",
+    "reserved": 6794,
+    "initial": 1325,
+    "missing": true
+  },
+  {
+    "name": "dead holder",
+    "reserved": 6794,
+    "initial": 1325,
+    "dead": true
+  }
+]

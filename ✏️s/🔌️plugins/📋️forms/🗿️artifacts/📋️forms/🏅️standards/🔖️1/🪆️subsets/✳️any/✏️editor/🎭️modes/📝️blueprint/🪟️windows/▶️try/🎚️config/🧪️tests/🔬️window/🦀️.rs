@@ -552,7 +552,7 @@ fn forms_try_window_reports_added_and_changed_questions_until_they_are_acknowled
     let seen = spec(r#"{"id":"a","label":"A","kind":"single","options":[{"value":"x","label":"X"}]}"#);
     let current = spec(r#"{"id":"a","label":"A","kind":"single","options":[{"value":"x","label":"X"},{"value":"y","label":"Y"}]},{"id":"c","label":"C","kind":"text"}"#);
     let chunks = semio_framework_value::DslValue::Object(vec![("a".into(), semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::String("\"x\"".into())]))]);
-    let transient = FormsTryWindowTransient { try_values: semio_framework_value::FromValue::from_value(chunks).unwrap() };
+    let transient = FormsTryWindowTransient { try_values: semio_framework_value::FromValue::from_value(chunks).unwrap(), ..Default::default() };
     let kept = persisted(&seen.definition, &FormsTryWindowConfig::default(), &transient);
     assert!(changes(&seen.definition, &kept).is_empty());
     let drifts: Vec<(String, String)> = changes(&current.definition, &kept).into_iter().map(|drift| (drift.question_id, drift.change)).collect();

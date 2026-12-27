@@ -1,7 +1,8 @@
 import {DrawingAssetsOwner,type DrawingArtifact,type DrawingLayerNode,type DrawingAttributes,type DrawingPathSegment,type DrawingImageAsset,type DrawingPoint,type DrawingColor} from '../🟦️.ts';
 import {binary64Value as n} from '../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🔢️ieee754/🟦️.ts';
 import {childAdmissionAdmits,emptyChildAdmissionProgress,type ChildAdmissionSource,type ChildAdmissionGrant} from '../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔌️ports/🧩️admission/🟦️.ts';
-import type {EmbeddedChildVectorSourceV1,VectorGraphSourceV1,VectorGraphAdvance,VectorNodeSourceV1,VectorNodeRef,VectorPaintSourceV1,VectorFillHead,VectorGradientStop,VectorStrokeHead,VectorContentRef,VectorPathSourceV1,VectorShapeSourceV1,VectorShapeRef,VectorPolygonSourceV1,VectorRgbaSourceV1,VectorAssetRef} from '../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔌️ports/🧩️admission/🧵️vector/🟦️.ts';
+import type {EmbeddedChildVectorSourceV1,VectorGraphSourceV1,VectorGraphAdvance,VectorNodeSourceV1,VectorNodeRef,VectorPaintSourceV1,VectorFillHead,VectorGradientStop,VectorStrokeHead,VectorContentRef,VectorPathSourceV1,VectorShapeSourceV1,VectorShapeRef,VectorPolygonSourceV1,VectorPictureSourceV1,VectorAssetRef} from '../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔌️ports/🧩️admission/🧵️vector/🟦️.ts';
+import {pictureOriginal} from "../🖼️picture-pixels/🟦️.ts";
 import type {VectorSegment} from '../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔌️ports/🧵️lower/🟦️.ts';
 const color=(v:DrawingColor):readonly number[]=>[n(v[0]),n(v[1]),n(v[2]),n(v[3])];
 const point=(v:DrawingPoint)=>({x:n(v[0]),y:n(v[1])});
@@ -34,10 +35,10 @@ class Shape implements VectorShapeSourceV1{
  constructor(value:ShapeNode){this.value=value;}
  primitive():VectorShapeRef|undefined{const v=this.value;switch(v.shapeKind){case'rect':return v.rect?{kind:'rect',x:n(v.rect.x),y:n(v.rect.y),width:n(v.rect.width),height:n(v.rect.height)}:undefined;case'ellipse':return v.ellipse?{kind:'ellipse',cx:n(v.ellipse.cx),cy:n(v.ellipse.cy),rx:n(v.ellipse.rx),ry:n(v.ellipse.ry)}:undefined;case'circle':return v.circle?{kind:'circle',cx:n(v.circle.cx),cy:n(v.circle.cy),r:n(v.circle.r)}:undefined;case'line':return v.line?{kind:'line',x1:n(v.line.x1),y1:n(v.line.y1),x2:n(v.line.x2),y2:n(v.line.y2)}:undefined;case'polygon':return v.polygon?{kind:'polygon',source:new Polygon(v.polygon.points)}:undefined;default:return}}
 }
-class Rgba implements VectorRgbaSourceV1{
+class Picture implements VectorPictureSourceV1{
  private readonly value:DrawingImageAsset;
  constructor(value:DrawingImageAsset){this.value=value;}
- width(){return this.value.width}height(){return this.value.height}sampleCount(){return this.value.samples.length}sample(index:number){return this.value.samples[index]}
+ width(){return this.value.width}height(){return this.value.height}mediaType(){return this.value.mediaType}original(){return pictureOriginal(this.value)}
 }
 class Node implements VectorNodeSourceV1{
  private readonly value:DrawingLayerNode;
@@ -55,7 +56,7 @@ class Graph implements VectorGraphSourceV1{
  canvas(){const v=this.value.artboard;return v?{width:n(v.width),height:n(v.height),background:null}:undefined}
  rootCount(){return this.value.layers.length}root(index:number){const v=this.value.layers[index];return v?new Node(v):undefined}
  assetCount(){return DrawingAssetsOwner.size(this.value.assets)}
- asset(index:number):VectorAssetRef|undefined{const v=DrawingAssetsOwner.entryAt(this.value.assets,index);return v?{identity:v[1],key:v[0],samples:new Rgba(v[1])}:undefined}
+ asset(index:number):VectorAssetRef|undefined{const v=DrawingAssetsOwner.entryAt(this.value.assets,index);return v?{identity:v[1],key:v[0],picture:new Picture(v[1])}:undefined}
 }
 /** 🧵️ Lends original authored graph descriptors; portable receipts account logical fixed descriptor work. */
 export const DRAWING_VECTOR_SOURCE:EmbeddedChildVectorSourceV1={

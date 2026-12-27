@@ -2,7 +2,7 @@
 import {resolve} from "node:path";
 import {serveStaticSite} from "../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🟦️.ts";
 import {energyModel} from "./files.ts";
-import {ready, until} from "./lib.ts";
+import {ready, until, type Context} from "./lib.ts";
 import {families, host, listed} from "./model.ts";
 import {args, chromium, siteContext} from "./site-context.ts";
 
@@ -17,7 +17,8 @@ try {
   const context = siteContext(page, url + "?plugin=energy", work!, "file-drop", failures);
   const window = host(context);
   const zone = families().find(family => family.family === "zones")!;
-  const imported = () => until(async () => (await listed(context, zone)).some(row => /ZONE ONE/u.test(row.text)), 30_000, 250);
+  const zones = async (target: Context) => (await listed(target, zone)).map(row => row.text);
+  const imported = () => until(async () => (await zones(context)).some(text => /ZONE ONE/u.test(text)), 30_000, 250);
   const archiveLinks = (): Promise<string[]> => page.evaluate(async () => {
     const reply = await fetch("/semio-documents", {cache: "no-store"});
     if (!reply.ok) return [];
@@ -27,6 +28,9 @@ try {
   await page.goto(context.url, {waitUntil: "domcontentloaded"});
   if (!context.check("model mounted", await ready(context))) throw new Error("model did not mount");
   if (!await until(async () => !(await page.locator("body").innerText({timeout: 2000})).includes("Opening example Demo"), 30_000, 250)) throw new Error("example did not settle");
+  const defaultZones = await zones(context);
+  if (!defaultZones.length) throw new Error("the initial example has no zones");
+  const defaultModel = (target: Context) => until(async () => JSON.stringify(await zones(target)) === JSON.stringify(defaultZones), 10_000, 250);
   const before = new Set(await archiveLinks());
   const result = await window.evaluate((target: Element, body: string) => {
     const box = target.getBoundingClientRect();
@@ -57,6 +61,18 @@ try {
       context.check("the imported archive survives reload", archive && (await archiveLinks()).includes(archive.value!));
       context.check("the imported zone reopens on reload", await imported());
     }
+    const newTab = await session.newPage();
+    try {
+      const fresh = siteContext(newTab, context.url, work!, "file-drop-new-tab", failures);
+      await newTab.goto(fresh.url, {waitUntil: "domcontentloaded"});
+      context.check("a new tab opens the starting model", await ready(fresh) && await defaultModel(fresh));
+      context.check("no new-tab browser errors", !fresh.errors.length, JSON.stringify(fresh.errors));
+    } finally { await newTab.close(); }
+    const example = new URL(context.url);
+    example.searchParams.set("example", "demo");
+    await page.goto(example.href, {waitUntil: "domcontentloaded"});
+    context.check("an explicit Demo request takes precedence over same-tab recall", await ready(context) && await defaultModel(context));
+    context.check("the explicitly requested example preserves the local archive", archive && (await archiveLinks()).includes(archive.value!));
   }
   context.check("no browser errors", !context.errors.length, JSON.stringify(context.errors));
 } finally {

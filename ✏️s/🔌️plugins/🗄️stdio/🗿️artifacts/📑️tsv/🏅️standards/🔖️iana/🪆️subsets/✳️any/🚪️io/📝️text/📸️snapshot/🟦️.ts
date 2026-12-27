@@ -54,3 +54,76 @@ export const stdioTsvIanaAnySnapshotTextGuardConstant = <T extends string | numb
 export function parseTsvSnapshotText(value: unknown, at = "$"): TsvSnapshotText {
   return stdioTsvIanaAnySnapshotTextGuardString(value, `${at}`);
 }
+
+/** 🧭️ A bounded TSV scan yields byte spans into an immutable, already UTF-8-validated source. */
+export type TsvCursorEvent = { kind: "field"; start: number; end: number } | { kind: "row" } | { kind: "end"; lineEnding: "lf" | "crlf"; trailingNewline: boolean };
+export interface TsvCursorAdvance { work: number; event?: TsvCursorEvent }
+
+/** 🪜️ Detects the file-wide line ending before yielding fields; a grant charges bytes and transitions. */
+export class TsvTextCursor {
+  private phase: "detect" | "prepare" | "parse" | "end" | "done" = "detect";
+  private position = 0;
+  private previousCr = false;
+  private crlf = false;
+  private trailing = false;
+  private bodyEnd = 0;
+  private fieldStart = 0;
+  private pendingCr = false;
+  private pendingRow = false;
+  private finalRow = false;
+  constructor(readonly bytes: Uint8Array) {}
+
+  progress(): { stage: "detect" | "parse" | "done"; offset: number; total: number } {
+    const stage = this.phase === "detect" || this.phase === "prepare" ? "detect" : this.phase === "done" ? "done" : "parse";
+    return { stage, offset: this.position, total: stage === "parse" ? this.bodyEnd : this.bytes.length };
+  }
+
+  advance(budget: number): TsvCursorAdvance {
+    if (!Number.isSafeInteger(budget) || budget < 0) throw Error("invalid TSV cursor budget");
+    let work = 0;
+    while (work < budget) {
+      if (this.pendingRow) {
+        this.pendingRow = false;
+        if (this.finalRow) this.phase = "end";
+        return { work: work + 1, event: { kind: "row" } };
+      }
+      if (this.phase === "done") return { work };
+      if (this.phase === "end") {
+        this.phase = "done";
+        return { work: work + 1, event: { kind: "end", lineEnding: this.crlf ? "crlf" : "lf", trailingNewline: this.trailing } };
+      }
+      if (this.phase === "detect") {
+        if (this.position === this.bytes.length) { this.phase = "prepare"; work++; continue; }
+        const byte = this.bytes[this.position++]!; work++;
+        if (this.previousCr && byte === 10) { this.crlf = true; this.phase = "prepare"; }
+        this.previousCr = byte === 13;
+        continue;
+      }
+      if (this.phase === "prepare") {
+        const length = this.bytes.length, n = this.crlf ? 2 : 1;
+        this.trailing = length >= n && this.bytes[length - 1] === 10 && (!this.crlf || this.bytes[length - 2] === 13);
+        this.bodyEnd = length - (this.trailing ? n : 0);
+        this.position = 0; this.phase = this.bodyEnd === 0 ? "end" : "parse"; work++; continue;
+      }
+      if (this.position === this.bodyEnd) {
+        this.pendingRow = true; this.finalRow = true;
+        return { work: work + 1, event: { kind: "field", start: this.fieldStart, end: this.bodyEnd } };
+      }
+      const byte = this.bytes[this.position]!;
+      if (this.pendingCr) {
+        this.pendingCr = false;
+        if (byte === 10) {
+          const end = this.position - 1; this.position++; this.pendingRow = true; work++;
+          const start = this.fieldStart; this.fieldStart = this.position;
+          return { work, event: { kind: "field", start, end } };
+        }
+      }
+      if (byte === 9 || (!this.crlf && byte === 10)) {
+        const start = this.fieldStart, end = this.position++; this.fieldStart = this.position; this.pendingRow = byte === 10; work++;
+        return { work, event: { kind: "field", start, end } };
+      }
+      this.pendingCr = this.crlf && byte === 13; this.position++; work++;
+    }
+    return { work };
+  }
+}

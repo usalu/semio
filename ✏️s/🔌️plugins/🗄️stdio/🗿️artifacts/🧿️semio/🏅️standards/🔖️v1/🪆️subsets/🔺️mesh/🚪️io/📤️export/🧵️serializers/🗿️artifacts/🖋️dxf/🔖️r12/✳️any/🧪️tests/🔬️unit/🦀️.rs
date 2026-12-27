@@ -3,7 +3,7 @@ use semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapsh
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMesh;
 
-#[semio_framework_async_macros::test]
+#[semio_framework_async_macros::async_test]
 async fn a_third_party_reader_finds_one_face_per_triangle() {
     let positions = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 2.0]].map(|[x, y, z]| SemioPoint3 { x, y, z }).to_vec();
     let primitive = SemioPrimitive { id: "p".into(), topology: SemioTopology::Triangles, positions, normals: Vec::new(), uvs: Vec::new(), colors: Vec::new(), indices: vec![0, 1, 2, 0, 2, 3], material_id: None };

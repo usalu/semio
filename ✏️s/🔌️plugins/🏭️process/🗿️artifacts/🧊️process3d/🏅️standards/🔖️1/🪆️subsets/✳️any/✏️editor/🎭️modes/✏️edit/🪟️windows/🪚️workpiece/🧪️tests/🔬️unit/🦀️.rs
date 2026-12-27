@@ -22,6 +22,15 @@ async fn engagement_exposes_no_utility_switch_options() {
     assert!(engagement.options.is_none(), "select/cut/drill/attach switching lives only on the framework utility bar; the engagement must not duplicate it as options");
 }
 
+#[test]
+fn engagement_hint_matches_the_selected_language() {
+    use semio_s_artifact_process_process3d_kit::editor::process3d::terminology::Process3dLabels;
+    for (labels, expected) in [(&Process3dLabels::NATIVE_EN, "back, forward, all"), (&Process3dLabels::NATIVE_DE, "zurück, vorwärts, alle")] {
+        let value = engagement(&Process3dSnapshot::default(), &Process3dConfig::default(), "select", labels);
+        assert_eq!(value.input.unwrap().placeholder.as_deref(), Some(expected));
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn render_world_scene_contains_pickable_piece_meshes() {
     let mut app = context::app();

@@ -22,6 +22,8 @@ pub fn plan(document:&DrawingSnapshot,ids:&[String],operation:&str,admission:&se
     if ids.len()<2 || unique.len()!=ids.len() {return Err(Fault::from("drawing.boolean.select-at-least-two-distinct-geometric-layers"));}
     let selected=ids.iter().map(|id|find_drawing_layer(document,id).ok_or_else(||Fault::from("drawing.selection.a-selected-layer-no-longer-exists"))).collect::<Result<Vec<_>,_>>()?;
     if selected.iter().any(|layer|!matches!(layer,DrawingLayerNode::Shape(_)|DrawingLayerNode::Path(_)|DrawingLayerNode::Boolean(_)|DrawingLayerNode::Trace(_))) {return Err(Fault::from("drawing.boolean.select-geometric-layers-to-combine"));}
+    let (ids,selected):(Vec<String>,Vec<_>)=ids.iter().cloned().zip(selected).filter(|(_,layer)|semio_s_artifact_draw_drawing_geometry::boolean_operand(layer)).unzip();
+    if ids.len()<2 {return Err(Fault::from("drawing.boolean.two-shapes-needed"));}
     let locations=ids.iter().map(|id|find_drawing_layer_location(document,id).ok_or_else(||Fault::from("drawing.selection.a-selected-layer-no-longer-exists"))).collect::<Result<Vec<_>,_>>()?;
     let parent=locations[0].parent_id.clone();
     if locations.iter().any(|location|location.parent_id!=parent) {return Err(Fault::from("drawing.selection.same-group"));}

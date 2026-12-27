@@ -22,7 +22,7 @@ async fn drawing_document_to_svg_preserves_shape_text_image_and_gradient_nodes()
     }
     let text = DrawingLayerNode::Text(DrawingTextBody { base: default_layer_base(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("T")).to_string().into()).expect("nonempty authored identity"), "T"), x: 0.0, y: 0.0, content: "<a & b>".into(), size: 12.0, font_family: semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta, typography: None, path: None });
     let mut assets = semio_framework_value::paged::PagedMap::default();
-    assets.insert("img", DrawingImageAsset { width: 4, height: 4, samples: vec![[0,0,0,0];16].into() });
+    assets.insert("img", semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(4,4,vec![[0,0,0,0];16]).unwrap());
     let image = create_drawing_image_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Image")).to_string().into()).expect("nonempty authored identity"), "Image", "img");
 
     let mut doc = default_drawing_document("svg-test", None);

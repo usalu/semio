@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "owner": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🕸️mesh/🔀️reorder",
-  "semanticKind": "reorder-meshs",
-  "displayName": "Reorder Meshs",
+  "semanticKind": "reorder-meshes",
+  "displayName": "Reorder Meshes",
   "emoji": "🔀️",
-  "aggregateVariant": "ReorderMeshs",
+  "aggregateVariant": "ReorderMeshes",
   "payloadSchema": "🧬️schema/🔣️.json",
   "textOpcode": null,
   "binaryTag": null,

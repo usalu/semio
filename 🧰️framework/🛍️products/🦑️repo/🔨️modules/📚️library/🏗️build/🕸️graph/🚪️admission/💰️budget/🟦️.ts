@@ -111,7 +111,7 @@ export function sourceBoundaryPreflightV1(rows:readonly SourceRowV1[],limits:{by
 }
 
 /** 🔬️ The verdict of a running admission walk from its own trace (`kinds` count the owners by the edge that first admitted them, `top` the heaviest admitters), so the walk refuses at the pass that crosses the budget instead of after the closure is whole. */
-export const verdictFromTraceV1=(target:string,trace:{owners:number;kinds:Record<string,number>;top:{owner:string;admitted:number}[]},limit:number):ScopeBudgetVerdictV1=>({target,owners:trace.owners,limit,over:Math.max(0,trace.owners-limit),kinds:trace.kinds,heavy:trace.top.map(row=>({...row,via:[]}))});
+export const verdictFromTraceV1=(target:string,trace:{owners:number;kinds:Record<string,number>;top:{owner:string;admitted:number;via:string[]}[]},limit:number):ScopeBudgetVerdictV1=>({target,owners:trace.owners,limit,over:Math.max(0,trace.owners-limit),kinds:trace.kinds,heavy:trace.top.map(row=>({...row,via:[...row.via]}))});
 
 /** 🎯️ The budget of a selection: undefined for the whole graph; otherwise the declared rows of its `project:target` names summed, and the schema default as the one shared ceiling when any name has no row. Owner selections without targets are named `project:*`. */
 export function budgetOfSelectionV1(selection:BuildGraphSelectionV1,rows:readonly {project:string;target:string;owners?:number;aggregate?:readonly string[]}[]=schema.budgets as any,fallback:number=schema.defaultOwners):{target:string;limit:number}|undefined{
@@ -122,7 +122,7 @@ export function budgetOfSelectionV1(selection:BuildGraphSelectionV1,rows:readonl
 }
 
 /** 🛡️ The `budget` argument of `closeBuildOwnerAdmissionV1` for a selection: refuses at the pass that crosses the limit with the typed bilingual verdict of the walk's own trace. */
-export function scopeBudgetGuardV1(selection:BuildGraphSelectionV1,rows?:readonly {project:string;target:string;owners?:number;aggregate?:readonly string[]}[],fallback?:number):{limit:number;refuse:(trace:{owners:number;kinds:Record<string,number>;top:{owner:string;admitted:number}[]})=>never}|undefined{
+export function scopeBudgetGuardV1(selection:BuildGraphSelectionV1,rows?:readonly {project:string;target:string;owners?:number;aggregate?:readonly string[]}[],fallback?:number):{limit:number;refuse:(trace:{owners:number;kinds:Record<string,number>;top:{owner:string;admitted:number;via:string[]}[]})=>never}|undefined{
  const budget=budgetOfSelectionV1(selection,rows,fallback);
  return budget===undefined?undefined:{limit:budget.limit,refuse:trace=>{throw refuseOverBudgetV1(verdictFromTraceV1(budget.target,trace,budget.limit));}};
 }

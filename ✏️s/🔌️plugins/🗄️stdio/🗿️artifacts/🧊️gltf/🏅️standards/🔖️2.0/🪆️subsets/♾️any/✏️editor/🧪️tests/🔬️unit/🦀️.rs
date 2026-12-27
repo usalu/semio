@@ -1,4 +1,5 @@
 use super::*;
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly;
 
 #[semio_framework_async_macros::async_test]
 async fn create_editor_builds_a_definition_for_the_editor_role() {
@@ -82,10 +83,17 @@ fn natural_gltf_and_glb_decode_to_what_the_independent_reference_writer_produced
 #[test]
 fn the_scene_places_accessor_triangles_by_the_node_transform() {
     let snapshot = <GltfAnyEditor as ArtifactEditor>::decode_natural_file(include_bytes!("../🧫️fixtures/📂️natural/triangle.gltf")).expect("the triangle opens");
-    let (positions, triangles, markers) = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_geometry(&snapshot.document, &snapshot.buffers);
-    assert_eq!((triangles, markers.len()), (vec![0, 1, 2], 0));
-    assert_eq!(positions.iter().map(|point| point.to_vec()).collect::<Vec<_>>(), rows(reference().get("triangleWorld").unwrap()));
-    assert!(main::render(&snapshot, semio_ui_locale::Locale::En).is_ok());
+    let assembly = scene_assembly::assemble(&snapshot, None);
+    assert_eq!((assembly.instances.len(), assembly.meshes[0].vertex_count, assembly.statistics.triangles), (1, 3, 1));
+    let position = snapshot.document.meshes[0].primitives[0].attributes.iter().find(|(name, _)| name.as_str() == "POSITION").map(|(_, accessor)| *accessor).expect("positions");
+    let local = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::decode_accessor(&snapshot.document, &snapshot.buffers, position).expect("positions decode");
+    let scene = assembly.instances[0].matrix;
+    let expected = rows(reference().get("triangleWorld").unwrap());
+    assert_eq!(local.components.len(), 3 * expected.len());
+    local.components.chunks_exact(3).zip(&expected).for_each(|(point, world)| {
+        let drawn: [f64; 3] = std::array::from_fn(|axis| scene[axis] * point[0] + scene[4 + axis] * point[1] + scene[8 + axis] * point[2] + scene[12 + axis]);
+        [world[0], -world[2], world[1]].iter().zip(drawn).for_each(|(want, got)| assert!((want - got).abs() < 1e-9, "{drawn:?} is not {world:?} turned to Z-up"));
+    });
 }
 
 #[test]

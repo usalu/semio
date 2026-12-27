@@ -1,0 +1,5 @@
+# Alternate compiler birth observation
+
+Read-only inspection of `/Users/ueli/.l/o/3f08/x/p-d3308c31` found `fixed.dmg`, `m`, and `substrate-birth.json`; its durable birth state is `staged`, with a recorded backing identity and 17,072,914,432 filesystem bytes. The parent native-birth journal's last recorded stage is `root`. No `image.json` was present at inspection. These records establish staging, not completed mount verification, allocation commitment or an error. Detachment alone is not a refusal.
+
+The funded attach owner `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🔗️attach/🟦️.ts` captures the staged receipt and requires the same receipt and backing identity before `verifyFundedDarwinCompilerMountV1`. The birth owner has an explicit `staged` receipt branch; exact continuation remains subject to its issued reservation, writer, and custody checks. No independent manual recovery command or actual refusal was established. The next normal owner-issued compiler attempt is the appropriate place to observe whether the staged birth resumes or returns a typed refusal; this review did not start it.

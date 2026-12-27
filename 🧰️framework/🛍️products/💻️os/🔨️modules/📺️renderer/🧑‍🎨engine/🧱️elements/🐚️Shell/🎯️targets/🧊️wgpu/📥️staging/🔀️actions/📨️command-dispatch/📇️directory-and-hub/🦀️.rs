@@ -2,6 +2,24 @@
 
 use super::*;
 use semio_renderer_wgpu_shell_plugins::{relay_open_plan, RelayOpenPlan};
+#[cfg(not(target_arch = "wasm32"))]
+use semio_renderer_wgpu_shell_plugins::native_open_identity_matches;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[test]
+fn native_open_identity_matches_portable_cases() {
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("🧪️native-open-identity.json")).unwrap();
+    for case in cases {
+        let old = &case["resident"]; let new = &case["candidate"];
+        let old_consumes: Vec<String> = serde_json::from_value(old["consumes"].clone()).unwrap();
+        let new_consumes: Vec<String> = serde_json::from_value(new["consumes"].clone()).unwrap();
+        let old_kinds: Vec<String> = serde_json::from_value(old["kinds"].clone()).unwrap();
+        let new_kinds: Vec<String> = serde_json::from_value(new["kinds"].clone()).unwrap();
+        let same = native_open_identity_matches((old["plugin"].as_str().unwrap(), old["package"].as_str(), old["digest"].as_str(), &old["manifest"], &old_consumes, &old_kinds), (new["plugin"].as_str().unwrap(), new["package"].as_str(), new["digest"].as_str(), &new["manifest"], &new_consumes, &new_kinds));
+        assert_eq!(same, case["match"].as_bool().unwrap(), "{}", case["name"]);
+    }
+}
+
 
 //#region ShellActions
 impl<'ctx> ActionsCtx<'ctx> {
@@ -24,6 +42,13 @@ impl<'ctx> ActionsCtx<'ctx> {
             }
             if action_id == "os.open-artifact" || action_id == "os.open-artifact-with" {
                 self.handle_open_artifact_relay(action_id, args_json.as_ref()).await;
+                return;
+            }
+            if action_id == "os.open-kept-document" {
+                let document_id = args_json.as_ref().and_then(|args| args.get("documentId")).and_then(Value::as_str).unwrap_or_default().to_string();
+                if self.open_kept_file(&document_id).await.is_err() {
+                    self.prefs.refuse_replay(ReplayRefusalReasonV1::InvalidRequest, &mut self.chrome);
+                }
                 return;
             }
             let refusal = if action_id == "os.create-space-artifact" {
@@ -346,6 +371,71 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         }
         #[cfg(not(target_arch = "wasm32"))]
         if self.opening.begin_document_resolution(&target, &self.plugins, &self.prefs, &self.directory) {
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if semio_renderer_wgpu_host_base::native_generation_channel::enabled() {
+            use semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText as _;
+            let catalog = self.plugins.native_catalog.as_ref();
+            let explicit = target.plugin_id.as_ref().zip(target.app_id.as_ref()).map(|(plugin, app)| (plugin.clone(), app.clone()));
+            let pinned = semio_renderer_wgpu_shell_plugins::pinned_app_for(&self.plugins.default_app_pins, &target.dialect.to_coordinate(), target.role.as_str());
+            let selected = explicit.or_else(|| pinned.filter(|(plugin, app)| catalog.is_some_and(|entries| entries.iter().any(|entry| entry.plugin_id == *plugin && entry.manifest.apps.iter().any(|candidate| candidate.id == *app && candidate.dialect == target.dialect && candidate.role == target.role))))).or_else(|| {
+                let entry = catalog?.iter().find(|entry| entry.native_artifact_kinds().iter().any(|kind| kind == &target.dialect.artifact_kind))?;
+                let app = semio_renderer_wgpu_shell_plugins::find_dialect_app(entry, &target.dialect, target.role)?;
+                Some((entry.plugin_id.clone(), app.id.clone()))
+            });
+            let Some((plugin_id, app_id)) = selected else {
+                self.prefs.refuse_replay(ReplayRefusalReasonV1::OpenRejected, &mut self.chrome);
+                return;
+            };
+            if !self.plugins.plugins.iter().any(|entry| entry.plugin_id == plugin_id) {
+                let candidates = match self.plugins.plan_native_catalog_install(&plugin_id) {
+                    Ok(entries) if entries.iter().any(|entry| entry.plugin_id == plugin_id && entry.manifest.apps.iter().any(|app| app.id == app_id)) => entries,
+                    _ => { self.prefs.refuse_replay(ReplayRefusalReasonV1::OpenRejected, &mut self.chrome); return; }
+                };
+                let residents = self.plugins.plugins.clone();
+                let suppressed = self.plugins.suppressed_native_plugins.clone();
+                let session = self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id, session.app.id.clone()));
+                let space = self.opening.open_space_id.clone();
+                let pins = self.plugins.default_app_pins.clone();
+                let worker_candidates = candidates.clone();
+                let cancel = semio_framework_async::CancelToken::root_now();
+                let worker_cancel = cancel.clone();
+                let resolve_step = std::sync::Arc::new(std::sync::atomic::AtomicU8::new(1));
+                let reported = resolve_step.clone();
+                let pending = ShellDetached::spawn_waking(async move {
+                    let result = async {
+                        for entry in &worker_candidates { entry.preflight_native_component(&worker_cancel).await?; }
+                        if worker_cancel.is_cancelled_now() || worker_candidates.iter().any(|entry| !entry.native_generation_is_active()) { return Err("native catalogue admission cancelled or stale".to_string()); }
+                        reported.store(3, std::sync::atomic::Ordering::Release);
+                        Ok(ShellDocumentOpenAnswer::NativeCatalogReady { candidates: worker_candidates, residents, suppressed, session, space, pins })
+                    }.await.map_err(semio_renderer_wgpu_program_bridge::ProgramFault::from);
+                    result
+                });
+                let document = target.document_id.zip(target.schema).map(|(document_id, schema)| ShellDocumentOpenTarget { document_id, schema, checkpoint: None });
+                let mut opening = ShellDocumentOpening::new(app_id.clone(), ShellDocumentOpenPhase::Resolving, plugin_id, app_id, document, Some(pending));
+                opening.cancel = Some(cancel);
+                opening.resolve_step = resolve_step;
+                self.opening.document_opening = Some(opening);
+                self.settle.owe_refresh(UiDirtyScope::Full);
+                return;
+            }
+            let Some(program) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == plugin_id).cloned() else { return };
+            let Some(app) = program.manifest.apps.iter().find(|app| app.id == app_id) else { self.prefs.refuse_replay(ReplayRefusalReasonV1::OpenRejected, &mut self.chrome); return; };
+            let document = target.document_id.zip(target.schema).map(|(document_id, schema)| ShellDocumentOpenTarget { document_id, schema, checkpoint: None });
+            if self.docs.session.as_ref().is_some_and(|session| session.plugin_id == plugin_id && session.app.id == app_id) {
+                if let Some(document) = document { self.begin_document_seed(document).await; }
+                return;
+            }
+            let label = app.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string();
+            let Some(program) = catalog.and_then(|entries| entries.iter().find(|entry| native_open_identity_matches((&entry.plugin_id, entry.package_id.as_deref(), entry.component_sha256.as_deref(), &entry.manifest, entry.native_consumes(), entry.native_artifact_kinds()), (&program.plugin_id, program.package_id.as_deref(), program.component_sha256.as_deref(), &program.manifest, program.native_consumes(), program.native_artifact_kinds())) && entry.has_native_generation_lease() && entry.native_generation_is_active())).cloned() else {
+                self.prefs.refuse_replay(ReplayRefusalReasonV1::OpenRejected, &mut self.chrome);
+                return;
+            };
+            let requested_app = app_id.clone();
+            let pending = ShellDetached::spawn_waking(async move { program.create_app(&requested_app).await.map(ShellDocumentOpenAnswer::Instantiated) });
+            self.opening.document_opening = Some(ShellDocumentOpening::new(label, ShellDocumentOpenPhase::Instantiating, plugin_id, app_id, document, Some(pending)));
+            self.settle.owe_refresh(UiDirtyScope::Full);
             return;
         }
         let switch = match (&target.plugin_id, &target.app_id) {

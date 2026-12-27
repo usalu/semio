@@ -1,56 +1,131 @@
-import { chromium } from "playwright";
+import { chromium, type BrowserContext, type Page } from "playwright";
 import { basename, join } from "node:path";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { strict as assert } from "node:assert";
+import { verifyArchivedBridge } from "./portable-bridge-check.ts";
 
-const [url, model] = process.argv.slice(2);
+const [url, model, route] = process.argv.slice(2);
 const releaseBaseline = model === "--release-baseline";
 const baseline = model === "--baseline" || releaseBaseline;
-if (!url || !model) throw new Error("Usage: browser-acceptance.ts <base-url> <model.glb | --baseline | --release-baseline>");
-if (!baseline) assert.equal((await stat(model)).size, 86112, "Expected the 86,112-byte forest fixture");
-const out = join(import.meta.dir, "🗑️generated", "browser-acceptance");
+const byteFile = route === "--byte-file";
+if (!url || !model || (route && (!byteFile || baseline))) throw new Error("Usage: browser-acceptance.ts <base-url> <model.glb | --baseline | --release-baseline> [--byte-file]");
+if (!baseline) assert.equal((await stat(model)).size, byteFile ? 367772 : 86112, `Expected the ${byteFile ? "Bridge byte-file" : "Forest inline"} fixture`);
+const out = join(import.meta.dir, "🗑️generated", "browser-acceptance", releaseBaseline ? "release" : baseline ? "baseline" : byteFile ? "bridge" : "forest");
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
 const previewSelector = ".semio-icon-render-host img";
 const worldSelector = "[data-world-geometry-revision][data-viewport-camera-json]";
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+const siteOrigin = new URL(url).origin;
+const outsideOrigins = new Set<string>();
+
+function observeLocalRequests(context: BrowserContext) {
+  context.on("request", (request) => {
+    const target = new URL(request.url());
+    if ((target.protocol === "http:" || target.protocol === "https:") && target.origin !== siteOrigin) {
+      outsideOrigins.add(target.origin);
+    }
+  });
+}
+
+async function exportSvg(page: Page, name: string) {
+  await page.getByRole("menuitem", { name: "File", exact: true }).click();
+  const download = page.waitForEvent("download", { timeout: 30000 });
+  await page.getByText("Export Active Shot", { exact: true }).click();
+  const path = join(out, name);
+  await (await download).saveAs(path);
+  const source = await readFile(path, "utf8");
+  const parsed = await page.evaluate(text => {
+    const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+    const geometry = [...doc.querySelectorAll("path,polygon,polyline,line,circle,ellipse,rect")];
+    const coordinates = ["d", "points", "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "width", "height", "transform"];
+    return {
+      root: doc.documentElement.localName,
+      error: !!doc.querySelector("parsererror"),
+      geometry: geometry.length,
+      coordinates: geometry.map(element => [element.localName, ...coordinates.map(name => element.getAttribute(name))]),
+      appearance: [...doc.querySelectorAll("g,path,polygon,polyline,line,circle,ellipse,rect")].map(element => [element.localName, ...["fill", "fill-opacity", "stroke", "stroke-width", "opacity", "style"].map(name => element.getAttribute(name))]),
+    };
+  }, source);
+  assert.equal(parsed.root, "svg");
+  assert(!parsed.error);
+  assert(parsed.geometry > 0);
+  return parsed;
+}
+
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, locale: "en-US" });
+observeLocalRequests(page.context());
 const errors: string[] = [];
 page.on("pageerror", error => errors.push(error.message));
 try {
-  const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 });
+  const baseModelPath = encodeURI("/🌱️metabolism/🧱️bases/⬛️plain-shape/🧊️base.glb");
+  const modelResponse = releaseBaseline
+    ? page.waitForResponse(resource => new URL(resource.url()).pathname.endsWith(baseModelPath), { timeout: 120000 })
+    : null;
+  const [response, baseModel] = await Promise.all([page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 }), modelResponse]);
   assert(response?.ok(), `Page HTTP ${response?.status()}`);
+  if (baseModel !== null) {
+    assert(baseModel.ok(), `Default model HTTP ${baseModel.status()}`);
+    const glb = await baseModel.body();
+    assert.equal(glb.toString("ascii", 0, 4), "glTF");
+    assert.equal(glb.readUInt32LE(4), 2);
+    assert.equal(glb.readUInt32LE(8), glb.length);
+  }
   await page.getByRole("menuitem", { name: "File", exact: true }).waitFor({ state: "visible", timeout: 120000 });
   const canvas = page.locator("canvas").first();
   await canvas.waitFor({ state: "visible", timeout: 120000 });
   await page.getByText("Default Base Icon", { exact: true }).waitFor({ timeout: 120000 });
   const before = await canvas.screenshot();
+  const defaultGeometry = baseline ? null : (await exportSvg(page, "before-import.svg")).coordinates;
   if (!baseline) {
-  await page.getByRole("menuitem", { name: "File", exact: true }).click();
-  const chooser = page.waitForEvent("filechooser");
-  await page.getByText("Import 3D model…", { exact: true }).click();
-  await (await chooser).setFiles(model);
-  const stem = basename(model).replace(/\.glb$/i, "");
-  await page.getByRole("button", { name: "Artifact", exact: true }).click();
-  await page.waitForFunction(({ stem }) => {
-    const text = document.body.innerText;
-    if (/request.{0,40}(large|size|limit)|too large|exceeds.{0,30}(size|limit)/i.test(text)) throw new Error(`Import rejected: ${text.slice(-1200)}`);
-    return text.includes(stem);
-  }, { stem }, { timeout: 30000 });
-  const deadline = Date.now() + 30000;
-  let after = before;
-  while (before.equals(after) && Date.now() < deadline) after = await canvas.screenshot();
-  assert(!before.equals(after), "Scene canvas did not visibly change after import");
-  await page.screenshot({ path: join(out, "import.png") });
-  } else await page.getByRole("button", { name: "Artifact", exact: true }).click();
-  await page.getByRole("menuitem", { name: "File", exact: true }).click();
-  const download = page.waitForEvent("download", { timeout: 30000 });
-  await page.getByText("Export Active Shot", { exact: true }).click();
-  const file = await download;
-  const path = join(out, "shot.svg");
-  await file.saveAs(path);
-  const svg = await readFile(path, "utf8");
-  const parsed = await page.evaluate(text => { const doc = new DOMParser().parseFromString(text, "image/svg+xml"); return { root: doc.documentElement.localName, error: !!doc.querySelector("parsererror"), geometry: doc.querySelectorAll("path,polygon,polyline,line,circle,ellipse,rect").length }; }, svg);
-  assert.equal(parsed.root, "svg"); assert(!parsed.error); assert(parsed.geometry > 0);
+    await page.getByRole("menuitem", { name: "File", exact: true }).click();
+    const chooser = page.waitForEvent("filechooser", { timeout: 30000 });
+    await page.getByText("Import 3D model…", { exact: true }).click();
+    await (await chooser).setFiles(model);
+    const stem = basename(model).replace(/\.glb$/i, "");
+    await page.getByRole("button", { name: "Artifact", exact: true }).click();
+    await page.waitForFunction(({ stem }) => {
+      const text = document.body.innerText;
+      if (/request.{0,40}(large|size|limit)|too large|exceeds.{0,30}(size|limit)/i.test(text)) throw new Error(`Import rejected: ${text.slice(-1200)}`);
+      return text.includes(stem);
+    }, { stem }, { timeout: 30000 });
+    if (byteFile) await page.waitForFunction(selector => {
+      return [...document.querySelectorAll(selector)].some(surface => surface.getAttribute("data-meshes-json")?.includes("semio-blob:"));
+    }, worldSelector, { timeout: 30000 });
+    const deadline = Date.now() + 30000;
+    let after = before;
+    while (before.equals(after) && Date.now() < deadline) after = await canvas.screenshot();
+    assert(!before.equals(after), "Scene canvas did not visibly change after import");
+    await page.screenshot({ path: join(out, "import.png") });
+  } else {
+    await page.getByRole("button", { name: "Artifact", exact: true }).click();
+  }
+  const { coordinates, ...parsed } = await exportSvg(page, "shot.svg");
+  if (defaultGeometry !== null) assert.notDeepEqual(coordinates, defaultGeometry, "Imported model did not change SVG geometry");
+  if (releaseBaseline) {
+    await page.getByRole("button", { name: "Inspection", exact: true }).click();
+    const style = page.getByRole("combobox", { name: "Style preset", exact: true });
+    await style.waitFor({ state: "visible", timeout: 30000 });
+    const chooseStyle = async (label: string, value: string) => {
+      const before = await page.locator(previewSelector).first().evaluate(async element => {
+        const image = element as HTMLImageElement; await image.decode(); return image.src;
+      });
+      const oldValue = await style.getAttribute("data-published-value");
+      assert.notEqual(oldValue, null, "Style preset must expose its published value");
+      await style.click();
+      await page.getByRole("option", { name: label, exact: true }).click();
+      await page.waitForFunction(value => document.querySelector('[aria-label="Style preset"]')?.getAttribute("data-published-value") === value, value, { timeout: 30000 });
+      if (oldValue !== value) await page.waitForFunction(({ selector, before }) => {
+        const image = document.querySelector<HTMLImageElement>(selector);
+        return !!image && image.src !== before && image.complete && image.naturalWidth > 0;
+      }, { selector: previewSelector, before }, { timeout: 30000 });
+    };
+    await chooseStyle("Line drawing", "lineDrawing");
+    const line = await exportSvg(page, "style-line.svg");
+    await chooseStyle("Shaded", "shaded");
+    const shaded = await exportSvg(page, "style-shaded.svg");
+    assert.notDeepEqual(shaded.appearance, line.appearance, "Drawing style did not change SVG geometry appearance");
+    console.log(JSON.stringify({ drawingStyle: "pass", presets: ["Line drawing", "Shaded"] }));
+  }
   if (baseline) {
     const priorPreview = releaseBaseline ? await page.locator(previewSelector).first().evaluate(async element => {
       if (!(element instanceof HTMLImageElement)) throw new Error("Expected the shot preview image");
@@ -70,7 +145,7 @@ try {
     await page.getByText("Export Active Shot", { exact: true }).click();
     const ellipsePath = join(out, "ellipse.svg"); await (await ellipseDownload).saveAs(ellipsePath);
     const ellipse = await readFile(ellipsePath, "utf8");
-    assert.notEqual(ellipse, svg, "Changing shape did not change SVG output");
+    assert.notEqual(ellipse, await readFile(join(out, "shot.svg"), "utf8"), "Changing shape did not change SVG output");
     assert(/<ellipse\b/i.test(ellipse), "Ellipse output has no ellipse geometry");
   }
   await page.getByRole("menuitem", { name: "File", exact: true }).click();
@@ -119,7 +194,16 @@ try {
     const archive = await archiveDownload;
     const archivePath = join(out, archive.suggestedFilename());
     await archive.saveAs(archivePath);
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    if (byteFile) {
+      const expectedReference = verifyArchivedBridge(await readFile(archivePath), await readFile(model));
+      const sceneUsesArchivedTree = await page.locator(worldSelector).evaluateAll(
+        (surfaces, reference) => surfaces.some(surface => surface.getAttribute("data-meshes-json")?.includes(reference)),
+        expectedReference,
+      );
+      assert(sceneUsesArchivedTree, "The archived Bridge tree is not the tree published by the scene");
+    }
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, locale: "en-US" });
+    observeLocalRequests(context);
     try {
       const reopened = await context.newPage();
       await reopened.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 });
@@ -136,6 +220,13 @@ try {
         const stem = basename(model).replace(/\.glb$/i, "");
         await reopened.getByText(stem, { exact: true }).waitFor({ timeout: 30000 });
         await reopened.locator("canvas").first().waitFor({ state: "visible", timeout: 30000 });
+        if (byteFile) {
+          await reopened.getByText("Window Options", { exact: true }).last().click();
+          await reopened.getByText("PNG", { exact: true }).click();
+          await reopened.getByRole("option", { name: "SVG", exact: true }).click();
+          const restored = await exportSvg(reopened, "reopened.svg");
+          assert.deepEqual(restored.coordinates, coordinates, "Archived byte-file geometry differs in a fresh browser context");
+        }
         await reopened.screenshot({ path: join(out, "reopened.png") });
       }
       console.log(JSON.stringify({ archiveReopen: "pass", document: documentPath, archive: archivePath, asset: baseline ? null : basename(model), shape: baseline ? "Ellipse" : null }));
@@ -156,5 +247,6 @@ try {
     console.log(JSON.stringify({ previewRefresh: "pass", viewportZoom: "pass" }));
   }
   assert.deepEqual(errors, []);
+  if (releaseBaseline || !baseline) assert.deepEqual([...outsideOrigins].sort(), [], "Standalone Shooting requested an external origin");
   console.log(JSON.stringify({ result: "pass", fixture: baseline ? "default" : basename(model), svg: parsed, pdfBytes: pdf.length, raster, screenshot: baseline ? null : join(out, "import.png"), note: "Canvas change and asset label are smoke checks; inspect the screenshot for recognizability and fidelity." }));
 } finally { await browser.close(); }

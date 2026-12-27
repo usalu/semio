@@ -441,6 +441,23 @@ pub fn snapshot_from_body(body: &Body) -> SemioBrepSnapshot {
 /// `coedges` collection (when present — see module doc "Identity convention").
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn body_from_snapshot(snapshot: &SemioBrepSnapshot) -> Result<Body, KernelError> {
+    body_from_snapshot_impl(snapshot).map(|(body, _)| body)
+}
+
+/// 🪪️ Construct a body with an ordered, checked source face ID to native face ID map.
+/// The mapping is valid only for this returned body and is not a durable identifier.
+pub fn body_from_snapshot_with_face_ids(snapshot: &SemioBrepSnapshot) -> Result<(Body, Vec<(String, FaceId)>), KernelError> {
+    let mut ids = std::collections::HashSet::new();
+    let mut numeric = std::collections::HashSet::new();
+    if snapshot.faces.iter().any(|face| face.id.is_empty() || !ids.insert(face.id.as_str()) || face.id.parse::<u64>().ok().is_some_and(|id| id == u64::MAX || !numeric.insert(id))) {
+        return Err(KernelError::InvalidInput("face IDs must be nonempty and uniquely resolved".into()));
+    }
+    let (body, native_ids) = body_from_snapshot_impl(snapshot)?;
+    let mapping = snapshot.faces.iter().zip(native_ids).map(|(face, id)| (face.id.clone(), id)).collect();
+    Ok((body, mapping))
+}
+
+fn body_from_snapshot_impl(snapshot: &SemioBrepSnapshot) -> Result<(Body, Vec<FaceId>), KernelError> {
     let high_water = scan_numeric_high_water(snapshot);
     let mut resolver = LabelResolver { map: HashMap::new(), next_fresh: high_water };
 
@@ -499,7 +516,7 @@ pub fn body_from_snapshot(snapshot: &SemioBrepSnapshot) -> Result<Body, KernelEr
     }
 
     let seed = BrepArenaSeed { next_label: resolver.next_fresh.max(high_water), vertices: seed_vertices, edges: seed_edges, loops: seed_loops, faces: seed_faces, shells: seed_shells, solids: seed_solids };
-    let mut body = Body::from_seed(&seed);
+    let (mut body, face_ids) = Body::from_seed_with_face_ids(&seed);
 
     if !snapshot.coedges.is_empty() {
         let face_id_by_label: HashMap<PersistentLabel, FaceId> = body.faces.iter().map(|(id, face)| (face.label, id)).collect();
@@ -533,7 +550,7 @@ pub fn body_from_snapshot(snapshot: &SemioBrepSnapshot) -> Result<Body, KernelEr
         }
     }
 
-    Ok(body)
+    Ok((body, face_ids))
 }
 //#endregion 🔖️FromSnapshot
 

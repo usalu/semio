@@ -338,6 +338,120 @@
      "maximum": 2
     }
    ]
+  },
+  {
+   "name": "matrix rows survive repeated and later submissions",
+   "definition": {
+    "steps": [
+     {
+      "id": "s",
+      "title": "S",
+      "blocks": [
+       {
+        "id": "grid",
+        "label": "Service",
+        "kind": "matrix",
+        "rows": [
+         {
+          "value": "speed",
+          "label": "Speed"
+         },
+         {
+          "value": "care",
+          "label": "Care"
+         }
+        ],
+        "options": [
+         {
+          "value": "good",
+          "label": "Good"
+         },
+         {
+          "value": "bad",
+          "label": "Bad"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "responses": [
+    {
+     "id": "r1",
+     "submittedAt": 0,
+     "definitionVersion": "v",
+     "answers": [
+      {
+       "questionId": "grid",
+       "label": "Service",
+       "kind": "matrix",
+       "value": {
+        "speed": "good",
+        "retired": "bad"
+       }
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "submittedAt": 1000,
+     "definitionVersion": "v",
+     "answers": [
+      {
+       "questionId": "grid",
+       "label": "Service",
+       "kind": "matrix",
+       "value": {
+        "care": "good",
+        "retired": "good",
+        "later": "bad"
+       }
+      }
+     ]
+    },
+    {
+     "id": "r3",
+     "submittedAt": 2000,
+     "definitionVersion": "v",
+     "answers": []
+    }
+   ],
+   "rows": [
+    [
+     "responseId",
+     "submittedAt",
+     "Service [Speed]",
+     "Service [Care]",
+     "Service [retired]",
+     "Service [later]"
+    ],
+    [
+     "r1",
+     "1970-01-01T00:00:00.000Z",
+     "Good",
+     "",
+     "Bad",
+     ""
+    ],
+    [
+     "r2",
+     "1970-01-01T00:00:01.000Z",
+     "",
+     "Good",
+     "Good",
+     "Bad"
+    ],
+    [
+     "r3",
+     "1970-01-01T00:00:02.000Z",
+     "",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "csv": "﻿responseId,submittedAt,Service [Speed],Service [Care],Service [retired],Service [later]\r\nr1,1970-01-01T00:00:00.000Z,Good,,Bad,\r\nr2,1970-01-01T00:00:01.000Z,,Good,Good,Bad\r\nr3,1970-01-01T00:00:02.000Z,,,,\r\n"
   }
  ],
  "parts": {

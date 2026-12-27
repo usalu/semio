@@ -197,6 +197,7 @@ pub(crate) fn write_bin_animation_path(w: &mut dsl::ByteWriter, p: GltfAnimation
         GltfAnimationPath::Rotation => 1,
         GltfAnimationPath::Scale => 2,
         GltfAnimationPath::Weights => 3,
+        GltfAnimationPath::Pointer => 4,
     });
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -206,6 +207,7 @@ pub(crate) fn read_bin_animation_path(r: &mut dsl::ByteReader<'_>) -> Result<Glt
         1 => GltfAnimationPath::Rotation,
         2 => GltfAnimationPath::Scale,
         3 => GltfAnimationPath::Weights,
+        4 => GltfAnimationPath::Pointer,
         other => return Err(dsl::PackRefusal::Malformed { kind: semio_framework_value::ValueRefusalKind::InvalidValue, what: "gltf animation_path", offset: 0, detail: format!("unknown tag {other}") }),
     })
 }

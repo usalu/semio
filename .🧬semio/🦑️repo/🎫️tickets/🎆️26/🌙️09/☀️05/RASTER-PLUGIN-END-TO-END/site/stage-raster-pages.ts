@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { appendFile, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { userInfo } from "node:os";
-import { join, resolve } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { publishStaticSite } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🟦️.ts";
 import { packStaticSite } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/📦️pack/🟦️.ts";
@@ -9,7 +9,8 @@ import sites from "../../../../../../../../🧰️framework/🛍️products/💻
 import { siteEvidenceErrors } from "./release/evidence.ts";
 import { noticeText, type NoticeSources } from "./release/notices.ts";
 import { RUST_STANDARD_NOTICE, siteNoticeErrors } from "./release/laws.ts";
-import { verifyRasterRelease } from "./raster-release-browser.ts";
+import { verifyRasterRelease, verifyRasterSmoke } from "./raster-release-browser.ts";
+import { retainRasterProof } from "./raster-proof-retention.ts";
 
 const [distribution, checkout, ...rest] = process.argv.slice(2);
 if (!distribution || !checkout || rest.length) throw new Error("Provide the Raster release distribution and Pages checkout");
@@ -25,6 +26,11 @@ const { url, licence } = materials.inventory.source;
 const sourceLink = `[Source code (${licence})](${url})`;
 const releaseReadme = readme.includes(sourceLink) ? readme : `${readme.trimEnd()}\n\n${sourceLink}\n`;
 await mkdir(generated, { recursive: true });
+
+const generatedReal = await realpath(generated);
+const ticketReal = await realpath(fileURLToPath(new URL("../", import.meta.url)));
+assert.equal(generatedReal, join(ticketReal, "🗑️generated"), "Generated output must stay inside the ticket");
+assert.ok(generatedReal.startsWith(ticketReal + sep));
 
 const work = await mkdtemp(join(generated, "r-"));
 const packed = join(work, "p"), candidate = join(work, "c");
@@ -53,8 +59,11 @@ try {
   await writeFile(join(candidate, "README.md"), releaseReadme);
   assert.deepEqual(siteNoticeErrors(candidate, materials.inventory), [], "Release license inventory");
   assert.deepEqual(siteEvidenceErrors(candidate), [], "Release Wasm provenance");
-  await verifyRasterRelease(candidate, signal);
-  const staged = await publishStaticSite({ ...publication, target: resolve(checkout), progress: ({ phase, done, total }) => report(phase, done, total) });
+  await verifyRasterSmoke(candidate, signal);
+  const proof = await retainRasterProof(candidate, generatedReal);
+  console.log("Runnable Raster proof retained at " + proof + "; full release acceptance continues.");
+  await verifyRasterRelease(proof, signal);
+  const staged = await publishStaticSite({ ...publication, target: resolve(checkout), verifiedPreview: verified, progress: ({ phase, done, total }) => report(phase, done, total) });
   assert.deepEqual(staged, verified);
   const liveReadme = await readFile(readmePath, "utf8");
   if (!liveReadme.includes(sourceLink)) await appendFile(readmePath, `\n${liveReadme.endsWith("\n") ? "" : "\n"}${sourceLink}\n`);

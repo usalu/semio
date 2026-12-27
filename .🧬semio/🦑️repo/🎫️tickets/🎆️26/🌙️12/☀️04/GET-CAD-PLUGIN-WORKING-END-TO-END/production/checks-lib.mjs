@@ -42,14 +42,19 @@ export async function session(url, kept) {
   s.reload = async () => { await sleep(3000); await page.reload(); await s.load(); await page.mouse.click(20, 250); await sleep(1500); };
   s.close = async () => (kept ? page : context).close().catch(() => {});
   /** Every object as the window draws it: placement, name, colour and the content hash of its geometry. */
-  s.snap = (of = shape) => page.evaluate(sel => {
-    const host = document.querySelector(sel);
+  s.snap = (of = shape, { allowUnmounted = false } = {}) => page.evaluate(({ selector, allowUnmounted }) => {
+    const host = document.querySelector(selector);
+    if (allowUnmounted && host?.dataset.instancesJson === undefined) return null;
     const meshes = new Map(JSON.parse(host.dataset.meshesJson ?? "[]").map(m => [m.id, m.content ?? null]));
     const round = v => Math.round(v * 1000) / 1000;
     return JSON.parse(host.dataset.instancesJson ?? "[]").map(i => ({ id: i.id, position: i.position.map(round), rotation: i.rotation.map(round), scale: i.scale.map(round), label: i.label, color: i.color, disabled: i.disabled, geometry: meshes.get(i.meshId) ?? null })).sort((a, b) => a.id.localeCompare(b.id));
-  }, of);
+  }, { selector: of, allowUnmounted });
   s.count = async () => (await s.snap()).length;
-  s.selected = () => page.evaluate(sel => JSON.parse(document.querySelector(sel).dataset.selectionJson ?? "{}").selectedIds ?? [], shape);
+  s.selected = ({ allowUnmounted = false } = {}) => page.evaluate(({ selector, allowUnmounted }) => {
+    const host = document.querySelector(selector);
+    if (allowUnmounted && host?.dataset.selectionJson === undefined) return null;
+    return JSON.parse(host.dataset.selectionJson ?? "{}").selectedIds ?? [];
+  }, { selector: shape, allowUnmounted });
   s.until = async (ok, ms = 8000, of) => { const start = Date.now(); for (;;) { const state = await s.snap(of); if (ok(state)) return state; if (Date.now() - start > ms) return null; await sleep(100); } };
   s.said = () => page.evaluate(() => window.__toasts.splice(0).join(" | ").slice(0, 300)).catch(() => "");
   /** Why the editor no longer answers, or null. */
@@ -63,7 +68,16 @@ export async function session(url, kept) {
   s.settle = async () => { for (let k = 0; k < 3; k++) { await page.keyboard.press("Escape"); await sleep(150); } };
   s.search = async words => { await page.locator("#cad-play-shape").getByText("Search", { exact: true }).click(); await sleep(600); await page.keyboard.type(words, { delay: 90 }); await sleep(900); await page.keyboard.press("Enter"); await sleep(1200); };
   s.box = async (x, y) => { await page.keyboard.press("Shift+B"); await sleep(500); for (const [a, b] of [[x, y], [x + 55, y + 22], [x + 55, y - 40]]) await s.click(a, b); await sleep(800); };
-  s.newDocument = async () => { await page.getByText("New document", { exact: true }).click(); await sleep(5000); await s.load(); };
+  s.newDocument = async () => {
+    const action = page.locator(`[data-semio-browser-document-action="new"]:visible`).first();
+    if (await action.count()) {
+      await Promise.all([page.waitForEvent("framenavigated", { predicate: frame => frame === page.mainFrame(), timeout: 30000 }), action.click()]);
+    } else {
+      await page.getByText("New document", { exact: true }).click();
+      await sleep(5000);
+    }
+    await s.load();
+  };
   s.step = () => page.evaluate(() => document.querySelector("#cad-play-shape [data-slot='window-tool-step-text']")?.innerText ?? "-");
   s.inspect = async () => { for (let k = 0; k < 3 && !await page.locator("input[id*=inspector]").count(); k++) { await page.locator("[data-slot=panel-tab-button]").filter({ hasText: "Inspection" }).click(); await sleep(1000); } };
   return s;

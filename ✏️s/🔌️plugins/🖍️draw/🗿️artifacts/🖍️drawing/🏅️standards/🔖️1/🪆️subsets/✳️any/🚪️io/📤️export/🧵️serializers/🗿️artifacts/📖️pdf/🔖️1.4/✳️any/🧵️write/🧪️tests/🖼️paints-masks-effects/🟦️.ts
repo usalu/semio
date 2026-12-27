@@ -1,6 +1,7 @@
 /** 🧪️ Gradient, conic and pattern paint, masks, clips, group compositing and effects: PDFium pixels against the PNG painter. */
 import {test,expect} from "bun:test";
 import fixture from "../🧫️fixtures/🖼️paints-masks-effects.json";
+import geometry from "../🧫️fixtures/🔏️digest-cases.json";
 import {PdfWriteJob} from "../../🟦️.ts";
 import {pdfPages} from "../🔮️oracle/🟦️.ts";
 import {stock} from "../../../../../../../../../../🧬️schema/🎬️scene/🎨️paint/🧪️tests/🎟️funding/🟦️.ts";
@@ -42,3 +43,18 @@ for(const row of fixture.cases)test(`PDF paints, masks and effects: ${row.name}`
 for(const limit of fixture.limits)test(`PDF output limit names its cause: ${limit.case}`,()=>{
  expect(()=>write(plan(fixture.cases.find(row=>row.name===limit.case)!),limit.maxOutputBytes)).toThrow(limit.reason);
 });
+
+/** 📐️ Share of pixels in percent whose worst channel differs by more than `tolerance`. */
+const differing=(left:ArrayLike<number>,right:ArrayLike<number>,tolerance:number):number=>{let count=0;for(let at=0;at<left.length;at+=4)if(Math.max(Math.abs(left[at]!-right[at]!),Math.abs(left[at+1]!-right[at+1]!),Math.abs(left[at+2]!-right[at+2]!))>tolerance)count++;return count*400/left.length;};
+/** 🧿️ The geometry cases whose bytes are recorded show the picture: PDFium agrees with the PNG painter over white on the whole page, anti-aliased edges aside. */
+for(const row of geometry.cases)test(`PDF geometry pixels: ${row.name}`,async()=>{
+ const side=geometry.viewBox[2]!,view=geometry.viewBox as [number,number,number,number];
+ const source:ScenePlanRead={assets:[],nodes:row.nodes.map((node:any,index:number):ScenePlanNode=>({id:node.id,sourcePath:[index],lockedAncestors:0,groups:node.groups,transform:node.transform,visible:true,opacity:node.opacity,blendMode:node.blendMode,content:{kind:"path",segments:node.segments,fillRule:node.fillRule??"nonzero",fill:node.fill,stroke:node.stroke}} as unknown as ScenePlanNode))};
+ const job=new PdfWriteJob(source,{viewBox:view,maxOutputBytes:4194304,maxWork:1e9}),raster=new RasterSceneJob(resolvedSceneInput(source,{width:side,height:side,origin:[0,0],tolerance:.05,maxPixels:1e7,maxSourceBytes:1e7}));
+ for(const work of [job,raster]){let done=false;for(let at=0;!done&&at<1e6;at++)done=work.advance(4096,stock(4096)).done;expect(done).toBe(true);}
+ const pages=job.result(),[actual]=await pdfPages([Buffer.concat(Array.from({length:pages.length},(_,index)=>Buffer.from(pages.at(index)!)))],side,side),painted=raster.result().pixels;
+ const reference=Uint8Array.from(painted,(value,at)=>at%4===3?255:Math.round(value*painted[at-at%4+3]!/255+255-painted[at-at%4+3]!));
+ expect(differing(reference,new Uint8Array(reference.length).fill(255),16)).toBeGreaterThan(0.2);
+ expect(differing(actual!,reference,16)).toBeLessThan(0.2);
+ expect(differing(actual!,reference,48)).toBeLessThan(0.1);
+},120000);

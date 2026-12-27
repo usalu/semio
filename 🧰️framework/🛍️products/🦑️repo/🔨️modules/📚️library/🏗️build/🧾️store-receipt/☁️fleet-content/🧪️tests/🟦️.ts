@@ -1,6 +1,6 @@
 import {afterAll,expect,test} from "bun:test";
 import {createHash} from "node:crypto";
-import {existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {startRemoteCacheServerV1} from "../../../🌐️remote-cache/🖥️server/🟦️.ts";
@@ -8,6 +8,8 @@ import {startNxFlightV1} from "../../../🌐️remote-cache/🧶️nx/🚦️sin
 import {httpRemoteExecutionContentV1,type RemoteExecutionContentV1} from "../../../🌐️remote-execution/🗄️content/🟦️.ts";
 import {encodeStoreReceiptV1,observeStoreContentV1,storeTreeDigestV1,verifyStoreReceiptV1} from "../../🟨️.mjs";
 import {FLEET_CONTENT_POLICY_V1,fleetContentFromEnvironmentV1,fleetContentTextV1,parseStoreTreeManifestV1,publishStoreReceiptContentV1,restoreStoreReceiptContentV1,storeReceiptLinkPlanV1,storeTreeManifestV1} from "../🟦️.ts";
+
+import executableFixture from "./executables.json" with {type:"json"};
 
 const scratch:string[]=[],stops:Array<()=>Promise<void>>=[],TOKEN="fleet-token";
 const directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`fleet-content-${label}-`));scratch.push(path);return path;};
@@ -144,4 +146,26 @@ test("mixed receipts transfer workspace entries without reading or restoring a R
  const {store}=await serve(),made=await produce("mixed-producer"),locator="published/0123456789abcdefabcd/prototype",decoy=join(made.root,...locator.split("/"));mkdirSync(decoy,{recursive:true});writeFileSync(join(decoy,"artifact"),"decoy");const observed=await observeStoreContentV1(made.root,decoy),receipt={...made.receipt,entries:[...made.receipt.entries,{...observed,store:"rust" as const,kind:"directory" as const,path:locator}]};writeFileSync(made.file,encodeStoreReceiptV1(receipt));
  const published=await publishStoreReceiptContentV1({workspaceRoot:made.root,receipt:made.file,store});expect(published.state).toBe("skipped");expect(published.reason).toBe("Rust store requires issued compiler backing");expect(published.uploaded).toBeGreaterThan(0);expect(await store.content.missing(store.instance,[{hash:sha("decoy"),size:5}],new AbortController().signal)).toHaveLength(1);
  const consumer=directory("mixed-consumer"),result=await restoreStoreReceiptContentV1({workspaceRoot:consumer,receipt,store});expect(result).toMatchObject({state:"partial",entries:2,reason:"Rust store requires issued compiler backing"});expect(existsSync(join(consumer,...locator.split("/")))).toBe(false);expect(treeFiles(join(consumer,made.base))).toEqual(treeFiles(join(made.root,made.base)));
+});
+
+test.skipIf(process.platform === "win32")("fleet restore preserves only attested executable files after verifying the bytes", async () => {
+ const {store}=await serve(),root=directory("executable-producer"),consumer=directory("executable-consumer");
+ const {base,files}=executableFixture;
+ const publication=join(root,base);mkdirSync(publication,{recursive:true});
+ for(const row of files){const path=join(publication,row.path);writeFileSync(path,row.text);chmodSync(path,row.executable?0o755:0o644);}
+ const entry={...await observeStoreContentV1(root,publication),executables:files.filter(row=>row.executable).map(row=>base+"/"+row.path)};
+ const receipt={version:1 as const,project:"@p/native-tool",target:"release-tool",entries:[entry],links:[]};
+ const file=join(root,"receipt.json");writeFileSync(file,encodeStoreReceiptV1(receipt));
+ expect((await publishStoreReceiptContentV1({workspaceRoot:root,receipt:file,store})).state).toBe("published");
+ expect((await restoreStoreReceiptContentV1({workspaceRoot:consumer,receipt,store})).state).toBe("restored");
+ for(const row of files){
+  const restored=join(consumer,base,row.path);
+  expect(readFileSync(restored,"utf8")).toBe(row.text);
+  expect((lstatSync(restored).mode&0o111)!==0).toBe(row.executable);
+ }
+ expect((await verifyStoreReceiptV1(consumer,receipt,"digest")).state).toBe("valid");
+ const restored=join(consumer,base,"tool");chmodSync(restored,0o644);
+ expect((await verifyStoreReceiptV1(consumer,receipt,"digest")).state).toBe("invalid");
+ expect((await restoreStoreReceiptContentV1({workspaceRoot:consumer,receipt,store})).state).toBe("restored");
+ expect(lstatSync(restored).mode&0o111).not.toBe(0);
 });

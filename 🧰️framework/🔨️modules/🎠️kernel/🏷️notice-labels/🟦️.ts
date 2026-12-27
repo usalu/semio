@@ -13,7 +13,11 @@ import { CARRIER_FAULT_CODES, carriedRefusalIdentifier, faultNoticeText, fillFau
 export const HISTORY_NOTICE_LABELS = [
   { code: "toolTransaction.open", en: "A tool is still recording — finish or cancel it first.", de: "Ein Werkzeug zeichnet noch auf — zuerst abschließen oder abbrechen." },
   { code: "toolTransaction.unknown", en: "The tool's recording has already ended.", de: "Die Aufzeichnung des Werkzeugs ist bereits beendet." },
-  { code: "history.full", en: "This document's history is full ({n} edits).", de: "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen)." },
+  { code: "history.full", en: "This document's history is full ({n} edits). This change was not made; saving and exporting still work.", de: "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen). Diese Änderung wurde nicht vorgenommen; Speichern und Exportieren funktionieren weiterhin." },
+  { code: "history.nearly-full", en: "This document's history is {n} % full. At 100 % no further changes are recorded; save or export your work.", de: "Der Verlauf dieses Dokuments ist zu {n} % voll. Bei 100 % werden keine weiteren Änderungen aufgezeichnet; speichere oder exportiere deine Arbeit." },
+  { code: "history.read-only", en: "This document holds more history than can be edited here. It is open read-only: you can view, save and export it.", de: "Dieses Dokument hat mehr Verlauf, als hier bearbeitet werden kann. Es ist schreibgeschützt geöffnet: du kannst es ansehen, speichern und exportieren." },
+  { code: "history.peer-full", en: "Someone else's change does not fit because this document's history is full. It is not shown here, so this view may be out of date; their copy still holds it.", de: "Eine Änderung von jemand anderem passt nicht mehr, weil der Verlauf dieses Dokuments voll ist. Sie wird hier nicht angezeigt, diese Ansicht ist daher möglicherweise veraltet; bei der anderen Person ist sie noch vorhanden." },
+  { code: "history.hub-full", en: "The shared document's history is full. Your change was not accepted and has been taken back.", de: "Der Verlauf des geteilten Dokuments ist voll. Deine Änderung wurde nicht angenommen und zurückgenommen." },
   { code: "history.edit-not-applied", en: "The edit was recorded, but the document does not show it.", de: "Die Änderung wurde gespeichert, aber das Dokument zeigt sie nicht." },
   { code: "history.redo-not-shown", en: "This change is not part of the checked-out checkpoint. Switch to its line to redo it.", de: "Diese Änderung gehört nicht zum ausgecheckten Prüfpunkt. Zum Wiederholen zur zugehörigen Linie wechseln." },
   { code: "history.replaying", en: "History is still replaying — wait for it or cancel it first.", de: "Der Verlauf wird noch neu angewendet — abwarten oder zuerst abbrechen." },
@@ -27,6 +31,9 @@ export const HISTORY_NOTICE_LABELS = [
   { code: "history.checkout-waits-for-writer", en: "Checkout waits for the running analysis to finish — try again in a moment.", de: "Der Checkout wartet, bis die laufende Analyse beendet ist — gleich erneut versuchen." },
   { code: "history.checkout-unchanged", en: "The document already shows this checkpoint — there is nothing to check out.", de: "Das Dokument zeigt diesen Checkpoint bereits — es gibt nichts auszuchecken." },
   { code: "history.nothing-to-commit", en: "There is nothing to commit — make an edit first.", de: "Es gibt nichts festzuschreiben — zuerst etwas ändern." },
+  { code: "history.nothing-to-undo", en: "There is nothing to undo.", de: "Es gibt nichts rückgängig zu machen." },
+  { code: "history.undo-of-another-author", en: "Nothing of yours is left to undo: another author made the remaining changes, and only that author can undo them.", de: "Nichts Eigenes mehr rückgängig zu machen: Die übrigen Änderungen stammen von einem anderen Autor und lassen sich nur von diesem rückgängig machen." },
+  { code: "history.nothing-to-redo", en: "There is nothing of yours to redo.", de: "Es gibt nichts Eigenes zu wiederholen." },
 ] as const;
 
 /** 🔔️ The `{en, de}` notice of a history-lane refusal `code`; `undefined` for any other code. */

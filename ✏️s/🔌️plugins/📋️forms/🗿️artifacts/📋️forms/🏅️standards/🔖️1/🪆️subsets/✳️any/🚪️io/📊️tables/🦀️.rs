@@ -249,6 +249,15 @@ fn questions(steps: &[FormStep]) -> impl Iterator<Item = &FormQuestion> {
     steps.iter().flat_map(|step| &step.blocks)
 }
 
+/// 🗝️ Preserves the first stored answer for each question named in a response.
+fn first_answers(response: &FormsResponse) -> HashMap<&str, &FormsAnswer> {
+    let mut answers = HashMap::with_capacity(response.answers.len());
+    for answer in &response.answers {
+        answers.entry(answer.question_id.as_str()).or_insert(answer);
+    }
+    answers
+}
+
 /// 🗂️ The answerable questions of the form, then every question only stored answers still name.
 fn answer_ids(snapshot: &FormsSnapshot) -> Vec<String> {
     let mut seen = HashSet::new();
@@ -266,6 +275,7 @@ pub fn response_table(snapshot: &FormsSnapshot) -> (Vec<Vec<String>>, Vec<TableI
     let mut rows = vec![fixed.map(|column| (*column).to_string()).chain(ids.iter().map(|id| answer_column(id))).collect::<Vec<_>>()];
     let mut issues = Vec::new();
     for response in &snapshot.responses {
+        let answers = first_answers(response);
         let mut row = vec![response.id.clone(), response.submitted_at.to_string(), response.definition_version.clone()];
         if scored {
             let reached = crate::schema::response::report::scoring::score(&snapshot.definition, &response.answers);
@@ -273,7 +283,7 @@ pub fn response_table(snapshot: &FormsSnapshot) -> (Vec<Vec<String>>, Vec<TableI
             row.push(reached.map_or_else(String::new, |reached| reached.maximum.to_string()));
         }
         for id in &ids {
-            let Some(answer) = response.answers.iter().find(|answer| &answer.question_id == id) else {
+            let Some(answer) = answers.get(id.as_str()) else {
                 row.push(String::new());
                 continue;
             };
@@ -427,18 +437,18 @@ fn merge_definition(merged: &mut Merged, sheet: &str, header: &Header<'_>, rows:
 }
 
 fn merge_responses(merged: &mut Merged, base: &FormsSnapshot, sheet: &str, header: &Header<'_>, rows: &[Vec<String>]) {
-    let mut table = base.clone();
-    table.definition.steps.clone_from(&merged.steps);
-    let known: HashMap<String, (String, String)> = base
+    let known: HashMap<&str, (&str, &str)> = base
         .responses
         .iter()
-        .flat_map(|response| response.answers.iter().map(|answer| (answer.question_id.clone(), (answer.label.clone(), answer.kind.clone()))))
-        .chain(questions(&merged.steps).map(|question| (question.id.clone(), (question.label.clone(), question.kind.clone()))))
+        .flat_map(|response| response.answers.iter().map(|answer| (answer.question_id.as_str(), (answer.label.as_str(), answer.kind.as_str()))))
+        .chain(questions(&merged.steps).map(|question| (question.id.as_str(), (question.label.as_str(), question.kind.as_str()))))
         .collect();
     let answer_columns: Vec<(usize, &str)> = header.columns.iter().enumerate().filter(|(_, column)| !RESPONSE_COLUMNS.contains(column) && !SCORE_COLUMNS.contains(column)).map(|(index, column)| (index, column_question(column))).collect();
     for (_, id) in answer_columns.iter().filter(|(_, id)| !known.contains_key(*id)) {
         merged.issues.push(TableIssue::row(sheet, 1, format!("unknown column \"{id}\" is ignored"), format!("unbekannte Spalte \"{id}\" wird ignoriert")));
     }
+    let mut held = HashMap::new();
+    for response in &base.responses { held.entry(response.id.as_str()).or_insert(response); }
     let mut seen = HashSet::new();
     for (index, row) in rows.iter().enumerate() {
         let number = index + 2;
@@ -455,13 +465,16 @@ fn merge_responses(merged: &mut Merged, base: &FormsSnapshot, sheet: &str, heade
             refuse(format!("responseId \"{id}\" is already used above"), format!("responseId \"{id}\" wurde bereits verwendet"));
             continue;
         }
-        if let Some(existing) = base.responses.iter().find(|response| response.id == id) {
+        if let Some(existing) = held.get(id.as_str()) {
             let same = header.cell(row, "submittedAt").is_none_or(|cell| cell == existing.submitted_at.to_string())
                 && header.cell(row, "definitionVersion").is_none_or(|cell| cell == existing.definition_version)
-                && answer_columns.iter().filter(|(_, question)| known.contains_key(*question)).all(|(column, question)| {
-                    let cell = row.get(*column).map_or("", String::as_str);
-                    cell == existing.answers.iter().find(|answer| answer.question_id == *question).map(|answer| value_cell(&answer.value, &answer.kind)).unwrap_or_default()
-                });
+                && {
+                    let answers = first_answers(existing);
+                    answer_columns.iter().filter(|(_, question)| known.contains_key(*question)).all(|(column, question)| {
+                        let cell = row.get(*column).map_or("", String::as_str);
+                        cell == answers.get(*question).map(|answer| value_cell(&answer.value, &answer.kind)).unwrap_or_default()
+                    })
+                };
             if !same {
                 refuse(format!("response \"{id}\" already exists with other values; submissions are immutable"), format!("Antwort \"{id}\" existiert bereits mit anderen Werten; Einsendungen sind unveränderlich"));
             }
@@ -477,7 +490,7 @@ fn merge_responses(merged: &mut Merged, base: &FormsSnapshot, sheet: &str, heade
             .filter_map(|(column, question)| {
                 let (label, kind) = known.get(*question)?;
                 let value = cell_value(row.get(*column).map_or("", String::as_str), kind)?;
-                Some(FormsAnswer { question_id: (*question).to_string(), label: label.clone(), kind: kind.clone(), value })
+                Some(FormsAnswer { question_id: (*question).to_string(), label: (*label).to_owned(), kind: (*kind).to_owned(), value })
             })
             .collect();
         let response = FormsResponse { id, submitted_at, definition_version, answers };
@@ -543,9 +556,25 @@ pub fn merge_snapshot(base: &FormsSnapshot, other: &FormsSnapshot) -> Merged {
 
 /// 🔀️ Adds the submissions `base` does not hold; a held identity is never added twice and never overwritten.
 fn merge_submissions(merged: &mut Merged, base: &FormsSnapshot, incoming: &[FormsResponse]) {
+    enum Location { Held(usize), Added(usize) }
+    let mut known = HashMap::new();
+    for (index, response) in base.responses.iter().enumerate() {
+        known.entry(response.id.clone()).or_insert(Location::Held(index));
+    }
+    for (index, response) in merged.responses.iter().enumerate() {
+        known.entry(response.id.clone()).or_insert(Location::Added(index));
+    }
     for response in incoming {
-        match base.responses.iter().chain(&merged.responses).find(|existing| existing.id == response.id) {
-            None => merged.responses.push(response.clone()),
+        let existing = match known.get(&response.id) {
+            Some(Location::Held(index)) => Some(&base.responses[*index]),
+            Some(Location::Added(index)) => Some(&merged.responses[*index]),
+            None => None,
+        };
+        match existing {
+            None => {
+                known.insert(response.id.clone(), Location::Added(merged.responses.len()));
+                merged.responses.push(response.clone());
+            }
             Some(existing) if existing == response => {}
             Some(_) => merged.issues.push(TableIssue::new(format!("response \"{}\" already exists with other values; submissions are immutable", response.id), format!("Antwort \"{}\" existiert bereits mit anderen Werten; Einsendungen sind unveränderlich", response.id))),
         }
@@ -588,6 +617,142 @@ fn tsv_grid(text: &str) -> Vec<Vec<String>> {
 
 fn unreadable(format: &str, detail: impl std::fmt::Display) -> TableIssue {
     TableIssue::new(format!("the {format} file cannot be read: {detail}"), format!("die {format}-Datei ist nicht lesbar: {detail}"))
+}
+
+
+/// 📋️ Whether a filename names one of the retained delimited readers.
+pub fn is_delimited_table(name: &str) -> bool {
+    name.rsplit_once('.').is_some_and(|(_, extension)| extension.eq_ignore_ascii_case("csv") || extension.eq_ignore_ascii_case("tsv"))
+}
+
+/// 📐️ A UTF-8 suffix that retains the complete original input.
+struct DelimitedText { source: String, start: usize }
+impl AsRef<str> for DelimitedText {
+    fn as_ref(&self) -> &str { &self.source[self.start..] }
+}
+
+struct PendingTsvField { at: usize, end: usize, scalar: Option<usize>, value: String }
+
+enum DelimitedParser {
+    Csv {
+        cursor: semio_s_artifact_stdio_csv::standards::v_rfc4180::subsets::any::io::text::snapshot::CsvRecordCursor<'static>,
+        records: std::vec::IntoIter<CsvRecord>,
+        fields: Option<std::vec::IntoIter<CsvField>>,
+        row: Vec<String>,
+        parsed: bool,
+    },
+    Tsv {
+        cursor: semio_s_artifact_stdio_tsv::standards::iana::subsets::any::io::text::snapshot::TsvCursor<DelimitedText>,
+        field: Option<PendingTsvField>,
+        row: Vec<String>,
+    },
+}
+
+/// 🧵️ Stages delimited rows over granted parser, field and row work before one final merge.
+pub struct DelimitedTableReader {
+    parser: Option<DelimitedParser>,
+    rows: Vec<Vec<String>>,
+    complete: bool,
+}
+
+impl DelimitedTableReader {
+    /// 📥️ Takes a UTF-8 CSV or TSV file without copying its decoded text.
+    pub fn new(name: &str, bytes: Vec<u8>) -> Result<Self, TableIssue> {
+        use semio_s_artifact_stdio_csv::standards::v_rfc4180::subsets::any::io::text::snapshot::{CsvParseInput, CsvRecordCursor};
+        use semio_s_artifact_stdio_tsv::standards::iana::subsets::any::io::text::snapshot::TsvCursor;
+        let extension = name.rsplit_once('.').map(|(_, extension)| extension.to_ascii_lowercase()).unwrap_or_default();
+        if extension != "csv" && extension != "tsv" { return Err(unreadable(&extension, "not a delimited table")); }
+        let text = String::from_utf8(bytes).map_err(|error| unreadable(&extension, error.utf8_error()))?;
+        let start = text.len() - text.trim_start_matches('\u{feff}').len();
+        let parser = if extension == "csv" {
+            let end = text.len();
+            let cursor = CsvRecordCursor::new_range(CsvParseInput::Owned(text), start..end, end).map_err(|_| unreadable("csv", "invalid input range"))?;
+            DelimitedParser::Csv { cursor, records: Vec::new().into_iter(), fields: None, row: Vec::new(), parsed: false }
+        } else {
+            DelimitedParser::Tsv { cursor: TsvCursor::new(DelimitedText { source: text, start }), field: None, row: Vec::new() }
+        };
+        Ok(Self { parser: Some(parser), rows: Vec::new(), complete: false })
+    }
+
+    /// ⏭️ Advances parser and row assembly by no more than the supplied logical work grant.
+    pub fn advance(&mut self, grant: usize) -> Result<bool, TableIssue> {
+        use semio_s_artifact_stdio_csv::standards::v_rfc4180::subsets::any::io::text::snapshot::CsvCursorState;
+        use semio_s_artifact_stdio_tsv::standards::iana::subsets::any::io::text::snapshot::TsvCursorEvent;
+        if self.complete { return Ok(true); }
+        let Some(parser) = self.parser.as_mut() else { return Err(unreadable("table", "reader cancelled")); };
+        let mut remaining = grant;
+        while remaining > 0 {
+            match parser {
+                DelimitedParser::Csv { cursor, records, fields, row, parsed } => {
+                    if let Some(items) = fields {
+                        if let Some(field) = items.next() { row.push(field.value); }
+                        else { self.rows.push(std::mem::take(row)); *fields = None; }
+                        remaining -= 1;
+                    } else if let Some(record) = records.next() {
+                        *fields = Some(record.fields.into_iter());
+                        remaining -= 1;
+                    } else if *parsed {
+                        self.complete = true;
+                        return Ok(true);
+                    } else {
+                        let before = cursor.consumed();
+                        let state = cursor.advance(remaining);
+                        let consumed = cursor.consumed() - before;
+                        remaining -= consumed.max(1);
+                        *records = cursor.take_records().into_iter();
+                        *parsed = state == CsvCursorState::Complete;
+                        if state == CsvCursorState::Cancelled { return Err(unreadable("csv", "reader cancelled")); }
+                    }
+                }
+                DelimitedParser::Tsv { cursor, field, row } => {
+                    if let Some(pending) = field {
+                        if pending.at == pending.end {
+                            row.push(std::mem::take(&mut pending.value));
+                            *field = None;
+                            remaining -= 1;
+                            continue;
+                        }
+                        let source = cursor.source();
+                        let byte = source.as_bytes()[pending.at];
+                        if byte.is_ascii() { pending.value.push(char::from(byte)); }
+                        else { pending.scalar.get_or_insert(pending.at); }
+                        pending.at += 1;
+                        if let Some(start) = pending.scalar {
+                            if source.is_char_boundary(pending.at) {
+                                pending.value.push_str(&source[start..pending.at]);
+                                pending.scalar = None;
+                            }
+                        }
+                        remaining -= 1;
+                        continue;
+                    }
+                    let step = cursor.advance(remaining);
+                    if step.work == 0 { return Err(unreadable("tsv", "reader made no progress")); }
+                    remaining -= step.work;
+                    match step.event {
+                        Some(TsvCursorEvent::Field { start, end }) => *field = Some(PendingTsvField { at: start, end, scalar: None, value: String::new() }),
+                        Some(TsvCursorEvent::Row) => self.rows.push(std::mem::take(row)),
+                        Some(TsvCursorEvent::End { .. }) => { self.complete = true; return Ok(true); }
+                        None => {}
+                    }
+                }
+            }
+        }
+        Ok(false)
+    }
+
+    /// 🛑️ Discards all staged rows before publication.
+    pub fn cancel(&mut self) {
+        self.parser = None;
+        self.rows.clear();
+        self.complete = false;
+    }
+
+    /// 📦️ Performs the unchanged merge after every row has been staged.
+    pub fn finish(self, base: &FormsSnapshot) -> Result<Merged, TableIssue> {
+        if !self.complete { return Err(unreadable("table", "reader is not complete")); }
+        Ok(merge_grids(base, &[(String::new(), self.rows)]))
+    }
 }
 
 /// 📥️ Merges the file `name` into `base`, choosing the format by its extension.

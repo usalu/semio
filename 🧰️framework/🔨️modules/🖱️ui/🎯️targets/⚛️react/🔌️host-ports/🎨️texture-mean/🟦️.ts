@@ -36,18 +36,23 @@ function index(value: number, size: number, wrap: TextureWrap): number {
 
 /** 🧮️ Sums a textured primitive triangle by triangle. */
 export class TextureMean {
+  private readonly columns: number;
+  private readonly rows: number;
+  private readonly wrapU: TextureWrap;
+  private readonly wrapV: TextureWrap;
+  private readonly sums: Float64Array;
   private readonly covered = [0, 0, 0, 0];
   private readonly sampled = [0, 0, 0, 0];
   private area = 0;
 
   private constructor(
-    private readonly columns: number,
-    private readonly rows: number,
-    private readonly wrapU: TextureWrap,
-    private readonly wrapV: TextureWrap,
+    columns: number,
+    rows: number,
+    wrapU: TextureWrap,
+    wrapV: TextureWrap,
     /** ➕️ Per row `columns + 1` running sums of premultiplied linear red, green, blue and alpha. */
-    private readonly sums: Float64Array,
-  ) {}
+    sums: Float64Array,
+  ) { this.columns = columns; this.rows = rows; this.wrapU = wrapU; this.wrapV = wrapV; this.sums = sums; }
 
   /** 🏗️ Reduces a texture, yielding every few rows. */
   static *prepare({ width, height, data }: TexturePixels, wrapU: TextureWrap, wrapV: TextureWrap): Generator<void, TextureMean> {

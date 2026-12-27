@@ -125,6 +125,10 @@ self.addEventListener("message", async (event) => {
         timings.guestEnteredAtEpochMs = hopEpochNow();
         // 🧩️ A reactor turn admits at most ONE event (reactor.wit poll); the host sends every event as its own crossing (the lifecycle ui-acknowledgements do), so a batch is a host defect.
         if (admitted.length > 1) throw new Error("actor-poll.event-count: a crossing carries at most one event; send each event as its own crossing");
+        const originalDriveSource = actor.api.originalSource;
+        const grantWallMs = Number(msg.budget.wallMs);
+        const grantedUntilUs = originalDriveSource.operationClockUs() + BigInt(Math.ceil(shardTurnDriveBudgetMs(grantWallMs, GUEST_TURN_COST_MS) * 1000));
+        const driveDeadline = grantedUntilUs < originalDriveSource.deadlineUs ? grantedUntilUs : originalDriveSource.deadlineUs;
         let result = await actor.api.poll(admitted, msg.commandPage, undefined, msg.budget);
         // 🚚️ THE worker-owned MoreWork drive. A \`more-work\` answer that carried nothing is not a
         // message for the host — it is the guest asking to be pumped, and in the browser the host
@@ -139,15 +143,11 @@ self.addEventListener("message", async (event) => {
         // \`shardTurnDriveSteps\`/\`shardTurnDriveBudgetMs\` — the wall the host GRANTED for this
         // crossing divided by what one turn MEASURES — never from the reactor's own 8 ms executor
         // slice, which is smaller than one whole turn and therefore admitted no further turn at all.
-        const originalDriveSource = actor.api.originalSource;
-        const remainingUs = originalDriveSource.deadlineUs - originalDriveSource.operationClockUs();
-        const grantWallMs = Number(remainingUs > 0n ? remainingUs : 0n) / 1000;
         // 🚚️ The WALL bounds this drive; \`DRIVE_STEP_CEILING\` is the hard backstop against an
         // unbounded loop, and \`shardTurnDriveSteps\` is the grant's derived EXPECTATION, reported so
         // the host can read what one crossing was meant to cover.
         const driveSteps = DRIVE_STEP_CEILING;
         const driveExpectedSteps = shardTurnDriveSteps(grantWallMs, GUEST_TURN_COST_MS);
-        const driveDeadline = originalDriveSource.deadlineUs;
         let drivePolls = 0;
         const heldCommand = !msg.commandPage;
         let driveStopped = shardTurnStatusTag(result) === "more-work" ? (shardTurnCarriesNothing(result, heldCommand) ? (msg.batched === true ? "batched" : "") : "carried") : "idle";
@@ -263,7 +263,7 @@ self.addEventListener("message", async (event) => {
     // it is a yield the client replays, so it never reaches \`onActorTrap\`.
     const retryableLifecycle = kind === "turn" && retryableLifecycleTurn(error, msg.events, msg.commandPage);
     if (retryableLifecycle) console.log(\`shard worker: retryable lifecycle deadline on \${faultPhase} for actor \${actorId}; receipt retained, replaying next tick\`);
-    else reportWorkerFault("handler", error, null);
+    else if (error?.refusedTurn !== true) reportWorkerFault("handler", error, null);
     const terminalActor = !retryableLifecycle && (kind === "turn" || kind === "frame") && requestActor && actors.get(actorId) === requestActor && requestActor.activationGeneration === msg.activationGeneration && requestActor.api.isTerminalPollError?.(error)
       ? { actorId, activationGeneration: requestActor.activationGeneration }
       : undefined;

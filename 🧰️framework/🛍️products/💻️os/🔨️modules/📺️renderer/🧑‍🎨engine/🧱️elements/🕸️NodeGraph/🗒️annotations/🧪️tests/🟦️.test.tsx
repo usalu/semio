@@ -150,6 +150,19 @@ describe("annotation layer", () => {
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
+
+  it("routes keyboard intents without editing a read-only annotation", () => {
+    for (const row of fixture.keyRoutes) {
+      const onEdit = vi.fn(), onClipboard = vi.fn();
+      const mounted = render(<AnnotationLayer {...props} editable={row.editable} onEdit={onEdit} onClipboard={onClipboard} />);
+      fireEvent.keyDown(mounted.container.querySelector("[data-annotation-entry='frame-a']")!, {key:row.key,ctrlKey:row.ctrlKey ?? false});
+      expect(onEdit.mock.calls[0]?.[0]?.[0]?.operation ?? null).toBe(row.operation);
+      expect(onClipboard.mock.calls[0]?.[0] ?? null).toBe(row.clipboard);
+      expect(Boolean(mounted.container.querySelector("[data-annotation-editor='frame-a']"))).toBe(row.editor);
+      mounted.unmount();
+    }
+  });
+
   it("creates from the canvas key and opens the editor on what arrived", () => {
     const onEdit = vi.fn(), onRequested = vi.fn();
     const tree = (json: string, request: { kind: "canvasComment"; known: Set<string> } | null) => (

@@ -1,6 +1,8 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import fixture from "./🧫️fixtures/⌨️grid-selection.json";
+import Ajv2020 from "ajv/dist/2020";
+import rendererSchema from "../../../../🧬️schema/🔣️.json";
 import { gridTargets, gridKeyIndex } from "../⌨️keyboard/🟦️";
 
 test("world grid keyboard sequence matches the shared fixture and SQLite target order", () => {
@@ -19,4 +21,10 @@ test("world grid keyboard sequence matches the shared fixture and SQLite target 
   expect(gridKeyIndex(0, 0, "ArrowRight")).toBeNull();
   expect(gridKeyIndex(0, targets.length, "Tab")).toBeNull();
   db.close();
+});
+
+test("world grid keyboard labels match the renderer interaction schema", () => {
+  const validate = new Ajv2020().compile(rendererSchema.$defs.World3dInstanceInteractionV1);
+  expect(fixture.instances.every((instance) => validate(instance))).toBe(true);
+  expect(validate(fixture.malformedLabel)).toBe(false);
 });

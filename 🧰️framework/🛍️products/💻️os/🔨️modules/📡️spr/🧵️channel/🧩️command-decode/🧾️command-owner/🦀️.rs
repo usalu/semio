@@ -39,7 +39,7 @@ pub(super) enum PagedAppCommandDecodeState {
     ResolveConflictResolution { seq: u64, conflict_id: Option<String> },
     ViewOpsConfig { seq: u64, held: u64 },
     ViewOpsDraft { seq: u64, held: u64, config_ops: Option<Vec<u8>> },
-    LoadDocumentArchive { seq: u64, merge: bool, decode: PagedDocumentArchiveDecode },
+    LoadDocumentArchive { seq: u64, tag: u8, decode: PagedDocumentArchiveDecode },
     DocumentArchiveOperation { seq: u64, kind: u8 },
     ProjectionCapture { seq: u64, kind: u8 },
     MediaExportSubmitPort { seq: u64 },
@@ -123,7 +123,7 @@ impl DecodedAppCommandOwner {
             return (true, 0, 0);
         };
         if self.archive_close.is_none() && self.close_stage == 0 {
-            if let AppCommand::LoadDocumentArchive { archive, .. } | AppCommand::MergeDocumentArchive { archive, .. } = command {
+            if let AppCommand::LoadDocumentArchive { archive, .. } | AppCommand::MergeDocumentArchive { archive, .. } | AppCommand::CopyDocumentArchive { archive, .. } = command {
                 self.archive_close = Some(PagedDocumentArchiveDecode::closing(std::mem::take(archive)));
             }
         }

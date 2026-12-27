@@ -2411,6 +2411,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-vector",
  "semio-framework-3d-collision",
+ "semio-framework-3d-inertia",
  "semio-framework-3d-mesh-clipping",
  "semio-framework-3d-mesh-contract",
  "semio-framework-3d-mesh-document",
@@ -3066,6 +3067,7 @@ dependencies = [
  "semio-framework-3d-mesh-contract",
  "semio-framework-3d-mesh-document",
  "semio-framework-3d-mesh-operations-kernel",
+ "semio-framework-3d-mesh-reconstruction",
  "semio-framework-value",
 ]
 
@@ -11535,6 +11537,7 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-hash",
  "semio-framework-job",
+ "semio-framework-job-receiving",
  "semio-framework-pack-json",
  "semio-framework-schema-registry",
  "semio-framework-trace",

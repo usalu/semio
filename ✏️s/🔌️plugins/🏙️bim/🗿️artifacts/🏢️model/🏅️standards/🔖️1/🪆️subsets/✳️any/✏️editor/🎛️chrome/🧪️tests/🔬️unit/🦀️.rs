@@ -122,7 +122,7 @@ async fn every_window_with_gestures_has_a_labelled_entry_field_wired_to_the_type
         assert_eq!(engagement.input.is_some(), expected, "{kind}");
         if let Some(input) = engagement.input {
             assert_eq!(input.id.as_deref(), Some("window.entry"));
-            assert_eq!(input.placeholder.as_deref(), Some("Eingabe: x, y · @dx, dy · Länge<Winkel · Länge"), "the placeholder is German");
+            assert_eq!(input.placeholder.as_deref(), Some("Eingabe: x; y · @dx; dy · Länge<Winkel · Länge"), "the placeholder is German");
             let actions = [&input.on_change, &input.on_submit, &input.on_abort].map(|action| action.as_ref().map(|action| action.action.clone()));
             assert_eq!(actions, [Some("engagementInput".to_string()), Some("engagementSubmit".to_string()), Some("canvasEscape".to_string())]);
         }

@@ -5,6 +5,30 @@
     "de"
   ],
   "messages": {
+    "releaseSet.origin": {
+      "en": "Name the author of the set with --origin.",
+      "de": "Den Urheber des Satzes mit --origin nennen."
+    },
+    "releaseSet.none": {
+      "en": "{origin} has no held set here.",
+      "de": "Von {origin} wird hier kein Satz zurückgehalten."
+    },
+    "releaseSet.list": {
+      "en": "{origin} never completed this set: {count} file(s) are held back on this machine.",
+      "de": "{origin} hat diesen Satz nicht vollendet: {count} Datei(en) werden auf dieser Maschine zurückgehalten."
+    },
+    "releaseSet.member": {
+      "en": "  {path}",
+      "de": "  {path}"
+    },
+    "releaseSet.confirm": {
+      "en": "Nothing was released. Releasing applies half a change: check the list, then run `repo replica release-set --origin={origin} --count={count}`.",
+      "de": "Nichts wurde freigegeben. Die Freigabe wendet eine halbe Änderung an: die Liste prüfen, dann `repo replica release-set --origin={origin} --count={count}` ausführen."
+    },
+    "releaseSet.released": {
+      "en": "Released {count} file(s) of {origin}: the replica applies them on its next turns.",
+      "de": "{count} Datei(en) von {origin} freigegeben: das Replikat wendet sie in den nächsten Runden an."
+    },
     "selfcheck.ok": {
       "en": "Self-check passed: {modules} modules load, {schemas} schemas compile, {texts} text catalogues are complete in all languages.",
       "de": "Selbstprüfung bestanden: {modules} Module laden, {schemas} Schemas übersetzen sich, {texts} Textkataloge sind in allen Sprachen vollständig."
@@ -70,8 +94,8 @@
       "de": "Das Manifest verlor das Vertrauen vor {seconds} s ({kind}); Build-Werkzeuge prüfen jede Datei selbst, bis die nächsten Durchläufe es verifiziert haben."
     },
     "status.health.finding": {
-      "en": "Waiting for you ({kind}, {origin}, {count}): run `repo replica confirm` (own deletes) or `repo replica confirm --origin={origin}` (quarantined peer deletes); see health.json for the full sentence.",
-      "de": "Wartet auf Sie ({kind}, {origin}, {count}): `repo replica confirm` (eigene Löschungen) oder `repo replica confirm --origin={origin}` (unter Quarantäne gestellte Löschungen eines Peers) ausführen; der volle Satz steht in health.json."
+      "en": "Finding ({kind}, {origin}, {count}): {detail}",
+      "de": "Befund ({kind}, {origin}, {count}): {detail}"
     },
     "status.health.failure": {
       "en": "Recurring failures of kind {kind}: {count} times, last {seconds} s ago.",
@@ -1104,6 +1128,14 @@
     "sets.cancel.rolled-back": {
       "en": "Change set {set} failed at {path} and was rolled back: none of its files changed.",
       "de": "Änderungspaket {set} scheiterte bei {path} und wurde zurückgerollt: keine seiner Dateien hat sich geändert."
+    },
+    "status.health.finding.publish-paused": {
+      "en": "Finding ({kind}, {origin}, {count}): {detail} To confirm the paused own deletions, run `repo replica confirm`.",
+      "de": "Befund ({kind}, {origin}, {count}): {detail} Um die pausierten eigenen Löschungen zu bestätigen, `repo replica confirm` ausführen."
+    },
+    "status.health.finding.apply-quarantined": {
+      "en": "Finding ({kind}, {origin}, {count}): {detail} To confirm the quarantined peer deletions, run `repo replica confirm --origin={origin}`.",
+      "de": "Befund ({kind}, {origin}, {count}): {detail} Um die unter Quarantäne gestellten Löschungen des Peers zu bestätigen, `repo replica confirm --origin={origin}` ausführen."
     }
   }
 }

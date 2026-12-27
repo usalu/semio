@@ -1,14 +1,7 @@
 use super::*;
 
-#[semio_framework_async_macros::async_test]
-async fn definition_declares_the_editable_mesh_window_kit() {
-    let def = definition();
-    assert_eq!(def.id, MeshWindowKit::KIND_ID);
-    assert!(def.actions.is_empty());
-}
-
-#[semio_framework_async_macros::async_test]
-async fn render_produces_a_scene_node_for_the_default_document() {
-    let document = GltfSnapshot::default();
-    let _node = render(&document);
+#[test]
+fn the_viewport_declares_the_three_gizmos_and_the_selection_domain() {
+    let definition = definition();
+    assert_eq!((definition.id.as_str(), definition.body_key.as_str(), definition.utilities.len(), definition.interactions.len()), (WINDOW_KIND_ID, BODY_KEY, 3, 1));
 }

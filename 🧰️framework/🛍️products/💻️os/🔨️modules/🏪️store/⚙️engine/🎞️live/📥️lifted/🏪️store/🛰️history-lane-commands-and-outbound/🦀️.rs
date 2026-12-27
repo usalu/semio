@@ -84,6 +84,7 @@ where
             let dependencies = store_log.checkpoint_origin(&checkpoint_id).into_iter().collect();
             let envelope = store_log.transition_envelope(&semio_os_spr::HistoryTransition::Branch { alternative_id, name, checkpoint_id }, dependencies, Vec::new(), clock);
             store_log.admit_history_shape(std::slice::from_ref(&envelope))?;
+            store_log.admit_transition_room(1)?;
             store_live.insert_transition(store_log, envelope.clone());
             store_log.dag.seed_applied(envelope.mutation_id.clone()).map_err(|error| VcsError::ValidationFailed(error.to_string()))?;
             store_log.clock = clock;
@@ -119,6 +120,10 @@ where
             let transaction_id = open.transaction.id.clone();
             retire_operations::<P, Mutation>(mutations);
             return Err(VcsError::TransactionOpen { transaction_id });
+        }
+        if let Err(error) = store_log.admit_edit_room(mutations.len()) {
+            retire_operations::<P, Mutation>(mutations);
+            return Err(error);
         }
         let started_at = now_iso();
         let pre_snapshot = Arc::clone(&*store_live.current);

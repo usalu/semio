@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "pluginId": "stdio-text",
+  "packageId": "semio:stdio-text",
+  "version": "0.1.0",
+  "nativeCodecs": [
+    {
+      "artifactKind": "s.stdio.html",
+      "artifactSchema": "stdio.html",
+      "packSchemaHash": "563a275178326c5e528ca2c6a9c5c4b4da8b7e0c83af5d6d49b0ea5b8b0b3e0d",
+      "factoryId": "stdio.native.html.v1",
+      "extension": "html",
+      "protocolSourceSha256": "563a275178326c5e528ca2c6a9c5c4b4da8b7e0c83af5d6d49b0ea5b8b0b3e0d"
+    },
+    {
+      "artifactKind": "s.stdio.json",
+      "artifactSchema": "stdio.json",
+      "packSchemaHash": "d6934119d75ee476e8935e7381ce17d6306238a8393cb47ade63a1ea5e5d362a",
+      "factoryId": "stdio.native.json.v1",
+      "extension": "json",
+      "protocolSourceSha256": "6882b4def7703800898fd56b237591148e901da200174ac102682d63f647c0b5"
+    },
+    {
+      "artifactKind": "s.stdio.txt",
+      "artifactSchema": "stdio.txt",
+      "packSchemaHash": "d416b7a0cf81eff01de894166b9c30e77106920a106bc8406807f9187b519536",
+      "factoryId": "stdio.native.txt.v1",
+      "extension": "txt",
+      "protocolSourceSha256": "d416b7a0cf81eff01de894166b9c30e77106920a106bc8406807f9187b519536"
+    },
+    {
+      "artifactKind": "s.stdio.xml",
+      "artifactSchema": "stdio.xml",
+      "packSchemaHash": "f49c2064c8186e50901760fc7be69d1ae1ad52978c53a084bceb38975809ceb5",
+      "factoryId": "stdio.native.xml.v1",
+      "extension": "xml",
+      "protocolSourceSha256": "f49c2064c8186e50901760fc7be69d1ae1ad52978c53a084bceb38975809ceb5"
+    }
+  ],
+  "openTargets": [
+    {
+      "artifactKind": "s.stdio.json",
+      "artifactSchema": "stdio.json",
+      "packSchemaHash": "d6934119d75ee476e8935e7381ce17d6306238a8393cb47ade63a1ea5e5d362a",
+      "factoryId": "stdio.native.json.v1",
+      "extension": "json",
+      "role": "editor",
+      "surfaceId": "stdio.json.editor",
+      "protocolSourceSha256": "6882b4def7703800898fd56b237591148e901da200174ac102682d63f647c0b5"
+    }
+  ],
+  "publication": "committed",
+  "hubBundle": "withheld",
+  "componentAdmission": {
+    "status": "absent",
+    "limitBytes": 1073741824
+  }
+}

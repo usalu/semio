@@ -157,6 +157,11 @@ impl ArtifactEngine {
             }
         }
 
+        let fresh = batch.envelopes.iter().filter(|envelope| !self.applied.contains_key(&envelope.mutation_id.0)).count();
+        if fresh != 0 && (self.applied.len() + fresh) as u64 > self.config.limits.max_document_operations {
+            return Err(DbError::Rejected { policy: options.policy, worst: semio_framework_diagnostic::Severity::Error, messages: vec![protocol::MutationMessage::error("history.hub-full", "the document holds as many operations as a replica can")] });
+        }
+
         let mut batch_ids: HashSet<String> = HashSet::new();
         let mut written: HashMap<String, protocol::MutationId> = HashMap::new();
         let mut planned: Vec<(&protocol::MutationEnvelope, PlannedEntries)> = Vec::new();

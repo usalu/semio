@@ -17,8 +17,13 @@ export type ArtifactWriteControlV1 = ArtifactControlV1 & Readonly<{ progress(don
 
 /** 🚫️ A refusal of the port that names its code and why, so the requester can show both. */
 export class ArtifactAccessErrorV1 extends Error {
-  constructor(readonly code: string, readonly reason: string) {
+  readonly code: string;
+  readonly reason: string;
+
+  constructor(code: string, reason: string) {
     super(`${code}: ${reason}`);
+    this.code = code;
+    this.reason = reason;
     this.name = "ArtifactAccessErrorV1";
   }
 }

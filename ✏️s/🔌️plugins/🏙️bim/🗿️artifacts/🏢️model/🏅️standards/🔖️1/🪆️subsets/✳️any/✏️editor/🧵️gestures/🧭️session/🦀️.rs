@@ -162,6 +162,7 @@ pub struct ToolContext<'a> {
     pub identity: Option<u64>,
     pub caches: std::cell::RefCell<ToolCaches>,
     pub entry: &'a str,
+    pub decimal_comma: bool,
     pub snaps_off: u16,
     /// 👁️ Whether the window shows an element besides its hide and isolate lists (view filters, storey, design options), and the key of what that depends on.
     pub admits: Option<&'a dyn Fn(&str) -> bool>,
@@ -181,7 +182,7 @@ pub struct ToolContext<'a> {
 
 impl<'a> ToolContext<'a> {
     pub fn new(snapshot: &'a ModelSnapshot, inference: &'a ModelInference, surface: Surface, authoring_seed: &str) -> Self {
-        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None, identity: None, caches: Default::default(), entry: "", snaps_off: 0, admits: None, admits_key: "", options: &[], hidden: &[], isolated: &[], eye: None, on_view: None, section: None, entered: "", working: "" }
+        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None, identity: None, caches: Default::default(), entry: "", decimal_comma: false, snaps_off: 0, admits: None, admits_key: "", options: &[], hidden: &[], isolated: &[], eye: None, on_view: None, section: None, entered: "", working: "" }
     }
 
     /// 🪜️ The storey a plan or world tool draws on.

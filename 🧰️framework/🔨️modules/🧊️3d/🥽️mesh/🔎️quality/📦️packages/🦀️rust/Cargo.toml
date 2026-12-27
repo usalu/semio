@@ -16,6 +16,7 @@ maxActiveLines = 4000
 [lib]
 path = "../../🦀️.rs"
 [dependencies]
+semio-framework-3d-inertia = { path = "../../../../🛞️inertia/📦️packages/🦀️rust" }
 semio-framework-3d-mesh-document = { path = "../../../📄️document/📦️packages/🦀️rust" }
 semio-framework-value.workspace = true
 semio-framework-value-derive.workspace = true

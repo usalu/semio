@@ -4,3 +4,15 @@
 @source "./🧱️elements";
 @source "../../../../../🔨️modules/🖼️canvas/🎨️react-renderer";
 @source "../../../../../🔨️modules/♾️infinite/🌍️world/🎨️r3f";
+
+[data-ui-node-key="trinity-rewriting.after.step-announcement"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

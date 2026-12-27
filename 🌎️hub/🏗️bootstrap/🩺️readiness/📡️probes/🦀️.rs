@@ -13,7 +13,11 @@ pub async fn get_healthz(State(state): State<HubState>) -> impl IntoResponse {
 }
 
 pub async fn get_readyz(State(state): State<HubState>) -> impl IntoResponse {
+    let catalog = state.catalog_current.snapshot();
     let mut readiness = (*state.readiness).clone();
+    if let Some(verified) = &catalog.verified_catalog {
+        readiness = readiness.with_live_catalog(verified.open_target_count() > 0, catalog.inference_runtime.is_some());
+    }
     readiness.artifact_cas_sweeper.ready = state.artifact_maintenance.healthy();
     if !readiness.artifact_cas_sweeper.ready {
         readiness.status = "not-ready";

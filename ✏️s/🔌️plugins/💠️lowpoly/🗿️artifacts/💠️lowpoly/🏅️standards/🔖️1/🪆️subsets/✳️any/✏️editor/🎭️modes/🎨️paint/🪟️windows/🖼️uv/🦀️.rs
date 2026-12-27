@@ -3,7 +3,7 @@
 
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
 use semio_s_artifact_lowpoly_lowpoly_kit::{framing::{UV_CAMERA_PARAM, UV_FIT_PARAM}, lowpoly_window_action, utility_param_slider};
-use semio_s_artifact_lowpoly_lowpoly_options::{self as options, select::SelectState};
+use semio_s_artifact_lowpoly_lowpoly_options::select::SelectState;
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
 use semio_s_artifact_lowpoly_lowpoly_view::{utility_param_bool, utility_params_value, MESH_INTERACTION_DOMAIN};
 use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::LOWPOLY_UV_CANVAS_EXTENT;
@@ -34,7 +34,7 @@ pub fn definition() -> WindowKindDefinition {
         icon_id: "layout-grid".into(),
         options: WindowOptions { measures: Vec::new(), engagement: WindowEngagementSlot::None },
         actions: Vec::new(),
-        utilities: ["uvSelect", "uvLasso", "uvMove", "uvRotate", "uvScale", "brush", "eraser", "fill", "eyedropper"].iter().map(|id| UtilityRef::from(*id)).collect(),
+        utilities: ["uvSelect", "uvLasso", "uvMove", "uvRotate", "uvScale"].iter().map(|id| UtilityRef::from(*id)).collect(),
         interactions: Vec::new(),
         params_schema: None,
         artifact_snapshot_schema: None,
@@ -71,7 +71,7 @@ pub fn window_measures(config: &LowpolyConfig, labels: &LowpolyLabels, side: usi
         on_change: None,
         children,
     };
-    let mut measures = vec![
+    let measures = vec![
         group("uv-view", labels.uv_view, vec![
             toggle("uv-checker", "grid-3x3", labels.uv_checker, "uvChecker", false),
             toggle("uv-stretch", "scaling", labels.uv_stretch, "uvStretch", false),
@@ -117,7 +117,6 @@ pub fn window_measures(config: &LowpolyConfig, labels: &LowpolyLabels, side: usi
             button("uv-distribute-v", "minus", labels.uv_distribute_v, "distributeUv", Some(("axis", "v"))),
         ]),
     ];
-    measures.extend([options::paint_params_brush::measure(config, labels), options::paint_params_eraser::measure(config, labels), options::paint_params_fill::measure(config, labels)]);
     measures
 }
 //#endregion 🔖️Definition
@@ -314,7 +313,7 @@ pub fn render(window: &UvWindow<'_>, labels: &LowpolyLabels) -> semio_plugin::Ui
     let fitted = utility_params_value(window.config).get(UV_FIT_PARAM).and_then(Value::as_u64).unwrap_or(0) as u32;
     let framing = camera.is_none().then_some(semio_plugin::Canvas2dFraming { revision: fitted.wrapping_add(1), bounds: [-half, -half, half, half], padding: 16.0 });
     let [camera_x, camera_y, zoom] = camera.unwrap_or([0.0, 0.0, 1.0]);
-    scene_surface(LOWPOLY_PLAY_SURFACE_UV, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene { framing, camera_x, camera_y, zoom, layers_json: Value::Array(layers(window)).to_string(), snapshot: None, tool_run_trace: None, raster_sources_json: None, overlay_layers_json: None, lanes: Vec::new() }, labels.surface_uv.as_str(), None)
+    scene_surface(LOWPOLY_PLAY_SURFACE_UV, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene { framing, camera_x, camera_y, zoom, layers_json: Value::Array(layers(window)).to_string(), snapshot: None, tool_run_trace: None, raster_sources_json: None, selection_outline_json: None, overlay_layers_json: None, lanes: Vec::new() }, labels.surface_uv.as_str(), None)
 }
 //#endregion 🔖️Scene
 

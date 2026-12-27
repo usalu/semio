@@ -19,9 +19,14 @@ import { LANGUAGE_NAMES, OFFERED, inEveryLanguage, resolveLanguage, translator }
 import { Bar, Button, ButtonLink, Segmented, SharedBorderRow, SharedBorderRowCell, asCells, cn } from "../../../🔨️modules/🪟️chrome/🟦️.tsx";
 import { useBreakpoint, type Breakpoint } from "../../../🔨️modules/🥞️levels/🟦️.tsx";
 import { RootLevel } from "../../../🔨️modules/🏠️overview/🟦️.tsx";
+import { isWorkspace, warmWorkspace } from "../../../🔨️modules/🏠️overview/🦥️pages/🟦️.tsx";
 import { ArchiveStore, browserStorage, useArchiveState, type StorageArea, type Theme } from "../../../🔨️modules/💾️persistence/🟦️.ts";
 import { CatalogStore, bundledCatalog, type AssetCheck, type CatalogSource } from "../../../🔨️modules/📚️catalog/🟦️.ts";
-import { formatAddress, parentRoute, recallParams, routePath, useAddress } from "../../../🔨️modules/🗺️routing/🟦️.ts";
+import { requirePreloadRecovery, watchIntentPreload } from "../../../🔨️modules/⚡️intent-preload/🟦️.ts";
+import { warmModel } from "../../../🔨️modules/🧊️spatial/🚪️gate/🟦️.tsx";
+import { warmAssetDetail } from "../../../🔨️modules/🔬️detail/🚪️gate/🟦️.tsx";
+import { warmAssetExports } from "../../../🔨️modules/🔬️detail/📤️export-panel/🪶️load/🟦️.ts";
+import { formatAddress, parentRoute, parseAddress, recallParams, routePath, useAddress, viewerFromParams } from "../../../🔨️modules/🗺️routing/🟦️.ts";
 import { pageTitle } from "../../../🔨️modules/🗺️routing/🏷️title/🟦️.ts";
 
 /** ⚙️ What a host may replace: storage (tests), the browser's language list, the catalog source and how the findings of an asset are found. */
@@ -157,7 +162,7 @@ function Navigation({ phone }: { readonly phone: boolean }): ReactElement {
       key: "pages",
       content: (
         <SharedBorderRow>
-          <a href="#/" data-staffage-nav-home="" data-shared-border-cell="" data-shared-border-state={route.page === "overview" ? "active" : undefined} aria-label={t("nav.home")} aria-current={route.page === "overview" ? "page" : undefined} className={cn("inline-flex min-h-6 items-center gap-single px-single text-sm font-semibold no-underline", route.page === "overview" ? "text-primary" : "text-foreground")}>
+          <a href="#/" data-staffage-nav-home="" data-shared-border-cell="" data-shared-border-state={route.page === "overview" ? "active" : undefined} aria-label={`${t("brand.short")}, ${t("nav.home")}`} aria-current={route.page === "overview" ? "page" : undefined} className={cn("inline-flex min-h-6 items-center gap-single px-single text-sm font-semibold no-underline", route.page === "overview" ? "text-primary" : "text-foreground")}>
             <span aria-hidden="true" className="font-serif text-lg leading-none">⌂</span>
             <span className="hidden sm:inline">{t("brand.short")}</span>
           </a>
@@ -199,13 +204,39 @@ function Shell({ breakpoint }: { readonly breakpoint: Breakpoint }): ReactElemen
   const { preferences } = useLocal();
   const main = useRef<HTMLElement>(null);
   const path = routePath(route);
-  const seen = useRef(path);
+  const seen = useRef(route);
   useEffect(() => {
     document.title = pageTitle(route, manifest, language, t);
   }, [route, manifest, language, t]);
   useEffect(() => {
-    if (seen.current !== path) main.current?.focus({ preventScroll: true });
-    seen.current = path;
+    const previous = seen.current;
+    seen.current = route;
+    if (routePath(previous) === path) return;
+    const returning = previous.page === "asset" && (route.page === "all" || (route.page === "category" && route.category === previous.category));
+    const href = returning ? formatAddress(previous) : null;
+    main.current?.focus({ preventScroll: true });
+    if (href === null || main.current === null) return;
+    const root = main.current;
+    let observer: MutationObserver | undefined;
+    const restore = (): boolean => {
+      if (document.activeElement !== root) return true;
+      const link = Array.from(root.querySelectorAll<HTMLAnchorElement>("a[href]")).find((candidate) => candidate.getAttribute("href") === href && candidate.closest("[inert], [aria-hidden='true']") === null && candidate.getClientRects().length > 0);
+      if (link === undefined) return false;
+      link.focus({ preventScroll: true });
+      if (document.activeElement !== link) return false;
+      const scroller = link.closest<HTMLElement>("[data-staffage-results]");
+      if (scroller !== null) {
+        const bounds = scroller.getBoundingClientRect();
+        const target = link.getBoundingClientRect();
+        if (target.bottom <= bounds.top || target.top >= bounds.bottom) link.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+      return true;
+    };
+    if (restore()) return;
+    observer = new MutationObserver(() => { if (restore()) observer?.disconnect(); });
+    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["inert", "aria-hidden", "class"] });
+    const timeout = window.setTimeout(() => observer?.disconnect(), 5000);
+    return () => { observer?.disconnect(); window.clearTimeout(timeout); };
   }, [path]);
   return (
     <Surface level="base" className="staffage-app flex min-h-0 flex-col overflow-hidden text-foreground" style={{ height: UI_AVAILABLE_HEIGHT }} lang={language} data-staffage-phone={phone ? "" : undefined} data-motion={reducedMotion ? "reduced" : "full"} data-playful={preferences.playful ? "on" : "off"}>
@@ -246,9 +277,17 @@ function Client(props: { readonly store: ArchiveStore; readonly catalog: Catalog
     else document.documentElement.lang = language;
   }, [language]);
   useEffect(() => {
-    void catalog.loadManifest();
-  }, [catalog]);
+    if (language !== undefined) void catalog.loadManifest();
+  }, [catalog, language]);
   useEffect(() => store.watch(window), [store]);
+  useEffect(() => watchIntentPreload(document, async (key, signal) => {
+    if (key === "model:figure") return warmModel("figure");
+    if (key === "model:playground") return warmModel("playground");
+    if (key === "export:asset") return warmAssetExports();
+    const workspace = key.startsWith("workspace:") ? key.slice("workspace:".length) : "";
+    if (isWorkspace(workspace)) return warmWorkspace(workspace);
+    if (key.startsWith("asset:")) await Promise.all([warmAssetDetail(), catalog.warmAsset(key.slice(6), signal)]);
+  }), [catalog]);
   const t = useMemo(() => (language === undefined ? undefined : translator(language)), [language]);
   if (language === undefined || t === undefined) {
     document.title = inEveryLanguage("brand.title").map((entry) => entry.text).join(" · ");
@@ -268,11 +307,25 @@ export function mountArchive(root: HTMLElement, options: ArchiveOptions = {}): (
   const catalog = new CatalogStore(options.catalog ?? bundledCatalog, options.check);
   bootstrapElementsSurfaceChromeDocument(store.getSnapshot().preferences.theme);
   const languages = options.languages ?? (typeof navigator === "undefined" ? [] : navigator.languages);
+  const startup = new AbortController();
+  const { route, params } = parseAddress(root.ownerDocument.defaultView?.location.hash ?? "");
+  if (resolveLanguage(store.getSnapshot().preferences.language, languages).language !== undefined) {
+    const pending = catalog.loadManifest();
+    if (isWorkspace(route.page)) void warmWorkspace(route.page).catch(requirePreloadRecovery);
+    if (route.page === "asset") {
+      void warmAssetDetail().catch(requirePreloadRecovery);
+      void pending.then(() => catalog.warmAsset(route.asset, startup.signal)).catch((error: unknown) => {
+        if (!startup.signal.aborted) requirePreloadRecovery(error);
+      });
+      if (viewerFromParams(params).viewpoint === "model") void warmModel("figure").catch(requirePreloadRecovery);
+    }
+    if (route.page === "playground" && route.tab === "model") void warmModel("playground").catch(requirePreloadRecovery);
+  }
   const reactRoot = createRoot(root);
   reactRoot.render(
     <StrictMode>
       <Client store={store} catalog={catalog} languages={languages} />
     </StrictMode>,
   );
-  return () => reactRoot.unmount();
+  return () => { startup.abort(); reactRoot.unmount(); };
 }

@@ -951,6 +951,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-control-contract",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-outcome",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-frame",
@@ -4651,6 +4652,7 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-store-one-item",
@@ -4768,6 +4770,7 @@ dependencies = [
 name = "semio-os-store-member-open-store"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-async",
  "semio-framework-dsl-record",
  "semio-framework-hash",
  "semio-framework-job",
@@ -7711,8 +7714,10 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-diagnostic",
  "semio-framework-job",
+ "semio-framework-job-receiving",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
@@ -8354,6 +8359,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-factory",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-projection",
  "semio-framework-value-snapshot-read",
@@ -9737,6 +9743,7 @@ dependencies = [
  "semio-s-artifact-stdio-ifc-declarations",
  "semio-s-artifact-stdio-ifc-geometry",
  "semio-s-artifact-stdio-ifc2x3-catalog",
+ "serde_json",
 ]
 
 [[package]]
@@ -9937,6 +9944,7 @@ dependencies = [
  "semio-s-artifact-stdio-ifc-declarations",
  "semio-s-artifact-stdio-ifc-geometry",
  "semio-s-artifact-stdio-ifc4-catalog",
+ "serde_json",
 ]
 
 [[package]]
@@ -10161,6 +10169,7 @@ dependencies = [
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-plugin-decl-staged-form",
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-ifc-4",
  "semio-s-artifact-stdio-ifc-4-model",
@@ -10298,86 +10307,6 @@ name = "semio-s-artifact-stdio-ifc2x3-catalog"
 version = "0.1.0"
 dependencies = [
  "semio-s-artifact-stdio-ifc-declarations",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-00",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-01",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-02",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-03",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-04",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-05",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-06",
- "semio-s-artifact-stdio-ifc2x3-catalog-functions-00",
- "semio-s-artifact-stdio-ifc2x3-catalog-rules-00",
- "semio-s-artifact-stdio-ifc2x3-catalog-types-00",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-01"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-02"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-03"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-04"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-05"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-06"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-functions-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-rules-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-types-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
 ]
 
 [[package]]
@@ -10385,210 +10314,10 @@ name = "semio-s-artifact-stdio-ifc4-catalog"
 version = "0.1.0"
 dependencies = [
  "semio-s-artifact-stdio-ifc-declarations",
- "semio-s-artifact-stdio-ifc4-catalog-entities-00",
- "semio-s-artifact-stdio-ifc4-catalog-entities-01",
- "semio-s-artifact-stdio-ifc4-catalog-entities-02",
- "semio-s-artifact-stdio-ifc4-catalog-entities-03",
- "semio-s-artifact-stdio-ifc4-catalog-entities-04",
- "semio-s-artifact-stdio-ifc4-catalog-entities-05",
- "semio-s-artifact-stdio-ifc4-catalog-entities-06",
- "semio-s-artifact-stdio-ifc4-catalog-entities-07",
- "semio-s-artifact-stdio-ifc4-catalog-entities-08",
- "semio-s-artifact-stdio-ifc4-catalog-functions-00",
- "semio-s-artifact-stdio-ifc4-catalog-rules-00",
- "semio-s-artifact-stdio-ifc4-catalog-types-00",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-01"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-02"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-03"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-04"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-05"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-06"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-07"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-08"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-functions-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-rules-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-types-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
 ]
 
 [[package]]
 name = "semio-s-artifact-stdio-ifc4x3-add2-catalog"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-00",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-01",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-02",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-03",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-04",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-05",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-06",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-07",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-08",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-09",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-functions-00",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-rules-00",
- "semio-s-artifact-stdio-ifc4x3-add2-catalog-types-00",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-01"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-02"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-03"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-04"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-05"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-06"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-07"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-08"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-entities-09"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-functions-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-rules-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4x3-add2-catalog-types-00"
 version = "0.1.0"
 dependencies = [
  "semio-s-artifact-stdio-ifc-declarations",
@@ -12179,6 +11908,7 @@ dependencies = [
  "semio-framework-icon-contract",
  "semio-framework-value",
  "semio-ui-contract",
+ "semio-ui-locale",
  "serde",
  "serde_json",
 ]

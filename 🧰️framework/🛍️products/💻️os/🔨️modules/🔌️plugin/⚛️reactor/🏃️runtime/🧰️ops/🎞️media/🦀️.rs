@@ -12,6 +12,11 @@ use serde_json::Value;
 use crate::ops_wire_limits::{find_instance, runtime_instance_cell};
 use semio_plugin_reactor_app::app_runtime_helpers::plugin_internal_fault;
 use semio_plugin_runtime_instances::inst_wire_frames::{with_instances_mut, with_instances_original_mut};
+
+#[cfg(test)]
+#[path="🧪️tests/🫴️encoder-lending/🦀️.rs"]
+mod encoder_lending_tests;
+
 /// 🎞️ Answers how one media import settled: applied at once, a stepped archive load pending for the host to poll, still pending until the next funded turn (app consumption or archive admission), or refused.
 pub enum MediaImport{Applied,Loading(protocol::DocumentArchiveLoadStatus),Pending,Refused(Fault)}
 /// 🎞️ WIT `consume-media` glue — decodes the incoming `media-artifact` (`descriptor-json` + `data`)
@@ -81,6 +86,55 @@ pub async fn plugin_retire_segmented_download<PA: PluginApp>(runtime: &PluginRun
     let mut instance = cell.host_instance().ok_or_else(|| plugin_internal_fault(format!("instance busy or poisoned: {instance_id}")))?;
     instance.app.retire_segmented_download(operation_id).await
 }
+/// 🫴️ Lends one media encoding the retirement, Work and construction ports its native encoder requires, all paid by the initiating turn: a command's identity control carries none of them.
+pub fn with_media_encoder<T,E:From<semio_framework_value::ValueError>+From<semio_framework_job::OriginalTurnFailure>>(native:&mut semio_framework_value::NativeEncodeControl<'_>,cx:&mut semio_framework_job::StepContext<'_>,operation:impl FnOnce(&mut semio_os_kernel::io::control::NativeSnapshotEncodeOwner<'_,'_>,&mut semio_framework_job::StepContext<'_>)->Result<T,E>)->Result<T,E>{
+    use semio_framework_job_receiving::{OriginalJobConstructionDriver,OriginalJobConstructionRecipient,OriginalJobWorkDriver,OriginalJobWorkRecipient};
+    use semio_framework_value_native_owned::native_decoding::{OriginalConstructionAuthority,OriginalWorkAuthority};
+    let grant=cx.retained_grant();
+    let fuel=cx.fuel_remaining();
+    let cancel=cx.cancel_token();
+    let mut recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();
+    let mut output=None;
+    let mut performed=semio_framework_value::retained_clone::RetainedCloneProgress::default();
+    let(lent,owned,work)={
+        let mut observe=|_:semio_framework_value::native_encoding::NativeEncodeProgress|native.checkpoint().is_ok();
+        let mut control=semio_framework_value::NativeEncodeControl::new(grant.maximum_capacity_bytes,&mut observe);
+        control.install_retirement_recipient(&mut recipient)?;
+        let mut ready=||!cancel.is_cancelled_now();
+        let(mut spent,mut received)=(Default::default(),Default::default());
+        let mut paying=OriginalJobConstructionRecipient::new(grant,Default::default(),&mut spent,&mut received);
+        let lent=OriginalConstructionAuthority::new(OriginalJobConstructionDriver).with_loan(&mut paying,|construction|OriginalWorkAuthority::new(OriginalJobWorkDriver).with_loan(&mut OriginalJobWorkRecipient::new(&fuel,&mut ready),|work|control.with_work_recipient(work,|control|control.with_construction_recipient(construction,|control|{
+            let mut encoder=semio_os_kernel::io::control::NativeSnapshotEncodeOwner::new(control,grant);
+            output=Some(operation(&mut encoder,cx));
+            performed=encoder.progress();
+            Ok::<_,semio_framework_value::ValueError>(())
+        })))).and_then(|inner|inner).and_then(|inner|inner);
+        (lent,control.owned_bytes(),control.actual_work())
+    };
+    let retired=retire_media_receiving(&mut recipient,cx);
+    if recipient.has_owner(){std::mem::forget(recipient)}
+    cx.consume_work(work);
+    cx.consume_retained(performed)?;
+    native.charge(owned)?;
+    retired?;
+    lent?;
+    output.ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"media encoder operation did not run"))?
+}
+
+/// ♻️ Closes the receiving frame a media encoding left in its return slot, as far as the initiating turn funds it.
+fn retire_media_receiving(recipient:&mut semio_framework_value::native_encoding::NativeEncodeRetirementRecipient,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
+    use semio_framework_value::ErasedSnapshotRetirement;
+    while recipient.has_owner(){
+        let grant=cx.retained_grant();
+        let Some((poll,_))=cx.with_original_effect(grant,|_,effect|recipient.close_step(grant.maximum_copy_bytes,effect))? else{break};
+        let semio_framework_value::RetainedWorkPoll::Complete(turn)=poll else{break};
+        let work=turn.work;
+        let step=semio_framework_job::receive_original_retained_work(cx,turn)?;
+        if work==0&&step.progress()==Default::default(){break}
+    }
+    Ok(())
+}
+
 /// 🎞️ WIT `produce-media` glue — dispatches to `PluginApp::produce_media` and encodes the result back
 /// into `(descriptor-json, data)` for the `media-artifact` WIT record. `_request_json` is reserved for
 /// future parameterized requests; unused by the SDK default (see `PluginApp::produce_media`).

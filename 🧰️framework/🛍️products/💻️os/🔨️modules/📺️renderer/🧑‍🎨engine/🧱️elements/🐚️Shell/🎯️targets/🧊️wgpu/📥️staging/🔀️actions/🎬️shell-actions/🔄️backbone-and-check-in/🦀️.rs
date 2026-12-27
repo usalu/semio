@@ -89,6 +89,9 @@ impl<'ctx> ActionsCtx<'ctx> {
             if patch.cursor >= self.history.history_cursor {
                 self.as_session().observe_history_time_travel(patch.time_travel.as_ref());
                 self.history.observe_history_reprojection(patch.reprojection.as_ref());
+                self.as_session().observe_history_room(patch.history_full_percent);
+                self.as_session().observe_history_peers(patch.history_peers_refused);
+                self.as_session().observe_history_read_only(patch.history_read_only);
             }
             if !fold_history_patch(&mut self.history.history_entries, &mut self.history.history_cursor, patch, false) {
                 return;

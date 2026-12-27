@@ -29,6 +29,7 @@ semio_ui_locale::app_labels! {
         brush: native_en "Surface brush", native_de "Flächenpinsel", reuse_en "Surface brush", reuse_de "Flächenpinsel";
         brush_radius: native_en "Radius", native_de "Radius", reuse_en "Radius", reuse_de "Radius";
         flip_normal: native_en "Flip normal", native_de "Normale umkehren", reuse_en "Flip normal", reuse_de "Normale umkehren";
+        custom_representations: native_en "Custom selection", native_de "Benutzerdefinierte Auswahl", reuse_en "Custom selection", reuse_de "Benutzerdefinierte Auswahl";
         show_all: native_en "All representations", native_de "Alle Darstellungen", reuse_en "All representations", reuse_de "Alle Darstellungen";
     }
 }

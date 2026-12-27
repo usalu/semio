@@ -22,6 +22,7 @@ pub fn plugin() -> Result<Plugin<LowpolyApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native("Lowpoly", "Lowpoly"))
         .version("0.1.0")
         .package_id("semio:lowpoly")
+        .tags(["3d-artifacts"])
         .declare_artifact(crate::artifacts::lowpoly::artifact::<LowpolyApps>())
         .editor_mutation_roster::<crate::editor::lowpoly::LowpolyPlayApp>()
         .viewer_mutation_roster::<crate::viewer::lowpoly::LowpolyViewer>()

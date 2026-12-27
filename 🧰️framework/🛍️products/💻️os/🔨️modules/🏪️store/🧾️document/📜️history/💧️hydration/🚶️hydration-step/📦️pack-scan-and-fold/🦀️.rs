@@ -2,6 +2,14 @@
 
 use super::*;
 
+fn source_owner_matches(source: Option<&OwnerRef>, target: Option<&OwnerRef>, archived_parent: Option<&str>) -> bool {
+    match (source, target, archived_parent) {
+        (Some(source), Some(target), Some(parent)) => source.parent.artifact_id == parent && source.parent.dialect == target.parent.dialect && source.slot == target.slot && source.child_id == target.child_id && target.parent.artifact_id != parent,
+        (source, target, None) => source == target,
+        _ => false,
+    }
+}
+
 impl<P, M> RetainedPersistedDocumentHydration<P, M>
 where
     P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
@@ -76,7 +84,8 @@ where
             },
             None => None,
         };
-        if !expected.matches(&history.doc_id,dialect) || history.schema != *schema || history_owner.as_ref() != self.owner.as_ref() {
+        let owner_matches = source_owner_matches(history_owner.as_ref(), self.owner.as_ref(), self.archived_parent_id.as_deref());
+        if !expected.matches(&history.doc_id,dialect) || history.schema != *schema || !owner_matches {
             return self.reject(MemberOpenDiagnostic::Identity);
         }
         if self.head.is_some() {
@@ -192,5 +201,22 @@ where
         if !progress.fits(child) { return self.reject(MemberOpenDiagnostic::Initialization); }
         if let Err(diagnostic) = semio_framework_os_store_member_open::record_member_step(cx, progress) { return self.reject(diagnostic); }
         PersistedDocumentHydrationStep::Pending(self.progress())
+    }
+}
+
+#[cfg(test)]
+mod copy_owner_tests {
+    use super::*;
+
+    #[test]
+    fn direct_rebind_checks_every_source_owner_component() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🔣️copy-owner.json")).unwrap();
+        for row in cases.as_array().unwrap() {
+            let dialect = |subset: &str| semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.test".into(), standard: "1".into(), subset: subset.into() };
+            let source = OwnerRef { parent: ArtifactRef { artifact_id: row["sourceParent"].as_str().unwrap().into(), dialect: dialect(row["sourceSubset"].as_str().unwrap()) }, slot: row["sourceSlot"].as_str().unwrap().into(), child_id: row["sourceChild"].as_str().unwrap().into() };
+            let target = OwnerRef { parent: ArtifactRef { artifact_id: row["destinationParent"].as_str().unwrap().into(), dialect: dialect("*") }, slot: "graph".into(), child_id: "child".into() };
+            assert_eq!(source_owner_matches(Some(&source), Some(&target), row["archivedParent"].as_str()), row["accepted"].as_bool().unwrap(), "{row}");
+        }
+        assert!(!source_owner_matches(None, None, Some("old")));
     }
 }

@@ -1,9 +1,8 @@
-import { domSizePx, uiSpacingLen, STYLING_DOM } from "@semio-tech/ui-styling";
 import * as React from "react";
 import { cn } from "../../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { loadingBorderStateClass, waitingBorderStateClass } from "../../../🔨️modules/🌀️status-border-presentation/🟦️.ts";
 import { type FlowBlock, FlowProvider, useFlow } from "../../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
-import { TreeContext, TreeAlignedRow, treeItemLabelStyle } from "../📏️row-alignment/🟦️.tsx";
+import { TreeValueRow, TreeContext, TreeAlignedRow, treeItemLabelStyle } from "../📏️row-alignment/🟦️.tsx";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import { windowMeasureTreeGroupLabelClass, windowMeasureTreeLeafLabelClass } from "../../../🔨️modules/🎨️chrome-class-names/🟦️.ts";
 import type { UiLabel } from "../../🎗️UiLabel/🟦️.tsx";
@@ -12,7 +11,6 @@ import { TreeBranchContent, TreeHoverPathRefreshContext } from "../🌲️branch
 import { hasNonEmptyChildren, useTreeOpenState } from "../🌿️state/🟦️.tsx";
 import { renderTreeRowIcon, treeFoldChevronIcon } from "../🎨️chrome/🟦️.tsx";
 
-const windowMeasureTreeValueColumnWidthPx = domSizePx("windowMeasureValueColumnUiSpacing");
 const windowMeasureTreeChromeClass = "text-tiny [&_[data-slot=select-trigger]]:h-small";
 const windowMeasureTreeRowClassName = "group hover:bg-hover-interactive-fill select-none min-h-tiny w-full min-w-0";
 
@@ -24,23 +22,8 @@ interface WindowMeasureTreeRowProps {
 }
 
 const WindowMeasureTreeRow: React.FC<WindowMeasureTreeRowProps> = ({ left, right, loading = false, waiting = false }) => (
-  <div
-    data-dim
-    data-slot="window-measure-tree-row"
-    data-loading={loading ? "true" : undefined}
-    data-waiting={waiting ? "true" : undefined}
-    className={cn("grid min-w-0 w-full items-center gap-double", windowMeasureTreeRowClassName, loadingBorderStateClass(loading) || waitingBorderStateClass(waiting))}
-    style={{ gridTemplateColumns: right === undefined ? "minmax(0, 1fr)" : `minmax(0, 1fr) ${uiSpacingLen(STYLING_DOM.windowMeasureValueColumnUiSpacing)}` }}
-  >
-    <div data-slot="window-measure-tree-row-left" className="relative min-w-0">
-      {left}
-    </div>
-    {right !== undefined ? (
-      <div data-slot="window-measure-tree-row-right" className="min-w-0">
-        {right}
-      </div>
-    ) : null}
-  </div>
+  <TreeValueRow slot="window-measure-tree-row" left={left} right={right} loading={loading} waiting={waiting}
+    className={cn(windowMeasureTreeRowClassName, loadingBorderStateClass(loading) || waitingBorderStateClass(waiting))} />
 );
 
 /** 🌳️ Root tree shell for the window measures rail (guide lines + indentation). */

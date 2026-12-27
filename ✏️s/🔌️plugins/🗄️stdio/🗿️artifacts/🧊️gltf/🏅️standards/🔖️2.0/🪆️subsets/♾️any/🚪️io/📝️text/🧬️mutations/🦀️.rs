@@ -6,7 +6,7 @@ pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.gram
 
 use crate::standards::v2_0::subsets::any::schema::mutations::GltfMutation;
 
-const GLTF_MUTATION_MAX_PAYLOAD_BYTES: usize = 64 * 1024;
+const GLTF_MUTATION_MAX_PAYLOAD_BYTES: usize = 64 * 1024 * 1024;
 
 /// 🎯️ One mutation applied through the central applier: the next snapshot, or the refusal's code and detail.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -176,7 +176,7 @@ use crate::standards::v2_0::subsets::any::schema::mutations::reorder_buffers::Re
 use crate::standards::v2_0::subsets::any::schema::mutations::reorder_cameras::ReorderCamerasMutation;
 use crate::standards::v2_0::subsets::any::schema::mutations::reorder_images::ReorderImagesMutation;
 use crate::standards::v2_0::subsets::any::schema::mutations::reorder_materials::ReorderMaterialsMutation;
-use crate::standards::v2_0::subsets::any::schema::mutations::reorder_meshs::ReorderMeshsMutation;
+use crate::standards::v2_0::subsets::any::schema::mutations::reorder_meshes::ReorderMeshesMutation;
 use crate::standards::v2_0::subsets::any::schema::mutations::reorder_morph_target_attributes::ReorderMorphTargetAttributesMutation;
 use crate::standards::v2_0::subsets::any::schema::mutations::reorder_morph_targets::ReorderMorphTargetsMutation;
 use crate::standards::v2_0::subsets::any::schema::mutations::reorder_node_children::ReorderNodeChildrenMutation;

@@ -11,6 +11,9 @@
         "meshId"
       ],
       "properties": {
+        "label": {
+          "type": "string"
+        },
         "id": {
           "type": "string",
           "minLength": 1

@@ -150,6 +150,8 @@ export interface Key {
 
 /** 🎚️ Orders record numbers by several integer keys, the most significant one first; records with equal keys keep their order. See https://en.wikipedia.org/wiki/Radix_sort. */
 export class Radix {
+  private readonly count: number;
+  private readonly keys: readonly Key[];
   order: Int32Array;
   private spare: Int32Array;
   private readonly buckets = new Int32Array(DIGITS);
@@ -160,7 +162,8 @@ export class Radix {
   private stage: "range" | "count" | "place" = "range";
   private at = 0;
 
-  constructor(private readonly count: number, private readonly keys: readonly Key[]) {
+  constructor(count: number, keys: readonly Key[]) {
+    this.count = count; this.keys = keys;
     this.order = new Int32Array(count);
     this.spare = new Int32Array(count);
     for (let record = 0; record < count; record++) this.order[record] = record;

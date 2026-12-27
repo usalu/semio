@@ -431,7 +431,7 @@
         "windowId": {
           "type": "string"
         },
-        "representationIds": {
+        "hiddenRepresentationIds": {
           "type": "array",
           "items": {
             "type": "string"

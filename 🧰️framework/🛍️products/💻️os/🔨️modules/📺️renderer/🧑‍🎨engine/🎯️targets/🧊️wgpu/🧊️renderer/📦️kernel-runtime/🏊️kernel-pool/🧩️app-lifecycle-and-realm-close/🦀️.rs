@@ -120,18 +120,41 @@ impl KernelPoolState {
     /// extension actors." `wasm_path` is always `<modules_root>/<plugin_id>/<file>.wasm`
     /// (`program_bridge::load_wasm_plugins`'s own layout convention), so the extensions' own
     /// wasm artifacts live as siblings under the same `modules_root`.
+    /// 🔍️ Compiles the verified bytes on the existing worker without activating an instance.
+    pub(super) async fn preflight_component(&mut self, owner: CreateAppRequestOwner, expected: [u8; 32], expected_bytes: Option<u64>, generation: Option<Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>) -> Result<(), ProgramFault> {
+        if generation.as_ref().is_some_and(|lease| !lease.is_usable_for(owner.plugin(), owner.path(), &expected)) { return Err("kernel: native generation authority unavailable".into()); }
+        let component = read_native_component(&owner.path()).await.map_err(|error| error.to_string())?;
+        if generation.as_ref().is_some_and(|lease| !lease.is_usable_for(owner.plugin(), owner.path(), &expected)) { return Err("kernel: native generation authority unavailable".into()); }
+        let bytes = component.bytes();
+        if expected_bytes.is_some_and(|length| bytes.len() as u64 != length) || semio_framework_hash::Sha256::digest(bytes) != expected {
+            return Err(format!("kernel: native component digest mismatch for {}", owner.plugin()).into());
+        }
+        let hash = PackageHash(*semio_framework_hash::hash(bytes).as_bytes());
+        match self.compile_serving_others(&owner, hash, component).await {
+            Ok(_) if generation.as_ref().is_none_or(|lease| lease.is_usable_for(owner.plugin(), owner.path(), &expected)) => Ok(()),
+            Ok(_) => Err("kernel: native generation authority unavailable".into()),
+            Err(kind) => Err(owner.into_failure(kind).into()),
+        }
+    }
+
     pub(super) async fn create_app(
-        &mut self, owner: CreateAppRequestOwner, purpose: semio_framework::kernel::ActorInstanceOpenPurpose,
+        &mut self, owner: CreateAppRequestOwner, purpose: semio_framework::kernel::ActorInstanceOpenPurpose, component_sha256: Option<[u8; 32]>, generation: Option<Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>,
     ) -> Result<u32, ProgramFault> {
         let (wasm_path,plugin_id,app_id,artifact_schema)=(owner.path(),owner.plugin(),owner.app(),owner.schema());
+        if generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(plugin_id, wasm_path, &digest))) { return Err("kernel: native generation authority unavailable".into()); }
         let replay_route_index = self.replay_routes.iter().position(Option::is_none).ok_or_else(|| "kernel: fixed replay route registry is full".to_string())?;
         let component = read_native_component(&wasm_path).await.map_err(|error|error.to_string())?;
         let bytes = component.bytes();
+        if component_sha256.is_some_and(|expected| semio_framework_hash::Sha256::digest(bytes) != expected) {
+            return Err(format!("kernel: native component digest mismatch for {plugin_id}").into());
+        }
+        if generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(plugin_id, wasm_path, &digest))) { return Err("kernel: native generation authority unavailable".into()); }
         let hash = PackageHash(*semio_framework_hash::hash(bytes).as_bytes());
         let plugin_digest = JobReplayRequest::from_spawn(&plugin_id, &[]).tool;
         let artifact_digest = JobReplayRequest::from_spawn(&app_id, &[]).tool;
         let compiled=match self.compile_serving_others(&owner,hash,component).await{Ok(compiled)=>compiled,Err(kind)=>return Err(owner.into_failure(kind).into())};
         let activation_budget=match owner.activation_budget().await{Ok(budget)=>budget,Err(kind)=>return Err(owner.into_failure(kind).into())};
+        if generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(plugin_id, wasm_path, &digest))) { return Err("kernel: native generation authority unavailable".into()); }
         let package_id=PackageId(plugin_id.to_owned());
         if !artifact_schema.is_empty() {
             let codec = semio_plugin_host::OwnedComponentDocumentCodec::try_new(self.guest_runtime.clone(), compiled.clone(), artifact_schema.to_owned()).map_err(|error| error.to_string())?;
@@ -156,6 +179,10 @@ impl KernelPoolState {
             )
             .await
             .map_err(|refusal| refusal.reason)?;
+        if generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(plugin_id, wasm_path, &digest))) {
+            self.runtime.unregister(actor).await.map_err(|error| error.to_string())?;
+            return Err("kernel: native generation authority unavailable".into());
+        }
         self.replay_routes[replay_route_index] = Some(MountedReplayRouteSeed { actor, plugin: plugin_digest, package: hash.0, window: u64::from(instance_id), artifact: artifact_digest });
         self.instances.insert(instance_id, actor);
         let assets = semio_plugin_host::package_assets::package_assets_beside_module(&wasm_path).map_err(|message| format!("kernel: package assets of `{plugin_id}`: {message}"))?;
@@ -174,7 +201,7 @@ impl KernelPoolState {
         first_turn.push(open);
         self.run_turn(actor, instance_id, first_turn).await?;
         if let Some(modules_root) = wasm_path.parent().and_then(|dir| dir.parent()) {
-            self.activate_extensions_of(&owner, &plugin_id, actor, modules_root).await;
+            self.activate_extensions_of(&owner, &plugin_id, actor, modules_root, generation.as_ref()).await;
         }
         Ok(instance_id)
     }
@@ -209,7 +236,7 @@ impl KernelPoolState {
     /// `intersect_capabilities` call still records the correctly-scoped grant kernel-side
     /// (`set_capabilities` below) so the intersection mechanism is exercised end-to-end and
     /// ready the moment a broker starts populating `parent_grants` for real.
-    async fn activate_extensions_of(&mut self, owner: &CreateAppRequestOwner, plugin_id: &str, parent: ActorId, modules_root: &std::path::Path) {
+    async fn activate_extensions_of(&mut self, owner: &CreateAppRequestOwner, plugin_id: &str, parent: ActorId, modules_root: &std::path::Path, generation: Option<&Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>) {
         let extensions = extensions_of(plugin_id);
         if extensions.is_empty() {
             return;
@@ -224,13 +251,26 @@ impl KernelPoolState {
                 crate::log_debug("kernel: parent replay route disappeared before extension activation");
                 break;
             };
+            let leased_source = generation.and_then(|lease| lease.active_source(&extension.extension_id));
+            if generation.is_some() && leased_source.is_none() { continue; }
             let extension_dir = modules_root.join(&extension.extension_id);
-            let extension_wasm_path=match find_wasm_artifact(&extension_dir).await{Ok(Some(path))=>path,Ok(None)=>{crate::log_debug(&format!("kernel: extension {} of {plugin_id} has no compiled wasm under {}, skipping",extension.extension_id,extension_dir.display()));continue},Err(error)=>{crate::log_debug(&format!("kernel: extension directory {} failed: {error}",extension_dir.display()));continue}};
-            let extension_bytes_owner=match read_native_component(extension_wasm_path.path()).await{
-                Ok(bytes)=>bytes,
-                Err(error)=>{crate::log_debug(&format!("kernel: failed reading extension {} wasm ({}): {error}",extension.extension_id,extension_wasm_path.path().display()));continue}
+            let fallback_source = if generation.is_none() {
+                match find_wasm_artifact(&extension_dir).await {
+                    Ok(Some(path)) => Some(path),
+                    Ok(None) => { crate::log_debug(&format!("kernel: extension {} of {plugin_id} has no compiled wasm", extension.extension_id)); continue; },
+                    Err(error) => { crate::log_debug(&format!("kernel: extension directory {} failed: {error}", extension_dir.display())); continue; }
+                }
+            } else { None };
+            let extension_path = leased_source.as_ref().map(|(path, _)| path.as_path()).or_else(|| fallback_source.as_ref().map(|path| path.path())).expect("extension source was selected");
+            if let (Some(lease), Some((_, digest))) = (generation, leased_source.as_ref()) { if !lease.is_active_for(&extension.extension_id, extension_path, digest) { continue; } }
+            let extension_bytes_owner = match read_native_component(extension_path).await {
+                Ok(bytes) => bytes,
+                Err(error) => { crate::log_debug(&format!("kernel: failed reading extension {} wasm: {error}", extension.extension_id)); continue; }
             };
-            let extension_bytes=extension_bytes_owner.bytes();
+            let extension_bytes = extension_bytes_owner.bytes();
+            if let (Some(lease), Some((_, digest))) = (generation, leased_source.as_ref()) {
+                if !lease.is_active_for(&extension.extension_id, extension_path, digest) || semio_framework_hash::Sha256::digest(extension_bytes) != *digest { continue; }
+            }
             let extension_hash = PackageHash(*semio_framework_hash::hash(extension_bytes).as_bytes());
             let extension_package_ref = PackageRef { package: extension.package.clone(), hash: extension_hash };
             let extension_compiled = self.guest_runtime.compile(&extension_package_ref, extension_bytes).await;
@@ -242,6 +282,7 @@ impl KernelPoolState {
                     continue;
                 }
             };
+            if let (Some(lease), Some((_, digest))) = (generation, leased_source.as_ref()) { if !lease.is_active_for(&extension.extension_id, extension_path, digest) { continue; } }
             let extension_ordinal = self.plugin_ordinal(&extension.extension_id);
             let extension_kind = ActorKind::Extension { plugin: PackageId(plugin_id.to_string()), extension_id: extension.extension_id.clone() };
             let activation_budget = match owner.activation_budget().await {
@@ -251,8 +292,12 @@ impl KernelPoolState {
                     continue;
                 }
             };
+            if let (Some(lease), Some((_, digest))) = (generation, leased_source.as_ref()) { if !lease.is_active_for(&extension.extension_id, extension_path, digest) { continue; } }
             match self.runtime.activate(extension.package.clone(), extension_ordinal, extension_kind, Lane::Background, None, ActivationEvent::Manual, &extension_compiled, &[] as &[BrokerCapabilityGrant], &activation_budget).await {
                 Ok(extension_actor) => {
+                    if let (Some(lease), Some((_, digest))) = (generation, leased_source.as_ref()) {
+                        if !lease.is_active_for(&extension.extension_id, extension_path, digest) { if let Err(error) = self.runtime.unregister(extension_actor).await { crate::log_debug(&format!("kernel: extension cleanup failed: {error}")); } continue; }
+                    }
                     self.replay_routes[replay_route_index] =
                         Some(MountedReplayRouteSeed { actor: extension_actor, plugin: JobReplayRequest::from_spawn(&extension.extension_id, &[]).tool, package: extension_hash.0, window: parent_route.window, artifact: parent_route.artifact });
                     let scoped_grants = intersect_capabilities(&parent_grants, &extension.capability_requests).await;
@@ -269,7 +314,7 @@ impl KernelPoolState {
     }
 
     /// 🧩️ LIVE extension activation: the runtime counterpart of [`Self::activate_extensions_of`] for an extension installed after its parent was created. Compiles the extension's wasm through the request's own bounded intake, activates it as `ActorKind::Extension` on the background lane with capabilities scoped to the live parent's grants, links it to the parent (closing the parent still cascades). Like the web registry's `activateExtensionsOf` and the startup cascade it sends NO `InstanceOpen` (an extension declares no app, so it never gets a `createApp` instance; `Event::Request` needs none); the returned id only addresses the actor for its close. The parent must be an instance of the declared host plugin. A second activation of an already-live extension id is refused; retiring is the ordinary `DestroyApp` of the returned instance.
-    pub(super) async fn activate_extension_live(&mut self, owner: CreateAppRequestOwner, activation: ExtensionActivation) -> Result<u32, ProgramFault> {
+    pub(super) async fn activate_extension_live(&mut self, owner: CreateAppRequestOwner, activation: ExtensionActivation, component_sha256: Option<[u8; 32]>, generation: Option<Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>) -> Result<u32, ProgramFault> {
         let ExtensionActivation { parent_instance, parent_plugin, extension } = activation;
         let parent = *self.instances.get(&parent_instance).ok_or_else(|| format!("kernel: extension {} has no live parent instance {parent_instance}", extension.extension_id))?;
         let declared_host = self.runtime.kernel().actor_record(parent).await.map(|record| matches!(&record.kind, ActorKind::PluginApp { plugin, .. } if plugin.0 == parent_plugin)).unwrap_or(false);
@@ -282,7 +327,9 @@ impl KernelPoolState {
         let replay_route_index = self.replay_routes.iter().position(Option::is_none).ok_or_else(|| "kernel: fixed replay route registry is full".to_string())?;
         let parent_route = self.replay_routes.iter().flatten().find(|route| route.actor == parent).copied().ok_or_else(|| "kernel: parent replay route disappeared before extension activation".to_string())?;
         let wasm_path = owner.path();
+        if generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(&extension.extension_id, wasm_path, &digest))) { return Err("kernel: native generation authority unavailable".into()); }
         let component = read_native_component(&wasm_path).await.map_err(|error| error.to_string())?;
+        if component_sha256.is_some_and(|digest| semio_framework_hash::Sha256::digest(component.bytes()) != digest) || generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(&extension.extension_id, wasm_path, &digest))) { return Err("kernel: native extension generation mismatch or unavailable".into()); }
         let hash = PackageHash(*semio_framework_hash::hash(component.bytes()).as_bytes());
         let compiled = match self.compile_serving_others(&owner, hash, component).await {
             Ok(compiled) => compiled,
@@ -292,6 +339,7 @@ impl KernelPoolState {
             Ok(budget) => budget,
             Err(kind) => return Err(owner.into_failure(kind).into()),
         };
+        if generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(&extension.extension_id, wasm_path, &digest))) { return Err("kernel: native generation authority unavailable".into()); }
         let instance_id = self.next_instance_id;
         super::activation_generation::take_mounted_instance(&mut self.next_instance_id).ok_or_else(|| ProgramFault::from("kernel: mounted instance identity exhausted"))?;
         let ordinal = self.plugin_ordinal(&extension.extension_id);
@@ -301,6 +349,10 @@ impl KernelPoolState {
             .activate(extension.package.clone(), ordinal, kind, Lane::Background, None, ActivationEvent::Manual, &compiled, &[] as &[BrokerCapabilityGrant], &activation_budget)
             .await
             .map_err(|refusal| refusal.reason)?;
+        if generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(&extension.extension_id, wasm_path, &digest))) {
+            self.runtime.unregister(actor).await.map_err(|error| error.to_string())?;
+            return Err("kernel: native generation authority unavailable".into());
+        }
         self.replay_routes[replay_route_index] = Some(MountedReplayRouteSeed { actor, plugin: JobReplayRequest::from_spawn(&extension.extension_id, &[]).tool, package: hash.0, window: u64::from(instance_id), artifact: parent_route.artifact });
         self.instances.insert(instance_id, actor);
         self.live_extensions.insert(extension.extension_id.clone(), instance_id);

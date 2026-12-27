@@ -90,6 +90,73 @@ async fn opening_by_head_equals_opening_by_replay_for_random_histories() {
     }
 }
 
+/// 🩹️ A head whose state does not decode is left aside: the pair opens by replay to the same document, undo included.
+#[semio_framework_async_macros::async_test]
+async fn a_pair_whose_head_does_not_decode_opens_by_replay() {
+    let mut store = demo_store("history-head", Some(0)).await;
+    apply(&mut store, vec![add(1)]).await;
+    apply(&mut store, vec![add(2)]).await;
+    let saved = store.snapshot_pack().await.expect("the pair saves");
+    let log = semio_os_spr::decode_history(&saved.spr, &semio_os_spr::DecodeOptions::default()).await.expect("history decodes");
+    let seal = semio_os_spr::HistorySeal { state: b"damaged", edits: log.edits.len(), transitions: log.transitions.len() };
+    let damaged = semio_os_spr::encode_history_sealed(&log, Some(seal), &semio_os_spr::EncodeOptions { write_backwards_section: true, ..Default::default() }).await.expect("history encodes");
+    let actor = store.local_actor_id().clone();
+    let mut reopened = opened(&saved.pack, &damaged, actor.clone()).await;
+    let mut replayed = opened(&saved.pack, &without_head(&saved.spr).await, actor).await;
+    assert_eq!(reopened.snapshot_ref().n, Some(3));
+    assert_eq!(observed(&mut reopened.0), observed(&mut replayed.0));
+    for store in [&mut reopened, &mut replayed] {
+        fixture_author(store, ArtifactCommand::Undo).await.expect("undo after reopening");
+    }
+    assert_eq!(observed(&mut reopened.0), observed(&mut replayed.0));
+}
+
+/// 🗞️ A pair saved by appending decodes like the pair written whole, after every step of random histories and after two
+/// thousand edits.
+#[semio_framework_async_macros::async_test]
+async fn a_pair_saved_by_appending_equals_the_whole_write() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let decoded = |spr: Vec<u8>| async move { semio_os_spr::decode_history(&spr, &semio_os_spr::DecodeOptions::default()).await.expect("history decodes") };
+    for seed in law["seeds"].as_array().unwrap().iter().map(|seed| seed.as_u64().unwrap()) {
+        let mut store = demo_store("history-head", Some(0)).await;
+        let mut state = seed;
+        for _ in 0..law["steps"].as_u64().unwrap() {
+            random_step(&mut store, &mut state).await;
+            let (pack, spr) = store.saved_pair().await.expect("the pair saves by appending");
+            let whole = store.snapshot_pack().await.expect("the pair saves whole");
+            assert_eq!(pack, whole.pack, "seed {seed}");
+            assert_eq!(decoded(spr).await, decoded(whole.spr).await, "seed {seed}");
+        }
+    }
+    let mut store = demo_store("history-head", Some(0)).await;
+    for edit in 1..=2_000 {
+        apply(&mut store, vec![add(1)]).await;
+        let (pack, spr) = store.saved_pair().await.expect("the pair saves by appending");
+        if edit % 500 == 0 {
+            assert_eq!(decoded(spr.clone()).await, decoded(store.snapshot_pack().await.expect("the pair saves whole").spr).await, "edit {edit}");
+            let actor = store.local_actor_id().clone();
+            assert_eq!(opened(&pack, &spr, actor).await.snapshot_ref().n, store.snapshot_ref().n, "edit {edit}");
+        }
+    }
+}
+
+/// 🌱️ A fresh pair opens to the same content with an empty history, and the store it came from keeps its own.
+#[semio_framework_async_macros::async_test]
+async fn a_fresh_pair_holds_the_same_content_and_no_event() {
+    let mut store = demo_store("history-head", Some(0)).await;
+    apply(&mut store, vec![add(1)]).await;
+    apply(&mut store, vec![add(2)]).await;
+    let whole = store.snapshot_pack().await.expect("the pair saves");
+    let (pack, spr) = store.fresh_pair().await.expect("a fresh pair");
+    let log = semio_os_spr::decode_history(&spr, &semio_os_spr::DecodeOptions::default()).await.expect("history decodes");
+    assert_eq!((log.edits.len(), log.transitions.len()), (0, 0));
+    let actor = store.local_actor_id().clone();
+    let mut fresh = opened(&pack, &spr, actor).await;
+    assert_eq!(fresh.snapshot_ref().n, store.snapshot_ref().n);
+    assert!(fresh.applied_edit_ids().is_empty());
+    assert_eq!(store.snapshot_pack().await.expect("the old pair saves").spr, whole.spr);
+}
+
 /// ➕️ Appending events to a saved pair keeps its head, which then leaves exactly the appended events to replay.
 #[semio_framework_async_macros::async_test]
 async fn appending_events_to_a_saved_pair_keeps_its_head() {

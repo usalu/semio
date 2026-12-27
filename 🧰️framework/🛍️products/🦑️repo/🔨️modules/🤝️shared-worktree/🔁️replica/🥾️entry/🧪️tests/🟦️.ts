@@ -7,10 +7,10 @@ import {applyQueue,closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV
 import {nativePromotionProofV1,nativePromotionHoldsV1,promoteNativeV1,gateCompanionsV1,gateClosureV1,runBootV1,nativeUpgradeHoldV1,rebaseliningV1,rebaselineAgeV1,bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {admitEntryScriptV1,entryDirectoryV1,entryGuardedV1,entryScriptPathV1,maintainEntryV1,migrateAgentV1,readEntryStateV1,requireEntryShapeV1} from "../🟦️.ts";
-import {running,scratch,sha,relative,put,fixture,sourceDirectory,program,sandbox,readerInstalled,readerSource,closureInstalled,closureSource,cleanEnvironment,temp,installWith,makeSource,startShim,until,ranOf,phaseOf,stopShim,supervisorFile,workingSupervisor,trampoline,reporting} from "./🧰️support.ts";
+import {endSandboxesV1,running,scratch,sha,relative,put,fixture,sourceDirectory,program,sandbox,readerInstalled,readerSource,closureInstalled,closureSource,cleanEnvironment,temp,installWith,makeSource,startShim,until,ranOf,phaseOf,stopShim,supervisorFile,workingSupervisor,trampoline,reporting} from "./🧰️support.ts";
 
 setDefaultTimeout(180_000);
-afterAll(()=>{for(const proc of running)try{proc.kill("SIGKILL");}catch{}for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+afterAll(endSandboxesV1);
 const failingSupervisor="import \"./does-not-exist.ts\";\nexport const x=1;\n";
 const slot=(base:string,digest:string):string=>base.endsWith(join("f","k"))?digest.slice(0,12):digest;
 const writeSnapshot=(codeDirectory:string,seed:string,body:string,tamper=false,createdMs=Date.now()):string=>{

@@ -38,15 +38,38 @@ const setActive = (utilityId: string, expectedGeneration: number): ActionDescrip
 describe("🎛️ Bounded utility palette", () => {
   afterEach(() => cleanup());
 
+  it("isolates selection options and notifications between windows", () => {
+    const { source, other, mode, untouched, events } = paletteFixture.isolation;
+    const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+    const calls = [0, 0];
+    const stop = [source, other].map((id, i) => scope.selection(id).subscribe(() => { calls[i] = calls[i]! + 1; }));
+    const options = (windowId: string) => createElement(SelectionUtilityOptions, { windowId, activeUtilityId: "select", declaredUtilityIds: ["select"], onAction: () => {} });
+    const view = render(createElement(ShellScopeProvider, { scope, children: createElement("div", null, options(source), options(other)) }));
+    const groups = within(view.container).getAllByRole("radiogroup");
+    expect(groups).toHaveLength(4);
+    expect(within(groups[0]!).getAllByRole("radio")).toHaveLength(1);
+    fireEvent.click(within(groups[1]!).getAllByRole("radio")[paletteFixture.selection.merges.indexOf(mode)]!);
+    expect(scope.selection(source).get()).toBe(mode);
+    expect(scope.selection(other).get()).toBe(untouched);
+    expect(within(groups[3]!).getAllByRole("radio")[0]!.getAttribute("aria-checked")).toBe("true");
+    expect(calls).toEqual(events);
+    stop.forEach(unsubscribe => unsubscribe());
+    scope.selection(other).set("subtractive");
+    scope.retireSelections(id => id === source);
+    expect(scope.selection(source).get()).toBe(paletteFixture.isolation.retired);
+    expect(scope.selection(other).get()).toBe("subtractive");
+  });
+
   for (const locale of paletteFixture.selection.locales) {
     it(`exposes mutually exclusive, named selection choices in ${locale}`, () => {
       const dispatched: ActionDescriptor[] = [];
       const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: locale as "en" | "de" });
       const view = render(createElement(ShellScopeProvider, { scope, children: createElement(UiI18nProvider, { instance: scope.i18n }, createElement(SelectionUtilityOptions, {
-        activeUtilityId: "selectMarquee", windowId: WINDOW_ID, generation: 13, onAction: action => dispatched.push(action),
+        activeUtilityId: "selectMarquee", declaredUtilityIds: paletteFixture.utilities.map(item => item.id), windowId: WINDOW_ID, generation: 13, onAction: action => dispatched.push(action),
       })) }));
       const groups = within(view.container).getAllByRole("radiogroup");
       expect(groups).toHaveLength(2);
+      expect(view.container.querySelector("[data-shared-border-wrap]")).toBeTruthy();
       for (const group of groups) expect(group.getAttribute("aria-label")?.length).toBeGreaterThan(0);
       const choices = within(view.container).getAllByRole("radio");
       expect(choices).toHaveLength(paletteFixture.selection.methods.length + paletteFixture.selection.merges.length);
@@ -54,7 +77,7 @@ describe("🎛️ Bounded utility palette", () => {
       expect(dispatched).toEqual([{ controllerId: "window", action: "setActiveUtility", args: { windowId: WINDOW_ID, utilityId: "selectLasso", expectedGeneration: 13 } }]);
       for (const [index, mode] of paletteFixture.selection.merges.entries()) {
         fireEvent.click(choices[2 + index]!);
-        expect(scope.selection.get()).toBe(mode);
+        expect(scope.selection(WINDOW_ID).get()).toBe(mode);
         expect(choices[2 + index]!.getAttribute("aria-checked")).toBe("true");
       }
       expect(dispatched).toHaveLength(paletteFixture.expected.activationCount);
@@ -90,7 +113,11 @@ describe("🔲️ Selection method utility ids", () => {
     expect(selectionMethodUtilityId("lasso", ["select", "selectLasso"])).toBe("selectLasso");
     expect(selectionMethodUtilityId("rectangle", ["selectLasso", "select"])).toBe("select");
     expect(selectionMethodUtilityId("rectangle", ["selectLasso", "selectMarquee"])).toBe("selectMarquee");
-    expect(selectionMethodUtilityId("rectangle", undefined)).toBe("selectMarquee");
+    for (const row of paletteFixture.windowMethods) {
+      for (const method of ["rectangle", "lasso"] as const) {
+        expect(selectionMethodUtilityId(method, row.ids) ?? null).toBe(row[method]);
+      }
+    }
   });
 
   it("collects every utility id of a tree, groups and leaves alike", () => {
@@ -151,6 +178,13 @@ function mount(utilities: readonly UtilityNode[]) {
 
 describe("🎛️ UtilityTree dispatches only from an explicit press", () => {
   afterEach(() => cleanup());
+
+  it("folds with the pressed utility's own register generation", () => {
+    const { pressed, group, generation, otherGeneration } = paletteFixture.fold;
+    const { dispatched } = mount([tree({ pressed, generation: otherGeneration })[0]!, tree({ pressed, generation })[1]!]);
+    fireEvent.click(chip(group));
+    expect(dispatched).toEqual([setActive("", generation)]);
+  });
 
   it("dispatches nothing on a controlled resync that takes the pressed chip's value to empty", () => {
     const { dispatched, rerender } = mount(tree());

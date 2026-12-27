@@ -1,4 +1,10 @@
 {
+  "laterAnswer": {
+    "questionId": "name",
+    "label": "A later label",
+    "kind": "text",
+    "value": "A later value"
+  },
   "title": "Survey",
   "steps": [
     { "id": "who", "title": "About you", "description": "First page", "blocks": [
@@ -63,5 +69,68 @@
     ],
     "added": ["r3"],
     "issueRows": [1, 3, 5, 6]
-  }
+  },
+  "tableIdentities": {
+  "rows": [
+    [
+      "responseId",
+      "submittedAt",
+      "name",
+      "ghost"
+    ],
+    [
+      "r1",
+      "1700000000000",
+      "Grace, \"G\"\nHopper",
+      ""
+    ],
+    [
+      "r1",
+      "1700000000000",
+      "Grace, \"G\"\nHopper",
+      ""
+    ],
+    [
+      "r2",
+      "5",
+      "other",
+      ""
+    ],
+    [
+      "r3",
+      "1700000000002",
+      "Edsger",
+      ""
+    ],
+    [
+      "r3",
+      "1700000000002",
+      "Edsger",
+      ""
+    ],
+    [
+      "r4",
+      "soon",
+      "invalid",
+      ""
+    ],
+    [
+      "r4",
+      "1700000000003",
+      "valid",
+      ""
+    ]
+  ],
+  "added": [
+    "r3"
+  ],
+  "issueRows": [
+    1,
+    3,
+    4,
+    6,
+    7,
+    8
+  ]
+}
 }

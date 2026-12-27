@@ -66,7 +66,7 @@ export class AxonometricNotLoadedError extends Error {
 
 /** 🦥️ Loads the axonometric depiction (volume solids, kernel tessellation, hidden lines) once, as a chunk of its own: a program that draws the planar viewpoints only never pays for it. Resolves when {@link depict} and {@link modelScene} can draw the `axonometric` viewpoint. */
 export async function loadAxonometric(): Promise<void> {
-  axonometricLoading ??= import("./🧊️axonometric/🟦️.ts");
+  axonometricLoading ??= import("./🧊️axonometric/🟦️.ts").catch((error: unknown) => { axonometricLoading = undefined; throw error; });
   axonometricModule = await axonometricLoading;
 }
 

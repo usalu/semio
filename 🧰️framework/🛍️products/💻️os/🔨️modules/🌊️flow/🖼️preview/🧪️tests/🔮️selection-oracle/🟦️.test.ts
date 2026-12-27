@@ -1,5 +1,6 @@
 /** 🔮️ Reference rules for selection-to-preview and item order, held against the cases the Rust preview is held to. */
 import { describe, expect, it } from "bun:test";
+import { includes } from "lodash";
 import fixture from "../../🧫️fixtures/🖼️selection/🔣️.json";
 
 type Value = null | boolean | number | string | Value[] | { [key: string]: Value };
@@ -55,8 +56,8 @@ function walk(value: Value, found: Exclude<Leaf, "invalid">[]): void {
 
 /** 🖼️ The preview of one case: the shown items and the surface they need. */
 function preview(widgets: readonly string[], previewOff: readonly string[], selected: readonly string[], evaluation: { [key: string]: Value }): { mode: string; items: string[] } {
-  const chosen = widgets.filter((widget) => selected.includes(widget));
-  const shown = chosen.length ? chosen : widgets.filter((widget) => !previewOff.includes(widget));
+  const chosen = widgets.filter((widget) => includes(selected, widget));
+  const shown = chosen.length ? chosen : widgets.filter((widget) => !includes(previewOff, widget));
   const items: string[] = [];
   const kinds = new Set<Kind>();
   const seen = new Set<string>();

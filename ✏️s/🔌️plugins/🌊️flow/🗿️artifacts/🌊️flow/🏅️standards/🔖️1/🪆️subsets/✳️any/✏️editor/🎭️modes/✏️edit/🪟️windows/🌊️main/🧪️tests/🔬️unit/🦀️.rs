@@ -102,3 +102,44 @@ async fn definition_declares_the_node_graph_surface_and_body_key() {
     assert!(matches!(definition.surface_kind, SurfaceKind::NodeGraph));
     assert!(definition.options.measures.is_empty(), "measures are config-derived per frame, never frozen into the manifest");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn preview_outline_paging_stays_in_its_addressed_window_and_preserves_graph_selection() {
+    use crate::editor::flow::FlowCommand;
+    use semio_s_artifact_flow_flow_editor_retained::set_preview_outline_page;
+    use crate::editor::flow::modes::edit::windows::main::transient::FlowShapePreviewWindowTransientOwner;
+    use semio_plugin::{artifact_app_laws, ActionMeta, PluginApp, ViewModel, ViewWindowInstance, WindowTransientOwner};
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../\u{1f441}\uFE0Fpreview/\u{1f333}\uFE0Foutline/\u{1f4c4}\uFE0Fpaging.json")).unwrap();
+    let mut app = flow_app_closing().await;
+    select_graph(&mut app, &["add"], &[]).await;
+    let graph = crate::editor::flow::editor_vocabulary::FLOW_INTERACTION_GRAPH;
+    let selected = app.interaction_state().await.selection.get(graph).unwrap().ids.clone();
+    assert_eq!(selected, vec![crate::editor::flow::editor_vocabulary::flow_graph_node_target_id("add")]);
+    let before = app.document_pack().await.expect("initial document");
+    let view = ViewModel {
+        window_instances: ["left", "right"].into_iter().map(|id| ViewWindowInstance { id: id.into(), window_kind_id: FlowShapePreviewWindowTransientOwner::WINDOW_KIND_ID.into() }).collect(),
+        ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+    };
+    let instance_id = artifact_app_laws::meta("local").instance_id;
+    for row in fixture["windowSequence"].as_array().unwrap() {
+        let window = view.for_window_instance(row["window"].as_str().unwrap()).unwrap();
+        let command = FlowCommand::SetPreviewOutlinePage(set_preview_outline_page::SetPreviewOutlinePage {
+            anchor: row["anchor"].as_str().unwrap().into(),
+            offset: row["offset"].as_u64().unwrap(),
+        });
+        let meta = ActionMeta { instance_id, view_state: Some(std::sync::Arc::new(window)), ..artifact_app_laws::meta("local") };
+        artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("retained page command admitted");
+        let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app.0, instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("retained page command settled");
+        assert_eq!(receipt.lanes.iter().filter(|lane| **lane == semio_plugin::app::TypedOperationResultLane::WindowTransient).count(), 1);
+        assert_eq!(app.interaction_state().await.selection.get(graph).unwrap().ids, selected);
+    }
+    for id in ["left", "right"] {
+        let window = view.for_window_instance(id).unwrap();
+        let state = app.window_transient_snapshot(&window).expect("window snapshot").and_then(|snapshot| snapshot.get::<FlowShapePreviewWindowTransientOwner>().cloned()).expect("preview transient");
+        assert_eq!(state.preview_outline_anchor, fixture["windowExpected"][id]["anchor"].as_str().unwrap());
+        assert_eq!(state.preview_outline_offset, fixture["windowExpected"][id]["offset"].as_u64().unwrap());
+    }
+    let after = app.document_pack().await.expect("final document");
+    assert_eq!((before.pack, before.spr), (after.pack, after.spr));
+}

@@ -19,11 +19,10 @@ path = "../../🦀️.rs"
 semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-value-derive-root = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust" }
 # 🧩️ Composition Dependencies
+semio-hub-stdio-catalog-projection = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
 semio-s-artifact-stdio-xml = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
-semio-s-artifact-stdio-csv = { workspace = true }
-semio-s-artifact-stdio-tsv = { workspace = true }
 semio-s-artifact-stdio-html = { workspace = true }
 semio-hub-stdio-txt-editor-apps = { path = "../../../../🗃️apps/🔤️txt/✏️editor/📦️packages/🦀️rust" }
 semio-hub-stdio-txt-viewer-apps = { path = "../../../../🗃️apps/🔤️txt/👁️viewer/📦️packages/🦀️rust" }
@@ -35,10 +34,6 @@ semio-hub-stdio-json-any-editor-apps = { path = "../../../../🗃️apps/🧬️
 semio-hub-stdio-json-any-viewer-apps = { path = "../../../../🗃️apps/🧬️json/🌐️any/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-stdio-json-i-json-editor-apps = { path = "../../../../🗃️apps/🧬️json/🔒️i-json/✏️editor/📦️packages/🦀️rust" }
 semio-hub-stdio-json-i-json-viewer-apps = { path = "../../../../🗃️apps/🧬️json/🔒️i-json/👁️viewer/📦️packages/🦀️rust" }
-semio-hub-stdio-csv-editor-apps = { path = "../../../../🗃️apps/📋️csv/✏️editor/📦️packages/🦀️rust" }
-semio-hub-stdio-csv-viewer-apps = { path = "../../../../🗃️apps/📋️csv/👁️viewer/📦️packages/🦀️rust" }
-semio-hub-stdio-tsv-editor-apps = { path = "../../../../🗃️apps/📑️tsv/✏️editor/📦️packages/🦀️rust" }
-semio-hub-stdio-tsv-viewer-apps = { path = "../../../../🗃️apps/📑️tsv/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-stdio-html-editor-apps = { path = "../../../../🗃️apps/🌐️html/✏️editor/📦️packages/🦀️rust" }
 semio-hub-stdio-html-viewer-apps = { path = "../../../../🗃️apps/🌐️html/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-stdio-txt-editor-registration = { path = "../../../../🗃️apps/🔤️txt/✏️editor/🪪️registration/📦️packages/🦀️rust" }
@@ -51,10 +46,6 @@ semio-hub-stdio-json-any-editor-registration = { path = "../../../../🗃️apps
 semio-hub-stdio-json-any-viewer-registration = { path = "../../../../🗃️apps/🧬️json/🌐️any/👁️viewer/🪪️registration/📦️packages/🦀️rust" }
 semio-hub-stdio-json-i-json-editor-registration = { path = "../../../../🗃️apps/🧬️json/🔒️i-json/✏️editor/🪪️registration/📦️packages/🦀️rust" }
 semio-hub-stdio-json-i-json-viewer-registration = { path = "../../../../🗃️apps/🧬️json/🔒️i-json/👁️viewer/🪪️registration/📦️packages/🦀️rust" }
-semio-hub-stdio-csv-editor-registration = { path = "../../../../🗃️apps/📋️csv/✏️editor/🪪️registration/📦️packages/🦀️rust" }
-semio-hub-stdio-csv-viewer-registration = { path = "../../../../🗃️apps/📋️csv/👁️viewer/🪪️registration/📦️packages/🦀️rust" }
-semio-hub-stdio-tsv-editor-registration = { path = "../../../../🗃️apps/📑️tsv/✏️editor/🪪️registration/📦️packages/🦀️rust" }
-semio-hub-stdio-tsv-viewer-registration = { path = "../../../../🗃️apps/📑️tsv/👁️viewer/🪪️registration/📦️packages/🦀️rust" }
 semio-hub-stdio-html-editor-registration = { path = "../../../../🗃️apps/🌐️html/✏️editor/🪪️registration/📦️packages/🦀️rust" }
 semio-hub-stdio-html-viewer-registration = { path = "../../../../🗃️apps/🌐️html/👁️viewer/🪪️registration/📦️packages/🦀️rust" }
 # /🧩️ Composition Dependencies

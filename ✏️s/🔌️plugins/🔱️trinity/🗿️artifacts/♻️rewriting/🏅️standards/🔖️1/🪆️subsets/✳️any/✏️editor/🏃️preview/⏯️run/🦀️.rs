@@ -54,14 +54,15 @@ pub fn refresh_request(owner: &mut RewritingInstanceOwner, state: &RewritingSnap
     let (identity, held) = owner.hold_graph(graph);
     let preview = &mut owner.preview;
     preview.observe_inputs(request_digest(&state.rule, &state.parameter_bindings, None, identity, 0), &state.rule);
-    let selected = preview.selected_match().cloned();
+    let selected = preview.selected_match();
     let rule = preview.draft.preview_rule(&state.rule);
-    let mut bindings = state.parameter_bindings.clone();
-    for (name, value) in preview.overrides.clone() {
-        bindings.insert(name, value);
+    let bindings = preview.effective_bindings(&state.parameter_bindings);
+    let digest = request_digest(&rule, &bindings, selected, identity, preview.epoch).rotate_left(1) ^ layout_digest(&state.rule_layout);
+    if preview.wanted_digest() == Some(digest) {
+        return false;
     }
-    let digest = request_digest(&rule, &bindings, selected.as_ref(), identity, preview.epoch).rotate_left(1) ^ layout_digest(&state.rule_layout);
-    preview.request(PreviewRequest { rule, layout: state.rule_layout.clone(), bindings, selected, graph: held, digest })
+    let request = PreviewRequest { rule: rule.into_owned(), layout: state.rule_layout.clone(), bindings: bindings.into_owned(), selected: selected.cloned(), graph: held, digest };
+    preview.request(request)
 }
 
 /// 🚦️ What the poll owes the host: start a run while work is owed, finalize a complete one, wake a live one. A request
@@ -105,8 +106,13 @@ pub fn pending_effects(owner: &semio_plugin::ArtifactInstanceOperationOwnerHandl
     let run = doc.tool_run().filter(|run| run.tool_id == PREVIEW_TOOL_ID);
     owner
         .with_mut::<RewritingInstanceOwner, _>(|owner| {
-            if let Ok(graph) = read(doc.snapshot, doc.children) {
-                refresh_request(owner, doc.snapshot, &graph);
+            match read(doc.snapshot, doc.children) {
+                Ok(graph) => { refresh_request(owner, doc.snapshot, &graph); }
+                Err(_) => {
+                    owner.preview.fail_read();
+                    owner.link.started = None;
+                    owner.link.requested = None;
+                }
             }
             Ok(run_effects(owner, run.map(|run| run.state), run.map(|run| (run.identity.id.run, run.identity.generation))))
         })

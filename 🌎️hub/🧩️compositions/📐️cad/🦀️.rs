@@ -42,6 +42,7 @@ pub fn plugin() -> Result<Plugin<CadApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native("CAD", "CAD"))
         .version("0.1.0")
         .package_id("semio:cad")
+        .tags(["3d-artifacts"])
         .artifact(semio_s_artifact_cad_cad::declaration().map_err(PluginAssemblyError::definition)?)
         .host_media_handler(HostMediaHandlerDeclaration::mesh_import("s.cad.host-media.mesh-import", semio_s_artifact_cad_cad_model::snapshot::artifact_kind(), semio_s_artifact_cad_cad_model::snapshot::CAD_DOCUMENT_SCHEMA, semio_s_artifact_cad_cad_io::cad_document_from_mesh)?)
         .editor::<semio_s_artifact_cad_cad_editor::CadPlayApp>(semio_s_artifact_cad_cad_editor::create_cad_app())

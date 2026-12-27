@@ -9,6 +9,7 @@
     "plugins": [
       {
         "pluginId": "drawing",
+        "tags": ["3d-artifacts", "semio-artifacts"],
         "cratePath": "owner/drawing",
         "wasmOut": "drawing.wasm",
         "role": "plugin",
@@ -26,6 +27,8 @@
       },
       {
         "pluginId": "shapes",
+        "tags": ["3d-artifacts"],
+        "dependsOn": ["drawing"],
         "cratePath": "owner/shapes",
         "wasmOut": "shapes.wasm",
         "role": "extension",

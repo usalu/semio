@@ -85,7 +85,7 @@ export function marqueeCoverageFromGesture(input: { readonly method: SelectionMa
 }
 
 /** 🎯️ Maps shift/ctrl modifiers to a marquee-drag `MergeMode` (ctrl+shift → invertive).
- * `persistentMode` — a shell's own {@link SelectionModeStore} value, e.g. `useShellScope().selection.get()`
+ * `persistentMode` — a window's {@link SelectionModeStore} value, e.g. `useShellScope().selection(windowId).get()`
  * — takes precedence when set to something other than `"replace"`, mirroring the toolbar toggle in
  * `SelectionUtilityOptions`; omitted, behaves as if the toolbar is at its `"replace"` setting (was: read a
  * page-global `(globalThis).__selectionMode`, so one shell's toolbar choice silently applied to every

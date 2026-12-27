@@ -17,7 +17,9 @@
     "linearGradient",
     "radialGradient",
     "unused unicode source bytes",
-    "boolean parent reference preserves independent result movement"
+    "boolean parent reference preserves independent result movement",
+    "clipping mask group",
+    "shadow and blur scopes"
   ],
   "quanta": [
     1,

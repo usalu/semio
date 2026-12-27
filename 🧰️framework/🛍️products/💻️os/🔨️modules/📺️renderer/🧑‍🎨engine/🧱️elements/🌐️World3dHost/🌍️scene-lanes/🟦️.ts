@@ -13,6 +13,10 @@ import { advanceWorldMeshResidency, type WorldMeshResidencyV1 } from "../🎨️
 import { WORLD_VERTEX_MARK_PX } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 import { advanceWorldInstanceResidency, advanceWorldOverlayCoverV1, forgetDroppedWorldPickV1, WORLD_OVERLAY_COVER_TIMEOUT_MS, type WorldOverlayCoverV1, leftoverWorldWindowOverlayV1, mergeWorldInteractionWithLeftoverV1, mergeWorldSelectionWithLeftoverV1, parseEngagementPreview, parseInteraction, parseLod, parseSelection, subscribeLeftoverWorldSelectionV1, WORLD3D_DEFAULT_INTERACTION_GRANULARITY, world3dSelectionForDeclaredGranularity, type WorldInstanceResidencyV1 } from "../🔗️instance-selection/🟦️.ts";
 import { useWorldMeshVisuals } from "../🧱️instance-layers/🟦️.tsx";
+import { worldInstancesWithMatrixPose } from "../🧱️instance-layers/🔢️instance-matrix/🟦️.ts";
+import { rigAnimatedInstances } from "../🎞️rig/🔲️drawn/🟦️.ts";
+import { worldMaterialVariant } from "../🎞️rig/🎨️variants/🟦️.ts";
+import { useWorldSceneImagePublication } from "../🎨️mesh-render/🪟️scene-images/🟦️.ts";
 import { peekPendingWorldProjection, type World3dRetainedViewportV1, World3dWindowViewStoreContext } from "../🪟️window-view-store/🟦️.tsx";
 import { KeptViewDocumentContext, keptViewsV1, useKeptViewV1 } from "../../💾️kept-view/🟦️.ts";
 import { useTouchAddsToSelectionV1 } from "../../🎛️gesture-bar/🟦️.tsx";
@@ -43,8 +47,8 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
   const instances = useMemo(() => {
     const advanced = advanceWorldInstanceResidency(instanceResidencyRef.current, scene?.instancesJson ?? "[]", scene?.instancesDeltaJson ?? null);
     instanceResidencyRef.current = advanced;
-    return advanced.records as WorldInstanceRecord[];
-  }, [scene?.instancesJson, scene?.instancesDeltaJson]);
+    return rigAnimatedInstances(worldInstancesWithMatrixPose(advanced.records as WorldInstanceRecord[]), scene?.rigJson);
+  }, [scene?.instancesJson, scene?.instancesDeltaJson, scene?.rigJson]);
   const references = useMemo(() => parseJsonArray<WorldReferenceRecord>(scene?.referencesJson), [scene?.referencesJson]);
   const sceneCamera = useMemo(() => {
     if (sceneCameraJson.includes('"position"')) return parsedCamera;
@@ -194,9 +198,12 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
     meshResidencyRef.current = advanced;
     return advanced.records as WorldMeshRecord[];
   }, [scene?.meshesJson]);
+  useWorldSceneImagePublication(meshes);
   const contentBounds = useMemo(() => worldShapedContentBoundsV1(worldSceneContentBounds(world3dFramingInstances(instances), references), world3dFramingInstances(instances), meshes), [instances, meshes, references]);
   const heatmap = useWorld3dScalarFieldMeshes(meshes, scalarField);
-  const meshVisuals=useWorldMeshVisuals(heatmap.records as readonly WorldMeshRecord[]);
+  const environment = useMemo(() => parseEnvironment(scene?.environmentJson), [scene?.environmentJson]);
+  const variedRecords = useMemo(() => worldMaterialVariant(heatmap.records as readonly WorldMeshRecord[], scene?.rigJson, environment?.variant), [heatmap.records, scene?.rigJson, environment?.variant]);
+  const meshVisuals=useWorldMeshVisuals(variedRecords);
   const paneLeftover = useSyncExternalStore(
     subscribeLeftoverWorldSelectionV1,
     () => interactionDomainId === undefined ? null : leftoverWorldWindowOverlayV1(windowInstanceId),
@@ -235,7 +242,6 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
   const interaction = useMemo(() => mergeWorldInteractionWithLeftoverV1(parseInteraction(scene?.interactionJson), paneLeftover), [paneLeftover, scene?.interactionJson]);
   const lod = useMemo(() => parseLod(scene?.lodJson), [scene?.lodJson]);
   const engagementPreview = useMemo(() => parseEngagementPreview(scene?.engagementPreviewJson), [scene?.engagementPreviewJson]);
-  const environment = useMemo(() => parseEnvironment(scene?.environmentJson), [scene?.environmentJson]);
   const frame = useMemo(() => parseFrame(scene?.frameJson), [scene?.frameJson]);
   const fit = useMemo(() => parseFit(scene?.fitJson), [scene?.fitJson]);
   const guestSelectionIds = guestSelection.ids ?? [];

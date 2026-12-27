@@ -315,7 +315,7 @@ pub type CadReferenceList = Vec<CadReference>;
 /// field-for-field between this and the real `WorldProjectionConfig` around the shared projection
 /// helpers. See https://en.wikipedia.org/wiki/Axonometric_projection and
 /// https://en.wikipedia.org/wiki/Oblique_projection.
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
 pub struct CadProjectionDsl {
@@ -335,28 +335,115 @@ pub struct CadProjectionDsl {
     pub curvilinear_strength: f64,
     pub curvilinear_mapping: String,
 }
+const DEFAULT_PROJECTION_LABELS: [&str; 7] = ["threePoint", "top", "isometric", "ne", "cavalier", "y", "fisheye"];
+
 impl Default for CadProjectionDsl {
     fn default() -> Self {
+        Self::from_default_labels(DEFAULT_PROJECTION_LABELS.map(String::from))
+    }
+}
+
+impl CadProjectionDsl {
+    fn from_default_labels([kind, orthographic_view, axonometric_variant, axonometric_quadrant, oblique_variant, one_point_axis, curvilinear_mapping]: [String; 7]) -> Self {
         Self {
-            kind: "threePoint".into(),
-            orthographic_view: "top".into(),
-            axonometric_variant: "isometric".into(),
+            kind,
+            orthographic_view,
+            axonometric_variant,
             axonometric_angle_a: 15.0,
             axonometric_angle_b: 12.0,
-            axonometric_quadrant: "ne".into(),
-            oblique_variant: "cavalier".into(),
+            axonometric_quadrant,
+            oblique_variant,
             oblique_angle: 45.0,
             oblique_depth: 1.0,
-            one_point_axis: "y".into(),
+            one_point_axis,
             fov: 50.0,
             two_point_shift: 0.0,
             curvilinear_fov: 120.0,
             curvilinear_strength: 1.0,
-            curvilinear_mapping: "fisheye".into(),
+            curvilinear_mapping,
         }
     }
 }
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+
+use semio_framework_value::native_decoding::{
+    OriginalEffectReply, OriginalEffectReplyComplete, OriginalReceivingPrimary,
+    owned::{NativeDefault, NativeDefaultValue, NativeDefaultValueCursor},
+};
+
+impl NativeDefaultValue for CadProjectionDsl {
+    fn default_demand() -> semio_framework_value::RetirementDemand {
+        let capacity_bytes = DEFAULT_PROJECTION_LABELS.iter().map(|label| label.len()).sum();
+        semio_framework_value::RetirementDemand {
+            copy_bytes: 2 * std::mem::size_of::<Self>() + capacity_bytes,
+            capacity_bytes,
+            release_bytes: capacity_bytes,
+            depth: 1,
+            ..Default::default()
+        }
+    }
+
+    fn default_work_demand() -> Result<u64, semio_framework_value::ValueError> {
+        Ok(DEFAULT_PROJECTION_LABELS.len() as u64 + 1)
+    }
+
+    fn admit_default<'reply>(
+        output: &mut Option<Self>,
+        effect: &mut semio_framework_value::RetainedAllocationEffect<'_>,
+        reply: OriginalEffectReply<'reply, semio_framework_value::RetainedCloneStep, OriginalReceivingPrimary>,
+    ) -> Result<OriginalEffectReplyComplete<'reply, semio_framework_value::RetainedCloneStep, OriginalReceivingPrimary>, semio_framework_value::ValueError> {
+        use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, ValueError, ValueRefusalKind};
+        if output.is_some() || effect.actual().is_some() {
+            return Ok(reply.complete(Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "CAD projection default destination is occupied").into())));
+        }
+        let demand = Self::default_demand();
+        let work = Self::default_work_demand()?;
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < work {
+            return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))));
+        }
+        if !effect.performed(work)? {
+            return Ok(reply.complete(Err(ValueError::literal(ValueRefusalKind::WorkLimit, "CAD projection default exceeded work authority").into())));
+        }
+
+        let mut labels = DEFAULT_PROJECTION_LABELS.map(|_| String::new());
+        let mut allocated = 0;
+        for (destination, source) in labels.iter_mut().zip(DEFAULT_PROJECTION_LABELS) {
+            if destination.try_reserve_exact(source.len()).is_err() {
+                *effect.actual() = Some(allocated);
+                let progress = RetainedCloneProgress { retained_capacity_bytes: allocated, released_bytes: allocated, ..Default::default() };
+                let error = ValueError::literal(ValueRefusalKind::AllocationFailed, "CAD projection default could not reserve its labels").with_retained_progress(progress);
+                return Ok(reply.complete(Err(error.into())));
+            }
+            allocated += destination.capacity();
+            destination.push_str(source);
+        }
+        *effect.actual() = Some(allocated);
+        *output = Some(Self::from_default_labels(labels));
+        Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress {
+            copied_items: 1,
+            copied_bytes: demand.copy_bytes,
+            retained_capacity_bytes: allocated,
+            ..Default::default()
+        }))))
+    }
+
+    fn recover_default<'reply>(
+        _: &mut Option<Self>,
+        _: &mut semio_framework_value::RetainedAllocationEffect<'_>,
+        reply: OriginalEffectReply<'reply, semio_framework_value::RetainedCloneStep, OriginalReceivingPrimary>,
+    ) -> Result<OriginalEffectReplyComplete<'reply, semio_framework_value::RetainedCloneStep, OriginalReceivingPrimary>, semio_framework_value::ValueError> {
+        Ok(reply.pending())
+    }
+}
+
+impl NativeDefault for CadProjectionDsl {
+    type Cursor = NativeDefaultValueCursor<Self>;
+
+    fn default_cursor() -> Self::Cursor {
+        Self::Cursor::new()
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct CadCamera {

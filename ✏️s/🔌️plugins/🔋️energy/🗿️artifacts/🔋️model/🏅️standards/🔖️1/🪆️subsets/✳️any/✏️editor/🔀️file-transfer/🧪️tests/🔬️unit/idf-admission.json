@@ -1,0 +1,9 @@
+{
+  "trailingObject": "\nZone, Partial fixture",
+  "invalidUtf8": [192, 175],
+  "utf8Signature": [239, 187, 191],
+  "malformedCode": "energy.idf.malformed",
+  "encodingCode": "energy.import.not-utf8",
+  "originalZone": "Retained Zone",
+  "importedZone": "ZONE ONE"
+}

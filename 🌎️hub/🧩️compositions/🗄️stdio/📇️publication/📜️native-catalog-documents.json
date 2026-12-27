@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "pluginId": "stdio-documents",
+  "packageId": "semio:stdio-documents",
+  "version": "0.1.0",
+  "nativeCodecs": [
+    {
+      "artifactKind": "s.stdio.docx",
+      "artifactSchema": "stdio.docx",
+      "packSchemaHash": "8ab98ce506ac2e5d6b432dc20a85507f723dafe79071b08bdb0a74e18ebd070c",
+      "factoryId": "stdio.native.docx.v1",
+      "extension": "docx",
+      "protocolSourceSha256": "8ab98ce506ac2e5d6b432dc20a85507f723dafe79071b08bdb0a74e18ebd070c"
+    },
+    {
+      "artifactKind": "s.stdio.idml",
+      "artifactSchema": "stdio.idml",
+      "packSchemaHash": "32afdfb0a01bab498e3b3e63cc557cb8e1b9e5619be657d6bfdbd0993997757e",
+      "factoryId": "stdio.native.idml.v1",
+      "extension": "idml",
+      "protocolSourceSha256": "87cb1a366e6ae92730c77bad5e3e8e1d8fc872cb79a8d689973b5e2c100a1e0c"
+    },
+    {
+      "artifactKind": "s.stdio.pptx",
+      "artifactSchema": "stdio.pptx",
+      "packSchemaHash": "324cd57d07e717ff5db917cbbc716e84ffcc10df177e630980a66142f4bc67b2",
+      "factoryId": "stdio.native.pptx.v1",
+      "extension": "pptx",
+      "protocolSourceSha256": "324cd57d07e717ff5db917cbbc716e84ffcc10df177e630980a66142f4bc67b2"
+    }
+  ],
+  "openTargets": [],
+  "publication": "committed",
+  "hubBundle": "withheld",
+  "componentAdmission": {
+    "status": "absent",
+    "limitBytes": 1073741824
+  }
+}

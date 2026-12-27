@@ -8,6 +8,9 @@ mod actor_precedence;
 mod fixture;
 use fixture::*;
 
+#[path = "🦀️index.rs"]
+mod index_laws;
+
 fn take_applied(dag: &mut MutationDag) -> Vec<MutationEnvelope> {
     let mut envelopes = Vec::new();
     loop {
@@ -125,6 +128,23 @@ fn fixed_slot_free_ring_reuses_generation_without_reordering_live_owners() {
     assert_eq!(slots.pop().as_deref(), Some("third"));
     assert_eq!(slots.pop().as_deref(), Some("second"));
     assert!(slots.is_empty());
+}
+
+#[test]
+fn history_identities_admission_and_fill_follow_the_neutral_table() {
+    let table: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧮️history-room/🔣️.json")).expect("history room table");
+    let history = MutationDag::empty();
+    assert_eq!(table["capacity"].as_u64(), Some(MUTATION_DAG_CAPACITY as u64));
+    assert_eq!(table["reserve"].as_u64(), Some(history.history_verb_reserve() as u64));
+    let number = |value: &serde_json::Value| value.as_u64().expect("count") as usize;
+    for case in table["cases"].as_array().expect("cases") {
+        let name = case["name"].as_str().expect("name");
+        let edits = case["edits"].as_array().expect("edits").iter().flat_map(|run| std::iter::repeat_n(number(&run["operations"]), number(&run["count"])));
+        let held = MutationDag::history_identities(edits, number(&case["transitions"]));
+        assert_eq!(held, number(&case["identities"]), "{name}");
+        assert_eq!(history.admits_identities(held, number(&case["more"]), number(&case["reserve"])), case["admitted"].as_bool().expect("admitted"), "{name}");
+        assert_eq!(history.history_fill_percent(held) as usize, number(&case["percent"]), "{name}");
+    }
 }
 
 #[test]

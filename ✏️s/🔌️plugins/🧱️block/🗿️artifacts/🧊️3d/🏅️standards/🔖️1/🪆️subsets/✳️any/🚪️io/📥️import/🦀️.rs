@@ -47,6 +47,8 @@ pub mod deserializers {
         }
     }
 }
+#[path = "🧩️deserializers/🗿️artifacts/🕸️mesh/🦀️.rs"]
+pub mod mesh_files;
 #[path = "🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🦀️.rs"]
 pub mod semio_hubs;
 //#endregion 🪢️Mounts

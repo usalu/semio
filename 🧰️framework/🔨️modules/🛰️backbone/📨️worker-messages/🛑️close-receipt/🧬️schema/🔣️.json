@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "documentId",
+        "clientInstanceId",
+        "requestId"
+      ],
+      "properties": {
+        "kind": {
+          "const": "prepareClose"
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clientInstanceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spaceId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "documentId",
+        "clientInstanceId",
+        "requestId",
+        "status"
+      ],
+      "properties": {
+        "kind": {
+          "const": "closeReceipt"
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clientInstanceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "ready",
+            "unsaved",
+            "stale"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  ]
+}

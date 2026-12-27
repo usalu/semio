@@ -69,6 +69,7 @@ export function encodeBackboneWorkerRequest(request: BackboneWorkerRequest): Uin
 /** 🧵️ Decodes a {@link BackboneWorkerRequest} from the wasm actor or structured-clone twin. */
 export function decodeBackboneWorkerRequest(wire: Uint8Array): BackboneWorkerRequest {
   const parsed = parseBackboneWorkerWire(wire, (value) => value as Record<string, unknown>);
+  if (parsed.kind === "prepareClose") return parseCloseWireV1(parsed) as Extract<BackboneWorkerRequest, { kind: "prepareClose" }>;
   if (typeof parsed.kind === "string" && parsed.kind.startsWith("signed-original-media-")) return parseSignedOriginalMediaWorkerRequest(parsed);
   if (parsed.kind === "browser-actor-witness-answer" || parsed.kind === "browser-actor-witness-cancel") return parseWitnessExchangeV1(parsed) as Extract<BackboneWorkerRequest, { kind: "browser-actor-witness-answer" | "browser-actor-witness-cancel" }>;
   if (parsed.kind === "service-contributions") return parseInstalledServiceContributionsV1(parsed);
@@ -171,6 +172,7 @@ export function encodeBackboneWorkerResponse(response: BackboneWorkerResponse): 
 /** 🧵️ Decodes a worker response/event wire payload from the wasm actor. */
 export function decodeBackboneWorkerResponse(wire: Uint8Array): BackboneWorkerResponse {
   const parsed = parseBackboneWorkerWire(wire, (value) => value as Record<string, unknown>);
+  if (parsed.kind === "closeReceipt") return parseCloseWireV1(parsed) as Extract<BackboneWorkerResponse, { kind: "closeReceipt" }>;
   if (parsed.kind === "browser-actor-document-query-result") return parseBrowserDocumentQuery(parsed) as Extract<BackboneWorkerResponse, { kind: "browser-actor-document-query-result" }>;
   if (parsed.kind === "signed-original-media-reply") return parseSignedOriginalMediaWorkerReply(parsed);
   if (parsed.kind === "browser-actor-witness-offer") return parseWitnessExchangeV1(parsed) as Extract<BackboneWorkerResponse, { kind: "browser-actor-witness-offer" }>;
@@ -312,3 +314,4 @@ export function decodeBackboneWorkerResponse(wire: Uint8Array): BackboneWorkerRe
 }
 //#endregion 🔖️EnvelopeCodec
 //#endregion 🔖️BackboneWorkerProtocol
+import { parseCloseWireV1 } from "../📨️worker-messages/🛑️close-receipt/🟦️.ts";

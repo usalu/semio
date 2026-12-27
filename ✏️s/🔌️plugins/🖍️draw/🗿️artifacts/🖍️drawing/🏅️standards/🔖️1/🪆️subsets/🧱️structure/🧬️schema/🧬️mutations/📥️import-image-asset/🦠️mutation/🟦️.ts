@@ -4,7 +4,7 @@ export interface ImportImageAsset {readonly assetId:string;readonly asset:Drawin
 export interface AssetDocument {readonly assets:DrawingAssets;readonly layers:readonly DrawingLayerNode[]}
 export function importImageAssetDiff(snapshot:AssetDocument,mutation:ImportImageAsset):{entries:Record<string,DrawingImageAsset>} {
   const {assetId,asset}=mutation;
-  if(!assetId||new TextEncoder().encode(assetId).length>4096||Object.hasOwn(snapshot.assets,assetId)||!Number.isInteger(asset.width)||!Number.isInteger(asset.height)||asset.width<=0||asset.height<=0||asset.width*asset.height!==asset.samples.length||asset.samples.some(sample=>sample.length!==4||sample.some(value=>!Number.isInteger(value)||value<0||value>255)))throw new Error("Invalid or occupied drawing image asset / Ungültige oder belegte Bildressource");
+  if(!assetId||new TextEncoder().encode(assetId).length>4096||Object.hasOwn(snapshot.assets,assetId)||!Number.isInteger(asset.width)||!Number.isInteger(asset.height)||asset.width<=0||asset.height<=0||asset.width>16384||asset.height>16384||asset.width*asset.height>50331648||!/^[0-9a-f]{64}$/.test(asset.source.hash)||asset.source.data.length===0||asset.source.data.length>34952536||(asset.mediaType!=="image/png"&&asset.mediaType!=="image/jpeg"))throw new Error("Invalid or occupied drawing image asset / Ungültige oder belegte Bildressource");
   return {entries:{[assetId]:structuredClone(asset)}};
 }
 export function foldImageAssetDelta<T extends AssetDocument>(snapshot:T,delta:{readonly entries:Readonly<Record<string,DrawingImageAsset|null>>}):T {

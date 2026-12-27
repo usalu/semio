@@ -3,6 +3,7 @@ import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
 import type { PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import type { ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { deriveSavedStateV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+import { useHeldUpdateV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import { useBeforeUnloadGuardV1 } from "../../🚪️close-guard/🟦️.tsx";
 import { captureProgramRetirementOwnersV1 } from "../🟦️.ts";
 
@@ -20,5 +21,6 @@ export function useShellProgramUnloadGuardV1(port: Readonly<{
     blocked = true;
   }
   useBeforeUnloadGuardV1(blocked && !port.silent);
+  useHeldUpdateV1(blocked, Object.values(port.statuses).find(status => status.writeFailure !== undefined)?.writeFailure);
   return blocked;
 }

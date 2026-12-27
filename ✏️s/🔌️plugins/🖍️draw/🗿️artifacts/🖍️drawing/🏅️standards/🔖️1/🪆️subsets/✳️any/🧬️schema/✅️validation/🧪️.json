@@ -11,14 +11,12 @@
       "pixel": {
         "width": 1,
         "height": 1,
-        "samples": [
-          [
-            0,
-            64,
-            128,
-            255
-          ]
-        ]
+        "mediaType": "image/png",
+        "source": {
+          "kind": "inline",
+          "hash": "4609a45c22473f74e7d8a7ba6f243537ad6f55eaabd9058656c74a13fd170e0c",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgcGj4DwACxAHA5+BzgQAAAABJRU5ErkJggg=="
+        }
       }
     },
     "layers": [
@@ -552,12 +550,12 @@
       "valid": false
     },
     {
-      "name": "Invalid Asset Sample Count",
+      "name": "Invalid Asset Hash",
       "patch": [
         {
           "op": "replace",
-          "path": "/assets/pixel/width",
-          "value": 2
+          "path": "/assets/pixel/source/hash",
+          "value": "abc"
         }
       ],
       "valid": false
@@ -1138,14 +1136,12 @@
             "": {
               "width": 1,
               "height": 1,
-              "samples": [
-                [
-                  0,
-                  64,
-                  128,
-                  255
-                ]
-              ]
+              "mediaType": "image/png",
+              "source": {
+                "kind": "inline",
+                "hash": "4609a45c22473f74e7d8a7ba6f243537ad6f55eaabd9058656c74a13fd170e0c",
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgcGj4DwACxAHA5+BzgQAAAABJRU5ErkJggg=="
+              }
             }
           }
         }
@@ -1604,6 +1600,37 @@
           "path": "/layers/0/children/1/typography",
           "value": {
             "italic": true
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "Bold Libertinus Text Without A Shipped Bold Face",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/1/fontFamily",
+          "value": "libertinusSerif"
+        },
+        {
+          "op": "add",
+          "path": "/layers/0/children/1/typography",
+          "value": {
+            "weight": 700
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "Bold Without Bold Face",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/1/typography",
+          "value": {
+            "weight": 700
           }
         }
       ],

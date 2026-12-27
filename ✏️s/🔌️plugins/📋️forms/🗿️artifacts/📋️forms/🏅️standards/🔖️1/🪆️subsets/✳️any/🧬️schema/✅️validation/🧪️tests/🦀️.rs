@@ -98,3 +98,13 @@ fn visibility_matches_shared_vectors() {
         expected.retire_cold();
     }
 }
+
+#[test]
+fn url_ports_match_shared_vectors() {
+    let fixture = fixture(fixture_text!("../../../../../🧪️tests/🧫️fixtures/✅️validation/🔣️answers.json"));
+    let question = parsed(&serde_json::json!({"id":"q", "label":"Website", "kind":"url"}));
+    for case in fixture["urlPortCases"].as_array().unwrap().iter().chain(fixture["urlHostCases"].as_array().unwrap()) {
+        let answer = parsed(&case["url"]);
+        assert_eq!(answer_error(&question, &answer).is_none(), case["valid"].as_bool().unwrap(), "{}", case["url"]);
+    }
+}

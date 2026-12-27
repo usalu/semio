@@ -1,4 +1,6 @@
 /** 📎️ The hub connection port, the inference port and the document backbone ports of the identity and document ports hook. */
+import { documentSwitchesV1 } from "../../🔀️document-switch/🟦️.ts";
+import { coveredLoadV1, quietAfterLoadV1 } from "../../🔀️document-switch/🟦️.ts";
 import { BROWSER_DATA_DIR } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 import { noteDocumentActivityV1 } from "../../🫀️document-activity/🟦️.ts";
 import { shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, type ShellDialogOriginV1, type ShellDialogV1 } from "../../🗨️dialog-origin/🟦️.ts";
@@ -44,6 +46,7 @@ import type { MountedInferenceHistoryV1, OpenDocumentSession, RetainedBrowserAct
 import { beginDocumentSourceWorkV1 } from "../../../🛠️ShellHelpers/📝️source-revision/document.ts";
 import { beginSourceRevisionWorkV1, type SourceRevisionWorkV1 } from "../../../🛠️ShellHelpers/📝️source-revision/work.ts";
 import { DocumentSourceIngestionV1 } from "../../../🛠️ShellHelpers/📝️source-revision/ingestion.ts";
+import { heldCommandsV1 } from "../../⏸️held-command/🟦️.ts";
 
 /**
  * 🔌 Builds the hub connection port, the inference and presence refs and the document backbone ports.
@@ -245,6 +248,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
     if (!plugin.loadAppDocumentArchive) throw new Error("document-backbone.archive-loader-unavailable");
     const load = plugin.loadAppDocumentArchive;
     const owned = [...openDocumentSessionsRef.current].find(([, entry]) => entry.plugin === plugin && entry.session.instanceId === instanceId);
+    heldCommandsV1.commit();
     const releaseLoadGate = core.documentLoadGateRef.current.begin(plugin.pluginId, instanceId);
     try {
     return await sourceIngestionRef.current.receive(
@@ -256,7 +260,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
           const owner = `cold:${crypto.randomUUID()}`;
           const unbound = () => current() && ![...openDocumentSessionsRef.current.values()].some(entry => entry.plugin === plugin && entry.session.instanceId === instanceId);
           let loaded = false;
-          try { await lane.replace(owner, unbound, async () => { if (unbound()) { await load(instanceId, archive, task?.signal, task?.progress); loaded = unbound(); } }); }
+          try { await lane.replace(owner, unbound, async () => { if (unbound()) { await coveredLoadV1(async (signal) => { await load(instanceId, archive, signal, task?.progress); await quietAfterLoadV1(plugin, instanceId); }, task?.signal); loaded = unbound(); } }); }
           finally { await lane.close(owner); }
           return loaded;
         }
@@ -267,7 +271,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
         entry.port = null;
         return entry.replacements.replace(archive, (candidate, latest) => {
           const exact = () => latest() && current() && openDocumentSessionsRef.current.get(runtimeKey) === entry;
-          return replaceAttachedDocumentV1(lane, entry.clientInstanceId, exact, { retired: retirement, load: () => load(instanceId, candidate, task?.signal, task?.progress), loadFailed: task?.loadFailed, bind: () => bindDocumentBackbone(runtimeKey, entry, latest), onCommitted: task?.onCommitted === undefined ? undefined : () => task.onCommitted!(runtimeKey, entry) });
+          return replaceAttachedDocumentV1(lane, entry.clientInstanceId, exact, { retired: retirement, load: () => coveredLoadV1(async (signal) => { await load(instanceId, candidate, signal, task?.progress); await quietAfterLoadV1(plugin, instanceId); }, task?.signal), loadFailed: task?.loadFailed, bind: () => bindDocumentBackbone(runtimeKey, entry, latest), onCommitted: task?.onCommitted === undefined ? undefined : () => task.onCommitted!(runtimeKey, entry) });
         });
       },
     );
@@ -296,6 +300,7 @@ export function useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArti
     plugin: core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === source.pluginId)?.handle ?? null,
     creationCatalog: captureSpaceArtifactCreationCatalogAuthorityV1(spaceArtifactCreationCatalogRef.current, spaceArtifactCreationCatalogUiRef.current, presentation),
     inputSeq,
+    choicesMade: documentSwitchesV1.choiceMark().made,
   }), [captureDialogOrigin]);
   const isCurrentEffectOwner = useCallback((owner: ReturnType<typeof captureEffectOwner>): boolean => {
     const primary = core.shellStateRef.current.pluginRuntime.session;

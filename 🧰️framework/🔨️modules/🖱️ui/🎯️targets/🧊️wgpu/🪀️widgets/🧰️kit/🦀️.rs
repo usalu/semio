@@ -509,13 +509,6 @@ pub fn draw_text_overlay_on(draw: &mut DrawList, atlas: &mut FontAtlas, text: &s
     pen_glyph_run(draw, atlas, TextFace::Sans, text, (x, y), size, color, true);
 }
 
-#[path="📏️glyph-cursor/🦀️.rs"]
-mod glyph_cursor;
-pub use glyph_cursor::{GlyphBoundsCursor, GlyphBoundsStep, GlyphBoundsToken};
-#[path="📷️fit-cursor/🦀️.rs"]
-mod fit_cursor;
-pub use fit_cursor::{FrameFitCamera, FrameFitCursor, FrameFitStep, FrameFitToken, FRAME_FIT_MAX_PROBES};
-
 #[cfg(test)]
 #[path="../↗️affine/🧪️tests/🔬️unit/🦀️.rs"]
 mod affine_glyph_tests;

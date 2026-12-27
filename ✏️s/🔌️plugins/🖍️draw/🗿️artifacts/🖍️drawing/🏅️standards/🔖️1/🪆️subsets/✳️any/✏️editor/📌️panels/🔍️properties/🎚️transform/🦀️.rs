@@ -16,6 +16,8 @@ use semio_ui_locale::LabelText;
 use std::collections::BTreeMap;
 
 pub const SECTION: &str = "drawing-inspector.transform";
+pub const ALIGN: &str = "drawing-inspector.align";
+pub const PREFERENCES: &str = "drawing-inspector.preferences";
 
 /// 🏷️ The prefix of the panel setting that holds the last transform.
 pub const AGAIN: &str = "again:";
@@ -113,6 +115,14 @@ pub fn enclosing(document: &DrawingSnapshot, ids: &[String]) -> Option<String> {
     semio_s_artifact_draw_drawing_model::find_drawing_layer_location(document, ids.first()?).and_then(|location| location.parent_id).map(|id| id.to_string_owner())
 }
 
+/// 🧾️ The rows of the panel by the section that shows them.
+#[derive(Default)]
+pub(super) struct Panel {
+    geometry: Vec<Row>,
+    align: Vec<Row>,
+    preferences: Vec<Row>,
+}
+
 /// 🧾️ One row of the panel.
 #[derive(Clone)]
 enum Row {
@@ -144,10 +154,10 @@ fn find(labels: &DrawingPlayLabels) -> Row { Row::Number { operation: "find", la
 /// 🔎️ The row that selects layers by name.
 pub(super) fn find_row(labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> { row(&find(labels)) }
 
-fn rows(document: &DrawingSnapshot, ids: &[String], selected: &[&DrawingLayerNode], eligibility: &SelectionActionEligibility, settings: &[String], texts: &BTreeMap<String, [f64; 4]>, labels: &DrawingPlayLabels) -> Vec<Row> {
+fn rows(document: &DrawingSnapshot, ids: &[String], selected: &[&DrawingLayerNode], eligibility: &SelectionActionEligibility, settings: &[String], texts: &BTreeMap<String, [f64; 4]>, labels: &DrawingPlayLabels) -> Panel {
     let options = panel_options(settings.iter().map(String::as_str));
-    let mut rows = Vec::new();
-    let Some(read) = readings(document, ids, texts, options.reference) else { return rows };
+    let mut panel = Panel::default();
+    let Some(read) = readings(document, ids, texts, options.reference) else { return panel };
     let locked = eligibility.locked;
     let factor = unit_factor(options.unit).unwrap_or(1.0);
     let single = selected.len() == 1;
@@ -159,11 +169,12 @@ fn rows(document: &DrawingSnapshot, ids: &[String], selected: &[&DrawingLayerNod
         ("setRotation", labels.rotation, read.rotation, locked),
         ("setSkew", labels.shear, read.skew, locked || !single),
     ] {
-        rows.push(Row::Number { operation, label, value: shown(value), disabled });
+        panel.geometry.push(Row::Number { operation, label, value: shown(value), disabled });
     }
-    rows.extend(choices(&options, labels));
-    rows.push(find(labels));
-    if locked { return rows; }
+    panel.preferences.extend(choices(&options, labels));
+    panel.preferences.push(find(labels));
+    if locked { return panel; }
+    let rows = &mut panel.align;
     let aligned = [
         ("alignLeft", labels.align_left), ("alignCenter", labels.align_center), ("alignRight", labels.align_right),
         ("alignTop", labels.align_top), ("alignMiddle", labels.align_middle), ("alignBottom", labels.align_bottom),
@@ -181,7 +192,7 @@ fn rows(document: &DrawingSnapshot, ids: &[String], selected: &[&DrawingLayerNod
     if matches!(selected, [DrawingLayerNode::Group(_)]) { rows.push(Row::Action { operation: "enterGroup".into(), label: labels.enter_group.as_str().into() }); }
     if enclosing(document, ids).is_some() { rows.push(Row::Action { operation: "leaveGroup".into(), label: labels.leave_group.as_str().into() }); }
     if last_transform(settings).is_some() { rows.push(Row::Action { operation: "duplicateAgain".into(), label: labels.duplicate_again.as_str().into() }); }
-    rows
+    panel
 }
 
 fn edit(operation: &str) -> UiAssemblyResult<semio_plugin::UiValue> { ui_value_map([("operation", ui_value_text(operation)?)]) }
@@ -208,9 +219,30 @@ fn row(row: &Row) -> UiAssemblyResult<BuiltNode> {
     ui::tree_item(ui::Label(text(label.as_str())?)).try_id(format!("{ROOT}.{id}")).map_err(|_| error())?.try_child(control).map_err(|_| error())?.try_build().map_err(|_| error())
 }
 
-/// 🎛️ Appends the transform panel for the selected layers.
-pub(super) fn section(tree: PanelTreeBuilder, document: &DrawingSnapshot, ids: &[String], selected: &[&DrawingLayerNode], eligibility: &SelectionActionEligibility, settings: &[String], texts: &BTreeMap<String, [f64; 4]>, labels: &DrawingPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<PanelTreeBuilder> {
-    let rows = rows(document, ids, selected, eligibility, settings, texts, labels);
-    if rows.is_empty() || selected.iter().any(|layer| !layer_base(layer).visible) { return Ok(tree); }
-    tree.window_section(windows, SECTION, Some(ui::Label(text(labels.transform.as_str())?)), true, &rows, row)
+/// 🎛️ The transform panel of the selected layers, empty while one of them is hidden.
+pub(super) fn panel(document: &DrawingSnapshot, ids: &[String], selected: &[&DrawingLayerNode], eligibility: &SelectionActionEligibility, settings: &[String], texts: &BTreeMap<String, [f64; 4]>, labels: &DrawingPlayLabels) -> Panel {
+    if selected.iter().any(|layer| !layer_base(layer).visible) { return Panel::default(); }
+    rows(document, ids, selected, eligibility, settings, texts, labels)
+}
+
+fn append(tree: PanelTreeBuilder, windows: &TreeWindows<'_>, id: &str, label: LabelText, open: bool, rows: &[Row]) -> UiAssemblyResult<PanelTreeBuilder> {
+    if rows.is_empty() { return Ok(tree); }
+    tree.window_section(windows, id, Some(ui::Label(text(label.as_str())?)), open, rows, row)
+}
+
+impl Panel {
+    /// 📐️ Position, size, rotation and shear.
+    pub(super) fn geometry(&self, tree: PanelTreeBuilder, windows: &TreeWindows<'_>, labels: &DrawingPlayLabels) -> UiAssemblyResult<PanelTreeBuilder> {
+        append(tree, windows, SECTION, labels.transform, true, &self.geometry)
+    }
+
+    /// 🧲️ Alignment, spacing and group depth.
+    pub(super) fn align(&self, tree: PanelTreeBuilder, windows: &TreeWindows<'_>, labels: &DrawingPlayLabels) -> UiAssemblyResult<PanelTreeBuilder> {
+        append(tree, windows, ALIGN, labels.align_section, true, &self.align)
+    }
+
+    /// ⚙️ Reference point, unit and nudge steps, closed until asked for.
+    pub(super) fn preferences(&self, tree: PanelTreeBuilder, windows: &TreeWindows<'_>, labels: &DrawingPlayLabels) -> UiAssemblyResult<PanelTreeBuilder> {
+        append(tree, windows, PREFERENCES, labels.preferences_section, false, &self.preferences)
+    }
 }

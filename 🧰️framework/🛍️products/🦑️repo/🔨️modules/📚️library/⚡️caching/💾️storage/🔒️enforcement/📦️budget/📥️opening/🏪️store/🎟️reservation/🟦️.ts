@@ -97,15 +97,15 @@ export async function repositoryCacheStoreReservationV1(workspace:string,id:Repo
 }
 /** 🛤️ Recovers the original charge of every build lane row of a whole home journal (one committed `compiler-workspace` allocation per lane, no other row), the reservations a multi-lane whole retirement captures. */
 export async function repositoryCacheLaneReservationsV1(workspace:string,id:RepositoryCachePartitionIdV1,image:NativeImageStorageV1,control:ResourceLeaseControl):Promise<readonly NativeStorageReservationV1[]>{
- checkResourceLeaseControl(control);await image.recheck();const{policy}=chargeContextV1(workspace,id,image),state=await observeNativeStorageStateV1({policy,control,port:image.port});
+ checkResourceLeaseControl(control);await image.recheck();const{policy}=chargeContextV1(workspace,id,image),port=removalOnlyNativeStoragePortV1(image.port),state=await observeNativeStorageStateV1({policy,control,port});
  if(!state.allocations.length||state.allocations.some(row=>row.kind!=="compiler-workspace"||row.phase!=="committed"))throw refuseCachingV1("invalid","storage.original-lane-charges-required");
- const reservations:NativeStorageReservationV1[]=[];for(const row of state.allocations)reservations.push(await recoverNativeStorageReservationV1({policy,control,port:image.port,id:row.id}));
+ const reservations:NativeStorageReservationV1[]=[];for(const row of state.allocations)reservations.push(await recoverNativeStorageReservationV1({policy,control,port,id:row.id}));
  for(const reservation of reservations)await reservation.recheck();await image.recheck();checkResourceLeaseControl(control);return Object.freeze(reservations);
 }
 /** 🧭️ Recovers the charges a whole retirement of one recomputable partition captures from what its journal really holds: build lane charges (one `compiler-workspace` row, or several) are recovered row by row, the one store charge through its owner; a journal that holds anything else refuses. Never acquires a charge, so retiring a partition that already holds content never asks the partition for room it cannot give. @see ./🧪️tests/retirement-reservations.json */
 export async function repositoryCacheRetirementReservationsV1(workspace:string,id:RepositoryCachePartitionIdV1,image:NativeImageStorageV1,control:ResourceLeaseControl):Promise<readonly NativeStorageReservationV1[]>{
- checkResourceLeaseControl(control);const{policy}=chargeContextV1(workspace,id,image),rows=(await observeNativeStorageStateV1({policy,control,port:image.port})).allocations,verdict=nativeRecomputableRetirementVerdictV1(rows);
+ checkResourceLeaseControl(control);const{policy}=chargeContextV1(workspace,id,image),port=removalOnlyNativeStoragePortV1(image.port),rows=(await observeNativeStorageStateV1({policy,control,port})).allocations,verdict=nativeRecomputableRetirementVerdictV1(rows);
  if(verdict==="lane-charges"||verdict==="admitted"&&rows[0]?.kind==="compiler-workspace")return repositoryCacheLaneReservationsV1(workspace,id,image,control);
- if(verdict==="admitted")return[await repositoryCacheStoreReservationV1(workspace,id,image,control,false)];
+ if(verdict==="admitted")return[await repositoryCacheStoreReservationV1(workspace,id,image,control,true,true)];
  throw refuseCachingV1("invalid","storage.original-lane-charges-required");
 }

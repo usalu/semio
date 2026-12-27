@@ -3,8 +3,8 @@ use crate::editor::forms::commands::export_table;
 use crate::forms_config::{FormsConfig, FormsConfigMutation};
 use crate::mutations::question_edit_mutations;
 use crate::{op::FormMutation, FormStep, FormsSnapshot};
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, ViewModel};
-use semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::{import_file, Merged, TableIssue};
+use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, ViewModel};
+use semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::{import_file, is_delimited_table, DelimitedTableReader, Merged, TableIssue};
 
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "import-table-file")]
@@ -28,6 +28,96 @@ pub fn opened_file_bytes(payload: &str) -> Result<Vec<u8>, Fault> {
     }
 }
 
+
+
+/// 📏️ One retained input-copy or base64-decoding work grant.
+pub const TABLE_IMPORT_DECODE_SLICE: usize = 64 * 1024;
+
+/// 🧮️ Bounds input decoding, delimited parsing and staging, merge and publication turns.
+pub fn work_items(name: &str, payload_bytes: usize) -> usize {
+    let decoding = (payload_bytes / TABLE_IMPORT_DECODE_SLICE + 1).saturating_mul(4).saturating_add(9);
+    if is_delimited_table(name) {
+        decoding.saturating_add(payload_bytes.saturating_mul(5).saturating_add(8) / TABLE_IMPORT_DECODE_SLICE).saturating_add(2)
+    } else {
+        decoding
+    }
+}
+
+/// 📋️ Starts a retained CSV or TSV parser, or leaves other formats for the standalone reader.
+pub fn delimited_reader(name: &str, bytes: Vec<u8>) -> Result<DelimitedTableReader, Fault> {
+    DelimitedTableReader::new(name, bytes).map_err(|issue| fault(issue.en))
+}
+
+/// 🧮️ Finishes the staged table using the existing merge rules.
+pub fn finish_delimited(reader: DelimitedTableReader, snapshot: &FormsSnapshot) -> Result<Merged, Fault> {
+    reader.finish(snapshot).map_err(|issue| fault(issue.en))
+}
+
+enum OpenedFileStage {
+    Copy { offset: usize, end: usize, encoded: bool, bytes: Vec<u8> },
+    Base64(semio_framework_io_base64::Base64DecodeCursor<'static>),
+    Finished,
+}
+
+/// 📥️ Decodes the picked payload in bounded turns before any artifact mutation is emitted.
+pub struct OpenedFileReader {
+    payload_bytes: usize,
+    stage: OpenedFileStage,
+}
+
+impl OpenedFileReader {
+    pub fn new(payload: &str) -> Result<Self, Fault> {
+        let (offset, end, encoded) = match payload.strip_prefix("data:") {
+            None => (0, payload.len(), false),
+            Some(rest) => {
+                let (header, body) = rest.split_once(',').ok_or_else(|| fault("data url without a payload"))?;
+                let start = payload.len() - body.len();
+                if header.ends_with(";base64") {
+                    let trimmed = body.trim();
+                    let offset = start + body.len() - body.trim_start().len();
+                    (offset, offset + trimmed.len(), true)
+                } else {
+                    (start, payload.len(), false)
+                }
+            }
+        };
+        Ok(Self { payload_bytes: payload.len(), stage: OpenedFileStage::Copy { offset, end, encoded, bytes: Vec::new() } })
+    }
+
+    pub fn cancel(&mut self) { self.stage = OpenedFileStage::Finished; }
+
+    pub fn advance(&mut self, payload: &str) -> Result<Option<Vec<u8>>, Fault> {
+        use semio_framework_io_base64::{Base64Control, Base64DecodeCursor, Base64DecodeState, Base64Input};
+        if payload.len() != self.payload_bytes { return Err(fault("invalid file reader state")); }
+        match std::mem::replace(&mut self.stage, OpenedFileStage::Finished) {
+            OpenedFileStage::Copy { offset, end, encoded, mut bytes } => {
+                let next = offset.saturating_add(TABLE_IMPORT_DECODE_SLICE).min(end);
+                bytes.extend_from_slice(&payload.as_bytes()[offset..next]);
+                if next != end {
+                    self.stage = OpenedFileStage::Copy { offset: next, end, encoded, bytes };
+                    Ok(None)
+                } else if encoded {
+                    self.stage = OpenedFileStage::Base64(Base64DecodeCursor::new(Base64Input::OwnedBytes(bytes)));
+                    Ok(None)
+                } else {
+                    Ok(Some(bytes))
+                }
+            }
+            OpenedFileStage::Base64(mut cursor) => {
+                let mut progress = |_| true;
+                let mut control = Base64Control { maximum_output_bytes: self.payload_bytes, progress: &mut progress };
+                if cursor.step(TABLE_IMPORT_DECODE_SLICE, &mut control).map_err(fault)? == Base64DecodeState::Complete {
+                    Ok(Some(cursor.take_output().ok_or_else(|| fault("base64 output missing"))?))
+                } else {
+                    self.stage = OpenedFileStage::Base64(cursor);
+                    Ok(None)
+                }
+            }
+            OpenedFileStage::Finished => Err(fault("invalid file reader state")),
+        }
+    }
+}
+
 /// 🧮️ The merged document of the file `name`, or the fault that refuses the whole file.
 pub fn merge(snapshot: &FormsSnapshot, name: &str, bytes: &[u8]) -> Result<Merged, Fault> {
     import_file(snapshot, name, bytes).map_err(|issue: TableIssue| fault(issue.en))
@@ -37,9 +127,8 @@ fn step_of<'a>(steps: &'a [FormStep], question: &str) -> Option<&'a FormStep> {
     steps.iter().find(|step| step.blocks.iter().any(|block| block.id == question))
 }
 
-/// 🧬️ The mutations that carry `base` to `merged`; a merge never deletes, so none of them does.
-pub fn import_mutations(base: &FormsSnapshot, merged: &Merged) -> Vec<FormMutation> {
-    use crate::mutations::{change_form_title, change_step_description, commit_response, create_block, create_step, move_block_to_step, rename_step, reorder_step};
+fn design_mutations(base: &FormsSnapshot, merged: &Merged) -> Vec<FormMutation> {
+    use crate::mutations::{change_form_title, change_step_description, create_block, create_step, move_block_to_step, rename_step, reorder_step};
     let mut current = base.definition.steps.clone();
     let mut mutations = Vec::new();
     if merged.title != base.title {
@@ -106,14 +195,33 @@ pub fn import_mutations(base: &FormsSnapshot, merged: &Merged) -> Vec<FormMutati
             mutations.push(FormMutation::ReorderStep(reorder_step::mutation::ReorderStep { id: step.id.clone(), before_id }));
         }
     }
-    mutations.extend(merged.responses.iter().map(|response| FormMutation::CommitResponse(commit_response::mutation::CommitResponse { response: response.clone(), index: None, restore: Some(true) })));
     mutations
 }
 
-/// 📦️ The one edit of a merge, and in a window the notice of what did not survive it.
+/// 🧬️ Plans one table edit without recomputing the design for response-only changes.
+pub fn import_mutations(base: &FormsSnapshot, merged: &Merged) -> Vec<FormMutation> {
+    use crate::mutations::commit_response::mutation::CommitResponse;
+    let mut mutations = if merged.title == base.title && merged.steps == base.definition.steps { Vec::new() } else { design_mutations(base, merged) };
+    mutations.extend(merged.responses.iter().map(|response| FormMutation::CommitResponse(CommitResponse { response: response.clone(), index: None, restore: Some(true) })));
+    mutations
+}
+
+/// 📦️ The one edit of a merge, with a window notice for row issues or clean completion.
 pub fn edit(base: &FormsSnapshot, name: &str, merged: &Merged, view: Option<&ViewModel>) -> Emit<FormMutation, FormsConfigMutation> {
-    let mut emit = Emit::mutations(import_mutations(base, merged));
-    emit.effects.extend(export_table::notice(name, &merged.issues, view));
+    let mutations = import_mutations(base, merged);
+    let changed = !mutations.is_empty();
+    let mut emit = Emit::mutations(mutations);
+    let notice = export_table::notice(name, &merged.issues, view).or_else(|| {
+        let german = view?.locale == semio_ui_locale::Locale::De;
+        let message = match (german, changed) {
+            (false, true) => "Import complete",
+            (true, true) => "Import abgeschlossen",
+            (false, false) => "No changes to import",
+            (true, false) => "Keine Änderungen gefunden",
+        };
+        Some(Effect::Notify { message: format!("{name}: {message}") })
+    });
+    emit.effects.extend(notice);
     emit
 }
 

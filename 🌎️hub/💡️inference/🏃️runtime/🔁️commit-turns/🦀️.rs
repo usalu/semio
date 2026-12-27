@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use semio_hub_inference_binding::ComposedMapCommitBindingV1;
 use crate::{GisMapAbandonedTurnV1, GisMapCommitTurnV1, GisMapDurableRequestV1, GisMapJournalOwnerV1, RetainedGisMapApprovalCommitterV1, RetainedGisMapDocumentStateV1};
-use semio_hub_inference_runtime_contract::{GisMapApprovalCommitErrorV1, GisMapApprovalRequestTokenV1, GisMapCommitConflictArmV1, GisMapCommitIdentityV1, GisMapCommitOperationV1, GisMapDocumentWriteLeaseV1, GisMapParentSnapshotV1, gis_map_commit_conflict, gis_map_storage_refusal, record_abandoned_assembly_turn, record_prepare_conflict, recorded_abandoned_assembly_turn};
+use semio_hub_inference_runtime_contract::{InferenceCatalogAuthorityV1, GisMapApprovalCommitErrorV1, GisMapApprovalRequestTokenV1, GisMapCommitConflictArmV1, GisMapCommitIdentityV1, GisMapCommitOperationV1, GisMapDocumentWriteLeaseV1, GisMapParentSnapshotV1, gis_map_commit_conflict, gis_map_storage_refusal, record_abandoned_assembly_turn, record_prepare_conflict, recorded_abandoned_assembly_turn};
 use semio_hub_inference_ledger::InferenceReaderV1;
 
 fn source_close_turn(step: Result<bool, GisMapApprovalCommitErrorV1>) -> Option<GisMapCommitTurnV1> {
@@ -420,7 +420,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
         }
     }
 
-    pub(super) async fn drive_abandoned_request(&self, key: &str, mut identity: GisMapCommitIdentityV1, request: Arc<GisMapApprovalRequestTokenV1>) {
+    pub(super) async fn drive_abandoned_request(&self, key: &str, mut identity: GisMapCommitIdentityV1, request: Arc<GisMapApprovalRequestTokenV1>, catalog: Option<Arc<dyn InferenceCatalogAuthorityV1>>) -> bool {
         let mut retry_delay = std::time::Duration::from_millis(1);
         loop {
             let turn = self.drive_abandoned_turn(key, &identity, &request).await;
@@ -431,18 +431,20 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                     let reason = recorded_abandoned_assembly_turn();
                     if matches!(&identity.operation, GisMapCommitOperationV1::Undo { .. }) {
                         record_abandoned_assembly_turn(&format!("driver leaving on {exit} [{reason}] — Undo, no outbox"));
-                        return;
+                        return true;
                     }
                     let Some(ingress) = identity.ingress.as_ref() else {
                         record_abandoned_assembly_turn(&format!("driver leaving on {exit} [{reason}] — ingress already surrendered"));
-                        return;
+                        return true;
                     };
                     let reader =
                         InferenceReaderV1 { user_id: ingress.user_id(), session_id: ingress.session_id(), authorization_generation: ingress.authorization_generation(), space_id: &identity.scope.space_id, document_id: &identity.scope.document_id };
+                    let authority = catalog.clone().unwrap_or_else(|| ingress.catalog_authority());
+                    let Ok(_catalog) = authority.retain().await else { return false };
                     match self.ledger.abandon_prepared_approval(&reader, &identity.job_id, &identity.mutation_id, &identity.command_hash, &identity.proposal_hash) {
                         Ok(_) => {
                             record_abandoned_assembly_turn(&format!("driver leaving on {exit} [{reason}] — outbox abandoned"));
-                            return;
+                            return true;
                         }
                         Err(error) => {
                             record_abandoned_assembly_turn(&format!("driver retrying after {exit} [{reason}] — abandon refused {error:?}"));

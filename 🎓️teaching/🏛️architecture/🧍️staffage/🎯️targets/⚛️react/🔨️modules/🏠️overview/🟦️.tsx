@@ -20,9 +20,7 @@ import { defaultQuery, evaluateState } from "../🧮️pipeline/🟦️.ts";
 import { formatAddress, openedChain, parentRoute, routePath, useAddress, type Route } from "../🗺️routing/🟦️.ts";
 import { completionCounts, type Row } from "../🔎️search/🟦️.ts";
 import { BrowsePage, CategoryPage, PhoneAssetPage, PhoneBrowsePage } from "../🗃️browse/🟦️.tsx";
-import { CollectionsPage } from "../⭐️collections/🟦️.tsx";
-import { ComparePage } from "../⚖️compare/🟦️.tsx";
-import { PlaygroundPage } from "../🧪️playground/🟦️.tsx";
+import { isWorkspace, WorkspacePane } from "./🦥️pages/🟦️.tsx";
 
 /** 🗺️ The pages of the root grid, in cell order. */
 export const ROOT_PAGES = ["all", ...CATEGORIES, "collections", "compare", "playground"] as const;
@@ -233,7 +231,7 @@ function CollectionsCard(props: { readonly card: { readonly revealed: boolean; r
   const id = useId();
   const favorite = useMemo(() => favorites.flatMap((asset) => rows.filter((row) => row.entry.id === asset && row.status === "ready")).slice(0, 4), [favorites, rows]);
   return (
-    <ArchiveCard id={id} card="collections" href={formatAddress({ page: "collections", collection: null })} onOpen={card.open} revealed={card.revealed} icon={<Icon icon="folder" size="small" className="shrink-0 text-muted-foreground" />} title={t("collections.title")} footerLeft={<span className="px-single text-xs font-medium text-muted-foreground">{t("collections.count", { count: (manifest?.collections.length ?? 0) + collections.length })}</span>} footerRight={<CardButton icon="chevron-right" onClick={card.open}>{t("card.explore")}</CardButton>} className="h-full">
+    <ArchiveCard id={id} card="collections" preloadKey="workspace:collections" href={formatAddress({ page: "collections", collection: null })} onOpen={card.open} revealed={card.revealed} icon={<Icon icon="folder" size="small" className="shrink-0 text-muted-foreground" />} title={t("collections.title")} footerLeft={<span className="px-single text-xs font-medium text-muted-foreground">{t("collections.count", { count: (manifest?.collections.length ?? 0) + collections.length })}</span>} footerRight={<CardButton icon="chevron-right" onClick={card.open}>{t("card.explore")}</CardButton>} className="h-full">
       <ul className="m-0 flex list-none flex-wrap gap-single p-0">
         {(manifest?.collections ?? []).slice(0, 5).map((collection) => (
           <li key={collection.id}><Tag>{collection.title[language]}</Tag></li>
@@ -257,7 +255,7 @@ function CompareCard(props: { readonly card: { readonly revealed: boolean; reado
   const featured = manifest?.collections.find((collection) => collection.id === APP_CONFIG.featuredCollection)?.assets ?? [];
   const row = featured.flatMap((asset) => rows.filter((candidate) => candidate.status === "ready" && candidate.entry.id === asset))[0] ?? rows.find((candidate) => candidate.status === "ready");
   return (
-    <ArchiveCard id={id} card="compare" href={formatAddress({ page: "compare" })} onOpen={card.open} revealed={card.revealed} icon={<Icon icon="combine" size="small" className="shrink-0 text-muted-foreground" />} title={t("compare.title")} footerRight={<CardButton icon="chevron-right" onClick={card.open}>{t("card.explore")}</CardButton>} className="h-full">
+    <ArchiveCard id={id} card="compare" preloadKey="workspace:compare" href={formatAddress({ page: "compare" })} onOpen={card.open} revealed={card.revealed} icon={<Icon icon="combine" size="small" className="shrink-0 text-muted-foreground" />} title={t("compare.title")} footerRight={<CardButton icon="chevron-right" onClick={card.open}>{t("card.explore")}</CardButton>} className="h-full">
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-double">
         {row === undefined ? (rows.some((candidate) => candidate.status === "pending") ? <div role="status" aria-busy="true" aria-label={t("state.loading.title")} className="col-span-2 h-full min-h-12 animate-pulse bg-muted/60 motion-reduce:animate-none" /> : <p className="col-span-2 m-0 text-xs text-muted-foreground">{t("compare.lede")}</p>) : (
           <>
@@ -279,7 +277,7 @@ function PlaygroundCard(props: { readonly card: { readonly revealed: boolean; re
   const id = useId();
   const placed = useMemo(() => playground.placements.flatMap((placement) => rows.filter((row) => row.entry.id === placement.asset && row.status === "ready")), [playground.placements, rows]);
   return (
-    <ArchiveCard id={id} card="playground" href={formatAddress({ page: "playground" })} onOpen={card.open} revealed={card.revealed} icon={<Icon icon="move" size="small" className="shrink-0 text-muted-foreground" />} title={t("playground.title")} footerLeft={<span className="px-single text-xs font-medium text-muted-foreground">{t("playground.count", { count: playground.placements.length })}</span>} footerRight={<CardButton icon="chevron-right" onClick={card.open}>{t("card.explore")}</CardButton>} className="h-full">
+    <ArchiveCard id={id} card="playground" preloadKey="workspace:playground" href={formatAddress({ page: "playground" })} onOpen={card.open} revealed={card.revealed} icon={<Icon icon="move" size="small" className="shrink-0 text-muted-foreground" />} title={t("playground.title")} footerLeft={<span className="px-single text-xs font-medium text-muted-foreground">{t("playground.count", { count: playground.placements.length })}</span>} footerRight={<CardButton icon="chevron-right" onClick={card.open}>{t("card.explore")}</CardButton>} className="h-full">
       <div className="min-h-0 flex-1">
         {placed.length > 0 ? <Frieze viewpoint={playground.viewpoint} rows={placed.slice(0, 5)} label={t("playground.previewLabel")} ticks={false} className="h-full" maxPxPerM={90} /> : <p className="m-0 text-xs leading-normal text-muted-foreground">{t("playground.emptyInvite")}</p>}
       </div>
@@ -318,16 +316,8 @@ export function placementOf(id: string, columns: number): Placement {
 function RootPageContent(props: { readonly id: string; readonly view: PaneView }): ReactElement {
   const { id, view } = props;
   if (isCategory(id)) return <CategoryPage category={id} view={view} />;
-  switch (id) {
-    case "collections":
-      return <CollectionsPage view={view} />;
-    case "compare":
-      return <ComparePage view={view} />;
-    case "playground":
-      return <PlaygroundPage view={view} />;
-    default:
-      return <BrowsePage view={view} />;
-  }
+  if (isWorkspace(id)) return <WorkspacePane id={id} view={view} />;
+  return <BrowsePage view={view} />;
 }
 
 /** 🌳️ The root grid: its opened page is derived from the address, and under it pages open their own nested grids. */
@@ -371,7 +361,7 @@ function PhoneOverview(): ReactElement {
           const title = category?.title[language] ?? (id === "all" ? t("all.title") : id === "collections" ? t("collections.title") : id === "compare" ? t("compare.title") : t("playground.title"));
           const icon = isCategory(id) ? CATEGORY_ICONS[id] : id === "all" ? "layout-grid" : id === "collections" ? "folder" : id === "compare" ? "combine" : "move";
           return (
-            <a key={id} href={formatAddress(routeOfRootPage(id))} data-shared-border-cell="" className="staffage-phone-link flex min-w-0 items-center gap-double px-double py-double text-sm font-medium text-foreground no-underline hover:bg-hover-panel">
+            <a key={id} href={formatAddress(routeOfRootPage(id))} data-staffage-preload={isWorkspace(id) ? `workspace:${id}` : undefined} data-shared-border-cell="" className="staffage-phone-link flex min-w-0 items-center gap-double px-double py-double text-sm font-medium text-foreground no-underline hover:bg-hover-panel">
               <Icon icon={icon} size="small" className="shrink-0" />
               <span className="min-w-0 flex-1 break-words">{title}</span>
               {isCategory(id) ? <span className="h-10 w-24 shrink-0"><Still id={id} /></span> : null}

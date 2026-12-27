@@ -124,6 +124,19 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Draw
                 }
             }
         }
+        "newDrawing" => {
+            for field in ["preset", "name"] { entries.entry(field.into()).or_insert_with(|| default_text("")); }
+            for field in ["width", "height"] { entries.entry(field.into()).or_insert_with(|| DslValue::Number(Number::UInt(0))); }
+        }
+        "newDrawingAnswer" => {
+            let ok = entries.remove("ok").and_then(|value| value.as_bool()).unwrap_or(false);
+            let value = entries.remove("value").map(|value| semio_framework_pack_json::to_json_string(&value)).unwrap_or_default();
+            let code = entries.remove("error").and_then(|error| error.get("code").and_then(DslValue::as_str).map(str::to_string)).unwrap_or_default();
+            entries.clear();
+            entries.insert("ok".into(), DslValue::Bool(ok));
+            entries.insert("value".into(), DslValue::String(value));
+            entries.insert("code".into(), DslValue::String(code));
+        }
         "editPath" | "editFill" => {
             let edit = entries.remove("edit").ok_or_else(|| invalid_args(action, "missing edit"))?;
             let mut edit = match edit {

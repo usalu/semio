@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExtern
 import { clearColorResolveCache, resolveColorHex, tokenVar } from "@semio-tech/ui-styling";
 
 // #region 🔌️Adapters
-import { sceneHostPort, Box3, BufferGeometry, DoubleSide, Group, MeshStandardMaterial, OrthographicCamera, ShaderMaterial, TextureLoader, Vector3 } from "@semio-tech/ui-react";
+import { sceneHostPort, Box3, BufferGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, OrthographicCamera, ShaderMaterial, TextureLoader, Vector3 } from "@semio-tech/ui-react";
 import { DEFAULT_LOD_GRID_FACTOR, DEFAULT_MANUAL_LOD, frameWorldProjectionPose, lodFromCameraDistance, lodGridStepWorld, lodOrbitDistanceForCamera, WORLD_REFERENCE_DEFAULT_WIDTH, worldProjectionModeFov, worldSceneContentBoundsKey, type WorldCameraState, type WorldProjectionSpec, type WorldSceneContentBounds } from "@semio-tech/framework/infinite/world/r3f";
 
 // #endregion 🔌️Adapters
@@ -19,6 +19,8 @@ import { type MeshStyleColors, type MeshStyleKind, type MeshStylePalette } from 
 import { CELEBRATE_CONIC_FRAGMENT_SHADER, CELEBRATE_CONIC_VERTEX_SHADER, celebrateConicAngleRadians, hexToRgb01 } from "./🎊️instance-celebration/🟦️.ts";
 import type { WorldMeshAppearance } from "./🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { worldFaceOrientationMaterialV1 } from "./🧭️face-orientation/🟦️.ts";
+import { worldShadingMaterial, worldWireOverlayMaterial } from "./🌓️shading-materials/🟦️.ts";
+import { type WorldViewOptions } from "../🌤️view-environment/🟦️.ts";
 import { paintTextureUrl, WORLD_SOLID_MESH_USER_DATA } from "./🪟️glb-bounds-and-styling/🟦️.ts";
 import { applyWorldSurfaceTint, WORLD_BLENDED_SHADOW_HOOKS, WORLD_SURFACE_DEPTH_OFFSET, worldGroupMaterials, worldShadowCastsV1, worldSurfaceCopy, worldSurfaceTintV1 } from "./🪟️surface-look/🟦️.ts";
 
@@ -257,6 +259,9 @@ export function WorldProjectionContentFrame(props: {
   return null;
 }
 
+/** 🖍️ How strongly a view-shaded surface is tinted while selected, highlighted or hovered; its own material stays visible. */
+const WORLD_SELECTION_TINTS: Partial<Record<MeshStyleKind, number>> = { selected: 0.32, highlighted: 0.24, hovered: 0.14 };
+
 /** 🖼️ The shaded mesh of one element: authored, textured or vertex colours as its material, hover and selection tinted over it, translucent triangles blended and both shadow flags set. */
 export function PaintTexturedMesh({
   geometry,
@@ -268,6 +273,7 @@ export function PaintTexturedMesh({
   flatShading,
   seeThrough,
   orientation,
+  viewShading,
   children,
   ...meshProps
 }: {
@@ -280,17 +286,27 @@ export function PaintTexturedMesh({
   readonly flatShading?: boolean;
   readonly seeThrough?: boolean;
   readonly orientation?: boolean;
+  /** 🌗️ The environment's shading; absent or `material` paints what the record says. */
+  readonly viewShading?: WorldViewOptions["shading"];
   readonly children?: React.ReactNode;
 } & ComponentProps<"mesh">) {
+  const flat = flatShading || geometry.userData.world3dFlat === true;
   const orientationMaterial = useMemo(() => (orientation ? worldFaceOrientationMaterialV1() : null), [orientation]);
   useEffect(() => () => orientationMaterial?.dispose(), [orientationMaterial]);
   const paintMap = textureBase64 ? useLoader(TextureLoader, paintTextureUrl(textureBase64)) : null;
   const invalidate=useThree(state=>state.invalidate);
-  useSyncExternalStore(useCallback(listener=>{appearance?.listeners.add(listener);return ()=>appearance?.listeners.delete(listener);},[appearance]),()=>`${appearance?.pending ?? 0}:${appearance?.fault ?? ""}:${appearance?.closed ?? false}`,()=>"0::false");
+  const renderer=useThree(state=>state.gl);
+  const appearanceState=useSyncExternalStore(useCallback(listener=>{appearance?.listeners.add(listener);return ()=>appearance?.listeners.delete(listener);},[appearance]),()=>`${appearance?.pending ?? 0}:${appearance?.fault ?? ""}:${appearance?.closed ?? false}`,()=>"0::false");
   useEffect(()=>{if(!appearance)return;const listener=()=>invalidate();appearance.listeners.add(listener);return ()=>{appearance.listeners.delete(listener);};},[appearance,invalidate]);
   const provisional = styleKind === "provisional";
   const celebrating = styleKind === "celebrated";
-  const authored = Boolean(appearance && !appearance.closed) && !provisional && !celebrating;
+  const authored = Boolean(appearance && !appearance.closed && appearance.materials.length > 0) && !provisional && !celebrating;
+  const replaced = provisional || celebrating;
+  const override = !replaced && viewShading && viewShading !== "material" && viewShading !== "overlay" ? worldShadingMaterial(renderer, viewShading, flat) : null;
+  const overlayTint = override && !orientationMaterial ? WORLD_SELECTION_TINTS[styleKind] : undefined;
+  const bindMorphs = useCallback((mesh: Mesh | null) => {
+    if (mesh?.geometry.morphAttributes.position && mesh.morphTargetInfluences?.length !== mesh.geometry.morphAttributes.position.length) mesh.updateMorphTargets();
+  }, []);
   const heatmap = geometry.userData.world3dHeatmap === true;
   const vertexColors = geometry.hasAttribute("color") && !provisional;
   const tint = worldSurfaceTintV1(styleKind, palette, heatmap);
@@ -298,16 +314,16 @@ export function PaintTexturedMesh({
   const color = vertexColors ? "#ffffff" : provisional || styleKind === "disabled" ? style.meshColor : palette.neutral.meshColor;
   const emissive = provisional ? style.meshColor : "#000000";
   const surface = useMemo(() => {
-    if (orientation || celebrating) return null;
+    if (orientation || celebrating || override) return null;
     if (authored) {
       if (!tinted) return { material: appearance!.materials, owned: [] };
-      const copies = appearance!.materials.map((source) => applyWorldSurfaceTint(worldSurfaceCopy(source), "uniform"));
+      const copies = appearance!.materials.map((source) => applyWorldSurfaceTint(worldSurfaceCopy(source as MeshStandardMaterial), "uniform"));
       return { material: copies, owned: copies };
     }
-    const base = applyWorldSurfaceTint(new MeshStandardMaterial({ ...WORLD_SURFACE_DEPTH_OFFSET, color, vertexColors, map: paintMap, side: DoubleSide, flatShading: flatShading === true, metalness: 0, roughness: 1, emissive, emissiveIntensity: provisional ? style.emissiveIntensity : 0, transparent: style.opacity < 1, opacity: style.opacity, depthWrite: !seeThrough }), "uniform");
+    const base = applyWorldSurfaceTint(new MeshStandardMaterial({ ...WORLD_SURFACE_DEPTH_OFFSET, color, vertexColors, map: paintMap, side: DoubleSide, flatShading: flat === true, metalness: 0, roughness: 1, emissive, emissiveIntensity: provisional ? style.emissiveIntensity : 0, transparent: style.opacity < 1, opacity: style.opacity, depthWrite: !seeThrough }), "uniform");
     const material = vertexColors ? worldGroupMaterials(geometry, base) : base;
     return { material, owned: [material].flat() };
-  }, [appearance, authored, celebrating, color, emissive, flatShading, geometry, orientation, paintMap, provisional, seeThrough, style.emissiveIntensity, style.opacity, tinted, vertexColors]);
+  }, [appearance, appearanceState, authored, override, celebrating, color, emissive, flat, geometry, orientation, paintMap, provisional, seeThrough, style.emissiveIntensity, style.opacity, tinted, vertexColors]);
   useEffect(() => () => surface?.owned.forEach((material) => material.dispose()), [surface]);
   useLayoutEffect(() => {
     for (const material of surface?.owned ?? []) {
@@ -317,8 +333,18 @@ export function PaintTexturedMesh({
     invalidate();
   });
   return (
-    <mesh geometry={geometry} userData={WORLD_SOLID_MESH_USER_DATA} castShadow={!seeThrough && worldShadowCastsV1(geometry)} receiveShadow {...(geometry.userData.world3dBlended === true ? WORLD_BLENDED_SHADOW_HOOKS : {})} {...meshProps}>
-      {orientationMaterial ? <primitive object={orientationMaterial} attach="material" dispose={null} /> : surface ? <primitive object={surface.material} attach="material" dispose={null} /> : <CelebratingConicMaterial opacity={style.opacity} />}
+    <mesh ref={bindMorphs} geometry={geometry} userData={WORLD_SOLID_MESH_USER_DATA} castShadow={!seeThrough && worldShadowCastsV1(geometry)} receiveShadow {...(geometry.userData.world3dBlended === true ? WORLD_BLENDED_SHADOW_HOOKS : {})} {...meshProps}>
+      {orientationMaterial ? <primitive object={orientationMaterial} attach="material" dispose={null} /> : override ? <primitive object={override} attach="material" dispose={null} /> : surface ? <primitive object={surface.material} attach="material" dispose={null} /> : <CelebratingConicMaterial opacity={style.opacity} />}
+      {overlayTint !== undefined ? (
+        <mesh ref={bindMorphs} geometry={geometry} raycast={() => null} renderOrder={1}>
+          <meshBasicMaterial color={style.lineColor} transparent opacity={overlayTint} side={DoubleSide} depthWrite={false} polygonOffset polygonOffsetFactor={-1} />
+        </mesh>
+      ) : null}
+      {viewShading === "overlay" && !replaced ? (
+        <mesh ref={bindMorphs} geometry={geometry} raycast={() => null} renderOrder={2}>
+          <primitive object={worldWireOverlayMaterial(renderer)} attach="material" dispose={null} />
+        </mesh>
+      ) : null}
       {children}
     </mesh>
   );

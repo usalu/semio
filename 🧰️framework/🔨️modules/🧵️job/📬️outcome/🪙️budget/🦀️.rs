@@ -191,8 +191,10 @@ impl<I:OriginalReturnOrigin> OriginalReturnBudget<I>{
   let fail=|error|RetainedWorkOutcome{result:Err(error),work:0};if !payout.matches_effect(effect)||self.origin_action.as_ref().is_none_or(|lock|lock.work!=payout.work()){return fail(refused("original Source publication changed its Work"))}
   match self.origin_post_is_accepted(accepted){Ok(true)=>{},Ok(false)=>return RetainedWorkOutcome{result:Ok(None),work:0},Err(error)=>return fail(error)}
   let d=self.origin_commit_demand();if !semio_framework_value_control_contract::retained_clone_grant_admits(effect.grant(),d){return RetainedWorkOutcome{result:Ok(None),work:0}}match effect.performed(1){Ok(true)=>{},Ok(false)=>return RetainedWorkOutcome{result:Ok(None),work:0},Err(error)=>return fail(error)}
-  let original=self.origin_pending.take().expect("accepted pending original Source");self.origin_prior=self.origin.take();if self.origin_prior.is_none()||self.renewable(){self.spent=original.spent();self.work=original.work()}self.origin=Some(original);self.origin_action=None;self.origin_commit=Some(OriginalReturnBirthLock{action:payout.action(),work:payout.work(),work_action:effect.work_identity().action_identity()});RetainedWorkOutcome{result:Ok(Some(P{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})),work:1}
+  let original=self.origin_pending.take().expect("accepted pending original Source");self.publish_origin(original);self.origin_action=None;self.origin_commit=Some(OriginalReturnBirthLock{action:payout.action(),work:payout.work(),work_action:effect.work_identity().action_identity()});RetainedWorkOutcome{result:Ok(Some(P{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})),work:1}
  }
+ /// 🧾️ Publishes one Source turn's stock: its grant is already net of every earlier receipt, so spending restarts with it while live holds stay reserved.
+ fn publish_origin(&mut self,original:I){self.origin_prior=self.origin.take();self.spent=original.spent();self.work=original.work();self.origin=Some(original)}
  /// 👁️ Borrows the new origin only when the exact publication Post is proven accepted.
  pub fn origin_with_post(&self,proof:&semio_framework_value_native_outcome::OriginalConstructionAcceptedProof<'_>)->Option<I>{let lock=self.origin_commit.as_ref()?;birth_post_accepted(lock,proof).then_some(self.origin).flatten()}
  /// 📏️ Prices moving the accepted hidden table into the committed Source slot.
@@ -278,6 +280,8 @@ impl<I:OriginalReturnOrigin> OriginalReturnBudget<I>{
   self.spent=origin.spent();self.work=origin.work();Ok(())
  }
  pub fn snapshot(&self)->OriginalReturnBudgetSnapshot{let live=if self.origin_commit.is_some()&&self.origin_prior.is_none(){self.origin.as_ref()}else{self.visible_origin()};let(origin,fuel)=live.map_or((RetainedCloneGrant{maximum_items:0,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:0},0),|origin|(origin.granted(),origin.fuel()));OriginalReturnBudgetSnapshot{granted:origin,fuel,spent:self.spent,work:self.work,held_items:usize::from(self.held_items),held_copy_bytes:self.held_copy_bytes,held_release_bytes:self.held_release_bytes,held_capacity_bytes:self.held_capacity_bytes,held_fuel:u64::from(self.held_fuel),claims:usize::from(self.claims),serial:self.serial}}
+ /// 🧮️ Names the stock a refusal was judged against: granted, spent, every live hold and the open claims.
+ pub fn stock_text(&self)->String{format!("granted {:?}; spent {:?}; held items {} copy {} capacity {} release {} work {}; open claims {}",self.snapshot().granted,self.spent,self.held_items,self.held_copy_bytes,self.held_capacity_bytes,self.held_release_bytes,self.held_fuel,self.claims)}
  pub fn refusal(&self)->Option<ValueError>{self.failure.as_ref().map(|(kind,message)|ValueError::literal(kind.clone(),message))}
  /// 🔬️ Temporary: the return stock a claim is checked against (net and before holds), the holds and the live claim count.
  /// 🔬️ Prints raw stock, aggregate holds, claim count and the escrow rows per state (count x unspent items), so the hold that pins the stock is named.

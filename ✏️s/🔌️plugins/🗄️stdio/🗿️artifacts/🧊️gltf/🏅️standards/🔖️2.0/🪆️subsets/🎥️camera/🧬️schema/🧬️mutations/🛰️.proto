@@ -4,6 +4,7 @@ import "🎥️camera/🌱️create/🛰️.proto";
 import "🎥️camera/🗑️delete/🛰️.proto";
 import "🎥️camera/🚚️move/🛰️.proto";
 import "🎥️camera/🔀️reorder/🛰️.proto";
+import "🎥️camera/📝️change/🛰️.proto";
 
 message GltfCameraMutation {
   oneof mutation {
@@ -11,5 +12,6 @@ message GltfCameraMutation {
     GltfDeleteCameraPayloadV1 delete_camera = 2;
     GltfMoveCameraPayloadV1 move_camera = 3;
     GltfReorderCamerasPayloadV1 reorder_cameras = 4;
+    GltfChangeCameraMutationV1 change_camera = 5;
   }
 }

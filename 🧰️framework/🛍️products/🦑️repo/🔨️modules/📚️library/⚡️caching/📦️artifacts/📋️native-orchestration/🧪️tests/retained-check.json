@@ -1,1 +1,23 @@
-{"version":1,"cases":[{"owner":"missing","accept":false},{"owner":"function","accept":true},{"owner":"invalid","accept":false}]}
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "success",
+      "mode": "success",
+      "status": 0,
+      "message": null
+    },
+    {
+      "id": "generic",
+      "mode": "generic",
+      "status": 101,
+      "message": "Held Cargo check failed with exit 101"
+    },
+    {
+      "id": "diagnostic",
+      "mode": "diagnostic",
+      "status": 101,
+      "message": "Held Cargo check failed with exit 101: error[E0063]: missing field"
+    }
+  ]
+}

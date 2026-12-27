@@ -1,0 +1,27 @@
+[
+  {
+    "utility": "surfaceBrush",
+    "hover": true,
+    "visible": true
+  },
+  {
+    "utility": "surfaceBrush",
+    "hover": false,
+    "visible": false
+  },
+  {
+    "utility": "select",
+    "hover": true,
+    "visible": false
+  },
+  {
+    "utility": "select",
+    "hover": false,
+    "visible": false
+  },
+  {
+    "utility": "unknown",
+    "hover": true,
+    "visible": false
+  }
+]

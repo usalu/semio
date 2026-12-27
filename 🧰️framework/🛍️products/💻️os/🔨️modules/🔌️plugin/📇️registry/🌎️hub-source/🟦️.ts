@@ -305,10 +305,17 @@ export function createHubPluginSource(options: HubPluginSourceOptionsV1): HubPlu
   return {
     id: "hub",
     ready,
-    async list(): Promise<readonly PluginRegistryEntry[]> {
-      const current = await index(new AbortController().signal);
+    async list(signal = new AbortController().signal): Promise<readonly PluginRegistryEntry[]> {
+      signal.throwIfAborted();
+      const current = await index(signal);
       const rows = current?.modules.map((entry) => ({ generationId: current.generationId, entry })) ?? (await records()).map((record) => ({ generationId: record.generationId, entry: record.entry }));
-      return rows.map(({ generationId, entry }) => ({ pluginId: entry.pluginId, moduleUrl: storedPluginModuleUrlV1(generationId, entry.bundleSha256, entry.entry), dependencies: entry.dependencies.map((pluginId) => ({ pluginId })) }));
+      signal.throwIfAborted();
+      return rows.map(({ generationId, entry }) => ({
+        pluginId: entry.pluginId,
+        moduleUrl: storedPluginModuleUrlV1(generationId, entry.bundleSha256, entry.entry),
+        ...(entry.tags === undefined ? {} : { tags: entry.tags }),
+        dependencies: entry.dependencies,
+      }));
     },
     async ownerOfDialect(artifactKind) {
       const current = await index(new AbortController().signal);
@@ -317,13 +324,16 @@ export function createHubPluginSource(options: HubPluginSourceOptionsV1): HubPlu
     },
     catalog: index,
     async installProgram(generationId, entry, localModuleUrl, acquisition): Promise<HubProgramModuleV1> {
+      acquisition.signal.throwIfAborted();
       try {
         await ready();
       } catch (error) {
         throw new PluginModuleUnavailableError("hub", entry.pluginId, error instanceof Error ? error.message : String(error));
       }
+      acquisition.signal.throwIfAborted();
       const cache = await store();
       const held = await storedComplete(cache, generationId, entry);
+      acquisition.signal.throwIfAborted();
       let source: PluginModuleSourceV1 = "store";
       if (!held.complete) {
         const { manifestBytes, bundle } = await fetchManifest(entry, acquisition.signal);
@@ -345,6 +355,7 @@ export function createHubPluginSource(options: HubPluginSourceOptionsV1): HubPlu
         await commit(cache, generationId, entry, manifestBytes, resolution.source === "local" ? resolution.files : await downloadNeeded(cache, entry, bundle, acquisition), acquisition.signal);
       }
       await collect(cache, generationId);
+      acquisition.signal.throwIfAborted();
       hold(entry.bundleSha256);
       return Object.freeze({
         programId: hubProgramIdV1(entry.pluginId, entry.bundleSha256),

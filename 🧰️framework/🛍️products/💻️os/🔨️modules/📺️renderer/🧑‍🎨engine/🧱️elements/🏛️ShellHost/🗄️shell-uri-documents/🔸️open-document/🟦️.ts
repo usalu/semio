@@ -1,4 +1,5 @@
 /** 🔸️ The open document phase of useShellUriAndDocuments. */
+import { storageLimitV1 } from "../../../📚️DocumentLibrary/🧱️storage-limit/🟦️.ts";
 import { FolderArchivePersistenceV1, FolderReadBackRouteV1, LatestDocumentReplacementV1, parkDocumentOpeningReplacementV1, runDocumentOpeningAttemptV1, settleDocumentOpeningReplacementV1, type DocumentOpeningReceiptV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { createArtifactCreationCatalogMountV1 } from "../../🌱️artifact-creation/🚪️ready-opening/🟦️.ts";
 import { useCallback, useEffect } from "../../../⚛️react-port/🟦️.ts";
@@ -10,6 +11,8 @@ import { saveFailureTextV1 } from "../../../🛠️ShellHelpers/💾️saved-sta
 import { readOwnedDocumentArchiveV1 } from "./🔏️archive-owner/🟦️.ts";
 import { SpaceDirectoryHistoryV1 } from "../../📇️space-directory/🟦️.ts";
 import { resolveDocumentOpeningBindings, resolveDocumentOpeningTarget, type DocumentOpeningReference } from "../../🧭️opening/🟦️.ts";
+import { readViteSEnv } from "../../🔐️identity-binding/🟦️.ts";
+import { shellBrowserDocumentsV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import { documentOpeningDeadlineMs } from "@semio-tech/framework/browser-bundle/child/schema";
 import { canonicalSurfaceId } from "../../🔐️identity-binding/🟦️.ts";
 import { SPACE_INDEX_DOCUMENT_ID } from "../../🧾️space-artifact-creation/🟦️.ts";
@@ -38,6 +41,7 @@ export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensur
       const resolvedBindings = bindings ?? resolveDocumentOpeningBindings(ref, {
         identity: identityRef.current,
         dataDir: hubEnv?.dataDir,
+        browserStore: shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")),
         surface: targetSession.app.dialect ? canonicalSurfaceId(targetSession.app.dialect, targetSession.app.role) : undefined,
       });
       const hubBinding = resolvedBindings.find((binding): binding is Extract<PersistenceBinding, { kind: "hub", dataClass: "persistedShared" }> => binding.kind === "hub");
@@ -52,8 +56,8 @@ export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensur
       let resolveReady!: () => void, rejectReady!: (error: Error) => void;
       const ready = new Promise<void>((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
       void ready.catch(() => {});
-      const persistToFolder = resolvedBindings.some((binding) => binding.kind === "folder");
-      if (resolvedBindings.some((binding) => binding.kind === "folder" && isBrowserFolderPathV1(binding.path))) documentOpeningV1.loading(ref.documentId, 0);
+      const persistToFolder = resolvedBindings.some((binding) => binding.kind === "folder" || (binding.kind === "browser" && binding.epoch !== undefined));
+      if (resolvedBindings.some((binding) => binding.kind === "folder" && isBrowserFolderPathV1(binding.path))) documentOpeningV1.loading(ref.documentId);
       const filling = new DocumentFillWatchV1();
       const persistence = new FolderArchivePersistenceV1(async () => {
         if (openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
@@ -78,6 +82,7 @@ export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensur
         const percent = filling.due(archiveBytes.length);
         if (percent !== null) tellDocumentFillingV1(percent, () => openDocumentSessionsRef.current.get(runtimeKey) === entry && entry.tooLarge !== true, uiLocaleRef, showTransientNoticeRef);
         if (!persistToFolder) return;
+        if (!storageLimitV1.storable(plugin, entry.session.instanceId, archiveBytes, entry.documentId)) return;
         const wire = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchive", archive: archiveBytes } });
         worker.postMessage({ wire }, [wire.buffer]);
       });

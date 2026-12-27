@@ -18,6 +18,7 @@ import {uncoveredOutputsV1} from "../✅️complete/🟦️.ts";
 import {declareV1,workspaceRowsV1} from "../../../../🏗️build/🌐️remote-cache/🏷️retention/🍂️staleness/🟦️.ts";
 import {type DeclarationV1} from "../../../../🏗️build/🪢️slots/🟦️.ts";
 import buildPolicy from "../../../../🏗️build/🔣️policy.json" with {type:"json"};
+import {lossCauseV1,recordLossesV1,type LossCauseV1,type LossV1} from "./🕳️loss/🟦️.ts";
 import {pruneSpillV1,touchSpillObjectV1,type SpillPruneV1} from "./🧽️spill-bound/🟦️.ts";
 import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
@@ -371,11 +372,12 @@ export function forgetCrateEntriesV1(root:string,crate:string):{entries:number}{
 /** 🧽️ Drops entries that lost an object (host collected it behind the entry, or removed by hand; a capacity eviction removes the entry with its objects and leaves none), empty entry directories and temporary files of writers that died an hour ago. */
 export function pruneEntriesV1(root:string,nowMs:number):{entries:number;temporary:number}{
  let entries=0,temporary=0;
+ const store=casRootV1(),has=(digest:string)=>hasCasObjectSyncV1(store,digest),losses:LossV1[]=[];
  for(const kind of[layout.entries,layout.runs]){
   const base=join(root,kind);let shards:string[];try{shards=readdirSync(base);}catch{shards=[];}
   for(const shard of shards)for(const key of readdirSync(join(base,shard))){
    const directory=join(base,shard,key);let files:string[];try{files=readdirSync(directory);}catch{continue;}
-   for(const file of files){if(isPlacementV1(file)){if(dropDeadPlacementV1(join(directory,file),nowMs,3600000))temporary++;continue;}try{const entry=JSON.parse(readFileSync(join(directory,file),"utf8")) as {outputs:{sha256:string}[];stdout?:string|null;stderr?:string|null};if(lostObjectV1(root,entry)){rmSync(join(directory,file),{force:true});entries++;}}catch{rmSync(join(directory,file),{force:true});entries++;}}
+   for(const file of files){const path=join(directory,file);if(isPlacementV1(file)){if(dropDeadPlacementV1(path,nowMs,3600000))temporary++;continue;}let loss:LossCauseV1|null;try{loss=lossCauseV1(JSON.parse(readFileSync(path,"utf8")),has);}catch{loss={cause:"unreadable",role:null,digest:null};}if(loss===null)continue;if(losses.length<16)losses.push({entry:[kind,shard,key,file].join("/"),...loss,again:loss.digest!==null&&has(loss.digest)});rmSync(path,{force:true});entries++;}
    try{if(readdirSync(directory).length===0)rmSync(directory,{recursive:true,force:true});}catch{}
   }
  }
@@ -384,6 +386,7 @@ export function pruneEntriesV1(root:string,nowMs:number):{entries:number;tempora
  const pins=pinDirectoryV1(root);let sessions:string[];try{sessions=readdirSync(pins);}catch{sessions=[];}
  for(const name of sessions){try{if(nowMs-statSync(join(pins,name)).mtimeMs>policy.pins.ttlMilliseconds){rmSync(join(pins,name),{force:true});temporary++;}}catch{}}
  recordEvictionV1(root,{entries},{reason:"lost",role:"prune"});
+ recordLossesV1(root,store,entries,losses);
  return{entries,temporary};
 }
 

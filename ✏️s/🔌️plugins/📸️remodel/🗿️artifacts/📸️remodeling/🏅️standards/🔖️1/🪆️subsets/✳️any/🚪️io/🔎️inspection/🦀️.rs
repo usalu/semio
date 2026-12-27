@@ -482,7 +482,7 @@ pub fn zoom_view(scene: &RemodelingSnapshot, pair: &MatchPair, number: usize) ->
 
 /// 🖼️ The canvas surface of the view `at` gives for the largest picture edge whose surface fits one publication.
 pub fn inspection_surface(id: &str, name: &str, at: impl Fn(u32) -> Option<CanvasView>) -> semio_plugin::UiAssemblyResult<Option<semio_plugin::BuiltNode>> {
-    let scene = |view: CanvasView| semio_plugin::Canvas2dScene { framing: Some(semio_plugin::Canvas2dFraming { revision: view.revision, bounds: view.bounds, padding: 8.0 }), camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: view.layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, overlay_layers_json: None, lanes: Vec::new() };
+    let scene = |view: CanvasView| semio_plugin::Canvas2dScene { framing: Some(semio_plugin::Canvas2dFraming { revision: view.revision, bounds: view.bounds, padding: 8.0 }), camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: view.layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, selection_outline_json: None, overlay_layers_json: None, lanes: Vec::new() };
     for edge in MATCH_PICTURE_EDGES {
         let Some(view) = at(edge) else { return Ok(None) };
         if let Some(surface) = semio_plugin::scene_surface_within_credits(id, semio_ui_contract::SurfaceKind::Canvas2d, &scene(view), name, None)? {

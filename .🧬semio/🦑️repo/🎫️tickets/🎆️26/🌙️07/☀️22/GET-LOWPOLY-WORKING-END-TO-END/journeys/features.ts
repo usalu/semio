@@ -6,7 +6,7 @@ import type { Instance, Journey, Kit, Seat, Vector } from "../lowpoly-journeys.t
 type Named = Instance & { label: string };
 
 export default (kit: Kit): Record<string, Journey> => {
-  const { MODEL, VIEWER, url, matrix, sleep, until, timed, press, closePanels, command, utility, engagement, scene, selection, bounds, textures, triangleCount, visibleTriangle, project, clickWorld, grip, settled, repainted, rendered, shot, boot, addPrimitiveFromCatalogue, pickObject, add, sub, times } = kit;
+  const { MODEL, VIEWER, url, matrix, sleep, until, timed, press, closePanels, command, utility, tool, engagement, scene, selection, bounds, textures, triangleCount, visibleTriangle, project, clickWorld, grip, settled, repainted, rendered, shot, boot, addPrimitiveFromCatalogue, pickObject, add, sub, times } = kit;
   const EXAMPLES: Record<string, RegExp> = { house: /house|haus/iu, tree: /tree|baum/iu, car: /\bcar\b|auto/iu, character: /character|figur|charakter/iu, crate: /crate|kiste/iu };
   const mod = process.platform === "darwin" ? "Meta" : "Control";
   const node = (key: string) => `[data-ui-node-key="${key}"]`;
@@ -25,8 +25,16 @@ export default (kit: Kit): Record<string, Journey> => {
     await seat.page.locator(witness).first().waitFor({ timeout: 30_000 });
   }
   async function commit(seat: Seat, key: string, value: string) {
-    await panel(seat, "inspection", field(key));
+    if (key.startsWith("primitive.")) {
+      const section = '[data-slot="tree-section-row"][id$="lowpoly-play-inspector.primitive"]';
+      await panel(seat, "inspection", section);
+      const group = seat.page.locator(section).first();
+      if (await group.getAttribute("aria-expanded") === "false") await group.click();
+    } else {
+      await panel(seat, "inspection", field(key));
+    }
     const input = seat.page.locator(field(key)).first();
+    await input.waitFor({ timeout: 30_000 });
     await input.fill(value);
     seat.committed = performance.now();
     await input.press("Enter");
@@ -39,16 +47,36 @@ export default (kit: Kit): Record<string, Journey> => {
   /** 🧺️ Two objects, both selected, by shift-clicking their rows. */
   async function pair(seat: Seat) {
     await boot(seat);
+    const initial = new Set((await instances(seat)).map(entry => entry.id));
     await kit.importCube(seat);
+    const first = await until("the imported cube", async () => (await instances(seat)).find(entry => !initial.has(entry.id))?.id);
     await engagement(seat, "select-mesh");
+    const beforeBox = new Set((await instances(seat)).map(entry => entry.id));
     await addPrimitiveFromCatalogue(seat, "box");
-    const [first, second] = (await instances(seat)).map(entry => entry.id);
+    const second = await until("the new box", async () => (await instances(seat)).find(entry => !beforeBox.has(entry.id))?.id);
     const row = (id: string) => `[data-slot="tree-item-row"]${node(`lowpoly-document.${id}`)}`;
-    await panel(seat, "artifact", row(first!));
+    try {
+      await panel(seat, "artifact", row(first!));
+    } catch (error) {
+      if (process.env.LOWPOLY_GROUP_DIAGNOSTIC === "1") {
+        const windows = await seat.page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>("[data-tree-window-key]")).map(element => {
+          const rect = element.getBoundingClientRect();
+          const scroller = element.closest<HTMLElement>('[data-slot="scroll-area"]');
+          return { key: element.getAttribute("data-tree-window-key"), path: element.getAttribute("data-tree-window-path"), total: element.getAttribute("data-tree-window-total"), offset: element.getAttribute("data-tree-window-offset"), length: element.getAttribute("data-tree-window-length"), rect: [rect.x, rect.y, rect.width, rect.height], scroll: scroller && [scroller.clientHeight, scroller.scrollHeight, scroller.scrollTop] };
+        }));
+        const rows = await seat.page.locator('[data-slot="tree-item-row"]').evaluateAll(elements => elements.slice(0, 20).map(element => {
+          const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
+          return { key: element.getAttribute("data-ui-node-key"), visible: rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" && style.display !== "none" };
+        }));
+        seat.notes.push(`group tree diagnostic: ${JSON.stringify({ first, second, objects: (await instances(seat)).map(entry => entry.id), windows, rows })}`);
+      }
+      throw error;
+    }
     await seat.page.locator(row(first!)).first().click();
     await seat.page.locator(row(second!)).first().click({ modifiers: ["Shift"] });
     await until("two selected objects", async () => (await selection(seat)).selectedIds.length === 2);
     await closePanels(seat);
+    return [first, second] as const;
   }
 
   const gallery = (example: string): Journey => async seat => {
@@ -69,24 +97,36 @@ export default (kit: Kit): Record<string, Journey> => {
   const parameters: Journey = async seat => {
     await boot(seat);
     await addPrimitiveFromCatalogue(seat, "box");
+    const beforeTorus = new Set((await instances(seat)).map(entry => entry.id));
     await addPrimitiveFromCatalogue(seat, "torus");
+    const torusId = await until("the new torus", async () => (await instances(seat)).find(entry => !beforeTorus.has(entry.id))?.id);
     const added = await count(seat);
-    const size = async () => JSON.stringify(bounds({ ...(await scene(seat)), instances: (await instances(seat)).slice(-1) }).size.map(value => Math.round(value * 100)));
+    const size = async () => JSON.stringify(bounds({ ...(await scene(seat)), instances: (await instances(seat)).filter(entry => entry.id === torusId) }).size.map(value => Math.round(value * 100)));
     const before = await size();
     await timed(seat, "primitive radius", () => commit(seat, "primitive.radius", "3"), () => until("a wider torus", async () => (await size()) !== before));
     const radius = await size();
-    await commit(seat, "primitive.segments", "6");
     const triangles = async () => triangleCount(await scene(seat));
     const dense = await triangles();
-    await until("fewer triangles", async () => (await triangles()) !== dense);
+    await commit(seat, "primitive.segments", "6");
+    await until("fewer triangles", async () => (await triangles()) < dense);
     assert.notEqual(radius, before);
     assert.equal(await count(seat), added, "editing parameters changed the object count");
     const shown = await size();
     await boot(seat, () => seat.page.reload({ waitUntil: "commit" }));
-    const torus = `[data-slot="tree-item-row"]${node(`lowpoly-document.${(await instances(seat)).at(-1)!.id}`)}`;
+    const torus = `[data-slot="tree-item-row"]${node(`lowpoly-document.${torusId}`)}`;
     await panel(seat, "artifact", torus);
     await seat.page.locator(torus).first().click();
-    await commit(seat, "primitive.radius", "2");
+    await until("the saved torus dimensions", async () => (await size()) === shown);
+    try {
+      await commit(seat, "primitive.radius", "2");
+    } catch (error) {
+      const row = seat.page.locator('[data-slot="tree-section-row"][id$="lowpoly-play-inspector.primitive"]').first();
+      seat.notes.push("Primitive section after reload: " + JSON.stringify({
+        expanded: await row.getAttribute("aria-expanded", { timeout: 1_000 }).catch(() => null),
+        text: await row.textContent({ timeout: 1_000 }).catch(() => null),
+      }));
+      throw error;
+    }
     await until("a narrower torus after the reload", async () => (await size()) !== shown);
     await shot(seat, "primitive-parameters");
   };
@@ -152,18 +192,38 @@ export default (kit: Kit): Record<string, Journey> => {
   };
 
   const group: Journey = async seat => {
-    await pair(seat);
-    const [first] = (await instances(seat)).map(entry => entry.id);
-    const row = `[data-slot="tree-item-row"]${node(`lowpoly-document.${first}`)}`;
-    await panel(seat, "artifact", row);
-    const tree = () => seat.page.locator('[data-slot="tree-item-row"][data-ui-node-key^="lowpoly-document."]').evaluateAll(elements => elements.map(element => element.getAttribute("data-ui-node-key")).join("|"));
-    const before = await tree();
+    const [first, second] = await pair(seat);
+    const meshesLabel = seat.lang === "de" ? "Netze" : "Meshes";
+    const meshesSection = `[data-slot="tree-section-row"]:has-text("${meshesLabel}")`;
+    await panel(seat, "artifact", meshesSection);
+    const tree = () => seat.page.locator('[data-slot="tree-item-row"][data-ui-node-key^="lowpoly-document."]').evaluateAll(elements => elements.map(element => element.getAttribute("data-ui-node-key")!));
+    const before = new Set(await tree());
+    let groupKey = "";
     await timed(seat, "group", () => command(seat, "groupObjects"), async () => {
       await closePanels(seat);
-      await panel(seat, "artifact", row);
-      await until("a group row", async () => (await tree()).split("|").length > before.split("|").length);
+      await panel(seat, "artifact", meshesSection);
+      groupKey = await until("a new group row", async () => (await tree()).find(key => !before.has(key)));
     });
-    await history(seat, "group", tree, before, await tree());
+    await seat.page.locator(node(groupKey)).first().click();
+    await until("the group selects its two members", async () => {
+      const ids = (await selection(seat)).selectedIds;
+      return ids.length === 2 && [first, second].every(id => ids.some(selected => selected.includes(id)));
+    });
+    await closePanels(seat);
+    await shortcut(seat, `${mod}+z`);
+    await panel(seat, "artifact", meshesSection);
+    await until("the group is undone and its two member rows are restored", async () => {
+      const current = await tree();
+      return !current.includes(groupKey) && [first, second].every(id => current.includes(`lowpoly-document.${id}`));
+    });
+    await closePanels(seat);
+    await shortcut(seat, `${mod}+Shift+z`);
+    await panel(seat, "artifact", node(groupKey));
+    await seat.page.locator(node(groupKey)).first().click();
+    await until("the restored group selects its members", async () => {
+      const ids = (await selection(seat)).selectedIds;
+      return ids.length === 2 && [first, second].every(id => ids.some(selected => selected.includes(id)));
+    });
     await shot(seat, "group");
   };
 
@@ -208,7 +268,7 @@ export default (kit: Kit): Record<string, Journey> => {
     await press(seat, '[id="playground.navbar.modes.paint"]');
     await closePanels(seat);
     await rendered(seat);
-    await utility(seat, "brush");
+    await tool(seat, "brush");
     await settled(seat);
     const initial = await scene(seat);
     const before = textures(initial);
@@ -278,7 +338,7 @@ export default (kit: Kit): Record<string, Journey> => {
       const input = seat.page.locator(hexField).first();
       await input.waitFor({ timeout: 30_000 }).catch(() => assert.fail("the layers panel offers no colour picker"));
       await input.fill("#0000ff");
-      await input.press("Enter");
+      await input.blur();
     }, "#0000ff", "fill with picked colour");
     await shot(seat, "colour-picker");
   };
@@ -395,7 +455,7 @@ export default (kit: Kit): Record<string, Journey> => {
     await press(seat, '[id="playground.navbar.modes.paint"]');
     await closePanels(seat);
     await rendered(seat);
-    await utility(seat, "brush");
+    await tool(seat, "brush");
     await settled(seat);
     const triangle = await visibleTriangle(seat);
     const from = await project(seat, add(triangle.centre, times(sub(triangle.corners[0], triangle.centre), 0.7)));

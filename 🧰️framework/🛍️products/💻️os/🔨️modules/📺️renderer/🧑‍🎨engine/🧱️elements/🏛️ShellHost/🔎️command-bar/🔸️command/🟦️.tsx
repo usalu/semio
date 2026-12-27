@@ -1,9 +1,10 @@
 /** 🔸️ The command phase of useCommandBar. */
 import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
 import { withMountedScenePagingV1 } from "../../../🔌️PluginRuntime/🚚️scene-paging/🟦️.ts";
+import { STORAGE_LIMIT_CONTRACT_V1, storageLimitV1 } from "../../../📚️DocumentLibrary/🧱️storage-limit/🟦️.ts";
 import { SemioFaultError, SURFACE_FAULT_CODES, type CommandAddress, type CommandInvocation, type LocalizedLabel, resolveModeTools, resolveUiDirtyScope } from "@semio-tech/framework";
 import { SHELL_HUB_ROUTE } from "../../🔀️surface-switch/🟦️.ts";
-import { isShellMediaExportV1, performShellOwnedTransferV1 } from "../../📨️program-invocation/🟦️.ts";
+import { isShellTransferVerbV1 } from "../../📨️program-invocation/🟦️.ts";
 import { programHistoryKeyV1, programHistoryProjectionV1, programTimeTravelActiveV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { toggleDocumentFullscreen, useShellKeydown } from "@semio-tech/ui-react";
 import { FRAMEWORK_CATEGORY_COMMAND_ID, EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
@@ -14,13 +15,14 @@ import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, resolveKeybindingI
 import { saveCommandUnavailableReasonV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { NEW_DOCUMENT_COMMAND_V1 } from "../../🆕️new-document/🟦️.ts";
 import { commitFocusedFieldV1, LOCAL_DOCUMENT_COMMANDS_V1 } from "../../🗂️local-documents/🟦️.ts";
-import { commandRoutesThroughInputFunnelV1, SET_ACTIVE_EXAMPLE_ACTION_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+import { SET_ACTIVE_EXAMPLE_ACTION_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { beginDirectCommandReceiptV1 } from "./🧾️receipt/🟦️.ts";
 import type { ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { manifestLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { appFaultNoticeV1, historyFaultNoticeV1, historySilentRefusalOfFaultV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { FRAMEWORK_TASK_MANAGER_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import type { useScopeState } from "../🔶️scope/🟦️.tsx";
+import { actsOncePerPressV1 } from "../../⏸️held-command/🟦️.ts";
 
 /** 🔹 Builds onCommand, handleCommandKeydown, commandCategoryTabs, resolvedModeTools of useCommandBar. */
 export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispatch, commandStagedArgsByCommandIdRef, startTutorialRef, toggleTutorialRecordingRef, scope, navigateHistory, commitUiPreference, dockLayoutStore, dockUiStateStore, locks, noteShellCommand, uiTerminology, session, tutorialRecordingRef, tutorialDrivenRef, tutorialRecorderRef, loadedPlugins, showTransientNotice, uiLocale, injectActiveUtility, captureDialogOrigin, isCurrentDialogOrigin, directBrowserActorForSession, dispatchDirectBrowserActorCommand, captureEffectOwner, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, applyHostEffects, isViewerReadOnlyFault, isMutationRejectedFault, showMutationRejectedNotice, historyStore, resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, uiTerminologyRef, replayShellOwnedCommandRef, mobile, commandCategoryList, focusedApp, focusedModeId, toolMeasuresByToolIdRef, onActionStable }: Pick<ReturnType<typeof useScopeState>, "resolvedCommands" | "expandedCommandIdRef" | "dispatch" | "commandStagedArgsByCommandIdRef" | "startTutorialRef" | "toggleTutorialRecordingRef" | "scope" | "navigateHistory" | "commitUiPreference" | "dockLayoutStore" | "dockUiStateStore" | "locks" | "noteShellCommand" | "uiTerminology" | "session" | "tutorialRecordingRef" | "tutorialDrivenRef" | "tutorialRecorderRef" | "loadedPlugins" | "showTransientNotice" | "uiLocale" | "injectActiveUtility" | "captureDialogOrigin" | "isCurrentDialogOrigin" | "directBrowserActorForSession" | "dispatchDirectBrowserActorCommand" | "captureEffectOwner" | "isCurrentEffectOwner" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "applyHostEffects" | "isViewerReadOnlyFault" | "isMutationRejectedFault" | "showMutationRejectedNotice" | "historyStore" | "resolveSyncTargetSession" | "resolvedTargetViewState" | "documentTransferRef" | "uiTerminologyRef" | "replayShellOwnedCommandRef" | "mobile" | "commandCategoryList" | "focusedApp" | "focusedModeId" | "toolMeasuresByToolIdRef" | "onActionStable">) {
@@ -81,11 +83,6 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
         noteShellCommand(commandId, manifestLabelTextV1(rawCommandLabel ?? commandId, uiTerminology), args);
         return;
       }
-      if (performShellOwnedTransferV1(commandId, documentTransferRef.current, args)) {
-        const transferLabel = resolvedCommands.find((entry) => commandAddressKey(entry.address) === commandAddressKey(address))?.definition.label as LocalizedLabel | string | undefined;
-        void noteShellCommand(commandId, manifestLabelTextV1(transferLabel ?? commandId, uiTerminology), args);
-        return;
-      }
       const target = resolveSyncTargetSession();
       if (session === null || session === undefined || target === null) return;
       if (tutorialRecordingRef.current && !tutorialDrivenRef.current.active) {
@@ -93,90 +90,38 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
       }
       const ownerPluginId = commandOwnerPluginId(address.owner);
       if (!ownerPluginId || ownerPluginId !== target.pluginId) return;
-      const plugin = loadedPlugins.find((entry) => entry.handle.pluginId === ownerPluginId)?.handle;
-      if (!plugin) return;
       const definition = resolvedCommands.find((entry) => commandAddressKey(entry.address) === commandAddressKey(address))?.definition;
       if (target.app.role === "viewer" && definition?.kind === "mutation") {
         showTransientNotice(viewerReadOnlyNoticeText(uiLocale), "info", SURFACE_FAULT_CODES.ViewerReadOnly);
         return;
       }
-      if (commandRoutesThroughInputFunnelV1(commandId, definition?.kind) || isShellMediaExportV1(commandId)) {
-        void onActionStable(
-          { controllerId: target.app.controllerId, action: commandId, commandAddress: address as NonNullable<ShellInputActionV1["commandAddress"]>, args: args ?? {} },
-          commandId === SET_ACTIVE_EXAMPLE_ACTION_ID
-            ? { taskTitle: resolveManifestLabel(definition?.label ?? commandId, uiTerminology, uiLocale), started: () => {} }
-            : undefined,
-        );
-        return;
-      }
-      let dispatchViewState: ReturnType<typeof injectActiveUtility>;
+      if (isShellTransferVerbV1(commandId)) void noteShellCommand(commandId, manifestLabelTextV1((definition?.label as LocalizedLabel | string | undefined) ?? commandId, uiTerminology), args);
+      let direct = false;
       try {
-        dispatchViewState = withMountedScenePagingV1(injectActiveUtility(resolvedTargetViewState(target, true)), target.app.windowKinds);
+        direct = directBrowserActorForSession(target) !== null;
       } catch {
-        showTransientNotice(shellLabel("ui.common.renderError"), "error");
         return;
       }
-      const invocation: CommandInvocation = { address, arguments: args ?? {} };
-      const commandOrigin = captureDialogOrigin(session);
-      if (!isCurrentDialogOrigin(commandOrigin)) return;
-      let directBrowserActor: ReturnType<typeof directBrowserActorForSession>;
-      try {
-        directBrowserActor = directBrowserActorForSession(target);
-      } catch (error) {
-        return;
-      }
-      if (directBrowserActor !== null) {
-        const root = scope.rootRef.current;
-        const receipt = root ? beginDirectCommandReceiptV1(root, commandAddressKey(address), target.instanceId) : undefined;
-        const current = () => scope.rootRef.current === root && directBrowserActor.current() && isCurrentDialogOrigin(commandOrigin);
-        void dispatchDirectBrowserActorCommand(directBrowserActor, invocation, dispatchViewState).then(result => {
-          receipt?.settle(result.outcome, current, result.commit);
-        }).catch((error) => {
-          receipt?.settle("failed", current);
-          showTransientNotice(shellLabel("ui.common.renderError"), "error");
-        });
-        return;
-      }
-      if (!plugin.handleCommand) return;
-      const commandOwner = captureEffectOwner(session, commandOrigin);
-      if (!isCurrentEffectOwner(commandOwner)) return;
-      void plugin
-        .handleCommand(target.instanceId, JSON.stringify(invocation), dispatchViewState)
-        .then((response) => {
-          if (!isCurrentEffectOwner(commandOwner)) return;
-          applyHistoryPatch(response.historyPatch);
-            applyLeftoverInteractionView(response.output);
-          return applyHostEffects(response.requestedEffects ?? [], { ...target, viewState: dispatchViewState }, resolveUiDirtyScope(response.uiScope), commandOwner);
-        })
-        .catch((error) => {
-          if (isViewerReadOnlyFault(error)) {
-            showTransientNotice(viewerReadOnlyNoticeText(uiLocale), "info", SURFACE_FAULT_CODES.ViewerReadOnly);
-            return;
-          }
-          if (isMutationRejectedFault(error)) {
-            showMutationRejectedNotice((error as SemioFaultError).fault);
-            return;
-          }
-          const silentRefusal = error instanceof SemioFaultError ? historySilentRefusalOfFaultV1(error.fault) : null;
-          if (silentRefusal !== null) {
-            console.debug(`[os-shell] a command was ignored: ${silentRefusal}`);
-            return;
-          }
-          const historyNotice = error instanceof SemioFaultError ? historyFaultNoticeV1(error.fault, programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(target), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount) : null;
-          if (historyNotice !== null) {
-            showTransientNotice(historyNotice.text, historyNotice.kind, historyNotice.code);
-            return;
-          }
-          const appNotice = error instanceof SemioFaultError ? appFaultNoticeV1(error.fault, target.app, uiTerminologyRef.current) : null;
-          if (appNotice !== null) {
-            showTransientNotice(appNotice.text, appNotice.kind, appNotice.code);
-            return;
-          }
-          console.error("Command execution failed", error);
-        });
+      const root = scope.rootRef.current;
+      const receipt = direct && root ? beginDirectCommandReceiptV1(root, commandAddressKey(address), target.instanceId) : undefined;
+      const current = () => scope.rootRef.current === root;
+      void onActionStable(
+        { controllerId: target.app.controllerId, action: commandId, commandAddress: address as NonNullable<ShellInputActionV1["commandAddress"]>, args: args ?? {} },
+        commandId === SET_ACTIVE_EXAMPLE_ACTION_ID
+          ? { taskTitle: resolveManifestLabel(definition?.label ?? commandId, uiTerminology, uiLocale), started: () => {} }
+          : undefined,
+      ).then(
+        (outcome) => receipt?.settle(outcome.kind === "applied" ? "guest-applied" : "rejected", current, outcome.kind === "applied" ? outcome.commit : undefined),
+        () => receipt?.settle("failed", current),
+      );
     },
     [resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, applyHostEffects, applyHistoryPatch, applyLeftoverInteractionView, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, directBrowserActorForSession, dispatchDirectBrowserActorCommand, isCurrentEffectOwner, commitUiPreference, dockLayoutStore, dockUiStateStore, injectActiveUtility, loadedPlugins, session, locks, resolvedCommands, noteShellCommand, showTransientNotice, isViewerReadOnlyFault, uiLocale, uiTerminology, onActionStable],
   );
+
+  useEffect(() => storageLimitV1.bindExport((format) => {
+    const entry = resolvedCommands.find((command) => command.address.commandId === STORAGE_LIMIT_CONTRACT_V1.exportCommand);
+    if (entry !== undefined) onCommand(entry.address, { format });
+  }), [onCommand, resolvedCommands]);
 
   replayShellOwnedCommandRef.current = (commandId, args) => dispatchOsCommand(commandId, args, commitUiPreference, dispatch, dockLayoutStore, dockUiStateStore, locks, scope.storage);
 
@@ -190,6 +135,7 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
         const keys = commandKeybindingChords(entry.definition, platform).join(",");
         if (!keys?.split(",").some((chord) => keyboardEventMatchesChord(event, chord.trim().toLowerCase()))) continue;
         event.preventDefault();
+        if (event.repeat && actsOncePerPressV1(entry.definition.id, [entry.definition])) return;
         const staged = commandStagedArgsByCommandIdRef.current[entryKey] ?? {};
         const intent = resolveKeybindingIntent(entry.definition, expandedCommandIdRef.current === entryKey ? entry.definition.id : null, staged);
         if (intent.kind === "fire") onCommand(entry.address);
@@ -210,7 +156,7 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
     },
     [mobile, onCommand, resolvedCommands],
   );
-  useShellKeydown(scope.rootRef, handleCommandKeydown, [handleCommandKeydown]);
+  useShellKeydown(scope.rootRef, handleCommandKeydown);
 
   const handleDocumentKeydown = useCallback(
     (event: globalThis.KeyboardEvent) => {
@@ -225,7 +171,7 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
     },
     [onCommand, resolvedCommands],
   );
-  useShellKeydown(scope.rootRef, handleDocumentKeydown, [handleDocumentKeydown], "reserved");
+  useShellKeydown(scope.rootRef, handleDocumentKeydown, "reserved");
 
   const unavailableReason = useCallback(
     (entry: { readonly definition: { readonly id: string } }): string | undefined => saveCommandUnavailableReasonV1(entry.definition.id, programTimeTravelActiveV1(historyStore.get(), resolveSyncTargetSession()), uiLocale),

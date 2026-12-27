@@ -15,7 +15,7 @@ fn values(entries: usize) -> FormsTryValues {
 }
 
 fn transient(entries: usize) -> FormsTryWindowTransient {
-    FormsTryWindowTransient { try_values: values(entries) }
+    FormsTryWindowTransient { try_values: values(entries), ..Default::default() }
 }
 
 /// 🌳️ The answer tree retires exactly, and as a lease: an alias that is not the last one releases only its count.

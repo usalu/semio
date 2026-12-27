@@ -1,3 +1,4 @@
+import {nativeImageMountModeAdmittedV1} from "../../🌐️platform/📋️contract/📂️mount/🟦️.ts";
 /** 🧾️ Parses the append-only creator claim sidecar records of one native storage child request; the storage core reads them below the claim owner, which depends on the core. */
 
 import { types } from "node:util";
@@ -25,3 +26,9 @@ export function readRequest(value:unknown):NativeCreatorClaimRequestV1{const def
 
 /** 📜️ Decodes complete immutable claim DATA without adopting a path or granting a creator. */
 export function readNativeCreatorClaimRecordsV1(text:string,input:NativeCreatorClaimRequestV1):readonly RecordV1[]{const request=readRequest(input);if(typeof text!=="string"||!text.endsWith("\n")||Buffer.byteLength(text)>protocol.maximumBytes)throw Error("Complete bounded recovered creator claim required");const lines=text.slice(0,-1).split("\n");if(lines.length!==protocol.maximumRecords)throw Error("Complete recovered creator stages required");const records:RecordV1[]=[];for(const[index,line]of lines.entries()){const row=JSON.parse(line)as RecordV1,prior=records.at(-1);if(validateJsonSchemaSubset(schema,row,schema,[storageSchema]).length||!same(row.request,request)||row.stage!==protocol.stages[index]||index===0&&(row.directory!==null||row.root!==null)||index===1&&(!row.directory||row.root!==null)||index===2&&(!row.directory||!row.root)||prior&&(!same(prior.parent,row.parent)||prior.directory&&!same(prior.directory,row.directory)))throw Error("Exact recovered creator record required");records.push(Object.freeze({...row,request,parent:Object.freeze({...row.parent}),directory:row.directory?Object.freeze({...row.directory}):null,root:row.root?Object.freeze({...row.root}):null}));}return Object.freeze(records);}
+
+/** 🪢️ Binds creator and detached roster identities together across a device rebound. */
+export function bindCreatorRetirementIdentitiesV1(recorded:{directory:Identity|null;root:Identity|null},current:{directory:Identity|null;root:Identity|null}):boolean{
+ if(!recorded.directory||!recorded.root||!current.directory||!current.root||!nativeImageMountModeAdmittedV1(recorded.root.mode,current.root.mode))return false;
+ return bindNativeIdentitiesV1([recorded.directory,recorded.root],[current.directory,{...current.root,mode:recorded.root.mode}])!=="mismatch";
+}

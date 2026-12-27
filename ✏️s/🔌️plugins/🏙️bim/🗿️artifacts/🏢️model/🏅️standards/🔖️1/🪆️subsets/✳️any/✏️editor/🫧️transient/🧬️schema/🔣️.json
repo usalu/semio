@@ -118,6 +118,9 @@
               "type": "string"
             }
           }
+        },
+        "surface": {
+          "type": "boolean"
         }
       }
     },

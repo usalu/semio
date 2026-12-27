@@ -129,7 +129,7 @@ impl Follow for Replica {
                 Err(Error::Journal(semio_framework_replica_journal::Error::Cancelled)) => return Err(Error::Journal(semio_framework_replica_journal::Error::Cancelled)),
                 Err(error) => { let reason = match &error { Error::Journal(inner) => inner.message(semio_framework_replica_journal::Language::En), Error::Io(inner) => inner.to_string(), other => format!("{other:?}") }; fault(self, "apply-failed", &path, &entry.hlc, &reason); self.stuck.insert(path, (entry.hlc.clone(), "apply-failed")); continue; }
             };
-            if done != Step::Skipped || !matches!(entry.operation, Operation::Put { .. }) { self.faults.resolve_path(&path); }
+            if done == Step::Kept { self.faults.resolve_path_kept(&path); } else if done != Step::Skipped || !matches!(entry.operation, Operation::Put { .. }) { self.faults.resolve_path(&path); }
             if done == Step::Skipped {
                 let why = if fs::symlink_metadata(absolute(&self.settings.worktree, &path)).is_ok_and(|meta| meta.is_dir()) { "directory-in-the-way" } else if matches!(&entry.operation, Operation::Put { sha256, .. } if blob_path(&self.settings.store, sha256).is_ok_and(|blob| !blob.exists())) { "blob-missing" } else { "skipped" };
                 match self.stuck.get(&path) {

@@ -86,7 +86,7 @@ async fn node_keyboard_nudges_rebind_selection_and_use_parent_axes() {
         artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
     }
     for step in 1..=2 {
-        let (_,receipt)=settled(&mut app,DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast {}),&meta).await;
+        let (_,receipt)=settled(&mut app,DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast::default()),&meta).await;
         assert_one_artifact_publication(&receipt);
         let after=app.snapshot().unwrap();
         let Some(DrawingLayerNode::Path(path))=semio_s_artifact_draw_drawing_model::find_drawing_layer(&after,"path") else {panic!("Path missing")};

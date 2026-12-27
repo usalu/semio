@@ -62,7 +62,7 @@ pub use backbone_worker_wire_and_history_envelopes::{
 };
 #[cfg(not(target_arch="wasm32"))]
 pub use backbone_worker_wire_and_history_envelopes::{
-    document_archive_hash, history_edit_from_envelope, spr_op_ids,
+    document_archive_hash, history_edit_from_envelope, received_that_fit, spr_op_ids,
 };
 
 #[path = "🔌️document-socket-link-and-echo-suppression/🦀️.rs"]

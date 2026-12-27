@@ -1,6 +1,4 @@
-//! 🧽️ Lowpoly play app — the eraser utility's size/opacity/hardness sliders. Utility-tagged
-//! (`active_utility_id: Some("eraser")`) so `partition_window_measures` surfaces this group in the
-//! Utility Options rail only while the eraser utility is active. Shared verbatim by both windows.
+//! 🎨️ Live options for an app-wide paint tool.
 
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;

@@ -4,30 +4,45 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import type { Language } from "@teaching/staffage";
 import { translator } from "../../../🌐️i18n/🟦️.ts";
+import { requirePreloadRecovery } from "../../../⚡️intent-preload/🟦️.ts";
 import { ensureViewpoint, viewpointReady } from "../🟦️.ts";
 
-/** 🪝️ Whether the viewpoint can be drawn; loads it the first time it is asked for. */
-export function useViewpointReady(viewpoint: string): boolean {
+function useViewpointPreparation(viewpoint: string) {
   const [ready, setReady] = useState(() => viewpointReady(viewpoint));
+  const [failure, setFailure] = useState<{ readonly viewpoint: string; readonly error: Error } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (viewpointReady(viewpoint)) return setReady(true);
     let current = true;
     setReady(false);
-    void ensureViewpoint(viewpoint).then(() => current && setReady(true));
+    void ensureViewpoint(viewpoint).then(() => current && setReady(true), (cause: unknown) => {
+      if (!current) return;
+      requirePreloadRecovery(cause);
+      setFailure({ viewpoint, error: cause instanceof Error ? cause : new Error(String(cause)) });
+    });
     return () => {
       current = false;
     };
-  }, [viewpoint]);
-  return ready && viewpointReady(viewpoint);
+  }, [viewpoint, attempt]);
+  return { ready: ready && viewpointReady(viewpoint), error: failure?.viewpoint === viewpoint ? failure.error : null, retry: () => { setFailure(null); setAttempt((count) => count + 1); } };
+}
+
+/** 🪝️ Whether the viewpoint can be drawn; the viewer's boundary handles loading failures. */
+export function useViewpointReady(viewpoint: string): boolean {
+  const { ready, error } = useViewpointPreparation(viewpoint);
+  if (error !== null) throw error;
+  return ready;
 }
 
 /** 🚪️ Renders `children` once the viewpoint can be drawn, a busy status in the language before. */
-export function ViewpointGate(props: { readonly viewpoint: string; readonly language: Language; readonly children: ReactNode }): ReactElement {
-  const ready = useViewpointReady(props.viewpoint);
+export function ViewpointGate(props: { readonly viewpoint: string; readonly language: Language; readonly passive?: boolean; readonly children: ReactNode }): ReactElement {
+  const { ready, error, retry } = useViewpointPreparation(props.viewpoint);
+  const t = translator(props.language);
   if (ready) return <>{props.children}</>;
+  if (error !== null) return <div role="alert" lang={props.language} title={error.message}>{t("viewpoints.failed")}{props.passive ? null : <> <button type="button" onClick={retry}>{t("action.retry")}</button></>}</div>;
   return (
     <div role="status" aria-busy="true" lang={props.language} data-loading={props.viewpoint} data-staffage-figure="">
-      {translator(props.language)("viewpoints.loading")}
+      {t("viewpoints.loading")}
     </div>
   );
 }

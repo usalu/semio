@@ -17,6 +17,18 @@
 # reorder-materials
 # reorder-samplers
 # reorder-textures
+# change-material-name
+# change-material-base-color
+# change-material-metallic-roughness
+# change-material-emissive
+# change-material-alpha-cutoff
+# change-material-texture
+# change-material-normal-scale
+# change-material-occlusion-strength
+# change-material-extensions
+# change-texture
+# change-sampler
+# change-image
 enum GltfMaterialMutationKind {
   CHANGE_MATERIAL_ALPHA_MODE
   CHANGE_MATERIAL_DOUBLE_SIDED
@@ -36,6 +48,18 @@ enum GltfMaterialMutationKind {
   REORDER_MATERIALS
   REORDER_SAMPLERS
   REORDER_TEXTURES
+  CHANGE_MATERIAL_NAME
+  CHANGE_MATERIAL_BASE_COLOR
+  CHANGE_MATERIAL_METALLIC_ROUGHNESS
+  CHANGE_MATERIAL_EMISSIVE
+  CHANGE_MATERIAL_ALPHA_CUTOFF
+  CHANGE_MATERIAL_TEXTURE
+  CHANGE_MATERIAL_NORMAL_SCALE
+  CHANGE_MATERIAL_OCCLUSION_STRENGTH
+  CHANGE_MATERIAL_EXTENSIONS
+  CHANGE_TEXTURE
+  CHANGE_SAMPLER
+  CHANGE_IMAGE
 }
 scalar GltfMaterialMutationPayload
 input GltfMaterialMutationInput { kind: GltfMaterialMutationKind!, payload: GltfMaterialMutationPayload! }

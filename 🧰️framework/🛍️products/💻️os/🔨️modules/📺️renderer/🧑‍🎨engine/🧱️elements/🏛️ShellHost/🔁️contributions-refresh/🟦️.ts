@@ -34,6 +34,7 @@ import {
   withoutUiRefreshSectionsV1,
   uiRefreshSectionsOnlyV1,
   pluginShouldReceiveContributions,
+  guestRefusalFaultV1,
   retitleWindowLayoutNode
 } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import {
@@ -55,6 +56,7 @@ import {
 // #endregion 🔌️Adapters
 import { retireSkippedWindowBodies } from "../🪟️mounted-window-refresh/🟦️.ts";
 import { createContributionsPublisher, type ContributionsPublishOutcome, type ContributionsSessionKey } from "../../🛠️ShellHelpers/🧩️contributions/🟦️.ts";
+import { contributionFailureNoticeV1 } from "../../🛠️ShellHelpers/🧩️contributions/notice.ts";
 import { guestIngressGenerationV1, isPluginInstanceRetiredV1, pluginInstanceWasRetiredV1 } from "../../🔌️PluginRuntime/🟦️.tsx";
 import { hopTrace } from "@semio-tech/framework-trace";
 import { seededActiveWindowId } from "../🎚️shell-model/🟦️.tsx";
@@ -194,6 +196,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
   const publishContributions = useCallback(
     async (nextSession: ActiveSession, loaded: readonly LoadedProgramState[], spawned = false): Promise<ContributionsPublishOutcome> => {
       const key: ContributionsSessionKey = { pluginId: nextSession.pluginId, instanceId: nextSession.instanceId };
+      const owner = captureProgramEffectOwner(nextSession);
       const disabledExtensionIds = new Set(extensionLedgerRef.current.filter((entry) => !entry.enabled).map((entry) => entry.extensionId));
       const outcome = await contributionsPublisherRef.current!.publish(key, {
         loadedPlugins: loaded,
@@ -215,6 +218,10 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
             void core.applyHostEffects(deferredEffects, target, { kind: "full" }, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1(`[os-shell] contributions re-arm of "${receiver.pluginId}" #${receiver.instanceId} failed`));
           }),
       });
+      if (outcome.status === "failed") {
+        const notice = contributionFailureNoticeV1(outcome, core.isCurrentEffectOwner(owner) && !pluginInstanceWasRetiredV1(nextSession.pluginId, nextSession.instanceId), core.uiLocaleRef.current, guestRefusalFaultV1(outcome.reason));
+        if (notice !== null) core.showTransientNoticeRef.current(notice.text, "error", notice.code);
+      }
       return outcome;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -399,7 +406,9 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         dispatch({ type: "SET_SHELL_LAYOUT", value: layoutSeed.modeLayout });
         dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: seededActiveWindowId(layoutSeed.modeLayout) });
       }
-      await contributionsInstalled;
+      const contributionOutcome = await contributionsInstalled;
+      if (contributionOutcome.status === "retired") return;
+      if (contributionOutcome.status === "failed") console.error(`[os-shell] contributions push into "${nextSession.pluginId}" #${nextSession.instanceId} failed: ${contributionOutcome.reason}`);
       if (appRegistrationsJson) {
         const appRegistrationsPushKey = `${nextSession.instanceId}::${appRegistrationsJson}`;
         if (appRegistrationsPushKey !== appRegistrationsJsonRef.current) {

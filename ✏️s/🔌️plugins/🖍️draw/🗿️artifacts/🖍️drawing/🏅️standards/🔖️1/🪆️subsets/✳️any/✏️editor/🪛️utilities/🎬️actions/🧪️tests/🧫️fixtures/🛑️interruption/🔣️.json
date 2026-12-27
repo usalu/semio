@@ -15,7 +15,7 @@
    "preview": "transform"
   },
   {
-   "utility": "selectMarquee",
+   "utility": "selectDirect",
    "press": [
     600,
     450

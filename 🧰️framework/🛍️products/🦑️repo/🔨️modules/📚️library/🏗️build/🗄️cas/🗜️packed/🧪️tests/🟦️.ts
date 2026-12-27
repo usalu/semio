@@ -1,4 +1,5 @@
 import {afterAll,describe,expect,test} from "bun:test";
+import {declarePackedReaderV1} from "../🎓️reader/🧪️tests/🧰️declared.ts";
 import {createHash} from "node:crypto";
 import {existsSync,mkdtempSync,rmSync,statSync,writeFileSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -12,6 +13,8 @@ import {reclaimCasObjectsV1} from "../../🪦️reclaim/🟦️.ts";
 import {startRemoteCacheServerV1} from "../../../🌐️remote-cache/🖥️server/🟦️.ts";
 import {CAS_POLICY_V1} from "../../🧬️schema/🟦️.ts";
 
+
+declarePackedReaderV1(join(tmpdir(),"semio-declared-reader-"+process.pid));
 const base=mkdtempSync(join(tmpdir(),"cas-packed-"));
 afterAll(()=>rmSync(base,{recursive:true,force:true}));
 const python=process.platform==="win32"?"python":"python3",oracle=join(import.meta.dir,"🐍️.py");

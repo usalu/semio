@@ -98,8 +98,9 @@ impl Route {
         format!("{section} · {system} · z {:.2} m", self.elevation)
     }
 
-    fn typed(&mut self, word: &str, rest: &str) -> Step {
-        let sizes = || -> Option<Vec<f64>> { rest.split(['x', '×']).map(length).collect::<Option<Vec<_>>>().filter(|sizes| sizes.iter().all(|size| *size > 0.0)) };
+    fn typed(&mut self, word: &str, rest: &str, decimal_comma: bool) -> Step {
+        let numeric = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::localized_input(rest, decimal_comma);
+        let sizes = || -> Option<Vec<f64>> { numeric.split(['x', 'X', '×']).map(length).collect::<Option<Vec<_>>>().filter(|sizes| sizes.iter().all(|size| *size > 0.0)) };
         let shape = match (word, sizes().as_deref()) {
             ("duct", Some([width, height])) => Some(MepShape::Duct { width: *width, height: *height }),
             ("tray", Some([width, height])) => Some(MepShape::Tray { width: *width, height: *height }),
@@ -107,7 +108,7 @@ impl Route {
             _ => None,
         };
         match (word, shape) {
-            ("z", _) => length(rest).map_or_else(|| Step::refuse(INVALID), |elevation| {
+            ("z", _) => length(&numeric).map_or_else(|| Step::refuse(INVALID), |elevation| {
                 self.elevation = elevation;
                 Step::default()
             }),
@@ -189,10 +190,10 @@ impl Tool for Route {
         Some(Step::default())
     }
 
-    fn line(&mut self, _ctx: &mut ToolContext<'_>, line: &str) -> Option<Step> {
+    fn line(&mut self, ctx: &mut ToolContext<'_>, line: &str) -> Option<Step> {
         let (word, rest) = line.trim().split_once(char::is_whitespace).map_or((line.trim(), ""), |(word, rest)| (word, rest));
         let word = word.to_ascii_lowercase();
-        matches!(word.as_str(), "z" | "duct" | "tray" | "pipe" | "sys").then(|| self.typed(&word, rest))
+        matches!(word.as_str(), "z" | "duct" | "tray" | "pipe" | "sys").then(|| self.typed(&word, rest, ctx.decimal_comma))
     }
 
     fn preview(&self, ctx: &ToolContext<'_>) -> Preview {

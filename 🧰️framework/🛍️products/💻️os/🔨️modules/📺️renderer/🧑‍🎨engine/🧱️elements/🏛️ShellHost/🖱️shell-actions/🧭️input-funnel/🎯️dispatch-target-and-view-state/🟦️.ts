@@ -12,6 +12,7 @@ import { mountedFocusWindowId, sessionWindowInstances } from "../../../../🛠�
 import { shellHistoryUndoRouteV1 } from "../../../🪪️host-bootstrap/🟦️.tsx";
 import { liveNoteTargetV1, type SealedInstanceLedgerV1 } from "../../../🔀️surface-switch/🟦️.ts";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
+import { NOTE_SHELL_COMMAND_ACTION_ID } from "../../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 
 /**
  * 🧲️ Resolves the spawned program that owns a dispatch from its controller and its window.
@@ -142,3 +143,19 @@ export function buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef,
   };
   return { baseDispatchViewState, dispatchWindowId, dispatchExtraInstances };
 }
+
+/** 🎯️ The window an input acts in. A window that is no longer open counts as none, and an input that names none acts in
+ * the focused window or else the first open one.
+ * @see ../../🧪️tests/🟦️.test.ts */
+export function presentWindowIdV1(named: string | undefined, open: readonly Readonly<{ id: string }>[], focused: string | undefined): string | undefined {
+  return open.some((window) => window.id === named) ? named : focused ?? open[0]?.id;
+}
+
+/** 🪟️ What becomes of an input for a program that has windows but shows none: a program only answers from a window, so a shell
+ * note is left out and anything else is refused in words. Typed commands and extension actors need no window.
+ * @see ../../🧪️tests/🟦️.test.ts */
+export function windowlessInputV1(input: Readonly<{ action: string; commandAddressed: boolean; contributor: boolean; windowKinds: number; openWindows: number }>): "send" | "drop" | "refuse" {
+  if (input.contributor || input.commandAddressed || input.windowKinds === 0 || input.openWindows > 0) return "send";
+  return input.action === NOTE_SHELL_COMMAND_ACTION_ID ? "drop" : "refuse";
+}
+

@@ -24,7 +24,7 @@ recipe("move-mesh", "move-mesh", "structural", "Swaps the box and plane meshes' 
   moveReindexed(after, ["meshes"], 0, 1, (fn) => remapMeshRefs(after, fn));
   return { before, after };
 });
-recipe("reorder-meshs", "reorder-meshs", "structural", "Reverses the meshes[] array, reindexing every node.mesh reference to match — reorder-meshs{order}.", (base) => {
+recipe("reorder-meshes", "reorder-meshes", "structural", "Reverses the meshes[] array, reindexing every node.mesh reference to match — reorder-meshes{order}.", (base) => {
   const before = clone(base);
   const after = clone(before);
   const order = [...after.meshes.keys()].reverse();

@@ -203,6 +203,20 @@ describe("package assets in the browser kernel", () => {
     expect(posted.find(message => message.kind === "activate").assets).toEqual([]);
   });
 
+  it("uses the current generation's assets after retiring its predecessor", async () => {
+    const posted: any[] = [];
+    const registry = new ActivationRegistry({ shardClient: capturingShardClient(posted), defaultBudget: BUDGET, fetchAssets: async () => [], fetchPackageAssets: assets => fetchPackageAssets(assets, BASE, servedFetch(), nodeDigest) });
+    const register = (generation: number) => registry.registerManifest({ pluginId: "layout", moduleUrl: "https://x/layout.js", caps: [], assets: [declared[generation]!] });
+    const retireFirst = register(0);
+    await registry.activate("layout", "actor-1", "manual");
+    const retireSecond = register(1);
+    retireFirst();
+    await registry.activate("layout", "actor-2", "manual");
+    expect(posted.filter(event => event.kind === "activate").map(event => event.assets.map(([name]: [string]) => name))).toEqual([[declared[0]!.name], [declared[1]!.name]]);
+    retireSecond();
+    expect(registry.manifestFor("layout")).toBeUndefined();
+  });
+
   it("delivers nothing for a plugin that declares no assets", async () => {
     const posted: any[] = [];
     let fetched = 0;

@@ -3,7 +3,7 @@
 use crate::{build_preview_mesh_table, collect_evaluated_drawings, scene_layers_from_evaluated_drawing, MeshResolution, PreviewBounds, PreviewChannelItem, PreviewMeshBounds, PreviewMeshLookup, PreviewShape};
 use semio_framework::MeshData;
 use semio_framework_pack_json::{Object, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 const PREVIEW_CURVE_STEPS: usize = 16;
 const PREVIEW_SELECTION_COLOR: [f64; 4] = [1.0, 0.55, 0.0, 1.0];
@@ -19,9 +19,14 @@ fn point_of(value: Option<&Value>) -> Option<[f64; 2]> {
 }
 
 fn bezier(points: &[[f64; 2]], t: f64) -> [f64; 2] {
-    let mut rest = points.to_vec();
-    while rest.len() > 1 {
-        rest = rest.windows(2).map(|pair| [pair[0][0] + (pair[1][0] - pair[0][0]) * t, pair[0][1] + (pair[1][1] - pair[0][1]) * t]).collect();
+    let mut rest = [[0.0; 2]; 4];
+    rest[..points.len()].copy_from_slice(points);
+    let mut len = points.len();
+    while len > 1 {
+        for i in 0..len - 1 {
+            rest[i] = [rest[i][0] + (rest[i + 1][0] - rest[i][0]) * t, rest[i][1] + (rest[i + 1][1] - rest[i][1]) * t];
+        }
+        len -= 1;
     }
     rest[0]
 }
@@ -58,14 +63,13 @@ fn arc_points(from: [f64; 2], to: [f64; 2], segment: &Value) -> Vec<[f64; 2]> {
 }
 
 /// 🪡️ The outline of canvas layers as polylines in the XY plane, under each layer's transform; curves and elliptical arcs are flattened.
-pub fn drawing_wire_mesh(layers: &[Value]) -> MeshData {
-    let mut mesh = MeshData::default();
+fn drawing_wire_points(layers: &[Value], mut emit: impl FnMut([f32; 3])) {
     for layer in layers {
         let matrix: Vec<f64> = layer.get("transform").and_then(Value::as_array).map(|values| values.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
         let [a, b, c, d, e, f]: [f64; 6] = matrix.try_into().unwrap_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
         let mut line = |from: [f64; 2], to: [f64; 2]| {
             for [x, y] in [from, to] {
-                mesh.edge_positions.extend([(a * x + c * y + e) as f32, (b * x + d * y + f) as f32, 0.0]);
+                emit([(a * x + c * y + e) as f32, (b * x + d * y + f) as f32, 0.0]);
             }
         };
         let mut start = [0.0, 0.0];
@@ -102,7 +106,26 @@ pub fn drawing_wire_mesh(layers: &[Value]) -> MeshData {
             at = to;
         }
     }
+}
+
+/// 🪡️ Builds the wire mesh used by the World3d preview.
+pub fn drawing_wire_mesh(layers: &[Value]) -> MeshData {
+    let mut mesh = MeshData::default();
+    drawing_wire_points(layers, |point| mesh.edge_positions.extend(point));
     mesh
+}
+
+fn drawing_bounds(layers: &[Value]) -> Option<[f64; 4]> {
+    let mut bounds = PreviewMeshBounds::default();
+    drawing_wire_points(layers, |point| bounds.include_point(point));
+    for layer in layers {
+        if let (Some(x), Some(y)) = (layer.get("x").and_then(Value::as_f64), layer.get("y").and_then(Value::as_f64)) {
+            let matrix: Vec<f64> = layer.get("transform").and_then(Value::as_array).map(|values| values.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
+            let [a, b, c, d, e, f]: [f64; 6] = matrix.try_into().unwrap_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+            bounds.include_point([(a * x + c * y + e) as f32, (b * x + d * y + f) as f32, 0.0]);
+        }
+    }
+    bounds.finish().map(|(minimum, maximum)| [minimum[0], minimum[1], maximum[0], maximum[1]])
 }
 
 fn drawing_layers(eval: &Value, shape: &PreviewShape<'_, '_>, prefix: &str) -> Vec<Value> {
@@ -153,9 +176,11 @@ pub struct PreviewDrawingPayload {
 pub fn preview_drawing_payload(eval: &Value, shapes: &[PreviewShape<'_, '_>], prefix: &str, target: &dyn Fn(&str) -> String, selected: &[String]) -> PreviewDrawingPayload {
     let mut layers = Vec::new();
     let mut overlay = Vec::new();
+    let selected: HashSet<_> = selected.iter().map(String::as_str).collect();
     for shape in shapes.iter().filter(|shape| shape.item.drawing) {
+        let chosen = selected.contains(shape.widget);
         for mut layer in drawing_layers(eval, shape, prefix) {
-            if selected.iter().any(|id| id == shape.widget) {
+            if chosen {
                 overlay.push(highlight(&layer));
             }
             if let Some(object) = layer.as_object_mut() {
@@ -164,17 +189,8 @@ pub fn preview_drawing_payload(eval: &Value, shapes: &[PreviewShape<'_, '_>], pr
             layers.push(layer);
         }
     }
-    let mut outline = drawing_wire_mesh(&layers);
-    for layer in &layers {
-        if let (Some(x), Some(y)) = (layer.get("x").and_then(Value::as_f64), layer.get("y").and_then(Value::as_f64)) {
-            let matrix: Vec<f64> = layer.get("transform").and_then(Value::as_array).map(|values| values.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
-            let [a, b, c, d, e, f]: [f64; 6] = matrix.try_into().unwrap_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
-            outline.edge_positions.extend([(a * x + c * y + e) as f32, (b * x + d * y + f) as f32, 0.0]);
-        }
-    }
-    let mut bounds = PreviewMeshBounds::default();
-    bounds.include(&outline);
-    PreviewDrawingPayload { layers, overlay, bounds: bounds.finish().map(|(minimum, maximum)| [minimum[0], minimum[1], maximum[0], maximum[1]]) }
+    let bounds = drawing_bounds(&layers);
+    PreviewDrawingPayload { layers, overlay, bounds }
 }
 
 /// 🧊️ The meshes and instances of the shown shapes, the instances of the selected nodes and the box that frames them.
@@ -182,6 +198,7 @@ pub struct PreviewGeometryPayload {
     pub meshes_json: String,
     pub instances_json: String,
     pub drawing_planes_json: Option<String>,
+    pub interaction_targets: Vec<String>,
     pub selected: Vec<String>,
     pub bounds: Option<PreviewBounds>,
 }
@@ -189,18 +206,24 @@ pub struct PreviewGeometryPayload {
 /// 🏗️ Places every shown shape once: kernel geometry from `lookup` (the earlier mesh stays until the new one is resident), inline geometry as markers, drawings as wires.
 pub fn preview_geometry_payload(eval: &Value, shapes: &[PreviewShape<'_, '_>], lookup: &PreviewMeshLookup<'_>, target: &dyn Fn(&str) -> String, selected: &[String], show_mode: &str) -> PreviewGeometryPayload {
     let items: Vec<(String, &PreviewChannelItem<'_>)> = shapes.iter().map(|shape| (format!("{}@{}#{}", shape.widget, shape.item.channel, shape.item.index), &shape.item)).collect();
-    let wires: BTreeMap<usize, MeshData> = shapes.iter().enumerate().filter(|(_, shape)| shape.item.drawing).map(|(at, shape)| (at, drawing_wire_mesh(&drawing_layers(eval, shape, "preview-wire")))).collect();
+    let mut wires = BTreeMap::new();
+    let mut planes = Vec::new();
+    for (at, (shape, (id, _))) in shapes.iter().zip(&items).enumerate().filter(|(_, (shape, _))| shape.item.drawing) {
+        let layers = drawing_layers(eval, shape, "preview-plane");
+        wires.insert(at, drawing_wire_mesh(&layers));
+        planes.extend(drawing_plane(id, &target(shape.widget), layers));
+    }
     let resolved: Vec<MeshResolution<'_>> = shapes.iter().enumerate().map(|(at, shape)| match wires.get(&at) {
         Some(mesh) => Some((shape.item.handle.clone(), mesh)),
         None => lookup.resolve(shape.widget, &shape.item).map(|(handle, mesh)| (handle.into_owned(), mesh)),
     }).collect();
     let table = build_preview_mesh_table(&items, &resolved, show_mode);
-    let planes: Vec<Value> = shapes.iter().zip(&items).filter(|(shape, _)| shape.item.drawing).filter_map(|(shape, (id, _))| drawing_plane(id, &target(shape.widget), drawing_layers(eval, shape, "preview-plane"))).collect();
     let mut instances = Vec::new();
     let mut marked = Vec::new();
+    let selected: HashSet<_> = selected.iter().map(String::as_str).collect();
     for (shape, (id, _)) in shapes.iter().zip(&items) {
         let Some(placement) = table.placements.get(id) else { continue };
-        let chosen = selected.iter().any(|widget| widget == shape.widget);
+        let chosen = selected.contains(shape.widget);
         if chosen {
             marked.push(id.clone());
         }
@@ -216,7 +239,11 @@ pub fn preview_geometry_payload(eval: &Value, shapes: &[PreviewShape<'_, '_>], l
         ].into_iter().collect();
         instances.push(Value::Object(instance));
     }
-    PreviewGeometryPayload { meshes_json: table.meshes_json, instances_json: semio_framework_pack_json::to_string(&Value::Array(instances)), drawing_planes_json: (!planes.is_empty()).then(|| semio_framework_pack_json::to_string(&Value::Array(planes))), selected: marked, bounds: table.bounds }
+    let interaction_targets = instances.iter().chain(&planes)
+        .filter_map(|record| record.get("interactionId").and_then(Value::as_str))
+        .map(str::to_owned)
+        .collect();
+    PreviewGeometryPayload { meshes_json: table.meshes_json, instances_json: semio_framework_pack_json::to_string(&Value::Array(instances)), drawing_planes_json: (!planes.is_empty()).then(|| semio_framework_pack_json::to_string(&Value::Array(planes))), interaction_targets, selected: marked, bounds: table.bounds }
 }
 
 #[cfg(test)]

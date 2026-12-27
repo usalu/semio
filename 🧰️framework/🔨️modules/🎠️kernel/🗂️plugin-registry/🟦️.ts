@@ -78,6 +78,7 @@ export function onDemandActivationClosure(plugins: readonly PluginRegistryEntry[
 
 export type PluginRegistryEntry = {
   readonly pluginId: string;
+  readonly tags?: readonly string[];
   readonly moduleUrl: string;
   readonly contributes?: readonly string[];
   readonly consumes?: readonly string[];

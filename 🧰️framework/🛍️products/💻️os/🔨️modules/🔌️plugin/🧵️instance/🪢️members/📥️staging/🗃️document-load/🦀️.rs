@@ -41,9 +41,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         &mut self, operation: u64, archive: &mut protocol::DocumentArchivePack,
         pages: Option<&mut protocol::channel::archive_ingress::DocumentArchiveParentPages>,
         admission: &mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,
-        merge: bool, cx: &mut semio_framework_job::StepContext<'_>,
+        intent: semio_plugin_document_media::ArchiveLoadIntent, cx: &mut semio_framework_job::StepContext<'_>,
     ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        self.ingest.begin_document_archive_load(operation, archive, pages, admission, merge, None, cx)
+        self.ingest.begin_document_archive_load(operation, archive, pages, admission, intent, None, cx)
     }
 
 }

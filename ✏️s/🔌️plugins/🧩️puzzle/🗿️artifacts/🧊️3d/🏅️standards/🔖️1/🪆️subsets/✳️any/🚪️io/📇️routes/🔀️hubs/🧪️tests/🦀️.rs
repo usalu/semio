@@ -147,3 +147,19 @@ async fn a_block_becomes_a_catalog_and_returns_unchanged() {
     assert!(diagnostics.is_empty());
     assert_eq!((back.object_kind, back.representations, back.vortices, back.vortex_kind_extra), (block.object_kind, block.representations, block.vortices, block.vortex_kind_extra));
 }
+
+#[semio_framework_async_macros::async_test]
+async fn block_roundtrip_retains_unused_kinds_and_reports_unrepresentable_identifiers() {
+    let mut source = Block3dSnapshot::default();
+    source.object_kind.id = "kind".into();
+    set_vortex_kinds(&mut source, &[Block3dVortexKind { id: "unused".into(), name: "Internal name".into(), label: "Display label".into(), color: "#123456".into(), default_cable_kind: String::new() }]);
+    source.compatibility.push(BlockCompatibilityRule { id: "stable-id".into(), source: "unused".into(), target: "other".into(), bidirectional: true });
+    let (puzzle, diagnostics): (Snapshot, _) = run(BLOCK, NATIVE, &source).await;
+    assert!(diagnostics.contains(&"puzzle3d.block3d.detail-dropped".to_string()));
+    let (back, _): (Block3dSnapshot, _) = run(NATIVE, BLOCK, &puzzle).await;
+    let kinds = vortex_kinds_of(&back);
+    assert_eq!(kinds.len(), 1);
+    assert_eq!(kinds[0].id, "unused");
+    assert_eq!(kinds[0].label, "Display label");
+    assert_eq!((back.compatibility[0].source.as_str(), back.compatibility[0].target.as_str(), back.compatibility[0].bidirectional), ("unused", "other", true));
+}

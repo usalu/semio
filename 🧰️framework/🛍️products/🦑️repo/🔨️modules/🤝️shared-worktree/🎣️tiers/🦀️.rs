@@ -870,3 +870,33 @@ pub fn publish_split(paths: &[String], cap: usize) -> (Vec<String>, Vec<String>)
     take.extend(objects.iter().take(cap).map(|path| (*path).clone()));
     (take, objects.iter().skip(cap).map(|path| (*path).clone()).collect())
 }
+
+/// 🧳️ The record of a set published in more than one batch after `events` `(hlc, path)` are added (schema `OpenSetRecord`, twin of `openSetRecordV1`): `None` while nothing has to stay open. `planned` keeps what is still to be looked at: the paths that wait, and earlier planned ones that are neither published nor held and still differ.
+pub fn open_set_record(open: Option<&Value>, events: &[(&str, &str)], waiting: &[String], held: &[String], differs: &dyn Fn(&str) -> bool) -> Option<Value> {
+    let open = open.filter(|value| value["complete"] == false);
+    if open.is_none() && (waiting.is_empty() || events.is_empty()) { return None; }
+    let list = |key: &str| open.and_then(|value| value[key].as_array()).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect::<Vec<String>>();
+    let id = open.and_then(|value| value["id"].as_str()).or_else(|| events.first().map(|event| event.0))?;
+    let mut members = list("members");
+    members.extend(events.iter().map(|event| event.0.to_owned()));
+    let mut planned: std::collections::BTreeSet<String> = list("planned").into_iter().filter(|path| !held.contains(path) && !events.iter().any(|event| event.1 == path) && differs(path)).collect();
+    planned.extend(waiting.iter().cloned());
+    Some(serde_json::json!({"version": 1, "id": id, "complete": false, "count": members.len(), "members": members, "planned": planned}))
+}
+
+/// 🧳️ The queued paths `(path, hlc)` a peer holds back for one record (twin of `openSetHeldV1`): the members of an incomplete set beyond the first `released` ones, which a person released by hand.
+pub fn open_set_held(record: &Value, released: usize, queued: &[(&str, &str)]) -> Vec<String> {
+    if record["complete"] != false { return Vec::new(); }
+    let members: std::collections::HashSet<&str> = record["members"].as_array().into_iter().flatten().skip(released).filter_map(Value::as_str).collect();
+    queued.iter().filter(|(_, hlc)| members.contains(hlc)).map(|(path, _)| (*path).to_owned()).collect()
+}
+
+/// 🪦️ What a put without a base does over a path another origin deleted (twin of `deletedPathPutVerdictV1`), from what the history of the path says about its bytes: `known` (they are an earlier version, a stale checkout: the delete is applied) gives `stale`, `error` (the history cannot be read whole) gives `hold`, `unknown` or `no-git` (a new file under an old name) gives `publish`.
+pub fn deleted_path_put_verdict(git: &str) -> &'static str { match git { "known" => "stale", "error" => "hold", _ => "publish" } }
+
+/// ✂️ How many distinct lines the head gained over its base that an incoming content no longer has, twin of `droppedLinesV1`.
+pub fn dropped_lines(base: &str, head: &str, incoming: &str) -> usize {
+    let lines = |text: &str| text.split('\n').map(str::trim).filter(|line| line.chars().count() > 3).map(str::to_owned).collect::<std::collections::BTreeSet<_>>();
+    let (before, after) = (lines(base), lines(incoming));
+    lines(head).iter().filter(|line| !before.contains(*line) && !after.contains(*line)).count()
+}

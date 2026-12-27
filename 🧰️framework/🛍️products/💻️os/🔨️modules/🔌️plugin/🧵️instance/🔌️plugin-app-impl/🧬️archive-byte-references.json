@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Archive byte reference query",
+  "$defs": {
+    "Query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "part"
+      ],
+      "properties": {
+        "part": {
+          "const": "archive-byte-references-v1"
+        }
+      }
+    },
+    "Result": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "references"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "references": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}:[1-9][0-9]*b$"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "error"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "error": {
+              "const": "invalid-reference"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "limits": {
+    "maximumBytes": 65536,
+    "maximumWork": 10000000
+  }
+}

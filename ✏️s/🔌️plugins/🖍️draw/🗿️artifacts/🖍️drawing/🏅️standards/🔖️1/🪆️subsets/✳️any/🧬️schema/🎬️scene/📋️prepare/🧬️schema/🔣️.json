@@ -248,6 +248,11 @@
                     },
                     "italic": {
                       "type": "boolean"
+                    },
+                    "weight": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000
                     }
                   }
                 },
@@ -466,6 +471,11 @@
                     },
                     "italic": {
                       "type": "boolean"
+                    },
+                    "weight": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000
                     }
                   }
                 },
@@ -538,7 +548,7 @@
         "maxSourceBytes"
       ],
       "additionalProperties": false,
-      "properties": {
+      "properties": {"pictures":{"enum":["screen","whole","svgFiles","pageFiles"]},
         "maxNodes": {
           "type": "integer",
           "minimum": 1,
@@ -582,7 +592,7 @@
       "properties": {
         "phase": {
           "enum": [
-            "assets",
+            "assets","pixels","samples","publish",
             "layers",
             "paint",
             "geometry",

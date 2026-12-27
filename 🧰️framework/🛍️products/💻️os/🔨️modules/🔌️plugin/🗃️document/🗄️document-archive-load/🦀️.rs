@@ -18,6 +18,56 @@ impl semio_framework_value_native_owned::native_decoding::OriginalWorkRecipient 
     fn recover_partial<'reply,'turn,'source>(&mut self,_:&mut Self::Context<'turn,'source>,check:semio_framework_value_native_owned::native_decoding::OriginalWorkPartialCheck<'reply>)->semio_framework_value_native_owned::native_decoding::OriginalWorkPartialCheckComplete<'reply> where 'source:'turn{check.complete(Ok(()))}
 }
 
+/// 🧭️ How this retained operation applies the archive to the program.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ArchiveLoadIntent {
+    Restore,
+    Merge,
+    Copy,
+}
+
+impl ArchiveLoadIntent {
+    /// 🔀️ Selects the exact restore or merge command intent.
+    pub fn from_merge(merge: bool) -> Self {
+        if merge { Self::Merge } else { Self::Restore }
+    }
+}
+
+/// 🪪️ The original and fresh root identities for one archive copy, retained in the operation frame.
+pub struct ArchiveCopyRoot {
+    source: [u8; store::MEMBER_OPEN_IDENTITY_BYTES],
+    destination: [u8; store::MEMBER_OPEN_IDENTITY_BYTES],
+    source_len: usize,
+    destination_len: usize,
+    destination_generation: u64,
+}
+
+impl ArchiveCopyRoot {
+    pub fn new(source: &str, destination: &str, destination_generation: u64) -> Option<Self> {
+        if source.is_empty() || destination.is_empty() || source == destination { return None; }
+        let mut root = Self {
+            source: [0; store::MEMBER_OPEN_IDENTITY_BYTES],
+            destination: [0; store::MEMBER_OPEN_IDENTITY_BYTES],
+            source_len: source.len(),
+            destination_len: destination.len(),
+            destination_generation,
+        };
+        root.source.get_mut(..source.len())?.copy_from_slice(source.as_bytes());
+        root.destination.get_mut(..destination.len())?.copy_from_slice(destination.as_bytes());
+        Some(root)
+    }
+
+    pub fn destination_for(&self, parent_id: &str) -> Option<&str> {
+        if parent_id.as_bytes() != &self.source[..self.source_len] { return None; }
+        std::str::from_utf8(&self.destination[..self.destination_len]).ok()
+    }
+
+    pub fn matches_destination(&self, id: &str, generation: u64) -> bool {
+        generation == self.destination_generation && id.as_bytes() == &self.destination[..self.destination_len]
+    }
+}
+
+
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActiveDocumentArchiveLoadState {
@@ -51,7 +101,7 @@ pub enum ActiveDocumentArchiveLoadPhase {
 /// 📜️ The History read policy of a whole-document archive: one parent SPR within the archive ceiling, one member envelope page directory per record.
 #[cfg(test)]
 use protocol::codec::HISTORY_MINIMUM_FRAME_BYTES;
-const DOCUMENT_ARCHIVE_HISTORY_LIMITS: store::os_store::HistoryReadLimits = store::os_store::HistoryReadLimits::DOCUMENT;
+const DOCUMENT_ARCHIVE_HISTORY_LIMITS: store::os_store::HistoryReadLimits = store::os_store::HistoryReadLimits { maximum_fields: store::os_store::HistoryReadLimits::MAXIMUM_FIELDS, ..store::os_store::HistoryReadLimits::DOCUMENT };
 
 /// 🧮️ The cumulative native allocation ceiling of one archive parent History decode.
 const DOCUMENT_ARCHIVE_HISTORY_ALLOCATION_BYTES: usize = 2 * protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES;
@@ -113,7 +163,7 @@ impl PendingDocumentArchiveMember {
             None => RetainedCloneStep::Complete(empty),
         }
     }
-    pub fn take_ingress(&mut self, handle: ArtifactEnvelopeDecodeOperationHandle, actor: ActorId) -> Result<OwnedDocumentMemberIngress, (Fault, OwnedDocumentMemberIngress)> {
+    pub fn take_ingress(&mut self, handle: ArtifactEnvelopeDecodeOperationHandle, actor: ActorId, copy_parent: Option<&str>) -> Result<OwnedDocumentMemberIngress, (Fault, OwnedDocumentMemberIngress)> {
         let mut entry = self.entry.take().ok_or_else(|| (document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "document archive member identity owner is absent"), Self::empty_ingress()))?;
         if !entry.envelope_pack.is_empty() {
             self.entry = Some(entry);
@@ -129,7 +179,7 @@ impl PendingDocumentArchiveMember {
             artifact_id: std::mem::take(&mut entry.reference.artifact_id),
             dialect: ArtifactDialect { artifact_kind: std::mem::take(&mut entry.reference.artifact_kind), standard: std::mem::take(&mut entry.reference.standard), subset: std::mem::take(&mut entry.reference.subset) },
         };
-        let owner = store::OwnerRef {
+        let mut owner = store::OwnerRef {
             parent: ArtifactRef {
                 artifact_id: std::mem::take(&mut entry.owner.parent.artifact_id),
                 dialect: ArtifactDialect { artifact_kind: std::mem::take(&mut entry.owner.parent.artifact_kind), standard: std::mem::take(&mut entry.owner.parent.standard), subset: std::mem::take(&mut entry.owner.parent.subset) },
@@ -139,7 +189,13 @@ impl PendingDocumentArchiveMember {
         };
         let ordinal = entry.ordinal as usize;
         drop(entry);
-        let request = match store::MemberOpenRequest::new(handle.operation, handle.generation, u64::MAX, reference.clone(), Some(owner.clone()), pages, actor).with_replacement(semio_framework_job::ReplacementIdentity::new(handle.operation.0, handle.operation, handle.generation)).admit(1) {
+        let archived_parent = copy_parent.map(|id| std::mem::replace(&mut owner.parent.artifact_id, id.to_owned()));
+        let request = store::MemberOpenRequest::new(handle.operation, handle.generation, u64::MAX, reference.clone(), Some(owner.clone()), pages, actor).with_replacement(semio_framework_job::ReplacementIdentity::new(handle.operation.0, handle.operation, handle.generation));
+        let request = match archived_parent {
+            Some(id) => request.with_archived_parent_id(id),
+            None => request,
+        };
+        let request = match request.admit(1) {
             Ok(request) => request,
             Err(rejected) => {
                 let ingress = OwnedDocumentMemberIngress { identity: ManuallyDrop::new(Some((ordinal, reference, owner))), request: ManuallyDrop::new(Some(rejected.request)), identity_field: 0,last_work:0 };
@@ -270,7 +326,8 @@ where
     pub replacement_decoded: u64,
     replacement_work: u64,
     pub decoded: u64,
-    pub merge: bool,
+    pub intent: ArchiveLoadIntent,
+    pub copy_root: Option<ArchiveCopyRoot>,
     pub ahead: u64,
     pub fault: Vec<u8>,
     pub work: semio_framework_value_native_owned::native_decoding::OriginalWorkAuthority<ArchiveWorkProducer>,
@@ -375,7 +432,8 @@ where
             replacement_decoded: 0,
             replacement_work: 0,
             decoded: 0,
-            merge: false,
+            intent: ArchiveLoadIntent::Restore,
+            copy_root: None,
             ahead: 0,
             fault: Vec::new(),
             work: semio_framework_value_native_owned::native_decoding::OriginalWorkAuthority::new(ArchiveWorkProducer),
@@ -460,11 +518,16 @@ where
         matches!(self.state, ActiveDocumentArchiveLoadState::Ready | ActiveDocumentArchiveLoadState::Cancelled | ActiveDocumentArchiveLoadState::Fault)
     }
 
+    /// 🔀️ Whether this operation joins history into the existing document.
+    pub fn is_merge(&self) -> bool {
+        self.intent == ArchiveLoadIntent::Merge
+    }
+
     /// ⏳️ Whether the document is still being loaded: not once the load ended, not while a cancelled, faulted or
     /// committed load only retires what it held — the document is then already the one it will stay — and never for a
     /// read-back merge, which replaces nothing.
     pub fn loading(&self) -> bool {
-        !self.merge && !self.terminal() && self.terminal_target.is_none()
+        !self.is_merge() && !self.terminal() && self.terminal_target.is_none()
     }
 
     /// 🫙️ Every original input owner is returned; only the encoded fault diagnostic the terminal Fault status carries may remain.
@@ -638,9 +701,9 @@ where
 
 /// 🧭️ Retains the exact borrowed archive and its bounded validation frontier before registry transfer.
 #[derive(Clone,Copy,Default,semio_framework_value::RetireOwned)]
-pub struct OriginalDocumentArchiveAdmission{source:Option<(u64,u64,usize)>,donor:usize,operation:u64,members:usize,phase:u8,row:usize,search:usize,field:usize,offset:usize,payload:usize,ready:bool}
+pub struct OriginalDocumentArchiveAdmission{source:Option<(u64,u64,usize)>,donor:usize,operation:u64,members:usize,phase:u8,row:usize,field:usize,offset:usize,payload:usize,ready:bool}
 impl OriginalDocumentArchiveAdmission{
- pub const fn empty()->Self{Self{source:None,donor:0,operation:0,members:0,phase:0,row:0,search:0,field:0,offset:0,payload:0,ready:false}}
+ pub const fn empty()->Self{Self{source:None,donor:0,operation:0,members:0,phase:0,row:0,field:0,offset:0,payload:0,ready:false}}
  pub fn completed(&self)->bool{self.phase==6}
  pub fn validate_step(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
   let donor = std::ptr::from_mut(archive).addr();
@@ -673,8 +736,27 @@ impl OriginalDocumentArchiveAdmission{
   if !archive_admission_charge(cx,std::mem::size_of::<Self>())?{return Ok(false)}
   if self.source.is_none(){if members.len()>protocol::DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_TOO_MANY_MEMBERS_CODE,"archive member count exceeds its declared bound").with_param("count",members.len().to_string()).with_param("maximum",protocol::DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS.to_string()).into())}if spr_len == 0{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_INCOMPLETE_CODE,"archive parent pair must hold its content and its history").into())}self.source=Some(identity);self.donor=donor;self.operation=operation;self.members=members.len();self.payload=pack_len.checked_add(spr_len).ok_or_else(||archive_admission_fault("archive byte count overflow"))?;self.phase=1;return Ok(false)}
   match self.phase{
-   1=>{if self.row<self.members{let(ordinal,bytes)=(members[self.row].ordinal,members[self.row].envelope_pack.len());if bytes>store::os_store::owned_schema_decode::DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_TOO_LARGE_CODE,"archive member envelope exceeds the store's member envelope bound").with_param("ordinal",(u64::from(ordinal)+1).to_string()).with_param("bytes",bytes.to_string()).with_param("maximum",store::os_store::owned_schema_decode::DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES.to_string()).into())}self.payload=self.payload.checked_add(members[self.row].envelope_pack.len()).ok_or_else(||archive_admission_fault("archive byte count overflow"))?;self.row+=1;}else{if self.payload>protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_TOO_LARGE_CODE,"archive exceeds its declared byte bound").with_param("bytes",self.payload.to_string()).with_param("maximum",protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES.to_string()).into())}self.row=0;self.search=0;self.phase=2;}},
-   2=>{if self.row==self.members{self.row=0;self.field=0;self.offset=0;self.phase=3;}else if self.search==self.members{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_INVALID_CODE,"archive member ordinals must be unique and contiguous").with_param("ordinal",(self.row+1).to_string()).into())}else if members[self.search].ordinal as usize==self.row{let bytes=std::mem::size_of::<protocol::OwnedDocumentMemberPackEntry>()*2;if !archive_admission_charge(cx,bytes)?{return Ok(false)}members.swap(self.row,self.search);self.row+=1;self.search=self.row;}else{self.search+=1;}},
+   1=>{if self.row<self.members{let(ordinal,bytes)=(members[self.row].ordinal,members[self.row].envelope_pack.len());if !protocol::channel::archive_schema::document_archive_member_extent_allowed(bytes){return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_TOO_LARGE_CODE,"archive member envelope exceeds the store's member envelope bound").with_param("ordinal",(u64::from(ordinal)+1).to_string()).with_param("bytes",bytes.to_string()).with_param("maximum",protocol::channel::archive_schema::DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES.to_string()).into())}self.payload=self.payload.checked_add(members[self.row].envelope_pack.len()).ok_or_else(||archive_admission_fault("archive byte count overflow"))?;self.row+=1;}else{if self.payload>protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_TOO_LARGE_CODE,"archive exceeds its declared byte bound").with_param("bytes",self.payload.to_string()).with_param("maximum",protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES.to_string()).into())}self.row=0;self.phase=2;}},
+   2 => {
+    if self.row == self.members {
+     self.row = 0;
+     self.field = 0;
+     self.offset = 0;
+     self.phase = 3;
+    } else {
+     let ordinal = members[self.row].ordinal as usize;
+     if ordinal == self.row {
+      self.row += 1;
+     } else {
+      if ordinal >= self.members || members[ordinal].ordinal as usize == ordinal {
+       return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_INVALID_CODE, "archive member ordinals must be unique and contiguous").with_param("ordinal", (u64::from(members[self.row].ordinal) + 1).to_string()).into());
+      }
+      let bytes = std::mem::size_of::<protocol::OwnedDocumentMemberPackEntry>() * 2;
+      if !archive_admission_charge(cx, bytes)? { return Ok(false); }
+      members.swap(self.row, ordinal);
+     }
+    }
+   },
    3=>{if self.row==self.members{self.row=0;self.phase=4;}else{let entry=&members[self.row];if entry.envelope_pack.is_empty(){return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_INVALID_CODE,"archive member envelope must be present").with_param("ordinal",(self.row+1).to_string()).into())}let fields=[entry.reference.artifact_id.as_str(),entry.reference.artifact_kind.as_str(),entry.reference.standard.as_str(),entry.reference.subset.as_str(),entry.owner.parent.artifact_id.as_str(),entry.owner.parent.artifact_kind.as_str(),entry.owner.parent.standard.as_str(),entry.owner.parent.subset.as_str(),entry.owner.slot.as_str(),entry.owner.child_id.as_str()];let field=fields[self.field];if field.is_empty()||field.len()>store::MEMBER_OPEN_IDENTITY_BYTES{return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_MEMBER_INVALID_CODE,"archive member identity exceeds its declared bounds").with_param("ordinal",(self.row+1).to_string()).into())}while self.offset<field.len()&&!cx.should_yield(){let character=field[self.offset..].chars().next().ok_or_else(||archive_admission_fault("archive member identity lost its character frontier"))?;cx.consume_fuel(1);if character.is_control(){return Err(archive_admission_fault("archive member identity contains a control character").into())}self.offset+=character.len_utf8();}if self.offset==field.len(){self.offset=0;self.field+=1;if self.field==fields.len(){self.field=0;self.row+=1;}}}},
    4=>{if self.row<self.members/2{if !archive_admission_charge(cx,std::mem::size_of::<protocol::OwnedDocumentMemberPackEntry>()*2)?{return Ok(false)}members.swap(self.row,self.members-1-self.row);self.row+=1;}else{self.phase=5;self.ready=true;}},
    5=>return Ok(self.ready),

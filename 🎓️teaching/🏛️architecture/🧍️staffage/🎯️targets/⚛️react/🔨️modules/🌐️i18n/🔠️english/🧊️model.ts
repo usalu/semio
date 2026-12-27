@@ -71,7 +71,7 @@ export const MODEL_EN = {
   "model.exports.noVolume": "The asset has no authored 3D volume.",
   "model.exports.phase": "{phase}",
   "detail.format.glb": "GLB (glTF binary)",
-  "detail.format.glb.body": "One pose as a 3D model with the skeleton, all seven representations inside as material variants.",
+  "detail.format.glb.body": "A pose or animated clip as a 3D model with its skeleton and all seven representations as material variants.",
   "detail.format.fbx": "FBX (binary)",
   "detail.format.fbx.body": "One clip as an animated 3D model with the skeleton, in the current representation.",
   "detail.format.model": "Model JSON",

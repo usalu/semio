@@ -89,10 +89,7 @@ pub fn utility_param_slider(id: &str, label: LabelText, key: &str, params: &serd
         waiting: None,
     }
 }
-/// 🖌️ Utility Options for a stamping paint utility (`brush`/`eraser`) — the live brush size/opacity/
-/// hardness sliders, tagged `active_utility_id: Some(utility)` so `partition_window_measures` surfaces
-/// them in the Utility Options rail only while that exact utility is active. Both utilities stamp
-/// through the same `stamp_brush` path, so they share an identical param set.
+/// 🖌️ Live options for a stamping paint tool.
 pub fn paint_utility_params_group(utility: &str, params: &serde_json::Value, labels: &LowpolyLabels) -> WindowMeasure {
     let slider = |suffix: &str, label: LabelText, key: &str, default: f64, min: f64, max: f64, step: f64| WindowMeasure::Slider {
         id: format!("lowpoly-measure-{utility}-{suffix}"),
@@ -111,7 +108,7 @@ pub fn paint_utility_params_group(utility: &str, params: &serde_json::Value, lab
         id: format!("lowpoly-measure-paint-params-{utility}"),
         label: labels.brush_group.into(),
         default_open: Some(true),
-        active_utility_id: Some(utility.into()),
+        active_utility_id: None,
         value: None,
         min: None,
         max: None,
@@ -144,7 +141,7 @@ pub fn fill_utility_params_group(params: &serde_json::Value, labels: &LowpolyLab
         id: "lowpoly-measure-paint-params-fill".into(),
         label: labels.fill_group.into(),
         default_open: Some(true),
-        active_utility_id: Some("fill".into()),
+        active_utility_id: None,
         value: None,
         min: None,
         max: None,

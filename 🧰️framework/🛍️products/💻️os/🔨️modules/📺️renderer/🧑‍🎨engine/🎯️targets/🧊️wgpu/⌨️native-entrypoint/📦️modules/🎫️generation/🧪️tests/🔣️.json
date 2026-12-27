@@ -1,0 +1,21 @@
+{
+  "refused": [
+    "/v1/accept/invalid",
+    "/v1/retire/00000000000000000000000000000000",
+    "/v1/reject/00000000000000000000000000000000"
+  ],
+  "retry": [
+    {
+      "elapsed": 0,
+      "status": 204
+    },
+    {
+      "elapsed": 999,
+      "status": 204
+    },
+    {
+      "elapsed": 1000,
+      "status": 200
+    }
+  ]
+}

@@ -20,6 +20,7 @@ fn store_unreachable(root: &std::path::Path) -> bool {
 }
 
 fn main() -> std::process::ExitCode {
+    if semio_framework_repo_cli_mesh_ensure::run_helper() { return std::process::ExitCode::SUCCESS; }
     semio_framework_repo_cli::open_files::raise();
     let process: Vec<OsString> = std::env::args_os().collect();
     #[cfg(unix)]

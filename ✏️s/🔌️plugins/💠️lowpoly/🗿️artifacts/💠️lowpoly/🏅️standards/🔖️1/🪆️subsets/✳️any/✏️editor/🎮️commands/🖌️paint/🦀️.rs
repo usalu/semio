@@ -13,7 +13,7 @@
 use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActivePaintLayerEdit, SetPaintColorEdit, SetUtilityParamsEdit};
 use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::lowpoly_fit_leaves, editor::lowpoly::session::lowpoly_tool_emit, editor::lowpoly::session::paint_uv_from_command, editor::lowpoly::session::LowpolyScratch};
 use semio_framework_tool_machine::GesturePhase;
-use semio_s_artifact_lowpoly_lowpoly_view::{is_paint_utility, resolve_active_object_id, utility_param_bool, utility_param_f32, utility_params_value};
+use semio_s_artifact_lowpoly_lowpoly_view::{is_paint_tool, resolve_active_object_id, utility_param_bool, utility_param_f32, utility_params_value};
 use semio_s_artifact_lowpoly_lowpoly_model::PixelRun;
 use semio_s_artifact_lowpoly_lowpoly_mut_paint::{apply_paint_stroke::ApplyPaintStroke, edit_paint_layer::EditPaintLayer};
 use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
@@ -131,10 +131,10 @@ impl FillSteps {
     }
 }
 
-/// 🛠️ `config` with the paint utility the window has armed; the window's own choice wins over the stored one.
-pub fn armed_config<'a>(config: &'a LowpolyConfig, utility: Option<&str>) -> std::borrow::Cow<'a, LowpolyConfig> {
-    match utility {
-        Some(utility) if is_paint_utility(utility) && utility != config.paint_utility => std::borrow::Cow::Owned(LowpolyConfig { paint_utility: utility.to_string(), ..config.clone() }),
+/// 🛠️ `config` with the app-wide paint tool selected in view state.
+pub fn armed_config<'a>(config: &'a LowpolyConfig, tool: Option<&str>) -> std::borrow::Cow<'a, LowpolyConfig> {
+    match tool {
+        Some(tool) if is_paint_tool(tool) && tool != config.paint_utility => std::borrow::Cow::Owned(LowpolyConfig { paint_utility: tool.to_string(), ..config.clone() }),
         _ => std::borrow::Cow::Borrowed(config),
     }
 }
@@ -149,8 +149,8 @@ pub fn stepped_brush_size(size: f32, steps: i32) -> f32 {
 
 /// 🔍️ The config edit of `steps` brush size key presses while the brush or eraser is armed; `None` leaves the keys to
 /// whatever else they mean, among it an open operation.
-pub fn brush_size_steps(config: &LowpolyConfig, utility: Option<&str>, steps: Option<f32>, operating: bool) -> Option<LowpolyConfigMutation> {
-    let steps = steps.filter(|_| !operating && matches!(utility, Some("brush" | "eraser")))?;
+pub fn brush_size_steps(config: &LowpolyConfig, tool: Option<&str>, steps: Option<f32>, operating: bool) -> Option<LowpolyConfigMutation> {
+    let steps = steps.filter(|_| !operating && matches!(tool, Some("brush" | "eraser")))?;
     let mut params = utility_params_value(config).as_object().cloned().unwrap_or_default();
     let size = params.get("brushSize").and_then(serde_json::Value::as_f64).unwrap_or(16.0) as f32;
     params.insert("brushSize".into(), serde_json::json!(stepped_brush_size(size, steps.round() as i32)));

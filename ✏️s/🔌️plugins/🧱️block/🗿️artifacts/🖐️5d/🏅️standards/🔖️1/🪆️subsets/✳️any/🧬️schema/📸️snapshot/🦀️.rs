@@ -103,6 +103,105 @@ impl Default for Block5dSnapshot {
     }
 }
 
+use semio_framework_pack_json::json;
+
+/// 🗺️ Projects authored planar geometry into the generic, locally navigable canvas.
+pub fn canvas_scene(document: &Block5dSnapshot, interactive: bool) -> semio_plugin::Canvas2dScene {
+    let part = &document.part_2d;
+    let rectangle = part.shape.as_deref() == Some("rectangle");
+    let positive = |value: Option<f64>, fallback| value.filter(|v| v.is_finite() && *v > 0.0).unwrap_or(fallback);
+    let diameter = 2.0 * positive(part.radius, 20.0);
+    let (width, height) = if rectangle { (positive(part.width, 48.0), positive(part.height, 48.0)) } else { (diameter, diameter) };
+    let meta = if interactive {
+        json!({ "role": "meta", "utility": "select", "leftDragPans": true, "rightDragPans": true, "hover": false, "grid": { "spacing": 10 }, "pickSelect": true, "localSelect": true, "pick": { "domainId": "grip", "granularity": "grip" } })
+    } else {
+        json!({ "role": "meta", "leftDragPans": true, "rightDragPans": true, "hover": false, "grid": { "spacing": 10 } })
+    };
+    let mut layers = vec![
+        meta,
+        layer("part", &document.part_kind.label, [-width / 2.0, -height / 2.0, width, height], if rectangle { "rectangle" } else { "circle" }, "overlay", part.color.as_deref(), [0.24, 0.44, 0.58, 1.0]),
+    ];
+    let kinds: std::collections::HashMap<_, _> = document.grip_kinds.iter().map(|kind| (kind.id.as_str(), kind)).collect();
+    for grip in &document.grips {
+        if !grip.radius_2d.is_finite() || !grip.angle.is_finite() { continue; }
+        let (sin, cos) = grip.angle.sin_cos();
+        let (x, y) = (grip.radius_2d * cos, grip.radius_2d * sin);
+        let kind = kinds.get(grip.grip_kind.as_str());
+        let color = kind.map(|kind| kind.color.as_str());
+        layers.push(layer(&format!("grip:{}", grip.id), &grip.id, [x - 4.0, y - 4.0, 8.0, 8.0], "circle", "handle", color, [0.9, 0.62, 0.21, 1.0]));
+    }
+    let finite = |value: f64| if value.is_finite() { value } else { 0.0 };
+    semio_plugin::Canvas2dScene::base(finite(document.camera2d.x), finite(document.camera2d.y), positive(Some(document.camera2d.zoom), 1.0), json!(layers).to_string())
+}
+
+/// 🎨️ Encodes a bounds layer with colors for both canvas renderers.
+fn layer(id: &str, name: &str, [x, y, width, height]: [f64; 4], kind: &str, role: &str, color: Option<&str>, fallback: [f64; 4]) -> semio_framework_pack_json::Value {
+    let fill = color.and_then(semio_ui_contract::parse_ui_color_hex).unwrap_or(fallback);
+    let color = semio_ui_contract::ui_color_hex(&fill, fill[3] < 1.0);
+    json!({ "id": id, "name": name, "kind": kind, "role": role, "x": x, "y": y, "width": width, "height": height,
+        "color": color, "fill": { "kind": "solid", "color": fill }, "visible": true })
+}
+
+
+/// 🌐️ Projects all authored meshes and stable part-owned grips into a shared world scene.
+pub fn world_scene(document: &Block5dSnapshot, interactive: bool) -> semio_plugin::World3dScene {
+    use semio_framework_pack_json::Value;
+    use std::hash::{Hash, Hasher};
+    let mut groups = std::collections::BTreeMap::<u64, std::collections::BTreeSet<&str>>::new();
+    for representation in &document.representations {
+        let Some(url) = representation.mesh_url.as_deref().filter(|url| !url.trim().is_empty()) else { continue };
+        let hash = url.as_bytes().iter().fold(0xcbf29ce484222325_u64, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(0x100000001b3));
+        groups.entry(hash).or_default().insert(url);
+    }
+    let mut mesh_ids = std::collections::BTreeMap::new();
+    let mut meshes = Vec::new();
+    for (hash, urls) in groups {
+        let collision = urls.len() > 1;
+        for (rank, url) in urls.into_iter().enumerate() {
+            let id = if collision { format!("mesh:{hash:016x}:{rank}") } else { format!("mesh:{hash:016x}") };
+            meshes.push(json!({ "id": id, "url": url }));
+            mesh_ids.insert(url, id);
+        }
+    }
+    let mut instances = Vec::new();
+    let mut fit_items = Vec::new();
+    let rotation = document.part_3d.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
+    let scale = document.part_3d.scale.unwrap_or([1.0, 1.0, 1.0]);
+    for representation in &document.representations {
+        let Some(url) = representation.mesh_url.as_deref().filter(|url| !url.trim().is_empty()) else { continue };
+        let Some(mesh_id) = mesh_ids.get(url) else { continue };
+        instances.push(json!({ "id": representation.id, "meshId": mesh_id, "position": [0.0, 0.0, 0.0], "rotation": rotation, "scale": scale, "label": document.part_kind.label, "objectKind": document.part_kind.id }));
+        fit_items.push((representation.id.as_str(), url));
+    }
+    let object_id = if document.part_kind.id.is_empty() { "block5d-part" } else { &document.part_kind.id };
+    let grips: Vec<Value> = document.grips.iter().map(|grip| {
+        let color = document.grip_kinds.iter().find(|kind| kind.id == grip.grip_kind).map_or("#888888", |kind| kind.color.as_str());
+        let mut marker = json!({ "fullId": format!("{object_id}:{}", grip.id), "objectId": object_id, "vortexKind": grip.grip_kind, "position": grip.position, "direction": grip.direction, "radius": grip.radius_3d, "color": color });
+        if interactive {
+            if let Some(fields) = marker.as_object_mut() {
+                fields.insert("interactionGranularityId", json!("grip"));
+                fields.insert("interactionId", json!(format!("grip:{}", grip.id)));
+            }
+        }
+        marker
+    }).collect();
+    let camera = &document.camera3d;
+    let mut scene = semio_plugin::World3dScene::base(semio_plugin::world3d_camera_projection_json(camera.position, camera.target, None, camera.zoom, &semio_plugin::WorldProjectionConfig::default()), Value::from(meshes).to_string(), Value::from(instances).to_string(), semio_plugin::world3d_selection_json("rectangle", &[], None));
+    scene.vortices_json = Some(Value::from(grips).to_string());
+    if interactive {
+        scene.domain_id = Some("grip".into());
+    } else {
+        scene.selection_json = json!({ "method": "rectangle", "mode": "replace", "ids": [], "interactive": false }).to_string();
+    }
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    document.part_kind.id.hash(&mut hasher);
+    for value in rotation.into_iter().chain(scale) { value.to_bits().hash(&mut hasher); }
+    fit_items.sort_unstable();
+    fit_items.hash(&mut hasher);
+    scene.fit_json = Some(semio_plugin::world3d_fit_json((hasher.finish() >> 32) as u32, 1.2, None));
+    scene
+}
+
 //#region 🍃️FacetLeaves
 /// 🍃️ The five handcrafted leaves of the `snapshot` schema facet.
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") };
@@ -213,7 +312,7 @@ pub struct Block5dGripTemplate {
 }
 
 /// 📥️ The stdio kinds this artifact reads, one leaf per format family.
-pub const BLOCK5D_IMPORT_STDIO_KINDS: [&str; 4] = ["stdio.json", "stdio.txt", "stdio.zip", "stdio.gltf"];
+pub const BLOCK5D_IMPORT_STDIO_KINDS: [&str; 7] = ["stdio.json", "stdio.txt", "stdio.zip", "stdio.gltf", "stdio.obj", "stdio.stl", "stdio.ply"];
 /// 📤️ The stdio kinds this artifact writes.
 pub const BLOCK5D_EXPORT_STDIO_KINDS: [&str; 8] = ["stdio.json", "stdio.txt", "stdio.zip", "stdio.gltf", "stdio.obj", "stdio.stl", "stdio.ply", "stdio.png"];
 

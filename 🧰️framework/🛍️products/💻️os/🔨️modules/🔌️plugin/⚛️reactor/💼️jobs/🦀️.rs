@@ -274,6 +274,13 @@ pub fn job_admission_demands(job:u64,cx:&semio_framework_job::StepContext<'_>)->
     })
 }
 
+/// 📐️ What the next unit of a registered job needs, admission or body; `None` when it quotes nothing.
+pub fn job_pending_demands(job:u64,cx:&semio_framework_job::StepContext<'_>)->Option<semio_framework_value::RetirementDemand>{
+    if let Ok(admission)=job_admission_demands(job,cx){return Some(semio_framework_value::RetirementDemand{copy_bytes:admission.maximum_copy_bytes,capacity_bytes:admission.maximum_capacity_bytes,release_bytes:admission.maximum_release_bytes,depth:admission.maximum_depth,..Default::default()})}
+    let copy=cx.original_turn_ceiling().0.maximum_copy_bytes;
+    JOBS.with(|jobs|jobs.borrow().iter().flatten().find(|slot|slot.job==job).and_then(|slot|match slot.body.as_ref(){Some(JobBody::Bounded(owner))=>owner.retirement_demands(copy).ok(),_=>None}))
+}
+
 /// 🤝️ The actual caller keeps its exact request on denial or saturation; admission transfers handles only.
 pub async fn start_job(admission:&mut Option<OriginalJobAdmission>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_value::ValueError>{
     use semio_framework_value::{RetainedCloneProgress,ValueError,ValueRefusalKind};

@@ -371,3 +371,17 @@ test("publication changes and cancellation stop a continuing sweep", async () =>
   }, scenariosV1, settings), /Cancelled/u);
   assert.equal(actions, 1);
 });
+
+test("release Pages mode selects the release module without changing source-cut authority", async () => {
+  const options = argumentsV1([...args, "--publication", "release"]);
+  assert.match((await publicationModuleV1(process.cwd(), options)).replaceAll("\\", "/"), /browser\/release\/modules\/🏬️bim$/u);
+  assert.throws(() => argumentsV1([...args, "--publication", "unknown"]));
+});
+
+test("static candidate serving requires an absolute release site", () => {
+  const parsed = argumentsV1([...args, "--publication", "release", "--site", "/candidate"]);
+  assert.equal(parsed["--site"], "/candidate");
+  assert.throws(() => argumentsV1([...args, "--site", "candidate"]));
+  assert.throws(() => argumentsV1([...args, "--site", "/candidate"]));
+  assert.throws(() => argumentsV1([...args, "--publication", "release", "--site", "/candidate", "--url", "http://localhost:3000"]));
+});

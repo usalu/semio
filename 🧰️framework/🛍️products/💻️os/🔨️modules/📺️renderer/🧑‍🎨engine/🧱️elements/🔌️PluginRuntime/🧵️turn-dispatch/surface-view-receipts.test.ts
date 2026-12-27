@@ -39,14 +39,22 @@ test("retains only the current request from the captured actor lifetime", () => 
   expect(() => owner.expect("7:results", 5n, "window-a")).toThrow();
 });
 
-test("actual visible batch reserves panels without consuming window slots", () => {
+test("a sequenced visible batch reserves panels without consuming window slots", () => {
   const owner = new SurfaceViewReceipts(() => ({ activationGeneration: 1n, instanceId: 7, guestLifetime: 2n }), 1);
-  const received: string[] = [];
-  owner.subscribe(event => received.push(event.surface));
-  const request = { viewState: { locale: "en", terminology: "reuse", windowInstances: [{ id: "model", windowKindId: "model" }] }, windows: [{ key: "model", bodyKey: "model" }], panels: [{ key: "results", bodyKey: "results" }], tools: {} };
-  const events = uiRefreshSurfaceEvents(7, request as never);
+  const received: [string, bigint][] = [];
+  owner.subscribe(event => received.push([event.surface, event.viewSequence]));
+  const request = {
+    viewState: { locale: "en", terminology: "reuse", windowInstances: [{ id: "model", windowKindId: "model" }] },
+    windows: [{ key: "model", bodyKey: "model" }],
+    panels: [{ key: "results", bodyKey: "results" }],
+    tools: {},
+  } satisfies Parameters<typeof uiRefreshSurfaceEvents>[1];
+  const events = uiRefreshSurfaceEvents(7, request).map((event, index) => ({
+    ...event,
+    payload: { ...event.payload, viewSequence: BigInt(index + 1) },
+  }));
   reservePanelSurfaceViews(owner, events, new Set(["7:results"]), event => retainedSurfaceId(7, (event.payload as { surface: { surface: string } }).surface.surface), "model", 8);
-  expect(received).toEqual(["7:results"]);
+  expect(received).toEqual([["7:results", 2n]]);
 });
 
 test("lifecycle and patch acknowledgement turns deliver the original page before returning", async () => {

@@ -4,7 +4,7 @@ name = "semio-hub-stdio-media"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Stdio family component: the mp4/mp3/wav/avi audio and video apps"
+description = "Stdio audio applications"
 
 [lints]
 workspace = true
@@ -21,8 +21,7 @@ path = "../../🦀️.rs"
 semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-value-derive-root = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust" }
 # 🧩️ Composition Dependencies
-semio-s-artifact-stdio-mp4 = { workspace = true }
-semio-s-artifact-stdio-avi = { workspace = true }
+semio-hub-stdio-catalog-projection = { workspace = true }
 semio-s-artifact-stdio-mp3 = { workspace = true }
 semio-s-artifact-stdio-wav = { workspace = true }
 # /🧩️ Composition Dependencies

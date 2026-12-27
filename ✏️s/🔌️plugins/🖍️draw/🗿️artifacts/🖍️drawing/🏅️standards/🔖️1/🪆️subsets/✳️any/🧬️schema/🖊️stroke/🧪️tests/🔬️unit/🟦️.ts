@@ -18,7 +18,7 @@ test("stroke dashes accept editable patterns and reject invalid input", () => {
 });
 
 test("stroke caps and joins match the schema and reject unsupported values", () => {
-  const validate = new Ajv({strict:true}).compile(strokeSchema);
+  const validate = new Ajv({strict:false,validateFormats:false,schemas:[artifactSchema]}).compile(strokeSchema);
   for (const entry of enumCases) {
     const stroke = {color:[0,0,0,1],width:1,cap:"butt",join:"miter",[entry.kind]:entry.value};
     expect(validate(stroke)).toBe(entry.valid);

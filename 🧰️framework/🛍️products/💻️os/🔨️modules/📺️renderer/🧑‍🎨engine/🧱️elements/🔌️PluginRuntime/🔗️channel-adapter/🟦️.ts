@@ -196,6 +196,7 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
         conflicts: conflictsFrame ? decodeConflictsFromWire(conflictsFrame.Conflicts.conflicts, decodePackValue) : null,
       };
     },
+    readAppChildHeads: async (instanceId) => requireChannel(instanceId).readChildHeads(),
     readAppDocumentPack: async (instanceId) => {
       const frames = await requireChannel(instanceId).readDocument();
       const errorFrame = frames.find((frame): frame is Extract<AppFrameValue, { readonly Error: unknown }> => "Error" in frame);
@@ -230,6 +231,7 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
     readAppDocumentArchive: (instanceId, signal, progress) => requireChannel(instanceId).readDocumentArchive(signal, progress),
     readAppDocumentIdentity: (instanceId) => requireChannel(instanceId).readDocumentIdentity(),
     loadAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).loadDocumentArchive(archive, signal, progress),
+    copyAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).copyDocumentArchive(archive, signal, progress),
     mergeAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).mergeDocumentArchive(archive, signal, progress),
     readWindowConfigPacks: (instanceId) => requireChannel(instanceId).readWindowConfigs(),
     previewReplacement: async (instanceId, invocation, viewState) => {
@@ -241,6 +243,7 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
     },
     readStoreState: async (instanceId, store) => requireChannel(instanceId).readStoreState(store),
     readDecodedState: async (instanceId, query) => requireChannel(instanceId).readDecodedState(query),
+    readSnapshotPack: async (instanceId, query) => requireChannel(instanceId).readSnapshotPack(query),
     conflicts: async (instanceId, write) => {
       const channel = requireChannel(instanceId);
       const faultOf = (frames: readonly AppFrameValue[]): void => {

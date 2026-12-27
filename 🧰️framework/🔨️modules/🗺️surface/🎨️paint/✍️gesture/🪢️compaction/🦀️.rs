@@ -4,11 +4,11 @@ use super::RETOUCH_PATH_BYTES;
 use semio_framework_pixels_adjust::{path_value_bytes,MAXIMUM_DABS,MAXIMUM_STROKE_POINTS};
 
 /// 📐️ The farthest a dropped sample may lie from the path that is sent, in pixels.
-pub(crate) const TOLERANCE:f64=0.25;
+pub const TOLERANCE:f64=0.25;
 
 /// ✉️ Whether `points` fit one retouch edit: its point count, its action's path bytes and its stamps at a brush of
 /// `spacing` pixels between stamps.
-pub(crate) fn fits(points:&[[f64;2]],spacing:f64,share:f64)->bool{
+pub fn fits(points:&[[f64;2]],spacing:f64,share:f64)->bool{
     if points.len() as f64>MAXIMUM_STROKE_POINTS as f64*share{return false;}
     let (mut bytes,mut length,mut last)=(0,0.0,[0_i32;2]);
     let mut before:Option<[f64;2]>=None;
@@ -22,7 +22,7 @@ pub(crate) fn fits(points:&[[f64;2]],spacing:f64,share:f64)->bool{
 }
 
 /// 🪢️ `points` without those within [`TOLERANCE`] of the segment that replaces them (Ramer–Douglas–Peucker), ends kept.
-pub(crate) fn simplified(points:&[[f64;2]])->Vec<[f64;2]>{
+pub fn simplified(points:&[[f64;2]])->Vec<[f64;2]>{
     if points.len()<3{return points.to_vec();}
     let last=points.len()-1;
     let mut kept=vec![false;points.len()];

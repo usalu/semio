@@ -1,0 +1,11 @@
+# Browser failure triage — 2026-12-26
+
+The baseline results predate current journey source; their stack line numbers no longer identify the same assertions. The diagnostic log currently contains uv-window pass and paint-brush, uv-unwrap, paint-eraser failures, not yet the requested four feature results. Do not mark those feature failures resolved until their current run finishes.
+
+- Primitive parameters: baseline asserted 3 objects but observed 7. Current features.ts:73 captures the count after adding primitives and :83 compares against that count, correcting the single-object startup assumption. Verify last-instance selection and measure the triangle count before committing segments (:78–81 currently capture it after commit, a race).
+- Group: pair at :39–50 assumes the first two scene instances are the imported cube and new box; House has existing objects. Capture the IDs created by each operation, select those explicitly, and compare the created group's identity and membership through undo/redo rather than a serialized row list whose expansion/order can change. Until reproduced with controlled IDs, the timeout is inconclusive.
+- Colour picker and palette: current :267 waits for layer row then :278–290 expects controls; that does not prove the layer is selected/expanded or paint mode active. Explicitly establish paint mode, select the intended object/layer, and inspect accessible controls before asserting their absence. Current baseline is insufficient to distinguish a product defect from a harness navigation error. Verify actual chosen color on that object's pixels.
+- Gallery House: :59–64 already switches to Tree before House; assert actual fixture identity and stable object content after each selection, rather than only changed mesh JSON, and start from a known different example. The prior timeout does not establish that House failed to load.
+- Current diagnostic paint brush/eraser pixel assertions and unwrap no-change refusal are real observations, but House's pre-existing texture and UVs make fixed center/blank-texture and fresh-unwrap assumptions unsafe. Use a selected newly created, known unpainted fixture and compare before/after/undo pixels and UVs; separately test already-unwrapped behavior and user feedback.
+
+No browser or source changes were made in this review.

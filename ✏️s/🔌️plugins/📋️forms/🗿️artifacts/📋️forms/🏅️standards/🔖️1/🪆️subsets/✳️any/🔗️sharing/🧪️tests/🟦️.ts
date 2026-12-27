@@ -1,9 +1,12 @@
 /** 🧪️ Shared forms against the fixtures Rust reads too, with Ajv and the shell's own link codec. */
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
+import { binary64 } from "@semio-tech/framework/value/ieee754";
 import { readLaunchLink, writeLaunchLink } from "../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔗️launch-link/🟦️.ts";
 import { parseFormsJsonDefinition } from "../../🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";
 import { mergeAnswers, openSharedForm, readAnswerFile, sharedFormEnvelope } from "../🟦️.ts";
+import { applyResponseEvent } from "../../🧬️schema/📨️response/🟦️.ts";
+import equivalence from "../🧫️fixtures/🔣️merge-equivalence.json";
 import answers from "../🧫️fixtures/🔣️answers.json";
 import answerSchema from "../🧬️schema/🔣️answers.json";
 import cases from "../🧫️fixtures/🔣️.json";
@@ -74,4 +77,65 @@ test("sharing reads honor progress and cancellation", async () => {
   expect(yields).toBeGreaterThan(0);
   expect(await readAnswerFile(precision.answer, { ...control, cancelled: () => true })).toBeNull();
   expect(await openSharedForm(precision.payload, {}, { ...control, maximumBytes: 8 })).toBeNull();
+});
+
+test("answer merge identity fixture agrees with a Lodash first-match oracle", async () => {
+  const lodash = (await import("lodash")).default;
+  for (const row of answers.filter((entry) => !entry.refused)) {
+    const file = JSON.parse(row.file), known = lodash.uniqBy(row.held, "id"), added: string[] = [], present: string[] = [], conflicting: string[] = [];
+    for (const response of file.responses) {
+      const existing = lodash.find(known, { id: response.id });
+      if (!existing) { known.push(response); added.push(response.id); }
+      else (lodash.isEqual(existing, response) ? present : conflicting).push(response.id);
+    }
+    expect({ added, present, conflicting }, row.name).toEqual({ added: row.added!, present: row.present!, conflicting: row.conflicting! });
+  }
+});
+
+test("answer merge uses a linear number of identity reads", () => {
+  let reads = 0;
+  const response = (id: string): import("../../🧬️schema/📨️response/🟦️.ts").FormsResponse => ({
+    get id() { reads++; return id; },
+    submittedAt: 1,
+    definitionVersion: "1",
+    answers: [],
+  });
+  const count = 5000, held = Array.from({ length: count }, (_, i) => response("held-" + i)), incoming = Array.from({ length: count }, (_, i) => response("new-" + i));
+  const result = mergeAnswers(held, incoming);
+  expect(result.added.length).toBe(count);
+  expect(reads).toBeLessThanOrEqual(4 * (held.length + incoming.length));
+});
+
+test("answer merging shares event retry equivalence and keeps metadata conflicts", async () => {
+  const incoming = (await readAnswerFile(equivalence.file))!;
+  expect(validAnswers(JSON.parse(equivalence.file))).toBe(true);
+  const response = incoming[0]!;
+  const held = { ...response, answers: response.answers.map(answer => ({ ...answer, value: {kind:"signed" as const, value:BigInt(equivalence.signed)} })) };
+  expect(applyResponseEvent([held], {mutation:"commitResponse",response})).toEqual([held]);
+  expect(mergeAnswers([held], incoming)).toEqual({added:[],present:[equivalence.expectedId],conflicting:[]});
+  for (const changed of [
+    {...response,submittedAt:equivalence.changedTime},
+    {...response,definitionVersion:equivalence.changedVersion},
+    {...response,answers:[{...response.answers[0]!,label:equivalence.changedLabel}]},
+    {...response,answers:[{...response.answers[0]!,value:{kind:"unsigned" as const,value:BigInt(equivalence.changedValue)}}]},
+  ]) {
+    expect(mergeAnswers([held],[changed])).toEqual({added:[],present:[],conflicting:[equivalence.expectedId]});
+    expect(()=>applyResponseEvent([held],{mutation:"commitResponse",response:changed})).toThrow("mutation.duplicate-id");
+  }
+});
+
+test("positive and negative floating zero remain distinct response identities", async () => {
+  const incoming = (await readAnswerFile(equivalence.negativeZeroFile))!;
+  const response = incoming[0]!;
+  const parsed = response.answers[0]!.value;
+  expect(parsed.kind).toBe("float");
+  if (parsed.kind !== "float") throw Error("float expected");
+  const oracle = new DataView(new ArrayBuffer(8));
+  oracle.setFloat64(0,-0);
+  expect(parsed.value.bits).toBe(oracle.getBigUint64(0));
+  const held = {...response, answers:response.answers.map(answer=>({...answer,value:{kind:"float" as const,value:binary64(0)}}))};
+  oracle.setFloat64(0,0);
+  expect(held.answers[0]!.value.value.bits).toBe(oracle.getBigUint64(0));
+  expect(mergeAnswers([held],incoming)).toEqual({added:[],present:[],conflicting:[equivalence.expectedId]});
+  expect(()=>applyResponseEvent([held],{mutation:"commitResponse",response})).toThrow("mutation.duplicate-id");
 });

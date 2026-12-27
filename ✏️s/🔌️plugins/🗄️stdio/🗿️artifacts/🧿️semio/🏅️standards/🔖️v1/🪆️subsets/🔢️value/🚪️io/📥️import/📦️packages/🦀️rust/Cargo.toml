@@ -23,9 +23,13 @@ semio-plugin = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-value-model = { workspace = true }
+semio-s-artifact-stdio-exchange-table = { workspace = true }
 # 🧩️ Capability Dependencies
 semio-s-artifact-stdio-csv = { workspace = true }
+semio-s-artifact-stdio-html-snapshot = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
+semio-s-artifact-stdio-tsv-snapshot = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
 semio-s-artifact-stdio-xml = { workspace = true }
 # /🧩️ Capability Dependencies
 

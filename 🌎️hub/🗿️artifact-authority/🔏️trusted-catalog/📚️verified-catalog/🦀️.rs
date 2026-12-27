@@ -12,6 +12,7 @@ pub struct VerifiedTrustedCatalog {
     pub(super) artifact_kind_count: usize,
     pub open_targets: Box<[VerifiedDocumentOpenSelectionV1]>,
     pub generation_id: String,
+    pub(super) current_pointer_token: Option<Box<[u8]>>,
 }
 
 /// 🧷️ A catalog-resolved child target; it neither grants creation nor owns a fresh identity.
@@ -21,6 +22,9 @@ pub struct VerifiedChildCreationSelectionV1 {
 }
 
 impl VerifiedTrustedCatalog {
+    /// 🪪️ Returns the exact protected pointer selecting this current-file generation.
+    pub fn current_pointer_token(&self) -> Option<&[u8]> { self.current_pointer_token.as_deref() }
+
     /// 📦️ Returns selected packages in deterministic dependency-first order.
     pub fn packages(&self) -> &[VerifiedTrustedPackage] {
         &self.packages
@@ -92,7 +96,11 @@ impl VerifiedTrustedCatalog {
                 component_sha256: hex_lower(&package.component_sha256),
                 descriptor_byte_sha256: hex_lower(&package.descriptor_sha256),
                 receipt_sha256: hex_lower(&Sha256::digest(&package.receipt.encode_canonical())),
-                dependencies: package.dependencies.clone(),
+                dependencies: package.descriptor.manifest.dependencies.iter().map(|dependency| directory::os_plugin_module_schema::TrustedPluginModuleDependencyV1 {
+                    plugin_id: dependency.plugin_id.clone(),
+                    version: dependency.version.to_string(),
+                }).collect(),
+                tags: package.descriptor.manifest.tags.clone(),
                 dialect_artifact_kinds: package.descriptor.manifest.apps.iter().map(|app| app.dialect.artifact_kind.clone()).collect::<BTreeSet<_>>().into_iter().collect(),
                 extends_plugin_id: (package.descriptor.role == semio_framework::PackageRole::Extension).then(|| package.descriptor.manifest.dependencies.first().map(|dependency| dependency.plugin_id.clone())).flatten(),
                 bundle_sha256: package.plugin_module.bundle_sha256.clone(),

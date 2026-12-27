@@ -111,6 +111,48 @@ export const BYTE_READ_WINDOW = 8;
 
 const refusal = (code: "blob.reference-invalid" | "blob.missing" | "blob.hash-mismatch", hash: string): Error => Object.assign(new Error(`${code}: ${hash}`), { code });
 
+type ByteBlobVisitor = (link: ByteTreeLink, bytes: Uint8Array) => void | Promise<void>;
+
+async function visitByteTreeBlobs(
+  root: ByteTreeLink,
+  load: (hash: string) => Promise<Uint8Array | undefined>,
+  visit: ByteBlobVisitor,
+  signal: AbortSignal | undefined,
+): Promise<void> {
+  const verified = async (link: ByteTreeLink) => {
+    signal?.throwIfAborted();
+    const bytes = await load(link.hash);
+    if (bytes === undefined) throw refusal("blob.missing", link.hash);
+    const children = byteLinks(link, bytes);
+    if (children === null) throw refusal("blob.hash-mismatch", link.hash);
+    return { link, bytes, children };
+  };
+  const walk = async (links: readonly ByteTreeLink[]): Promise<void> => {
+    for (let from = 0; from < links.length; from += BYTE_READ_WINDOW) {
+      const window = links.slice(from, from + BYTE_READ_WINDOW);
+      for (const blob of await Promise.all(window.map(verified))) {
+        signal?.throwIfAborted();
+        await visit(blob.link, blob.bytes);
+        if (blob.children.length > 0) await walk(blob.children);
+      }
+    }
+  };
+  await walk([root]);
+  signal?.throwIfAborted();
+}
+
+/** 🌳️ Visits each verified node and chunk in file order without assembling the file. The visitor may apply backpressure. */
+export async function visitByteFileBlobs(
+  file: ByteReference,
+  load: (hash: string) => Promise<Uint8Array | undefined>,
+  visit: ByteBlobVisitor,
+  signal?: AbortSignal,
+): Promise<void> {
+  const root = byteLink(file);
+  if (root === null) throw refusal("blob.reference-invalid", file.root);
+  await visitByteTreeBlobs(root, load, visit, signal);
+}
+
 /** 📖️ The bytes of `file`, every blob loaded through `load` and verified against the link that names it. `progress`
  * receives the byte count read so far; `signal` stops between blobs. */
 export async function readByteFile(
@@ -120,31 +162,15 @@ export async function readByteFile(
 ): Promise<Uint8Array> {
   const root = byteLink(file);
   if (root === null) throw refusal("blob.reference-invalid", file.root);
-  const whole = new Uint8Array(file.byteSize);
-  const verified = async (link: ByteTreeLink): Promise<{ bytes: Uint8Array; children: readonly ByteTreeLink[] }> => {
-    options.signal?.throwIfAborted();
-    const bytes = await load(link.hash);
-    if (bytes === undefined) throw refusal("blob.missing", link.hash);
-    const children = byteLinks(link, bytes);
-    if (children === null) throw refusal("blob.hash-mismatch", link.hash);
-    return { bytes, children };
-  };
-  let read = 0;
-  const walk = async (links: readonly ByteTreeLink[]): Promise<void> => {
-    for (let from = 0; from < links.length; from += BYTE_READ_WINDOW) {
-      const window = links.slice(from, from + BYTE_READ_WINDOW);
-      for (const blob of await Promise.all(window.map(verified))) {
-        if (blob.children.length > 0) await walk(blob.children);
-        else {
-          whole.set(blob.bytes, read);
-          read += blob.bytes.length;
-          options.progress?.(read, file.byteSize);
-        }
-      }
-    }
-  };
-  await walk([root]);
   options.signal?.throwIfAborted();
+  const whole = new Uint8Array(file.byteSize);
+  let read = 0;
+  await visitByteTreeBlobs(root, load, (link, bytes) => {
+    if (link.kind !== "chunk") return;
+    whole.set(bytes, read);
+    read += bytes.length;
+    options.progress?.(read, file.byteSize);
+  }, options.signal);
   return whole;
 }
 

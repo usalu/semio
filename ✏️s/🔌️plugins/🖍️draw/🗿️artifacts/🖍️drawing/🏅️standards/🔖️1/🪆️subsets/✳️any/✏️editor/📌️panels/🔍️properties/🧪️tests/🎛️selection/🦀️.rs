@@ -19,6 +19,11 @@ fn tall_view(locale: semio_ui_locale::Locale) -> ViewModel {
     ViewModel { tree_viewport_rows: Some(128), ..ViewModel::new(locale, semio_ui_locale::Terminology::Native) }
 }
 
+/// 🪟️ The panel scrolled to the actions at its end.
+fn arranging_view(locale: semio_ui_locale::Locale) -> ViewModel {
+    ViewModel { tree_windows: vec![semio_plugin::TreeWindowRequest { body_key: DRAWING_PLAY_BODY_PROPERTIES.into(), node_key: "drawing-inspector.arrange".into(), open: Some(true), offset: 0, rows: 40 }], ..tall_view(locale) }
+}
+
 fn retire_inspector_view(view: ViewModel) {
     semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_wallet().close_owned(view);
 }
@@ -72,7 +77,9 @@ fn inspector_path_nodes_publish_localized_edit_actions() {
     for labels in [&DrawingPlayLabels::NATIVE_EN, &DrawingPlayLabels::NATIVE_DE] {
         let mut json = String::new();
         for offset in 0..5 {
-            let paged = ViewModel { tree_windows: vec![semio_plugin::TreeWindowRequest { body_key: DRAWING_PLAY_BODY_PROPERTIES.into(), node_key: "drawing-inspector.nodes".into(), open: Some(true), offset, rows: 1 }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+            let request = |node_key: String, offset, rows| semio_plugin::TreeWindowRequest { body_key: DRAWING_PLAY_BODY_PROPERTIES.into(), node_key, open: Some(true), offset, rows };
+            let opened = format!("drawing-inspector.nodes{}drawing-inspector.node.{offset}", semio_ui_contract::TREE_WINDOW_PATH_SEPARATOR);
+            let paged = ViewModel { tree_windows: vec![request("drawing-inspector.nodes".into(), offset, 1), request(opened, 0, 32)], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
             let tree = render(&document, &["path".into()], labels, &TreeWindows::for_body(&paged, DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
             json.push_str(&project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap());
             retire_inspector_view(paged);
@@ -113,7 +120,7 @@ fn node_coordinates_are_grouped_into_readable_pairs() {
         for disabled in [false, true] {
             let mut actual = Vec::new();
             for (index, segment) in segments.iter().enumerate() {
-                let row = node_row("path", index, segment, None, disabled, labels).unwrap();
+                let row = node_row(&TreeWindows::unhosted(), "path", index, segment, None, disabled, true, labels).unwrap();
                 let json = project_and_retire_fixture_tree(built_to_component_tree(row)).unwrap();
                 inspector_input_rows(&serde_json::from_str(&json).unwrap(), &mut actual);
             }
@@ -278,7 +285,7 @@ fn layer_stack_controls_are_localized_and_dispatch_semantic_operations() {
     let mut layer=create_drawing_shape_layer_rect(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Layer")).to_string().into()).expect("nonempty authored identity"), "Layer");
     layer_base_mut(&mut layer).id="layer".into();
     let document=DrawingSnapshot {layers:vec![layer].into(),..Default::default()};
-    let view=ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let view=arranging_view(semio_ui_locale::Locale::En);
     for labels in [&DrawingPlayLabels::NATIVE_EN,&DrawingPlayLabels::NATIVE_DE] {
         let tree=render(&document,&["layer".into()],labels,&TreeWindows::for_body(&view,DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
         let json=project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
@@ -291,7 +298,7 @@ fn ungroup_control_appears_for_editable_groups_in_both_languages() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut group=semio_s_artifact_draw_drawing_model::create_drawing_group_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Group")).to_string().into()).expect("nonempty authored identity"), "Group");
     layer_base_mut(&mut group).id="group".into();
-    let view=ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let view=arranging_view(semio_ui_locale::Locale::En);
     for labels in [&DrawingPlayLabels::NATIVE_EN,&DrawingPlayLabels::NATIVE_DE] {for locked in [false,true] {
         layer_base_mut(&mut group).locked=locked;
         let document=DrawingSnapshot {layers:vec![group.clone()].into(),..Default::default()};
@@ -385,7 +392,8 @@ fn authored_geometry_controls_match_shared_inspector_contract() {
         for labels in [&DrawingPlayLabels::NATIVE_EN,&DrawingPlayLabels::NATIVE_DE] {
             let mut json=String::new();
             for offset in 0..36 {
-                let view=ViewModel{tree_windows:vec![semio_plugin::TreeWindowRequest{body_key:DRAWING_PLAY_BODY_PROPERTIES.into(),node_key:ROOT.into(),open:Some(true),offset,rows:1}],..ViewModel::new(semio_ui_locale::Locale::En,semio_ui_locale::Terminology::Native)};
+                let requests=[ROOT,"drawing-inspector.text","drawing-inspector.fill","drawing-inspector.stroke","drawing-inspector.effects","drawing-inspector.geometry"].map(|section|semio_plugin::TreeWindowRequest{body_key:DRAWING_PLAY_BODY_PROPERTIES.into(),node_key:section.into(),open:Some(true),offset,rows:1});
+                let view=ViewModel{tree_windows:requests.to_vec(),..ViewModel::new(semio_ui_locale::Locale::En,semio_ui_locale::Terminology::Native)};
                 let tree=render(&document,&[id.clone()],labels,&TreeWindows::for_body(&view,DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
                 json.push_str(&project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap());
                 retire_inspector_view(view);
@@ -402,7 +410,7 @@ fn node_mode_and_simplification_controls_dispatch_semantic_edits() {
     let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../../../../📌️panels/🔍️properties/🧪️tests/🧫️fixtures/🎛️geometry/🔣️.json")).unwrap();
     let segment=PathSegment::Move{to:[0.0,0.0]};
     for labels in [&DrawingPlayLabels::NATIVE_EN,&DrawingPlayLabels::NATIVE_DE] {
-        let row=node_row("path",0,&segment,None,false,labels).unwrap();
+        let row=node_row(&TreeWindows::unhosted(),"path",0,&segment,None,false,true,labels).unwrap();
         let json=project_and_retire_fixture_tree(built_to_component_tree(row)).unwrap();
         for mode in fixture["nodeModes"].as_array().unwrap(){assert!(json.contains(&format!("mode.{}",mode.as_str().unwrap())));}
         for label in [labels.node_corner,labels.node_smooth,labels.node_symmetric]{assert!(json.contains(label.as_str()));}
@@ -433,6 +441,139 @@ fn several_paths_and_anchors_offer_batched_actions() {
             assert_eq!(json.contains("node-selection.smooth"), batched);
             retire_inspector_view(view);
         }
+    }
+}
+
+/// 🎯️ The anchors of a pen path are listed although the sections below ask for more rows than the panel holds, and picking an anchor opens its row.
+#[test]
+fn path_nodes_stay_reachable_and_picked_anchors_open() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let cubic = |x: f64| PathSegment::Cubic { ctrl1: [x, 12.0], ctrl2: [x + 8.0, 12.0], to: [x + 8.0, 0.0] };
+    let segments = vec![PathSegment::Move { to: [0.0, 0.0] }, cubic(0.0), cubic(8.0), PathSegment::Line { to: [0.0, 0.0] }, PathSegment::Close];
+    let layer = semio_s_artifact_draw_drawing_model::create_drawing_path_layer(DrawingIdentity::admit("Pen".to_string().into()).expect("nonempty authored identity"), "Pen", segments.clone().into());
+    let id = semio_s_artifact_draw_drawing_model::layer_id(&layer).to_string_owner();
+    let geometry = semio_s_artifact_draw_drawing_editor_interaction::points::geometry_id(&segments).unwrap();
+    let picked = semio_s_artifact_draw_drawing_editor_interaction::points::point_id(id.as_str(), &geometry, 1, semio_s_artifact_draw_drawing_geometry::editing::PathPoint::Anchor).unwrap();
+    let document = DrawingSnapshot { layers: vec![layer].into(), ..Default::default() };
+    let request = |node_key: &str, rows| semio_plugin::TreeWindowRequest { body_key: DRAWING_PLAY_BODY_PROPERTIES.into(), node_key: node_key.into(), open: Some(true), offset: 0, rows };
+    for labels in [&DrawingPlayLabels::NATIVE_EN, &DrawingPlayLabels::NATIVE_DE] {
+        let view = ViewModel { tree_windows: vec![request(ROOT, 21), request("drawing-inspector.transform", 18), request("drawing-inspector.arrange", 18), request("drawing-inspector.nodes", 5)], ..tall_view(semio_ui_locale::Locale::En) };
+        let tree = render_with_points(&document, &[id.clone()], std::slice::from_ref(&picked), labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
+        let json = project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
+        for index in 0..5 { assert!(json.contains(&format!("drawing-inspector.node.{index}\"")), "missing anchor row {index}"); }
+        for control in ["node.1.anchor.x", "node.1.control2.y", "node.1.split", "node.1.delete", "node.1.mode.smooth", "node.1.convert.line"] { assert!(json.contains(control), "missing {control}"); }
+        assert!(!json.contains("node.2.split"), "an unpicked anchor stays closed");
+        retire_inspector_view(view);
+    }
+}
+
+/// 🧱️ Each section that has rows materialises at least the first one, for every layer kind, on the default first paint and on a panel whose upper sections ask for everything.
+#[test]
+fn every_inspector_section_of_every_layer_kind_is_reachable() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    fn empty_sections(node: &serde_json::Value, windowed: &mut usize, output: &mut Vec<String>) {
+        if node["component"]["type"] == "treeSection" && node["component"]["window"]["total"].as_u64().is_some_and(|total| total > 0) && node["component"]["defaultOpen"] != false {
+            *windowed += 1;
+            if node["children"].as_array().is_none_or(|children| children.is_empty()) { output.push(node["key"].as_str().unwrap_or_default().to_owned()); }
+        }
+        for child in node["children"].as_array().into_iter().flatten() { empty_sections(child, windowed, output); }
+    }
+    let identity = |name: &str| DrawingIdentity::admit(name.to_string().into()).expect("nonempty authored identity");
+    let mut polygon = create_drawing_shape_layer_rect(identity("Polygon"), "Polygon");
+    if let DrawingLayerNode::Shape(shape) = &mut polygon {
+        shape.shape_kind = "polygon".into();
+        shape.polygon = Some(semio_s_artifact_draw_drawing_model::DrawingPolygon { points: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0]].into() });
+    }
+    let mut gradient = create_drawing_shape_layer_rect(identity("Gradient"), "Gradient");
+    layer_base_mut(&mut gradient).attributes.fill = Some(serde_json::from_value(serde_json::json!({"kind": "linearGradient", "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0, "stops": [{"offset": 0.0, "color": [0.0, 0.0, 0.0, 1.0]}, {"offset": 1.0, "color": [1.0, 1.0, 1.0, 1.0]}]})).unwrap());
+    let mut group = semio_s_artifact_draw_drawing_model::create_drawing_group_layer(identity("Group"), "Group");
+    if let DrawingLayerNode::Group(body) = &mut group { body.children = vec![create_drawing_shape_layer_rect(identity("Child"), "Child")].into(); }
+    let layers = [
+        group,
+        semio_s_artifact_draw_drawing_model::create_drawing_image_layer(identity("Image"), "Image", "img"),
+        create_drawing_shape_layer_rect(identity("Shape"), "Shape"),
+        polygon,
+        gradient,
+        semio_s_artifact_draw_drawing_model::create_drawing_path_layer(identity("Path"), "Path", vec![PathSegment::Move { to: [0.0, 0.0] }, PathSegment::Line { to: [10.0, 0.0] }].into()),
+        semio_s_artifact_draw_drawing_model::create_drawing_text_layer(identity("Text"), "Text"),
+        semio_s_artifact_draw_drawing_model::create_drawing_boolean_layer(identity("Boolean"), "Boolean", "union", std::iter::empty().collect()),
+    ];
+    for mut layer in layers {
+        layer_base_mut(&mut layer).id = "layer".into();
+        let document = DrawingSnapshot { layers: vec![layer].into(), ..Default::default() };
+        let request = |node_key: &str| semio_plugin::TreeWindowRequest { body_key: DRAWING_PLAY_BODY_PROPERTIES.into(), node_key: node_key.into(), open: Some(true), offset: 0, rows: 40 };
+        for (locale, labels) in [(semio_ui_locale::Locale::En, &DrawingPlayLabels::NATIVE_EN), (semio_ui_locale::Locale::De, &DrawingPlayLabels::NATIVE_DE)] {
+            let first_paint = ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+            let asked = ViewModel { tree_windows: vec![request(ROOT), request("drawing-inspector.transform"), request("drawing-inspector.arrange")], ..tall_view(locale) };
+            for view in [first_paint, asked] {
+                let tree = render(&document, &["layer".into()], labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
+                let json: serde_json::Value = serde_json::from_str(&project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap()).unwrap();
+                let (mut windowed, mut empty) = (0, Vec::new());
+                empty_sections(&json, &mut windowed, &mut empty);
+                assert!(windowed >= 3, "the windowed sections are found");
+                assert_eq!(empty, Vec::<String>::new());
+                retire_inspector_view(view);
+            }
+        }
+    }
+}
+
+/// 🎨️ What a drawing program is used for is there by name when the host asks for no more than the rows a panel of common height shows, and the sections stand in the order a person reads them.
+#[test]
+fn appearance_controls_are_reachable_by_name_on_a_panel_of_common_height() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let identity = |name: &str| DrawingIdentity::admit(name.to_string().into()).expect("nonempty authored identity");
+    let stroke = serde_json::json!({"color": [0, 0, 0, 1], "width": 2, "cap": "butt", "join": "miter"});
+    let mut rectangle = create_drawing_shape_layer_rect(identity("Rectangle"), "Rectangle");
+    layer_base_mut(&mut rectangle).attributes.stroke = Some(serde_json::from_value(stroke.clone()).unwrap());
+    let mut path = semio_s_artifact_draw_drawing_model::create_drawing_path_layer(identity("Path"), "Path", vec![PathSegment::Move { to: [0.0, 0.0] }, PathSegment::Line { to: [10.0, 0.0] }, PathSegment::Line { to: [10.0, 10.0] }, PathSegment::Line { to: [0.0, 10.0] }, PathSegment::Close].into());
+    layer_base_mut(&mut path).attributes.stroke = Some(serde_json::from_value(stroke.clone()).unwrap());
+    let mut words = semio_s_artifact_draw_drawing_model::create_drawing_text_layer(identity("Text"), "Text");
+    layer_base_mut(&mut words).attributes.stroke = Some(serde_json::from_value(stroke).unwrap());
+    if let DrawingLayerNode::Text(text) = &mut words { text.font_family = serde_json::from_value(serde_json::json!("libertinusSerif")).unwrap(); }
+    let appearance = ["fillColor", "fill.type", "strokeColor", "strokeWidth", "strokeDash", "strokeCap"];
+    for (mut layer, own, sections) in [
+        (rectangle, &[][..], &["drawing-inspector", "drawing-inspector.transform", "drawing-inspector.fill", "drawing-inspector.stroke"][..]),
+        (path, &["node.0"][..], &["drawing-inspector", "drawing-inspector.transform", "drawing-inspector.nodes", "drawing-inspector.fill", "drawing-inspector.stroke"][..]),
+        (words, &["textSize.input", "fontFamily.input", "textItalic.input", "textAlign.input"][..], &["drawing-inspector", "drawing-inspector.transform", "drawing-inspector.text", "drawing-inspector.fill", "drawing-inspector.stroke"][..]),
+    ] {
+        layer_base_mut(&mut layer).id = "layer".into();
+        let document = DrawingSnapshot { layers: vec![layer].into(), ..Default::default() };
+        for (locale, labels) in [(semio_ui_locale::Locale::En, &DrawingPlayLabels::NATIVE_EN), (semio_ui_locale::Locale::De, &DrawingPlayLabels::NATIVE_DE)] {
+            let mut left = 35u32;
+            let requests = sections.iter().map(|section| {
+                let rows = left.min(match *section { "drawing-inspector" => 3, "drawing-inspector.transform" => 6, "drawing-inspector.nodes" => 5, "drawing-inspector.text" => 8, "drawing-inspector.fill" => 4, _ => 6 });
+                left -= rows;
+                semio_plugin::TreeWindowRequest { body_key: DRAWING_PLAY_BODY_PROPERTIES.into(), node_key: (*section).into(), open: Some(true), offset: 0, rows }
+            }).collect::<Vec<_>>();
+            let asked = ViewModel { tree_windows: requests, ..ViewModel::new(locale, semio_ui_locale::Terminology::Native) };
+            for view in [ViewModel::new(locale, semio_ui_locale::Terminology::Native), asked] {
+                let tree = render(&document, &["layer".into()], labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
+                let json = project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
+                for control in appearance.iter().chain(own) { assert!(json.contains(&format!("\"drawing-inspector.{control}")), "missing {control} of {}: {json}", sections.len()); }
+                assert!(json.contains(labels.stroke_section.as_str()));
+                let order = sections.iter().map(|section| json.find(&format!("\"{section}\"")).unwrap_or_else(|| panic!("missing section {section}"))).collect::<Vec<_>>();
+                assert!(order.windows(2).all(|pair| pair[0] < pair[1]), "sections out of order: {order:?}");
+                retire_inspector_view(view);
+            }
+        }
+    }
+}
+
+/// 🪞️ Position and size stand once: the authored numbers of a shape repeat them and stay closed, the end points of a line do not.
+#[test]
+fn a_shape_shows_position_and_size_once() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let mut layer = create_drawing_shape_layer_rect(DrawingIdentity::admit("Rectangle".to_string().into()).expect("nonempty authored identity"), "Rectangle");
+    layer_base_mut(&mut layer).id = "layer".into();
+    let document = DrawingSnapshot { layers: vec![layer].into(), ..Default::default() };
+    for (locale, labels) in [(semio_ui_locale::Locale::En, &DrawingPlayLabels::NATIVE_EN), (semio_ui_locale::Locale::De, &DrawingPlayLabels::NATIVE_DE)] {
+        let view = tall_view(locale);
+        let tree = render(&document, &["layer".into()], labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
+        let json = project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
+        assert!(json.contains("drawing-inspector.setWidth.input") && !json.contains("drawing-inspector.rectWidth.input"), "{json}");
+        assert!(json.contains(labels.geometry_section.as_str()), "the authored numbers stay one click away");
+        retire_inspector_view(view);
     }
 }
 
@@ -530,7 +671,7 @@ fn inspector_actions_respect_selection_eligibility() {
         }
         let before=document.clone();
         for (locale,labels) in [(semio_ui_locale::Locale::En,&DrawingPlayLabels::NATIVE_EN),(semio_ui_locale::Locale::De,&DrawingPlayLabels::NATIVE_DE)] {
-            let view=tall_view(locale);
+            let view=arranging_view(locale);
             let tree=render(&document,&ids,labels,&TreeWindows::for_body(&view,DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
             let json=project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
             for action in fixture["actions"].as_array().unwrap() {

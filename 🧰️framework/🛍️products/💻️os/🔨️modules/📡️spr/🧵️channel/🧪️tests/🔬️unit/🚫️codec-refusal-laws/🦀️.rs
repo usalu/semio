@@ -145,7 +145,7 @@ async fn document_archive_merge_matches_shared_cross_language_json_vectors() {
     let bytes = |value: &serde_json::Value| value.as_array().expect("bytes").iter().map(|byte| byte.as_u64().expect("byte") as u8).collect::<Vec<u8>>();
     let seq = fixture["seq"].as_u64().expect("seq");
     let archive = || DocumentArchivePack { parent_pack: bytes(&fixture["archive"]["parent_pack"]), parent_spr: bytes(&fixture["archive"]["parent_spr"]), members: Vec::new() };
-    for (name, command) in [("LoadDocumentArchive", AppCommand::LoadDocumentArchive { seq, archive: archive() }), ("MergeDocumentArchive", AppCommand::MergeDocumentArchive { seq, archive: archive() })] {
+    for (name, command) in [("LoadDocumentArchive", AppCommand::LoadDocumentArchive { seq, archive: archive() }), ("MergeDocumentArchive", AppCommand::MergeDocumentArchive { seq, archive: archive() }), ("CopyDocumentArchive", AppCommand::CopyDocumentArchive { seq, archive: archive() })] {
         let encoded = encode_fixture_command(&command).await;
         assert_eq!(hex_encode(&encoded).await, fixture[name].as_str().expect("command fixture hex"), "{name}");
         assert_eq!(decode_app_command(&encoded).await.expect("fixture command decodes"), command, "{name}");

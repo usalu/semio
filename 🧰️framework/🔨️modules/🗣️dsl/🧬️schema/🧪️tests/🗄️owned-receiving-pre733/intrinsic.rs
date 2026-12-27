@@ -1,5 +1,5 @@
 use super::*;
-#[path="../../../🎟️work/🧪️tests/📥️bank/🦀️.rs"]mod funding;
+#[path="../../🫴️receiving/📥️owned/🎟️work/🧪️tests/📥️bank/🦀️.rs"]mod funding;
 use funding::{Bank,observe};
 #[derive(Debug,PartialEq,semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]
 struct Datum{label:String,values:Vec<u32>}

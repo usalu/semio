@@ -81,6 +81,8 @@ type Slot = {
 
 type Record_ = { element: WorldMergedElement; readonly transform: number[]; slots: Slot[]; suppressed: boolean; unoutlined: boolean };
 
+type WorldChunkMaterial = MeshStandardMaterial | ReturnType<typeof worldFaceOrientationMaterialV1>;
+
 type Chunk = {
   readonly key: string;
   readonly sample: Part;
@@ -94,7 +96,7 @@ type Chunk = {
   dead: number;
   readonly boxes: number[];
   readonly geometry: BufferGeometry;
-  readonly mesh: Mesh;
+  readonly mesh: Mesh<BufferGeometry, WorldChunkMaterial>;
   lines: LineSegments | null;
   eUsed: number;
   tree: WorldBoxTreeNode | null | undefined;
@@ -217,7 +219,7 @@ export class WorldMergedChunks {
     if (!before) return;
     if (before.palette !== look.palette || before.shading !== look.shading) {
       for (const chunk of this.chunks) {
-        (chunk.mesh.material as MeshStandardMaterial).dispose();
+        chunk.mesh.material.dispose();
         chunk.mesh.material = this.material(chunk);
         this.shade(chunk);
         for (const slot of chunk.slots) slot.kind = null;
@@ -424,7 +426,7 @@ export class WorldMergedChunks {
   private retire(chunk: Chunk): void {
     this.root.remove(chunk.mesh);
     chunk.geometry.dispose();
-    (chunk.mesh.material as MeshStandardMaterial).dispose();
+    chunk.mesh.material.dispose();
     if (!chunk.lines) return;
     this.root.remove(chunk.lines);
     chunk.lines.geometry.dispose();
@@ -498,7 +500,7 @@ export class WorldMergedChunks {
     geometry.setDrawRange(0, 0);
     geometry.boundingBox = new Box3();
     geometry.computeBoundingSphere();
-    const mesh = new Mesh(geometry);
+    const mesh = new Mesh<BufferGeometry, WorldChunkMaterial>(geometry);
     const chunk: Chunk = { key, sample, disabled: element.disabled, flatShading: element.flatShading, slots: [], vCapacity, iCapacity, vUsed: 0, iUsed: 0, dead: 0, boxes: [], geometry, mesh, lines: null, eUsed: 0, tree: undefined, dropped: new Set(), dirtyFrom: Infinity };
     mesh.material = this.material(chunk);
     mesh.userData = { ...WORLD_SOLID_MESH_USER_DATA };
@@ -514,9 +516,9 @@ export class WorldMergedChunks {
     chunk.mesh.castShadow = worldShadingOpacityV1(this.look?.shading) === 1 && !chunk.sample.blended;
   }
 
-  private material(chunk: Chunk): MeshStandardMaterial {
+  private material(chunk: Chunk): WorldChunkMaterial {
     const look = this.look!;
-    if (look.shading === "orientation") return worldFaceOrientationMaterialV1() as MeshStandardMaterial;
+    if (look.shading === "orientation") return worldFaceOrientationMaterialV1();
     const factor = worldShadingOpacityV1(look.shading);
     const { material: authored, blended, vertexColors } = chunk.sample;
     if (authored && factor === 1 && !chunk.disabled) return applyWorldSurfaceTint(worldSurfaceCopy(authored), "instance");
@@ -712,7 +714,7 @@ export class WorldMergedChunks {
 
   /** 🎯️ Exact triangle hits, one per element: cut-away triangles of a section do not count, so what lies behind them is found. */
   private raycast(chunk: Chunk, raycaster: Parameters<Mesh["raycast"]>[0], intersects: Parameters<Mesh["raycast"]>[1]): void {
-    const material = chunk.mesh.material as MeshStandardMaterial;
+    const material = chunk.mesh.material;
     const inverse = chunk.mesh.matrixWorld.clone().invert();
     const ray = raycaster.ray.clone().applyMatrix4(inverse);
     const positions = chunk.geometry.getAttribute("position").array as Float32Array;

@@ -2,7 +2,7 @@
   "cad": {
     "host": "cad.semio-tech.com",
     "documentStorage": "application",
-    "versioned": { "stableRoots": ["cad-assets"] },
+    "versioned": { "stableRoots": ["cad-assets"], "releaseRoots": ["cad-assets/🏗️modelDefinitions"] },
     "panes": ["cad"],
     "requiredFiles": [
       "index.html",

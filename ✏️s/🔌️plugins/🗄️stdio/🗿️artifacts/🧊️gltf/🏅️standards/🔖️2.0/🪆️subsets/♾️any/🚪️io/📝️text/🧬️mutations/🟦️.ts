@@ -96,7 +96,7 @@ import { parseReorderBuffersMutation, type ReorderBuffersMutation } from "./💿
 import { parseReorderCamerasMutation, type ReorderCamerasMutation } from "./🎥️camera/🔀️reorder/🟦️.ts";
 import { parseReorderImagesMutation, type ReorderImagesMutation } from "./🖼️image/🔀️reorder/🟦️.ts";
 import { parseReorderMaterialsMutation, type ReorderMaterialsMutation } from "./💎️material/🔀️reorder/🟦️.ts";
-import { parseReorderMeshsMutation, type ReorderMeshsMutation } from "./🕸️mesh/🔀️reorder/🟦️.ts";
+import { parseReorderMeshesMutation, type ReorderMeshesMutation } from "./🕸️mesh/🔀️reorder/🟦️.ts";
 import { parseReorderMorphTargetAttributesMutation, type ReorderMorphTargetAttributesMutation } from "./🎚️morph/🔀️reorder/🟦️.ts";
 import { parseReorderMorphTargetsMutation, type ReorderMorphTargetsMutation } from "./🧬️morph/🔀️reorder/🟦️.ts";
 import { parseReorderNodeChildrenMutation, type ReorderNodeChildrenMutation } from "./🌿️node-child/🔀️reorder/🟦️.ts";
@@ -218,7 +218,7 @@ const payloads: { readonly [K in GltfMutation["mutation"]]: GltfWireReader<Extra
   reorderCameras: parseReorderCamerasMutation,
   reorderImages: parseReorderImagesMutation,
   reorderMaterials: parseReorderMaterialsMutation,
-  reorderMeshs: parseReorderMeshsMutation,
+  reorderMeshes: parseReorderMeshesMutation,
   reorderMorphTargetAttributes: parseReorderMorphTargetAttributesMutation,
   reorderMorphTargets: parseReorderMorphTargetsMutation,
   reorderNodeChildren: parseReorderNodeChildrenMutation,

@@ -268,9 +268,9 @@ export const HostSceneCanvas = sceneHostPort.fiber.canvas;
 /** 🪟️ Portals `pane` into the nearest {@link PaneHost} — lets a component deep inside a window's canvas
  * (e.g. a per-tool floating control) contribute a draggable pane without threading it through the window's props.
  * Renders nothing outside a `PaneHost`. */
-export function usePaneSlot(pane: React.ReactElement): React.ReactPortal | null {
+export function usePaneSlot(pane: React.ReactElement | null): React.ReactPortal | null {
   const host = usePaneHostContext();
-  return host?.container ? (createPortal(pane, host.container) as React.ReactPortal) : null;
+  return pane && host?.container ? (createPortal(pane, host.container) as React.ReactPortal) : null;
 }
 
 

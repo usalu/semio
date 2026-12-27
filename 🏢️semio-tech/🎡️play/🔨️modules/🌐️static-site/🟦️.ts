@@ -34,7 +34,9 @@ const releaseTreeMatches = (tree: unknown, root: string): tree is string => type
 
 /** 📰️ Gives a built page the selection's title, descriptions and address, and lets the browser store take control before the app loads. */
 export function staticSiteIndex(html: string, selection: StaticSiteSelection, first: readonly object[] = [], trees: readonly string[] = []): string {
-  const clean = html.replace(/<script type="module">import \{ injectIntoGlobalHook \} from "\/@react-refresh";[\s\S]*?<\/script>\s*/u, "").replace(/<meta name="description"[^>]*>|<link rel="canonical"[^>]*>|\s*<link rel="modulepreload"[^>]*>/gu, "");
+  const clean = html.replace(/(<html\b[^>]*?)\s+lang=(?:"[^"]*"|'[^']*')/iu, "$1")
+    .replace(/<script type="module">import \{ injectIntoGlobalHook \} from "\/@react-refresh";[\s\S]*?<\/script>\s*/u, "")
+    .replace(/<meta name="description"[^>]*>|<link rel="canonical"[^>]*>|\s*<link rel="modulepreload"[^>]*>/gu, "");
   const entry = /<script type="module" crossorigin src="([^"]+)"><\/script>/u.exec(clean);
   if (!entry || !/<title>[\s\S]*?<\/title>/u.test(clean) || !clean.includes("</head>")) throw Error("The entry page has no title, head or entry module");
   if (clean.includes("@react-refresh")) throw Error("The entry page still loads the development refresh");
@@ -115,6 +117,17 @@ export function staticSiteFindings(folder: string, limits: StaticSiteLimits = co
 
 const framework = resolve(import.meta.dirname, "../../../../🧰️framework"), personal = /\.(?:js|mjs|css|html|json|map|svg|md|txt)$/u;
 
+/** 🔎️ Tests for the typesetting marker without materializing the component in memory. */
+async function coreUsesTypesetting(file: string): Promise<boolean> {
+  const needle = Buffer.from("typst"), overlap = needle.length - 1;
+  let tail = Buffer.alloc(0);
+  for await (const chunk of createReadStream(file, {highWaterMark: 64 * 1024})) {
+    if (chunk.includes(needle) || Buffer.concat([tail, chunk.subarray(0, overlap)]).includes(needle)) return true;
+    tail = (chunk.length >= overlap ? chunk : Buffer.concat([tail, chunk])).subarray(-overlap);
+  }
+  return false;
+}
+
 /** 🗜️ Copies the bundle, packing each component core as gzip so that no engine file exceeds what a static host serves. */
 async function pack(bundle: string, out: string): Promise<boolean> {
   const {browserCoreName, compressBrowserCore, gzipCoreLoader, gzipCoreSuffix} = await import(join(framework, "🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️cores/🟦️.ts"));
@@ -125,19 +138,37 @@ async function pack(bundle: string, out: string): Promise<boolean> {
     const names = cores.filter(name => dirname(name) === folder).map(name => basename(name)), binding = join(out, folder, names[0]!.replace(/\.core\d*\.wasm$/u, ".js"));
     writeFileSync(binding, gzipCoreLoader(readFileSync(binding, "utf8"), names));
   }
-  return cores.some(name => readFileSync(join(bundle, name)).includes("typst"));
+  for (const name of cores) if (await coreUsesTypesetting(join(bundle, name))) return true;
+  return false;
 }
 
 /** 🕶️ Removes the building machine's paths from the texts; any that stays refuses the export. */
 function scrub(out: string, sources: readonly string[]): void {
-  const home = homedir(), left: string[] = [];
+  const sourcePrefixes = [...new Set(sources.flatMap(sourcePathPrefixes))].sort((a, b) => b.length - a.length);
+  const home = sourcePathPrefixes(homedir()), left: string[] = [];
+  const data = home.map(prefix => {
+    const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+    const separator = prefix.endsWith("\\\\") ? "\\\\" : prefix.endsWith("\\") ? "\\" : "/";
+    return new RegExp(String.raw`${escaped(prefix)}(?:[^"'\x60\r\n]*?${escaped(separator)})?data[^"'\x60\s/\\]*`, "gu");
+  });
   for (const path of files(out).filter(name => personal.test(name))) {
     const before = readFileSync(path, "utf8");
-    const after = sources.reduce((text, source) => text.replaceAll(source + "/", ""), before.replaceAll(new RegExp(`${home}/[^"'\x60\\s]*?/data[^"'\x60\\s/]*`, "gu"), "/documents"));
+    const after = sourcePrefixes.reduce((text, prefix) => text.replaceAll(prefix, ""), data.reduce((text, directory) => text.replaceAll(directory, "/documents"), before));
     if (after !== before) writeFileSync(path, after);
-    if (after.includes(home + "/")) left.push(relative(out, path));
+    if (home.some(prefix => after.includes(prefix))) left.push(relative(out, path));
   }
   if (left.length) throw Error("Local paths in the site: " + left.slice(0, 8).join(", "));
+}
+
+/** 🧭️ Prefixes a bundler can write for an absolute source root in text, escaped strings and URLs. */
+function sourcePathPrefixes(root: string): string[] {
+  const windows = /^[A-Za-z]:[\\/]|^\\\\/u.test(root);
+  const path = (windows ? root.replaceAll("\\", "/") : root).replace(/\/+$/u, "");
+  if (!path) return [];
+  const slash = `${path}/`, encoded = slash.split("/").map(encodeURIComponent).join("/").replace(/^([A-Za-z])%3A/u, "$1:");
+  const asUrl = (value: string) => value.startsWith("//") ? `file:${value}` : `file://${windows ? "/" : ""}${value}`;
+  const backslash = slash.replaceAll("/", "\\");
+  return [...new Set([asUrl(slash), asUrl(encoded), slash, encoded, ...windows ? [backslash, backslash.replaceAll("\\", "\\\\")] : []])];
 }
 
 /** 🖼️ Leaves out pictures no page or script names, and the typesetting fonts of a component that does not typeset. */

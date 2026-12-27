@@ -2,17 +2,105 @@
 
 use super::*;
 
+#[path = "🛡️preflight/🦀️.rs"]
+mod preflight;
+
+/// 📦️ A completely verified current selection awaiting the publication fence.
+#[must_use]
+pub struct PreparedTrustedCatalogV1 {
+    data_root: TrustedCatalogDataRoot,
+    current_bytes: Vec<u8>,
+    catalog: Arc<VerifiedTrustedCatalog>,
+}
+
+/// 🔒️ Holds a verified selection under the cooperating publication fence.
+#[must_use]
+pub struct FencedTrustedCatalogV1 {
+    owner: semio_hub_trusted_catalog_contract::TrustedCatalogPublicationOwner,
+    catalog: Arc<VerifiedTrustedCatalog>,
+    registration: ArtifactAssemblyRegistryPlan,
+}
+
+/// 🔐️ Keeps the publication fence through a subsequent in-memory generation swap.
+#[must_use]
+pub struct CommittedTrustedCatalogV1 {
+    owner: semio_hub_trusted_catalog_contract::TrustedCatalogPublicationOwner,
+    catalog: Arc<VerifiedTrustedCatalog>,
+}
+
+impl PreparedTrustedCatalogV1 {
+    /// 🪪️ Returns the verified selected generation before publication.
+    pub fn generation_id(&self) -> &str { self.catalog.generation_id() }
+
+    /// 📦️ Borrows the exact verified catalog for trusted generation construction before admission.
+    pub fn catalog(&self) -> &Arc<VerifiedTrustedCatalog> { &self.catalog }
+
+    /// 🛡️ Rechecks the complete originally observed pointer and retains its publication fence.
+    pub async fn fence(self, context: &OperationContext<'_>) -> Result<FencedTrustedCatalogV1, AuthorityError> {
+        let Self { data_root, current_bytes, catalog: verified } = self;
+        let owner = data_root.acquire_publication(context).await?;
+        let observed = match owner.open_current()? {
+            Some(file) => file.read_bounded(64 * 1024, context).await?,
+            None => return Err(catalog("trusted current pointer changed during loading")),
+        };
+        if observed != current_bytes { return Err(catalog("trusted current pointer changed during loading")); }
+        Ok(FencedTrustedCatalogV1 { owner, catalog: verified })
+    }
+}
+
+impl FencedTrustedCatalogV1 {
+    /// 📦️ Returns the same verified catalog retained by the prepared owner.
+    pub fn catalog(&self) -> &Arc<VerifiedTrustedCatalog> { &self.catalog }
+
+    /// 🧱️ Retains the validated generation and fence for the caller’s synchronous publication.
+    pub fn commit(self, context: &OperationContext<'_>) -> Result<CommittedTrustedCatalogV1, AuthorityError> {
+        let Self { owner, catalog } = self;
+        context.checkpoint()?;
+        Ok(CommittedTrustedCatalogV1 { owner, catalog })
+    }
+}
+
+impl CommittedTrustedCatalogV1 {
+    /// 📦️ Borrows the committed catalog without releasing the publication fence.
+    pub fn catalog(&self) -> &Arc<VerifiedTrustedCatalog> { &self.catalog }
+
+    /// 🚪️ Releases the publication fence and transfers the committed catalog.
+    pub fn into_catalog(self) -> Arc<VerifiedTrustedCatalog> {
+        let Self { owner, catalog } = self;
+        drop(owner);
+        catalog
+    }
+}
+
 /// 🏗️ Stateless verifier for one explicitly selected immutable trust bundle.
 pub struct TrustedCatalogLoader;
 
 impl TrustedCatalogLoader {
     /// 🛡️ Opens the current immutable generation beneath one server-owned Hub data root.
-    pub async fn load_current(data_path: &Path, providers: &dyn NativeCodecProviderSourceV1, context: &OperationContext<'_>) -> Result<Option<VerifiedTrustedCatalog>, AuthorityError> {
+    pub async fn load_current(data_path: &Path, providers: &dyn NativeCodecProviderSourceV1, context: &OperationContext<'_>) -> Result<Option<Arc<VerifiedTrustedCatalog>>, AuthorityError> {
         Self::load_current_observed(data_path, providers, &Arc::default(), context).await
     }
 
-    /// 📈️ Opens the current generation and reports every package's load progress into the host's `progress` cell.
-    pub async fn load_current_observed(data_path: &Path, providers: &dyn NativeCodecProviderSourceV1, progress: &Arc<TrustedCatalogLoadProgressCellV1>, context: &OperationContext<'_>) -> Result<Option<VerifiedTrustedCatalog>, AuthorityError> {
+    /// 📈️ Opens and commits the current generation, reporting package progress.
+    pub async fn load_current_observed(data_path: &Path, providers: &dyn NativeCodecProviderSourceV1, progress: &Arc<TrustedCatalogLoadProgressCellV1>, context: &OperationContext<'_>) -> Result<Option<Arc<VerifiedTrustedCatalog>>, AuthorityError> {
+        match Self::prepare_current_observed(data_path, providers, progress, context).await? {
+            Some(prepared) => Ok(Some(prepared.fence(context).await?.commit(context)?.into_catalog())),
+            None => Ok(None),
+        }
+    }
+
+    /// 🧪️ Verifies the current generation without mutating process-global registries.
+    pub async fn prepare_current(data_path: &Path, providers: &dyn NativeCodecProviderSourceV1, context: &OperationContext<'_>) -> Result<Option<PreparedTrustedCatalogV1>, AuthorityError> {
+        Self::prepare_current_observed(data_path, providers, &Arc::default(), context).await
+    }
+
+    /// 📊️ Prepares the current generation with package progress and no global registry commit.
+    pub async fn prepare_current_observed(data_path: &Path, providers: &dyn NativeCodecProviderSourceV1, progress: &Arc<TrustedCatalogLoadProgressCellV1>, context: &OperationContext<'_>) -> Result<Option<PreparedTrustedCatalogV1>, AuthorityError> {
+        Self::prepare_changed_current(data_path, providers, progress, None, context).await
+    }
+
+    /// 👀️ Reads the protected pointer and prepares only a publication that differs from the active token.
+    pub async fn prepare_changed_current(data_path: &Path, providers: &dyn NativeCodecProviderSourceV1, progress: &Arc<TrustedCatalogLoadProgressCellV1>, active_pointer: Option<&[u8]>, context: &OperationContext<'_>) -> Result<Option<PreparedTrustedCatalogV1>, AuthorityError> {
         if !data_path.try_exists().map_err(catalog_error)? {
             return Ok(None);
         }
@@ -22,6 +110,9 @@ impl TrustedCatalogLoader {
         };
         let current_bytes = current_file.read_bounded(64 * 1024, context).await?;
         let current = TrustedCatalogCurrentPointerV1::decode(&current_bytes)?;
+        if active_pointer == Some(current_bytes.as_slice()) {
+            return Ok(None);
+        }
         let expected_bundle_sha256 = decode_digest(&current.bundle_sha256, "trusted bundle sha256")?;
         let generation_root = Arc::new(data_root.open_generation(&current.generation_id)?);
         let bundle_path = TrustedCatalogRelativePathV1::parse("trusted-catalog.json")?;
@@ -30,11 +121,12 @@ impl TrustedCatalogLoader {
             return Err(catalog("trusted bundle differs from the current pointer digest"));
         }
         let verifications = GuestCodecVerificationCacheV1::beside(data_path);
-        let verified = Self::load_selected(&generation_root, bundle_path, bundle_bytes, &current.profile_id, providers, &verifications, progress, context).await?;
+        let (mut verified, _) = Self::verify_selected(&generation_root, bundle_path, bundle_bytes, &current.profile_id, providers, &verifications, progress, context).await?;
         if verified.generation_id() != current.generation_id {
             return Err(catalog("trusted current pointer generation differs from the selected profile"));
         }
-        Ok(Some(verified))
+        verified.current_pointer_token = Some(current_bytes.clone().into_boxed_slice());
+        Ok(Some(PreparedTrustedCatalogV1 { data_root, current_bytes, catalog: Arc::new(verified) }))
     }
 
     #[cfg(any(test, feature = "integration-fixtures"))]
@@ -62,13 +154,8 @@ impl TrustedCatalogLoader {
         progress: &Arc<TrustedCatalogLoadProgressCellV1>,
         context: &OperationContext<'_>,
     ) -> Result<VerifiedTrustedCatalog, AuthorityError> {
-        let (catalog, registration) = Self::verify_selected(root, bundle_path, bundle_bytes, profile_id, providers, verifications, progress, context).await?;
-        let assembly = semio_framework_schema_registry::assembly::begin().map_err(catalog_error)?;
-        os_store::codec_registry::preflight_document_codecs_in_assembly(&assembly, &registration.document_codecs).map_err(catalog_error)?;
-        directory::io::preflight_artifact_codec_bindings_in_assembly(&assembly,&registration.document_bindings,&registration.document_codecs).map_err(catalog_error)?;
-        directory::io::preflight_artifact_catalog_bindings_in_assembly(&assembly,&registration.catalog_bindings,&registration.document_codecs).map_err(catalog_error)?;
+        let (catalog, _) = Self::verify_selected(root, bundle_path, bundle_bytes, profile_id, providers, verifications, progress, context).await?;
         context.checkpoint()?;
-        directory::io::commit_artifact_assembly_registry_plan(&assembly, registration).map_err(catalog_error)?;
         Ok(catalog)
     }
 
@@ -405,9 +492,10 @@ impl TrustedCatalogLoader {
             }
             kinds.len()
         };
-        let catalog = VerifiedTrustedCatalog { residency, guests: guests.into_boxed_slice(), progress, packages: packages.into_boxed_slice(), codecs: codecs.into_boxed_slice(), artifact_kind_count, open_targets: open_targets.into_boxed_slice(), generation_id };
-        context.report(AuthorityProgress { stage: AuthorityProgressStage::CatalogResolved, completed_units: total_units, total_units })?;
+        let catalog = VerifiedTrustedCatalog { residency, guests: guests.into_boxed_slice(), progress, packages: packages.into_boxed_slice(), codecs: codecs.into_boxed_slice(), artifact_kind_count, open_targets: open_targets.into_boxed_slice(), generation_id, current_pointer_token: None };
         for codec in &registration.document_codecs{let binding=ArtifactCodecBinding::schema_only(codec);if !registration.document_bindings.contains(&binding){registration.document_bindings.push(binding);}}
+        preflight::check(&registration)?;
+        context.report(AuthorityProgress { stage: AuthorityProgressStage::CatalogResolved, completed_units: total_units, total_units })?;
         Ok((catalog, registration))
     }
 }

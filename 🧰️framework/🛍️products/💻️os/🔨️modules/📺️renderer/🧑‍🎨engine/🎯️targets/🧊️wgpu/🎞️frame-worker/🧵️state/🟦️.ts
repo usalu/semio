@@ -1,3 +1,4 @@
+import { ManualPluginSuppression } from "../manual-suppression.ts";
 import { consumedTopicsForApp, type PluginCatalog } from "@semio-tech/framework";
 import { contributionManifests } from "../../🐚️plugin-bridge/🎛️contributions-and-effects/🟦️.ts";
 import { FRAME_WORKER_BOOT_LIVENESS_POLICY } from "../../🫀️boot-liveness/🟦️.ts";
@@ -127,6 +128,7 @@ export let bindings: RendererBindings | undefined;
 export let interactiveJobs: InteractiveWorkerScheduler | undefined;
 
 export const typedMediaPlugins = new Map<string, Awaited<ReturnType<typeof loadPluginModule>>>();
+export const admittedPluginModules = new Map<string, import("../../🧩️plugin-modules/🟦️.ts").WgpuAdmittedPluginModule>();
 
 export const mediaRegistry = new BrowserMediaRegistry(
   (pluginId) => typedMediaPlugins.get(pluginId),
@@ -174,6 +176,11 @@ export let assetAbort: AbortController | undefined;
 export const bootAbort = new AbortController();
 
 export let explicitPluginModules: readonly WgpuPluginModule[] | undefined;
+export let hubPluginGenerationAvailable = false;
+export let hubPluginDiscoveryAvailable = false;
+export function setHubPluginDiscoveryAvailable(value: boolean): void { hubPluginDiscoveryAvailable = value; }
+/** 🌎️ Records whether the page owns a Hub generation source. */
+export function setHubPluginGenerationAvailable(value: boolean): void { hubPluginGenerationAvailable = value; }
 
 export let workerCatalog: PluginCatalog | undefined;
 
@@ -401,3 +408,6 @@ export function setBootDeclarationsOpen(value: typeof bootDeclarationsOpen): typ
   bootDeclarationsOpen = value;
   return value;
 }
+
+/** 🛑️ Manual unload intent remains owned by this frame Worker. */
+export const manualPluginSuppression = new ManualPluginSuppression();

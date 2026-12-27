@@ -1,7 +1,7 @@
 //! 🪙️ Staged slice of the `ingress` band of the mounted artifact instance: its `instance-docs` members (WP6 step S0 of the instance family).
 //!
 //! 🚪️ Ingress of the mounted artifact instance: framework-reserved job driving, constructors, store-constructor units, envelope ingress and decode, document archive genesis and merge, child members and packs.
-pub use semio_plugin_document_media::{ArtifactEnvelopeDecodeOperationHandle,ArtifactEnvelopeDecodeOperationPoll};
+pub use semio_plugin_document_media::{ArchiveLoadIntent,ArtifactEnvelopeDecodeOperationHandle,ArtifactEnvelopeDecodeOperationPoll};
 use semio_plugin_ownership::bounded_ownership::{ARTIFACT_LIVE_OUTPUT_SLOTS, PluginLifecycleStep, plugin_demand_grant};
 use semio_plugin_document_media::{envelope_decode_replacement, ActiveArtifactEnvelopeDecode, ActiveArtifactEnvelopeDecodeState, ActiveArtifactEnvelopeIngress, ActiveArtifactStoreReplacement, ActiveArtifactStoreReplacementState, ActiveDocumentArchiveLoad, ArtifactStoreReplacementAdmissionTarget, ArtifactStoreReplacementRefusal, ArtifactEnvelopeDecodeRefusal, PendingDocumentArchiveMember};
 #[cfg(any(test, feature = "artifact-app-testing"))]
@@ -701,7 +701,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                     RetainedCloneStep::Progress(_) => {}
                 }
             }
-            let ingress = pending.take_ingress(handle, stores.store.local_actor_id().clone()).map_err(|(fault, _)| fault)?;
+            let ingress = pending.take_ingress(handle, stores.store.local_actor_id().clone(), None).map_err(|(fault, _)| fault)?;
             active.admit_member(ingress).map_err(|(fault, _)| fault)?;
         }
         active.seal_members()?;

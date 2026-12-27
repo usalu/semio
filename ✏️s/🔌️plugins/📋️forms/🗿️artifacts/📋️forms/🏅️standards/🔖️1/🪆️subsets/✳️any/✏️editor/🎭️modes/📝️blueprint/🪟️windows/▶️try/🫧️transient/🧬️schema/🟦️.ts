@@ -1,5 +1,7 @@
 export interface FormsTryWindowTransient {
   tryValues: Record<string, string[]>;
+  viewValues: Record<string, string[]>;
+  notice: { questionId: string; code: string; limit: string } | null;
 }
 
 export interface FormsTryWindowTransientMutation {

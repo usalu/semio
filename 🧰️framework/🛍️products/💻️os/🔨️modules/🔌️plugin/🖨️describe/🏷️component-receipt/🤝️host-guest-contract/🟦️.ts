@@ -14,6 +14,7 @@ const DIGEST = new RegExp(schema.$defs.HostGuestContractIdentityRecordV1.propert
 
 /** 🪪️ The file name a host or guest artifact carries its contract identity record under. */
 export const HOST_GUEST_CONTRACT_RECORD_FILE = IDENTITY.recordFile;
+export const HOST_GUEST_CONTRACT_RECORD_MAX_BYTES = IDENTITY.maximumRecordBytes;
 
 /** 🪪️ The contract identity record published beside a host or guest artifact. */
 export type HostGuestContractIdentityV1 = Readonly<{ schema: string; digest: string }>;

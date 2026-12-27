@@ -29,6 +29,7 @@
     "walkChunk": 2000,
     "walkStepChunk": 64,
     "publishTurnPaths": 256,
+    "publishQuietMilliseconds": 600000,
     "walkTurnMilliseconds": 200,
     "walkSliceMilliseconds": 50,
     "publishSliceMilliseconds": 2000,

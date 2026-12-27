@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "title": { "en": "Semio Blocks", "de": "Semio Blocks" },
+  "purpose": {
+    "en": "Define reusable parts, their geometry, and their connection points for Semio Puzzle assemblies.",
+    "de": "Definiere wiederverwendbare Bauteile, ihre Geometrie und Anschlusspunkte für Baugruppen in Semio Puzzle."
+  },
+  "icon": "icon.svg",
+  "budgetBytes": 1000000000,
+  "staticLocalStorage": true,
+  "engines": ["surface", "editor", "graph"],
+  "editors": [
+    {
+      "variant": "block2d",
+      "name": { "en": "Block 2D", "de": "Block 2D" },
+      "purpose": { "en": "Define planar parts and their handles.", "de": "Definiere ebene Bauteile und ihre Griffe." },
+      "picture": "2d.svg"
+    },
+    {
+      "variant": "block3d",
+      "name": { "en": "Block 3D", "de": "Block 3D" },
+      "purpose": { "en": "Define spatial parts, mesh representations, and connections.", "de": "Definiere räumliche Bauteile, Netzdarstellungen und Anschlüsse." },
+      "picture": "3d.svg"
+    },
+    {
+      "variant": "block5d",
+      "name": { "en": "Block 5D", "de": "Block 5D" },
+      "purpose": { "en": "Define one part in coordinated planar and spatial views.", "de": "Definiere ein Bauteil in abgestimmten Plan- und Raumansichten." },
+      "picture": "5d.svg"
+    }
+  ]
+}

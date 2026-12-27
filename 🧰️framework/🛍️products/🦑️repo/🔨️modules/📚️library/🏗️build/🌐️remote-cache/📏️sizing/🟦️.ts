@@ -28,14 +28,16 @@ export function remoteCacheSizedBytesV1(directory:string,usedBytes:number,policy
  return remoteCacheDerivedBytesV1(observeRemoteCacheSizingFactsV1(probe,usedBytes,hostPath),policy);
 }
 
-/** 🔁️ Keeps a running store at its derived size: once at once and then every `intervalMilliseconds`, from the bytes it holds and the disk now; stops with `signal`. Returns what it last set. */
-export function startRemoteCacheSizingV1(input:Readonly<{store:Readonly<{usage():Readonly<{bytes:number;maximumEntryBytes:number}>;retune(maximumBytes:number):void}>;directory:string;policy:RemoteCacheSizingPolicyV1;intervalMilliseconds:number;signal:AbortSignal;hostPath?:string;report?:(bytes:number)=>void}>):Readonly<{tick():number}>{
+/** 🔁️ Keeps a running store at its derived size: once as soon as it has read its index (`indexed`; before that the bytes it holds are unknown, and a bound derived from them would refuse every write the index already exceeds) and then every `intervalMilliseconds`, from the bytes it holds and the disk now; stops with `signal`. Returns what it last set. */
+export function startRemoteCacheSizingV1(input:Readonly<{store:Readonly<{usage():Readonly<{bytes:number;maximumEntryBytes:number;maximumBytes?:number}>;retune(maximumBytes:number):void;indexed?():Promise<void>}>;directory:string;policy:RemoteCacheSizingPolicyV1;intervalMilliseconds:number;signal:AbortSignal;hostPath?:string;report?:(bytes:number)=>void}>):Readonly<{tick():number}>{
+ let ready=input.store.indexed===undefined;
  const tick=():number=>{
+  if(!ready)return input.store.usage().maximumBytes??0;
   const usage=input.store.usage(),bytes=Math.max(remoteCacheSizedBytesV1(input.directory,usage.bytes,input.policy,input.hostPath),usage.maximumEntryBytes*2);
   try{input.store.retune(bytes);input.report?.(bytes);}catch{}
   return bytes;
  };
- tick();
+ if(ready)tick();else void input.store.indexed!().then(()=>{ready=true;if(!input.signal.aborted)tick();},()=>undefined);
  const timer=setInterval(()=>{if(input.signal.aborted)clearInterval(timer);else tick();},input.intervalMilliseconds);timer.unref();
  input.signal.addEventListener("abort",()=>clearInterval(timer),{once:true});
  return Object.freeze({tick});

@@ -77,7 +77,7 @@ impl OpeningState {
         })
     }
 
-    /// 🩺️ React's `PluginRecoveryPanel`: the title, the crashed or quarantined copy and the two verbs, Restart (`reloadPlugin`) and Disable (`quarantinePlugin`), both naming `plugin_id`.
+    /// 🩺️ Shows restart and disable actions for a crashed or quarantined plugin.
     pub fn build_plugin_recovery_ui(&self, plugin_id: &str, quarantined: bool, prefs: &PrefsState) -> UiNode {
         let is_de = prefs.locale_id == "de";
         let verb = |id: &str, icon: IconName, key: &'static str, action: &str| {
@@ -100,7 +100,7 @@ impl OpeningState {
             children: vec![
                 settings_text_row(shell_chrome_string("plugins.recovery.title", is_de)),
                 settings_text_row(shell_chrome_string(message, is_de)),
-                verb("restart", IconName::RotateCcw, "plugins.recovery.restartApp", "reloadPlugin"),
+                verb("restart", IconName::RotateCcw, "plugins.recovery.restartApp", "restartPlugin"),
                 verb("disable", IconName::EyeOff, "plugins.recovery.disablePlugin", QUARANTINE_PLUGIN_ACTION),
             ],
             presence: UiPresence::default(),

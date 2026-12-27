@@ -54,6 +54,7 @@ fn oversized(objects: usize) -> (LowpolySnapshot, LowpolyConfig, LowpolyDocument
 
 /// 🪟️ The panel body exactly as the host reads it, for the host-known windows in `requests`.
 fn window_body(snapshot: &LowpolySnapshot, config: &LowpolyConfig, doc: &LowpolyDocument, requests: Vec<TreeWindowRequest>) -> String {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view_state = ViewModel { tree_windows: requests, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
     let labels = lowpoly_play_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     let node = render(LowpolyView { snapshot, config }, doc, labels, &TreeWindows::for_body(&view_state, LOWPOLY_PLAY_BODY_ARTIFACT)).expect("lowpoly document tree assembly");

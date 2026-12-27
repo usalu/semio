@@ -1,0 +1,10 @@
+{
+  "part": { "id": "plate", "label": "Plate", "name": "plate" },
+  "presentation": { "shape": "rectangle", "width": 64, "height": 32, "color": "#008866" },
+  "grip": { "id": "east", "gripKind": "socket", "angle": 0, "radius": 32 },
+  "gripKind": { "id": "socket", "name": "Socket", "color": "#0055bb", "defaultWireKind": "link" },
+  "camera": { "x": 3, "y": -2, "zoom": 1.5 },
+  "gripBounds": [28, -4, 8, 8],
+  "pick": { "domainId": "grip", "granularity": "grip" },
+  "interaction": { "marker": [32, 0], "body": [0, 0], "target": { "granularity": "grip", "id": "grip:east" } }
+}

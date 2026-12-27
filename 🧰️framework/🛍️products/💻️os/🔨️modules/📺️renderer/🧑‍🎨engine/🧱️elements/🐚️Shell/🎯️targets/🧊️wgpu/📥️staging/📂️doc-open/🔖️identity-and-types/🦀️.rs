@@ -63,7 +63,11 @@ pub enum ShellDocumentOpenAnswer {
         program: Option<ProgramBridgeEntry>,
         checkpoint: semio_os_kernel::os_directory::DocumentOpenCheckpointV1,
     },
+    #[cfg(not(target_arch = "wasm32"))]
+    NativeCatalogReady { candidates: Vec<ProgramBridgeEntry>, residents: Vec<ProgramBridgeEntry>, suppressed: std::collections::BTreeSet<String>, session: Option<(String, u32, String)>, space: Option<String>, pins: std::collections::HashMap<String, String> },
     Instantiated(u32),
+    #[cfg(not(target_arch = "wasm32"))]
+    NativeKeptPrepared(Option<NativeKeptArchive>),
     #[cfg(not(target_arch = "wasm32"))]
     NativeFile(Option<NativeOpenedFile>),
     #[cfg(not(target_arch = "wasm32"))]
@@ -106,6 +110,8 @@ pub struct ShellDocumentOpening {
     pub cancel_requested: bool,
     /// 🗂️ A kept document's reopen: its band reads React's "Opening {name}…" instead of the step counter.
     pub kept: bool,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_kept: Option<KeptFileContinuation>,
     pub started_at_ms: f64,
     pub plugin_id: String,
     pub app_id: String,
@@ -123,7 +129,7 @@ pub struct ShellDocumentOpening {
 impl ShellDocumentOpening {
     /// 🚪️ An open whose first detached step is `pending`, in `phase`.
     pub fn new(label: String, phase: ShellDocumentOpenPhase, plugin_id: String, app_id: String, document: Option<ShellDocumentOpenTarget>, pending: Option<ShellDetached<Result<ShellDocumentOpenAnswer, semio_renderer_wgpu_program_bridge::ProgramFault>>>) -> Self {
-        Self { label, phase, cancel_requested: false, kept: false, started_at_ms: chrome_now_ms(), plugin_id, app_id, document, pending, prepared: None, cancel: None, resolve_step: std::sync::Arc::default(),
+        Self { label, phase, cancel_requested: false, kept: false, #[cfg(not(target_arch = "wasm32"))] native_kept: None, started_at_ms: chrome_now_ms(), plugin_id, app_id, document, pending, prepared: None, cancel: None, resolve_step: std::sync::Arc::default(),
             native_transfer_progress: std::sync::Arc::default(), observed_native_transfer_progress: 0 }
     }
 

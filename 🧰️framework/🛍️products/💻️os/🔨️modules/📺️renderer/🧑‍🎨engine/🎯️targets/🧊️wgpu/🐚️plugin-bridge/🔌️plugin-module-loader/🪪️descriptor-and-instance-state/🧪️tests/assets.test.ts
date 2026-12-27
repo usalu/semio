@@ -17,9 +17,10 @@ test("WGPU admission mounts authenticated package fonts into instance-open", asy
     return new Response(readFileSync(join(process.cwd(), relative)));
   }, async bytes => createHash("sha256").update(new Uint8Array(bytes)).digest("hex"));
   const registry = new ActivationRegistry({ shardClient: client as never, defaultBudget: {} as never, fetchAssets: async () => [], fetchPackageAssets: fetcher, maxResidentActors: 2 });
-  const acquire = loadProductFunctionsSyncV1(new URL("../🟦️.ts", import.meta.url), ["acquirePluginDescriptor"], { getActivationRegistry: () => registry, getShardClient: () => client, contributionManifests: new Map() }).acquirePluginDescriptor as (value: unknown) => Promise<unknown>;
+  const acquire = loadProductFunctionsSyncV1(new URL("../🟦️.ts", import.meta.url), ["acquirePluginDescriptor"], { getActivationRegistry: () => registry, getShardClient: () => client, contributionManifests: new Map() }).acquirePluginDescriptor as (value: unknown) => Promise<{ publish(): void }>;
   const descriptor = { manifest: { pluginId: "layout", apps: [] }, packageId: "layout-package", componentSha256: "a".repeat(64), assets: declared };
-  await acquire({ pluginId: "layout", moduleUrl: "https://example.test/layout/actor.js", admittedDescriptor: descriptor, signal: undefined });
+  const prepared = await acquire({ pluginId: "layout", moduleUrl: "https://example.test/layout/actor.js", admittedDescriptor: descriptor, signal: undefined });
+  prepared.publish();
   await registry.activate("layout", "layout#1", "manual");
   const assets = calls[0]![4] as readonly [string, ArrayBuffer][];
   expect(assets.map(([name]) => name)).toEqual(declared.map(row => row.name));

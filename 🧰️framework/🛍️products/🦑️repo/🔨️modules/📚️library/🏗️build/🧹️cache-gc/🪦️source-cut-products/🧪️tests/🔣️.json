@@ -1520,5 +1520,95 @@
     "de": "Produkte toter Quellschnitte konnten nicht freigegeben werden: EACCES."
    }
   }
+ ],
+ "selections": [
+  {
+   "name": "a whole collection retires them, reported in both languages",
+   "command": {
+    "operation": "gc",
+    "only": null,
+    "except": null,
+    "language": null
+   },
+   "expected": [
+    "en",
+    "de"
+   ]
+  },
+  {
+   "name": "a named language is the only one",
+   "command": {
+    "operation": "gc",
+    "only": null,
+    "except": null,
+    "language": "de"
+   },
+   "expected": [
+    "de"
+   ]
+  },
+  {
+   "name": "the collection of source snapshots retires the products of the cuts it takes",
+   "command": {
+    "operation": "gc",
+    "only": [
+     "unit-cache",
+     "source-snapshots"
+    ],
+    "except": null,
+    "language": "en"
+   },
+   "expected": [
+    "en"
+   ]
+  },
+  {
+   "name": "the collection of the products image retires them",
+   "command": {
+    "operation": "gc",
+    "only": [
+     "products"
+    ],
+    "except": null,
+    "language": "en"
+   },
+   "expected": [
+    "en"
+   ]
+  },
+  {
+   "name": "another area leaves them",
+   "command": {
+    "operation": "gc",
+    "only": [
+     "unit-cache"
+    ],
+    "except": null,
+    "language": "en"
+   },
+   "expected": []
+  },
+  {
+   "name": "a collection that excepts the products image leaves them",
+   "command": {
+    "operation": "gc",
+    "only": null,
+    "except": [
+     "products"
+    ],
+    "language": "en"
+   },
+   "expected": []
+  },
+  {
+   "name": "a verification removes nothing",
+   "command": {
+    "operation": "verify",
+    "only": null,
+    "except": null,
+    "language": "en"
+   },
+   "expected": []
+  }
  ]
 }

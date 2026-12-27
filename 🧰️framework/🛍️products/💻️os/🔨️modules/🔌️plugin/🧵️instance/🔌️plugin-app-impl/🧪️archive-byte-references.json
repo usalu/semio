@@ -1,0 +1,65 @@
+{
+  "queries": [
+    {
+      "value": {
+        "part": "archive-byte-references-v1"
+      },
+      "valid": true
+    },
+    {
+      "value": {
+        "part": "archive-byte-references-v1",
+        "other": 1
+      },
+      "valid": false
+    },
+    {
+      "value": {
+        "part": "document"
+      },
+      "valid": false
+    }
+  ],
+  "results": [
+    {
+      "value": {
+        "version": 1,
+        "references": []
+      },
+      "valid": true
+    },
+    {
+      "value": {
+        "version": 1,
+        "references": [
+          "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a:40b"
+        ]
+      },
+      "valid": true
+    },
+    {
+      "value": {
+        "version": 1,
+        "error": "invalid-reference"
+      },
+      "valid": true
+    },
+    {
+      "value": {
+        "version": 1,
+        "references": [
+          "broken"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "value": {
+        "version": 1,
+        "references": [],
+        "extra": true
+      },
+      "valid": false
+    }
+  ]
+}

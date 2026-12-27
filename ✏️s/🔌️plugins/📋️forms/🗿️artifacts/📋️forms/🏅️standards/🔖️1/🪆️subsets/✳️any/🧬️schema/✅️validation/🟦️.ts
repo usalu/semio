@@ -57,11 +57,34 @@ function validEmail(value: string): boolean {
   const labels = parts[1]!.split(".");
   return labels.length >= 2 && labels.every(label => label !== "");
 }
+function validUrlHost(host: string): boolean {
+  let decoded: string;
+  try { decoded = decodeURIComponent(host); } catch { return false; }
+  return decoded !== "" && !/[\u0000-\u0020\u007f#%/:<>?@[\]\\^|]/u.test(decoded);
+}
 function validUrl(value: string): boolean {
   const rest = /^[Hh][Tt][Tt][Pp][Ss]?:\/\/([^/?#]*)/.exec(value);
   if (rest === null || spaced.test(value)) return false;
   const authority = rest[1]!.slice(rest[1]!.lastIndexOf("@") + 1);
-  return authority !== "" && !authority.startsWith(":");
+  if (authority === "" || authority.startsWith(":")) return false;
+  let port: string;
+  if (authority.startsWith("[")) {
+    const end = authority.indexOf("]");
+    if (end < 0) return false;
+    try { new URL(`http://${authority.slice(0, end + 1)}`); } catch { return false; }
+    const suffix = authority.slice(end + 1);
+    if (suffix === "") return true;
+    if (!suffix.startsWith(":")) return false;
+    port = suffix.slice(1);
+  } else {
+    const colon = authority.lastIndexOf(":");
+    if (!validUrlHost(colon < 0 ? authority : authority.slice(0, colon))) return false;
+    if (colon < 0) return true;
+    port = authority.slice(colon + 1);
+  }
+  if (!/^\d*$/.test(port)) return false;
+  const significant = port.replace(/^0+/, "");
+  return significant.length <= 5 && (significant === "" || Number(significant) <= 65535);
 }
 function validPhone(value: string): boolean {
   if (!/^\+?[0-9 ().\/-]*$/.test(value)) return false;

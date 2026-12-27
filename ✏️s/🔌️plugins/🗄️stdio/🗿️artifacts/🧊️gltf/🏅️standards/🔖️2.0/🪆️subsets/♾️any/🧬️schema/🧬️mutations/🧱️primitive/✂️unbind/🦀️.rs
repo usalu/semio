@@ -37,7 +37,7 @@ where
         return Vec::new();
     }
     match base.document.meshes[p.mesh].primitives[p.primitive].material {
-        Some(current) => vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_material::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_material::GltfBindPrimitiveMaterialPayload { mesh: p.mesh, primitive: p.primitive, material: current })],
+        Some(current) => vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_material::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_primitive_material::GltfBindPrimitiveMaterialPayload { restoring: current >= base.document.materials.len(), mesh: p.mesh, primitive: p.primitive, material: current })],
         None => Vec::new(),
     }
 }

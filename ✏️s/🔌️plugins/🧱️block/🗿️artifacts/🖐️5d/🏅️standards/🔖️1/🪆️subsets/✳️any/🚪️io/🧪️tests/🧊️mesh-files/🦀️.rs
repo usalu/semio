@@ -87,3 +87,31 @@ fn json_and_zip_keep_the_whole_block() {
     let bytes = semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::encode_zip(&archive_of(&snapshot)).unwrap();
     assert_eq!(from_zip_bytes(&bytes).unwrap(), snapshot);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn shell_routes_import_surface_files_with_consistent_coordinates() {
+    use semio_framework::io_schema::{IoPayload, IoRoute};
+    use semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText as _;
+    use semio_os_kernel::io::io_mechanism::{io_entries, io_register};
+    use pack::snapshot::ArtifactPack;
+    io_register(super::io().entries).unwrap();
+    let files = [
+        ("s.stdio.gltf@2.0/*", gltf_leaf::serialize_bytes(&block()).unwrap().bytes),
+        ("s.stdio.obj@3.0/*", obj_leaf::serialize_bytes(&block()).unwrap().bytes),
+        ("s.stdio.stl@ascii/*", stl_leaf::serialize_bytes(&block()).unwrap().bytes),
+        ("s.stdio.ply@1.0/*", ply_leaf::serialize_bytes(&block()).unwrap().bytes),
+    ];
+    for (source, bytes) in files {
+        let entry = io_entries().into_iter().find(|entry| entry.from.to_coordinate() == source && entry.into.to_coordinate() == "s.block.block5d@1/*").expect("direct route");
+        let route = IoRoute { fidelity: entry.fidelity, hops: vec![entry] };
+        let outcome = semio_framework_test_original_snapshot_owners::io_run(&route, IoPayload::Binary(bytes), semio_os_kernel::sqlite_snapshot::SqliteDatabaseLimits::default(), &mut |_| true).await.expect("import");
+        assert!(!outcome.diagnostics.is_empty());
+        let IoPayload::Binary(data) = outcome.value else { panic!("block pack") };
+        let imported = Block5dSnapshot::decode_pack(&data).expect("block");
+        let glb = gltf_leaf::serialize_bytes(&imported).expect("export").bytes;
+        let (document, buffers, _) = gltf::import_slice(&glb).expect("independent reader");
+        let primitive = document.meshes().next().unwrap().primitives().next().unwrap();
+        let points: Vec<[f64; 3]> = primitive.reader(|buffer| Some(&buffers[buffer.index()])).read_positions().unwrap().map(|point| point.map(f64::from)).collect();
+        assert_cloud(&points, "yUp");
+    }
+}

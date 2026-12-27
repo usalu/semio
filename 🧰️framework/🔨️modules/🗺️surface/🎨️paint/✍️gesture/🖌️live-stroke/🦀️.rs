@@ -1,29 +1,29 @@
 //! 🖌️ A brush, pencil or eraser stroke in flight as tiles of layer pixels: every pixel keeps the strongest coverage any
 //! segment has laid on it, by the final kernel's rule, so a new sample costs its own segment and never the path before it.
 //! Only the tiles a sample changed are rebuilt.
-use super::super::RasterImage;
+use super::RasterImage;
 use super::held_previews::patch::{Patch,PatchBlend,PatchPixels};
 use semio_framework_pixels::editing::stroke_segment_coverage;
 use std::{collections::BTreeMap,sync::Arc};
 
 /// 🧱️ The side of one preview tile in layer pixels.
-pub(crate) const LIVE_TILE:u32=256;
+pub const LIVE_TILE:u32=256;
 
 /// 🎨️ What a covered pixel shows: one colour, or the transparency checkerboard an erased pixel leaves.
 #[derive(Clone,Copy,Debug)]
-pub(crate) enum LiveInk{Color([u8;3]),Checker}
+pub enum LiveInk{Color([u8;3]),Checker}
 
 struct Tile{coverage:Vec<u8>,pixels:Vec<u8>,image:Option<Arc<RasterImage>>}
 
-pub(crate) struct LiveStroke{extent:(u32,u32),size:f64,hardness:f64,opacity:f64,ink:LiveInk,last:Option<[f64;2]>,selection:Option<Vec<u8>>,tiles:BTreeMap<(u32,u32),Tile>}
+pub struct LiveStroke{extent:(u32,u32),size:f64,hardness:f64,opacity:f64,ink:LiveInk,last:Option<[f64;2]>,selection:Option<Vec<u8>>,tiles:BTreeMap<(u32,u32),Tile>}
 
 impl LiveStroke{
-    pub(crate) fn new(extent:(u32,u32),size:f64,hardness:f64,opacity:f64,ink:LiveInk,selection:Option<Vec<u8>>)->Self{
+    pub fn new(extent:(u32,u32),size:f64,hardness:f64,opacity:f64,ink:LiveInk,selection:Option<Vec<u8>>)->Self{
         Self{extent,size,hardness,opacity,ink,selection,last:None,tiles:BTreeMap::new()}
     }
 
     /// ✍️ Paints the segment from the sample before to `point`, in layer pixels.
-    pub(crate) fn extend(&mut self,point:[f64;2]){
+    pub fn extend(&mut self,point:[f64;2]){
         let from=self.last.replace(point).unwrap_or(point);
         let (pair,reach)=([from,point],self.size/2.0);
         let (width,height)=self.extent;
@@ -54,7 +54,7 @@ impl LiveStroke{
     }
 
     /// 🖼️ Every touched tile with its origin in layer pixels.
-    pub(crate) fn images(&mut self)->impl Iterator<Item=([f64;2],&Arc<RasterImage>)>{
+    pub fn images(&mut self)->impl Iterator<Item=([f64;2],&Arc<RasterImage>)>{
         self.tiles.iter_mut().map(|(&(column,row),tile)|{
             let image=tile.image.get_or_insert_with(||Arc::new(RasterImage::rgba8(LIVE_TILE,LIVE_TILE,Arc::new(tile.pixels.clone()))));
             ([f64::from(column*LIVE_TILE),f64::from(row*LIVE_TILE)],&*image)
@@ -62,10 +62,10 @@ impl LiveStroke{
     }
 
     /// 🧮️ The bytes the tiles hold.
-    pub(crate) fn cost(&self)->usize{self.tiles.len()*(LIVE_TILE*LIVE_TILE*9) as usize}
+    pub fn cost(&self)->usize{self.tiles.len()*(LIVE_TILE*LIVE_TILE*9) as usize}
 
     /// 🩹️ The whole stroke as a patch of its layer's picture, cropped to the pixels it covers.
-    pub(crate) fn patch(&self)->Option<Patch>{
+    pub fn patch(&self)->Option<Patch>{
         let mut bounds:Option<[u32;4]>=None;
         for (&(column,row),tile) in &self.tiles{
             for (at,pixel) in tile.pixels.chunks_exact(4).enumerate(){
@@ -90,7 +90,7 @@ impl LiveStroke{
     }
 
     /// 🧹️ Releases one tile per call; `true` once empty.
-    pub(crate) fn close_step(&mut self)->bool{self.tiles.pop_first().is_none()}
+    pub fn close_step(&mut self)->bool{self.tiles.pop_first().is_none()}
 }
 
 #[cfg(test)]

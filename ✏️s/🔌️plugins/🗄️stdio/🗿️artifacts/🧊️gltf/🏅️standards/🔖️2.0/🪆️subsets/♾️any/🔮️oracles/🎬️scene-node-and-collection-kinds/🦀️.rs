@@ -181,7 +181,7 @@ pub fn undo_create_scene(input: &[u8], position: usize) -> Result<Vec<u8>, Strin
 }
 
 /// ↩️ `delete-skin`'s own inverse — deliberately NOT dispatched through `create-skin` (whose own
-/// payload, `../🧬️schema/🧬️mutations/🦴️skin/🌱️create/🦀️.rs`'s `GltfCreateSkinPayload { position }`,
+/// payload, `../🧬️schema/🧬️mutations/🦴️skin/🌱️create/🦀️.rs`'s `GltfCreateSkinPayload { restoring: false, position }`,
 /// carries no field content at all, so it can only ever recreate an EMPTY skin — real production
 /// dispatches this inverse through `DeleteSkinMutation`'s own diff-based `Restore` variant, which
 /// this domain-blind reader has no typed access to). Reads `document/skins` and every
@@ -210,7 +210,7 @@ pub fn undo_delete_skin(mutated: &[u8], original: &[u8]) -> Result<Vec<u8>, Stri
 }
 
 /// ↩️ `delete-animation`'s own inverse — the identical reasoning as [`undo_delete_skin`] above:
-/// `create-animation`'s own payload (`GltfCreateAnimationPayload { position }`) carries no field
+/// `create-animation`'s own payload (`GltfCreateAnimationPayload { restoring: false, position }`) carries no field
 /// content, so it can only ever recreate an EMPTY animation. Restores `document/animations`
 /// straight off the ORIGINAL (pre-mutation) document; no node reference to splice back (see
 /// `create_animation`'s own doc comment — `Animations` is the one family `repair` never touches).

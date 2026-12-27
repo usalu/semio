@@ -1,4 +1,5 @@
 import {createHash,randomUUID} from "node:crypto";
+import {casReaderReadsPackedV1} from "../../🗜️packed/🎓️reader/🟦️.ts";
 import {chmodSync,constants,copyFileSync,existsSync,mkdirSync,readFileSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {appendCasAccessSyncV1} from "../../📒️ledger/🟦️.ts";
@@ -60,7 +61,7 @@ export function putCasFileSyncV1(root:string,source:string,guard:CasGuardV1=crea
  const bytes=readFileSync(source),known=createHash("sha256").update(bytes).digest("hex");
  if(heldSoundV1(root,known)){touchCasObjectSyncV1(root,known);return{hash:known,size:bytes.length};}
  const directory=join(root,"v1","t");mkdirSync(directory,{recursive:true});
- const packed=shares(root,source)?undefined:packCasBytesSyncV1(bytes);
+ const packed=shares(root,source)||!casReaderReadsPackedV1()?undefined:packCasBytesSyncV1(bytes);
  guard.admitSync(packed?.byteLength??bytes.length);
  const temporary=join(directory,`${writer}-${randomUUID().slice(0,12)}`);
  try{

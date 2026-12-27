@@ -34,7 +34,7 @@
       "componentBlake3": "96eda1f99692027627c313f59e1acc20ccf394e6f5716dbaad855aaee9a84996",
       "descriptorByteSha256": "40af5db8375c70367bd33e9098ca4960dac6d4c4f6697f6c8c9bf30ad3ef251e",
       "executionProtocol": {
-        "appChannelVersion": 27
+        "appChannelVersion": 28
       },
       "componentReceipt": {
         "schema": "semio.plugin.component-receipt/v1",
@@ -155,7 +155,7 @@
       "componentBlake3": "96eda1f99692027627c313f59e1acc20ccf394e6f5716dbaad855aaee9a84996",
       "descriptorByteSha256": "40af5db8375c70367bd33e9098ca4960dac6d4c4f6697f6c8c9bf30ad3ef251e",
       "executionProtocol": {
-        "appChannelVersion": 27
+        "appChannelVersion": 28
       },
       "componentReceipt": {
         "schema": "semio.plugin.component-receipt/v1",

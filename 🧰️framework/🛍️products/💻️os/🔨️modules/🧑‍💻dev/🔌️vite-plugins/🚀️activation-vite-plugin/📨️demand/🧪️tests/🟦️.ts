@@ -14,19 +14,22 @@ test("cut demand requires its retained source root without changing replay",()=>
  for(const row of authorityCases){expect(oracle(row)).toBe(row.result!=="refuse");const root=row.root?.startsWith("/")?resolve(".","authority-fixture",row.root.slice(1)):row.root,replay=row.replay?resolve(".","authority-fixture",row.replay.slice(1)):undefined,options={cutDemand:row.cut?channel:undefined,cutSourceRoot:root??undefined,replaySourceRoot:replay};if(row.result==="refuse")expect(()=>activationCutSourceRootV1(options)).toThrow();else expect(activationCutSourceRootV1(options)).toBe(row.result==="cut"?root:row.result==="replay"?replay:undefined);}
 });
 
+const revision="a".repeat(64);
+
 test("cut closure demands every declared ID before checking and publishing installed bytes",async()=>{
  const events:string[]=[];
- await withComponentDemandTransportV1(fixture.closure,async id=>{events.push("demand:"+id);},async channel=>{
-  await materializeCutClosureV1(fixture.closure,id=>requestCutComponentV1(channel,id,new AbortController().signal),id=>{events.push("prepared:"+id);return true;},async id=>{events.push("served:"+id);return fixture.served.includes(id);},async id=>{events.push("publish:"+id);});
+ await withComponentDemandTransportV1(revision,fixture.closure,async id=>{events.push("demand:"+id);},async channel=>{
+  await materializeCutClosureV1(fixture.closure,id=>requestCutComponentV1(channel,id,revision,new AbortController().signal),id=>{events.push("prepared:"+id);return true;},async id=>{events.push("served:"+id);return fixture.served.includes(id);},async id=>{events.push("publish:"+id);});
  });
  expect(events).toEqual(fixture.events);
 });
 
 test("cut demand rejects missing authority, unknown IDs, failed publication and aborted callers",async()=>{
  expect(()=>requireCutDemandV1(undefined)).toThrow();
- await withComponentDemandTransportV1(["gis"],async()=>{},async channel=>{
-  await expect(requestCutComponentV1(channel,"missing",new AbortController().signal)).rejects.toThrow();
-  const stop=new AbortController();stop.abort();await expect(requestCutComponentV1(channel,"gis",stop.signal)).rejects.toThrow();
+ await withComponentDemandTransportV1(revision,["gis"],async()=>{},async channel=>{
+  await expect(requestCutComponentV1(channel,"missing",revision,new AbortController().signal)).rejects.toThrow();
+  await expect(requestCutComponentV1(channel,"gis","b".repeat(64),new AbortController().signal)).rejects.toThrow("409");
+  const stop=new AbortController();stop.abort();await expect(requestCutComponentV1(channel,"gis",revision,stop.signal)).rejects.toThrow();
  });
  const events:string[]=[];await expect(materializeCutClosureV1(["gis"],async()=>{},()=>false,async()=>true,async()=>{events.push("publish");})).rejects.toThrow();expect(events).toEqual([]);
 });

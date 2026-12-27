@@ -1,0 +1,11 @@
+[
+  { "name": "current receipt", "receipt": "current", "results": [{ "status": 0 }], "expected": "current", "routes": ["inspect"] },
+  { "name": "lock receipt missing", "receipt": "absent", "results": [{ "status": 0 }, { "status": 0 }], "expected": "current", "routes": ["inspect", "verify"] },
+  { "name": "member absent from receipt", "receipt": "incomplete", "results": [{ "status": 0 }, { "status": 0 }], "expected": "current", "routes": ["inspect", "verify"] },
+  { "name": "lock bytes changed since receipt", "receipt": "stale", "results": [{ "status": 0 }, { "status": 0 }], "expected": "current", "routes": ["inspect", "verify"] },
+  { "name": "verified drift", "receipt": "absent", "results": [{ "status": 0 }, { "status": 101, "stderr": "error: the lock file /w/Cargo.lock needs to be updated but --locked was passed to prevent this" }, { "status": 0, "write": true }], "expected": "refreshed", "routes": ["inspect", "verify", "refresh"] },
+  { "name": "registry failure", "receipt": "absent", "results": [{ "status": 0 }, { "status": 101, "stderr": "error: no matching package named example found in registry" }], "expected": "refused", "routes": ["inspect", "verify"] },
+  { "name": "unrelated inspection error", "receipt": "absent", "results": [{ "status": 101, "stderr": "error: manifest not found" }], "expected": "refused", "routes": ["inspect"] },
+  { "name": "interrupted verification", "receipt": "absent", "results": [{ "status": 0 }, { "status": null }], "expected": "refused", "routes": ["inspect", "verify"] },
+  { "name": "guarded refresh refused", "receipt": "absent", "results": [{ "status": 0 }, { "status": 101, "stderr": "error: the lock file /w/Cargo.lock needs to be updated but --locked was passed to prevent this" }, { "status": 101, "stderr": "error: refresh would change a registry package" }], "expected": "refused", "routes": ["inspect", "verify", "refresh"] }
+]

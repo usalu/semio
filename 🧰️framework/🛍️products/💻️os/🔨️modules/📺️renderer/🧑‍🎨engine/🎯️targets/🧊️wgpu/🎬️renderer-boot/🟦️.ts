@@ -7,6 +7,7 @@ import { resolveEmbeddedWgpuBoot } from "./🧩️selection/🟦️.ts";
 // #endregion 🧲️Header
 
 import { type WgpuBootDefaults, type WgpuBootHub, type WgpuBootLocks } from "../🧭️boot-descriptor/🟦️.ts";
+import type {WgpuHubDiscoveryScopeV1} from "../🌐️browser-host/📇️hub-discovery/🟦️.ts";
 import { mountWgpuBrowserHost, type WgpuBrowserMount, type WgpuBootProgress } from "../🌐️browser-host/🟦️.ts";
 import { Locale } from "@semio-tech/ui-locale-rs/index";
 import { publishedPageUrl } from "@semio-tech/assets/published-page";
@@ -34,6 +35,7 @@ export type FrameworkOsWgpuBootOptions = {
   readonly defaults?: Partial<WgpuBootDefaults>;
   readonly brand?: string;
   readonly hub?: WgpuBootHub;
+  readonly hubPluginDiscovery?: WgpuHubDiscoveryScopeV1;
   readonly rendererModuleUrl?: string;
   /** 📂️ The product's Open file format catalog (React's `ShellHostPortsV1.formatCatalog`): claims, revision sniffs and package claims the Worker routes picked files by. */
   readonly formatCatalog?: PickedFileFormatCatalogPortV1;
@@ -63,7 +65,7 @@ export async function bootFrameworkOsWgpu(options: FrameworkOsWgpuBootOptions, e
   const moduleUrl = new URL(publishedPageUrl(options.rendererModuleUrl ?? DEFAULT_RENDERER_MODULE_URL), window.location.href).href;
   const wasmUrl = execution.rendererWasmUrl ?? moduleUrl.replace(/\.js(?=[?#]|$)/u, "_bg.wasm");
   const locale = Locale.fromLanguageTag(descriptor.locks.locale || navigator.language).id as "en" | "de";
-  return mountWgpuBrowserHost(root, { catalog: options.catalog, formatCatalog: options.formatCatalog, nativeCatalog: options.nativeCatalog ?? emptyNativeCatalogV1(), descriptor, locale, mountId: rootId, rendererModuleUrl: moduleUrl, rendererWasmUrl: wasmUrl, plugins, pluginRegistrySelection, frameWorkerUrl: execution.frameWorkerUrl, pageBindings: execution.pageBindings, suppressAutoIntroduction: execution.suppressAutoIntroduction, signal: execution.signal, onProgress: execution.onProgress });
+  return mountWgpuBrowserHost(root, { hubPluginDiscovery: options.hubPluginDiscovery, catalog: options.catalog, formatCatalog: options.formatCatalog, nativeCatalog: options.nativeCatalog ?? emptyNativeCatalogV1(), descriptor, locale, mountId: rootId, rendererModuleUrl: moduleUrl, rendererWasmUrl: wasmUrl, plugins, pluginRegistrySelection, frameWorkerUrl: execution.frameWorkerUrl, pageBindings: execution.pageBindings, suppressAutoIntroduction: execution.suppressAutoIntroduction, signal: execution.signal, onProgress: execution.onProgress });
 }
 
 export type { WgpuBootProgress } from "../🌐️browser-host/🟦️.ts";

@@ -36,7 +36,10 @@ pub fn patch_question(question: &FormQuestion, field: &str, value: &Value) -> Re
         "src" => next.src = optional_text()?,
         "accept" => next.accept = optional_text()?,
         "exampleId" => next.example_id = optional_text()?,
-        "required" => next.required = Some(value.as_bool().ok_or("invalid-value")?),
+        "required" => {
+            next.required = Some(value.as_bool().ok_or("invalid-value")?);
+            if next.required == Some(true) { reconcile_matrix_correct(&mut next); }
+        }
         "allowOther" => {
             if !matches!(next.kind.as_str(), "single" | "multi") { return Err("invalid-value".into()); }
             next.allow_other = value.as_bool().ok_or("invalid-value")?.then_some(true);
@@ -74,11 +77,16 @@ pub fn patch_question(question: &FormQuestion, field: &str, value: &Value) -> Re
             if !matches!(next.kind.as_str(), "single" | "multi" | "ranking" | "matrix" | "scale") { return Err("invalid-value".into()); }
             let options = placement::edits::bulk_options(next.options.as_deref().unwrap_or_default(), value.as_str().ok_or("invalid-value")?).map_err(option_line_error)?;
             retain_default(&mut next, &options);
+            for option in question.options.iter().flatten() {
+                if !options.iter().any(|kept| kept.value == option.value) { rename_correct(&mut next, &option.value, None); }
+            }
             next.options = Some(options);
+            reconcile_matrix_correct(&mut next);
         }
         "rowLines" => {
             if next.kind != "matrix" { return Err("invalid-value".into()); }
             next.rows = Some(placement::edits::bulk_options(next.rows.as_deref().unwrap_or_default(), value.as_str().ok_or("invalid-value")?).map_err(option_line_error)?);
+            reconcile_matrix_correct(&mut next);
         }
         rule if rule.starts_with("rules.") => next.rules = patch_rules(next.rules.take(), &rule["rules.".len()..], value)?,
         "min" => next.min = number()?,
@@ -125,9 +133,31 @@ fn rename_correct(question: &mut FormQuestion, old: &str, new: Option<&str>) {
     let Some(score) = &mut question.score else { return };
     match &mut score.correct {
         DslValue::String(value) if value == old => score.correct = new.map_or(DslValue::Null, |new| DslValue::String(new.into())),
-        DslValue::Array(items) => *items = items.iter().filter_map(|item| match item { DslValue::String(value) if value == old => new.map(|new| DslValue::String(new.into())), item => Some(item.clone()) }).collect(),
+        DslValue::Array(items) => {
+            let retained: Vec<_> = items.iter().filter_map(|item| match item { DslValue::String(value) if value == old => new.map(|new| DslValue::String(new.into())), item => Some(item.clone()) }).collect();
+            if !items.is_empty() && retained.is_empty() { score.correct = DslValue::Null; } else { *items = retained; }
+        },
+        DslValue::Object(members) if question.kind == "matrix" => {
+            let retained: Vec<_> = members.iter().filter_map(|(row, value)| match value {
+                DslValue::String(value) if value == old => new.map(|new| (row.clone(), DslValue::String(new.into()))),
+                _ => Some((row.clone(), value.clone())),
+            }).collect();
+            if !members.is_empty() && retained.is_empty() { score.correct = DslValue::Null; } else { *members = retained; }
+        }
         _ => {}
     }
+}
+
+/// 🧮️ Keeps matrix keys valid after changes to their rows.
+fn reconcile_matrix_correct(question: &mut FormQuestion) {
+    use semio_framework_value::DslValue;
+    if question.kind != "matrix" { return; }
+    let Some(score) = &mut question.score else { return };
+    let DslValue::Object(members) = &mut score.correct else { return };
+    let rows = question.rows.as_deref().unwrap_or_default();
+    let was_nonempty = !members.is_empty();
+    members.retain(|(row, _)| rows.iter().any(|known| known.value == *row));
+    if was_nonempty && (members.is_empty() || (question.required.unwrap_or(false) && members.len() < rows.len())) { score.correct = DslValue::Null; }
 }
 
 /// 🧹️ Drops selected defaults that no longer name a choice.
@@ -335,6 +365,7 @@ pub fn patch_choice(question: &FormQuestion, option_value: &str, field: &str, va
         _ => return Err("unknown-field".into()),
     };
     rename_correct(&mut next, option_value, replacement);
+    reconcile_matrix_correct(&mut next);
     match (&next.kind[..], &mut next.default) {
         ("single", Some(semio_framework_value::DslValue::String(selected))) if selected == option_value => next.default = replacement.map(|value| semio_framework_value::DslValue::String(value.into())),
         ("multi", Some(semio_framework_value::DslValue::Array(selected))) => {

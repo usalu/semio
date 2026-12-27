@@ -93,6 +93,8 @@
     "gc.quiet": { "en": "Keeping {path}: touched within the last {minutes} minutes", "de": "Behalte {path}: in den letzten {minutes} Minuten benutzt" },
     "gc.changed": { "en": "Keeping {path}: it changed while collecting", "de": "Behalte {path}: es hat sich während des Einsammelns geändert" },
     "gc.lanesRetired": { "en": "Retired idle source snapshot lanes to free inodes: {lanes}", "de": "Ruhende Quell-Snapshot-Lanes zur Inode-Freigabe abgezogen: {lanes}" },
+    "gc.leakedLanes.apply": { "en": "Retired leaked compiler lane images: {lanes}", "de": "Verwaiste Compiler-Lane-Abbilder abgezogen: {lanes}" },
+    "gc.leakedLanes.plan": { "en": "Would retire leaked compiler lane images: {lanes}", "de": "Würde verwaiste Compiler-Lane-Abbilder abziehen: {lanes}" },
     "gc.managed": { "en": "Leaving {id} to {owner}", "de": "Überlasse {id} dem Verwalter {owner}" },
     "gc.owner": { "en": "{owner} reports: {text}", "de": "{owner} meldet: {text}" },
     "gc.summary.apply": { "en": "Removed {count} entries, {bytes} freed, {kept} kept", "de": "{count} Einträge entfernt, {bytes} frei, {kept} behalten" },

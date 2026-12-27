@@ -4,7 +4,44 @@ import type { LocalDocument } from "@semio-tech/framework/config/mutations";
 import { localCatalogBindingV1 } from "../🗂️local-catalog/🟦️.ts";
 import { FOLDER_CHANGED_AT_HEADER, FOLDER_ENDPOINT_PATH } from "../../../../../🏪️store/👷️worker/⚙️constants/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
-import { documentNameV1, documentTitleV1, lastDocumentKeyV1, lastDocumentStoresV1, localDocumentRowsV1, localDocumentTextV1, recallLastDocumentV1, rememberLastDocumentV1 } from "./🟦️.ts";
+import { createTabStoragePortV1, documentNameV1, documentTitleV1, lastDocumentKeyV1, lastDocumentStoresV1, localDocumentRowsV1, localDocumentTextV1, recallLastDocumentV1, rememberLastDocumentV1, startupRecallCandidateV1, watchStartupRecallV1, type LastDocumentV1 } from "./🟦️.ts";
+
+/** 🔖️ Reopens the captured startup document while the initial owner and intent remain current. */
+export function useStartupRecallV1(input: Readonly<{scope: Parameters<typeof lastDocumentStoresV1>[0]; tabOnly:boolean; owner: Readonly<{pluginId:string;appId:string;instanceId:number}> | null; ready:boolean; locked:boolean; edited:boolean; openIds:readonly string[]; documents:readonly LocalDocument[]; openFile:(document:LocalDocument,signal:AbortSignal)=>Promise<void>}>): void {
+  const state = React.useRef<{owner:string;last:LastDocumentV1 | null; controller:AbortController; started:boolean; scheduled:boolean; replayable:boolean; ready:boolean; candidate:LocalDocument | null} | null>(null);
+  if (state.current === null && input.owner !== null) {
+    const {pluginId,appId,instanceId} = input.owner;
+    state.current = {owner:`${pluginId}\0${appId}\0${instanceId}`,last:recallLastDocumentV1(input.tabOnly ? [createTabStoragePortV1()] : lastDocumentStoresV1(input.scope),lastDocumentKeyV1(pluginId,appId)),controller:new AbortController(),started:false,scheduled:false,replayable:false,ready:false,candidate:null};
+  }
+  React.useEffect(() => {
+    const current = state.current;
+    if (!current) return;
+    if (current.replayable) {current.controller = new AbortController(); current.started = false; current.scheduled = false; current.replayable = false;}
+    const stop = watchStartupRecallV1(window,current.controller);
+    return () => {current.replayable = !current.controller.signal.aborted; stop();};
+  }, [state.current]);
+  React.useEffect(() => {
+    const current = state.current, owner = input.owner;
+    if (!current || current.controller.signal.aborted) return;
+    if (!owner) {current.controller.abort(); return;}
+    const conflictingOpen = current.started ? input.openIds.some(id => id !== current.last?.documentId) : input.openIds.length > 0;
+    if (current.owner !== `${owner.pluginId}\0${owner.appId}\0${owner.instanceId}` || input.locked || input.edited || conflictingOpen) {current.controller.abort(); return;}
+    const candidate = startupRecallCandidateV1(current.last,input.documents,owner.pluginId,owner.appId,{locked:false,edited:false,open:false});
+    current.candidate = candidate;
+    current.ready = input.ready;
+    if (current.started) {if (!candidate) current.controller.abort(); return;}
+    if (!input.ready || !candidate || current.scheduled) return;
+    current.scheduled = true;
+    const controller = current.controller;
+    queueMicrotask(() => {
+      if (controller.signal.aborted || current.controller !== controller) return;
+      current.scheduled = false;
+      if (!current.ready || !current.candidate) return;
+      current.started = true;
+      void input.openFile(current.candidate,controller.signal);
+    });
+  }, [input.owner?.pluginId,input.owner?.appId,input.owner?.instanceId,input.ready,input.locked,input.edited,input.openIds.join("\0"),input.documents]);
+}
 
 /** 🕰️ When `document` was last written, as its folder's journal records it; `null` when the server cannot say. */
 export async function localDocumentChangedAtV1(document: LocalDocument, signal: AbortSignal): Promise<number | null> {

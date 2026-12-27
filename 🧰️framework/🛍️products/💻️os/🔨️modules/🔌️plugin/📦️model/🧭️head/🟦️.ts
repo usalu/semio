@@ -1,5 +1,5 @@
 import {randomBytes} from "node:crypto";
-import {mkdir,readFile,readdir,rename,rm,writeFile} from "node:fs/promises";
+import {lstat,mkdir,open,readdir,rename,rm,writeFile} from "node:fs/promises";
 import {basename,dirname,join} from "node:path";
 import {setTimeout as delay} from "node:timers/promises";
 import {acquireResourceLease,checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -12,8 +12,27 @@ export type ComponentModelHeadOptionsV1=Readonly<{leaseDirectory:string;signal:A
 
 /** 🧭️ Reads the head of one plugin without any lease: the head is only ever replaced by an atomic rename, so a read sees a whole old or a whole new document; an absent head is undefined. */
 export async function readComponentModelHeadFileV1(head:string,signal?:AbortSignal):Promise<ComponentModelHeadV1|undefined>{
- let text:string;try{text=await readFile(head,{encoding:"utf8",signal});}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}
- if(Buffer.byteLength(text)>layoutPolicy.maximumHeadBytes)throw Error("Finite component model head required");return readComponentModelHeadV1(JSON.parse(text));
+ signal?.throwIfAborted();
+ let file:Awaited<ReturnType<typeof open>>;
+ try{
+  const entry=await lstat(head);
+  if(!entry.isFile()||entry.isSymbolicLink()||entry.nlink!==1)throw Error("Physical component model head required");
+  file=await open(head,"r");
+ }catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}
+ try{
+  const facts=await file.stat();
+  if(!facts.isFile()||facts.size<1||facts.size>layoutPolicy.maximumHeadBytes)throw Error("Finite component model head required");
+  const bytes=Buffer.alloc(facts.size+1);
+  let length=0;
+  while(length<bytes.length){
+   signal?.throwIfAborted();
+   const {bytesRead}=await file.read(bytes,length,bytes.length-length,length);
+   if(bytesRead===0)break;
+   length+=bytesRead;
+  }
+  if(length!==facts.size)throw Error("Component model head changed extent");
+  return readComponentModelHeadV1(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes.subarray(0,length))));
+ }finally{await file.close();}
 }
 
 /** 🔭️ Resolves the generation the head names right now into the exact reader request; the reader then holds a lease on that generation only. */
@@ -23,14 +42,20 @@ export async function resolveComponentModelRequestV1(productsRoot:string,value:u
 
 /** 🔁️ Runs a read against the resolved generation and, when it fails before the consumer started because the generation vanished (a publication retired it between the head read and the lease), re-resolves the head and retries; the consumer itself never runs twice. */
 export async function withResolvedComponentModelV1<T>(productsRoot:string,value:unknown,signal:AbortSignal|undefined,read:(request:RepositoryArtifactRequestV1,started:()=>void)=>Promise<T>):Promise<T>{
- const layout=componentModelLayoutV1(productsRoot,value);
+ const intent=readComponentModelIntentV1(value),layout=componentModelLayoutV1(productsRoot,intent);
+ return withResolvedModelGenerationV1(layout,signal,(generation,started)=>read(componentModelRequestV1(productsRoot,intent,generation),started));
+}
+
+/** 🪝️ Reopens a moved model head only if the previous immutable generation vanished before borrowing. */
+export async function withResolvedModelGenerationV1<T>(layout:ComponentModelLayoutV1,signal:AbortSignal|undefined,read:(generation:string,started:()=>void)=>Promise<T>):Promise<T>{
  for(let attempt=0;;attempt++){
-  const request=await resolveComponentModelRequestV1(productsRoot,value,signal);
+  const head=await readComponentModelHeadFileV1(layout.head,signal);
+  if(!head)throw Object.assign(Error("Published model generation required: "+layout.owner),{code:"ENOENT"});
   let entered=false;
-  try{return await read(request,()=>{entered=true;});}catch(error){
+  try{return await read(head.generation,()=>{entered=true;});}catch(error){
    if(entered)throw error;
    const moved=(await readComponentModelHeadFileV1(layout.head,signal))?.generation;
-   if(attempt>=3||moved===undefined||componentModelGenerationPathV1(layout,moved)===request.path)throw error;
+   if(attempt>=3||moved===undefined||moved===head.generation)throw error;
   }
  }
 }
@@ -44,23 +69,30 @@ async function replaceFileV1(source:string,destination:string,signal:AbortSignal
  }
 }
 
-/** 🔁️ Atomically replaces the head under the writers' own short exclusive lease; readers never lease the head, so no reader of any generation can delay it. `next` maps the current head to the new one and may refuse. */
-export async function swapComponentModelHeadV1(layout:ComponentModelLayoutV1,next:(current:ComponentModelHeadV1|undefined)=>ComponentModelHeadV1,options:ComponentModelHeadOptionsV1):Promise<ComponentModelHeadV1>{
- const{signal,control}=options;signal.throwIfAborted();if(control)checkResourceLeaseControl(control);
- const lease=await acquireResourceLease({directory:options.leaseDirectory,resource:"artifact:"+layout.head,mode:"exclusive",signal,control,timeoutMs:layoutPolicy.writerTimeoutMilliseconds});
- try{
-  const head=next(await readComponentModelHeadFileV1(layout.head,signal)),temporary=join(layout.directory,layoutPolicy.head+"."+randomBytes(6).toString("hex")+".tmp");
-  await mkdir(dirname(temporary),{recursive:true});
-  try{await writeFile(temporary,encodeComponentModelHeadV1(head),{flag:"wx",signal});await replaceFileV1(temporary,layout.head,signal);}catch(error){await rm(temporary,{force:true});throw error;}
-  return head;
- }finally{lease.release();}
+/** 🖋️ Writes a closed generation head through a platform-safe atomic rename. */
+async function writeModelHeadV1(headFile:string,head:ComponentModelHeadV1,signal:AbortSignal):Promise<void>{
+ const temporary=headFile+"."+randomBytes(6).toString("hex")+".tmp";
+ await mkdir(dirname(temporary),{recursive:true});
+ try{await writeFile(temporary,encodeComponentModelHeadV1(head),{flag:"wx",signal});await replaceFileV1(temporary,headFile,signal);}
+ catch(error){await rm(temporary,{force:true});throw error;}
 }
 
-/** 🚀️ Makes a fully staged generation current: the head names it, the superseded generation joins the reclamation ledger the head carries, and every ledger entry no reader holds is retired without waiting. A held generation stays in the ledger and is retried by the next publication. */
+/** 🚀️ Promotes an immutable generation while retaining the reclamation ledger under one writer lease. */
 export async function promoteComponentModelGenerationV1(layout:ComponentModelLayoutV1,generation:string,options:ComponentModelHeadOptionsV1):Promise<Readonly<{head:ComponentModelHeadV1;retired:readonly string[];held:readonly string[]}>>{
- componentModelGenerationPathV1(layout,generation);
- const promoted=await swapComponentModelHeadV1(layout,current=>{const owed=[...new Set([...current?.previous??[],...current&&current.generation!==generation?[current.generation]:[]])].filter(row=>row!==generation);return readComponentModelHeadV1({version:1,generation,previous:owed.slice(-layoutPolicy.maximumPrevious)});},options);
- const outcome=await retireArtifactDirectoriesV1(promoted.previous.map(row=>componentModelGenerationPathV1(layout,row)),{leaseDirectory:options.leaseDirectory,signal:options.signal,control:options.control}),present=new Set(await readdir(layout.directory)),owed=promoted.previous.filter(row=>present.has(row));
- const head=owed.length===promoted.previous.length?promoted:await swapComponentModelHeadV1(layout,current=>readComponentModelHeadV1({version:1,generation:current?.generation??generation,previous:(current?.previous??owed).filter(row=>present.has(row))}),options);
- return Object.freeze({head,retired:Object.freeze(outcome.retired.map(path=>basename(path))),held:Object.freeze(outcome.held.map(path=>basename(path)))});
+ const path=componentModelGenerationPathV1(layout,generation),{signal,control}=options;
+ signal.throwIfAborted();if(control)checkResourceLeaseControl(control);
+ const lease=await acquireResourceLease({directory:options.leaseDirectory,resource:"artifact:"+layout.head,mode:"exclusive",signal,control,timeoutMs:layoutPolicy.writerTimeoutMilliseconds});
+ try{
+  const facts=await lstat(path);
+  if(!facts.isDirectory()||facts.isSymbolicLink())throw Error("Physical immutable model generation required");
+  const current=await readComponentModelHeadFileV1(layout.head,signal);
+  const previous=[...new Set([...current?.previous??[],...current&&current.generation!==generation?[current.generation]:[]])].filter(row=>row!==generation);
+  const published=readComponentModelHeadV1({version:1,generation,previous:previous.slice(-layoutPolicy.maximumPrevious)});
+  await writeModelHeadV1(layout.head,published,signal);
+  const outcome=await retireArtifactDirectoriesV1(published.previous.map(row=>componentModelGenerationPathV1(layout,row)),{leaseDirectory:options.leaseDirectory,signal,control});
+  const present=new Set(await readdir(layout.directory)),owed=published.previous.filter(row=>present.has(row));
+  const head=owed.length===published.previous.length?published:readComponentModelHeadV1({version:1,generation,previous:owed});
+  if(head!==published)await writeModelHeadV1(layout.head,head,signal);
+  return Object.freeze({head,retired:Object.freeze(outcome.retired.map(path=>basename(path))),held:Object.freeze(outcome.held.map(path=>basename(path)))});
+ }finally{lease.release();}
 }

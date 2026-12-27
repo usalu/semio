@@ -2,7 +2,7 @@
 
 import { decodePackValue } from "../../🎁️packs/🟦️.ts";
 import type { AppFrameValue, DocumentArchiveLoadStatus, DocumentArchivePack } from "../../🪢️wire-contracts/🟦️.ts";
-import { DOCUMENT_ARCHIVE_UNMERGEABLE_CODES, DocumentArchiveFaultError, type DocumentArchiveLoadAnswer, DocumentArchiveLoadHost, documentArchiveLoadReplyV1, type DocumentArchiveMergeV1, nextArchivePollTurnV1 } from "../🗃️archive-load-host/🟦️.ts";
+import { DOCUMENT_ARCHIVE_UNMERGEABLE_CODES, DocumentArchiveFaultError, type DocumentArchiveLoadAnswer, DocumentArchiveLoadHost, documentArchiveLoadReplyV1, type DocumentArchiveMergeV1, nextArchivePollTurnV1, archiveStallWatchV1, ARCHIVE_STALL_PATIENCE_MS_V1 } from "../🗃️archive-load-host/🟦️.ts";
 import type { DocumentPackCache } from "../📦️document-pack-cache/🟦️.ts";
 import { channelLabel, throwOnFault } from "../🧯️reply-faults/🟦️.ts";
 import { decodeFaultFromWire, faultDisplayMessage } from "../📋️report-decoders/🟦️.ts";
@@ -48,6 +48,12 @@ export class ArchiveTransfer {
     this.cache.remember(root.pack, root.spr);
   }
 
+  /** 📋️ Copies an archive into an independently identified document. */
+  async copy(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<void> {
+    await this.drive("copyDocumentArchive", DocumentArchiveLoadHost.copying(archive), [], signal, progress);
+    this.cache.forget();
+  }
+
   /** 🔀️ Merges a read-back of the document this program already shows (design §22.22), stepped through
    * {@link DocumentArchiveLoadHost.merging}: the archive's events join the program's log, nothing is replaced, an open history
    * edit and the program's viewed alternative stay. Resolves `merged` with the events it took and the events the program is
@@ -79,6 +85,8 @@ export class ArchiveTransfer {
   ): Promise<{ readonly completed: number } | { readonly code: string }> {
     const label = channelLabel(name, this.appId);
     let completed = 0;
+    let advanced = false;
+    const watch = archiveStallWatchV1(ARCHIVE_STALL_PATIENCE_MS_V1);
     for (;;) {
       if (signal?.aborted) host.requestCancel();
       const step = host.step(() => this.ledger.nextSeq());
@@ -90,16 +98,25 @@ export class ArchiveTransfer {
         throw new DocumentArchiveFaultError(`${label}: ${faultDisplayMessage(step.outcome.fault, decodePackValue)}`, decodeFaultFromWire(step.outcome.fault, decodePackValue));
       }
       const seq = step.seq;
-      const replyFrames = await this.ledger.send(step.command);
+      const replyFrames = await watch.bound(this.ledger.send(step.command));
       const frame = documentArchiveLoadReplyV1(replyFrames, seq);
       const answer: DocumentArchiveLoadAnswer = frame ? host.answer(seq, frame) : { kind: "unanswered" };
       if (answer.kind === "refused") throw new DocumentArchiveFaultError(`${label}: ${faultDisplayMessage(answer.fault, decodePackValue)}`, decodeFaultFromWire(answer.fault, decodePackValue));
       if (answer.kind === "unanswered") throw new Error(`${label}: no answer to seq ${seq} of operation ${host.operation}`);
       if (answer.status) {
+        advanced = answer.status.completed > completed;
         completed = answer.status.completed;
         progress?.(answer.status);
       }
-      if (answer.status ? answer.status.state === "pending" || answer.status.state === "running" : frame !== undefined && "Error" in frame) await nextArchivePollTurnV1();
+      try {
+        watch.observe(answer.status);
+      } catch (stalled) {
+        host.requestCancel();
+        const cancel = host.step(() => this.ledger.nextSeq());
+        if (cancel.kind !== "finished") void this.ledger.send(cancel.command).catch(() => {});
+        throw stalled;
+      }
+      if (answer.status ? answer.status.state === "pending" || answer.status.state === "running" : frame !== undefined && "Error" in frame) await nextArchivePollTurnV1(advanced);
     }
   }
 

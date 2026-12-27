@@ -5,12 +5,13 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 
 const origin = "https://gis.example";
+const slowOrigin = JSON.parse(readFileSync(new URL("./offline-slow-origin.json", import.meta.url), "utf8"));
 const source = readFileSync(new URL("../start/offline.js", import.meta.url), "utf8")
-  .replace("new Set([])", 'new Set(["/map/", "/map/index.html", "/assets/model.bin", "/assets/chunk-F8kb7Auv.js", "/engine.bin", "/manifest.json"])');
+  .replace("new Set([])", 'new Set(["/", "/map/", "/map/index.html", "/assets/model.bin", "/assets/chunk-F8kb7Auv.js", "/engine.bin", "/manifest.json"])');
 
-function worker(fetch) {
+function worker(fetch, timers = { setTimeout, clearTimeout }) {
   const handlers = new Map();
-  const stored = new Map([["/map/", new Response("Saved map")], ["/assets/model.bin", new Response("Saved model")], ["/assets/chunk-F8kb7Auv.js", new Response("Saved chunk")], ["/assets/chunk-Oldx1234.js", new Response("Previous bundle")]]);
+  const stored = new Map([[slowOrigin.path, new Response(slowOrigin.cached)], ["/assets/model.bin", new Response("Saved model")], ["/assets/chunk-F8kb7Auv.js", new Response("Saved chunk")], ["/assets/chunk-Oldx1234.js", new Response("Previous bundle")]]);
   const cache = {
     match: (path) => stored.get(path)?.clone(),
     keys: async () => [...stored.keys()].map((path) => new Request(new URL(path, origin))),
@@ -25,8 +26,9 @@ function worker(fetch) {
     location: { origin },
     Response,
     URL,
+    ...timers,
   });
-  const dispatch = async (path, options) => {
+  const dispatch = async (path, options, waitForLifetime = true) => {
     let response;
     const pending = [];
     handlers.get("fetch")({
@@ -35,7 +37,7 @@ function worker(fetch) {
       waitUntil: (value) => pending.push(value),
     });
     const result = await response;
-    await Promise.all(pending);
+    if (waitForLifetime) await Promise.all(pending);
     return result;
   };
   dispatch.activate = () => new Promise((resolve) => {
@@ -122,4 +124,52 @@ test("a cached page can load its versioned assets after activating a new release
   const response = await request("/assets/chunk-Oldx1234.js");
   assert.equal(response.status, 200);
   assert.equal(await response.text(), "Previous bundle");
+});
+
+test("a visited editor opens from cache when the origin stalls and refreshes once it responds", async () => {
+  let completeNetwork, fireTimeout;
+  const network = new Promise((resolve) => { completeNetwork = resolve; });
+  let calls = 0;
+  const request = worker(async () => ++calls === 1 ? network : new Response(null, { status: 503 }), {
+    setTimeout: (callback, delay) => {
+      assert.equal(delay, slowOrigin.softWaitMs);
+      fireTimeout = callback;
+      return 1;
+    },
+    clearTimeout: () => undefined,
+  });
+  const opening = request(slowOrigin.path, {}, false);
+  assert.equal(typeof fireTimeout, "function");
+  fireTimeout();
+  assert.equal(await (await opening).text(), slowOrigin.cached);
+  completeNetwork(new Response(slowOrigin.updated));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(await (await request(slowOrigin.path)).text(), slowOrigin.updated);
+});
+
+test("an unvisited editor waits for its first network response", async () => {
+  let completeNetwork, fireTimeout;
+  const network = new Promise((resolve) => { completeNetwork = resolve; });
+  const request = worker(async () => network, {
+    setTimeout: (callback) => { fireTimeout = callback; return 1; },
+    clearTimeout: () => undefined,
+  });
+  const opening = request("/", {}, false);
+  fireTimeout();
+  const result = await Promise.race([opening, new Promise((resolve) => setTimeout(resolve, 0))]);
+  assert.equal(result, undefined);
+  completeNetwork(new Response("First visit"));
+  assert.equal(await (await opening).text(), "First visit");
+});
+
+test("an explicit page reload waits for the current network response", async () => {
+  let completeNetwork;
+  const network = new Promise((resolve) => { completeNetwork = resolve; });
+  const request = worker(() => network, {
+    setTimeout: () => { throw new Error("scheduled a fallback for an explicit reload"); },
+    clearTimeout: () => undefined,
+  });
+  const reloading = request("/map", { cache: "reload" }, false);
+  completeNetwork(new Response("Reloaded map"));
+  assert.equal(await (await reloading).text(), "Reloaded map");
 });

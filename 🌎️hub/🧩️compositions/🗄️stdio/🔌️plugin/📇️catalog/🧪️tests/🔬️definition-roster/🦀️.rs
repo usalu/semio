@@ -24,3 +24,14 @@ fn definition_roster_commits_to_the_byte_identical_catalog_payload() {
     assert_eq!(oracle.0, oracle.1);
     assert_eq!(semio_hub_stdio_catalog_definition::native_artifact_catalog_dependency().unwrap(), native_artifact_catalog_dependency().unwrap());
 }
+
+#[test]
+fn prepared_definitions_match_the_full_ordered_authoring_assemblies() {
+    let (prepared, topic) = semio_hub_stdio_catalog_definition::prepared_assembly().unwrap();
+    let full = artifact_assemblies().unwrap();
+    assert_eq!(prepared.len(), full.len());
+    for (definition, assembly) in prepared.iter().zip(&full) {
+        assert_eq!(definition, assembly.definition());
+    }
+    assert!(catalog_value_matches(&topic.payload, &native_artifact_catalog_contribution().unwrap().payload));
+}

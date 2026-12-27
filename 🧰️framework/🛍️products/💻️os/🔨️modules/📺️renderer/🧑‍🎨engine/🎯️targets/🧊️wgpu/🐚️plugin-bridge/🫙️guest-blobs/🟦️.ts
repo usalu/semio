@@ -12,8 +12,9 @@ export type WgpuGuestBlobOwner = Readonly<{
 const owners = new Map<string, WgpuGuestBlobOwner>();
 
 /** 🔌️ The completion door of one loaded plugin; loading it again replaces it. */
-export function registerWgpuGuestBlobOwner(pluginId: string, owner: WgpuGuestBlobOwner): void {
+export function registerWgpuGuestBlobOwner(pluginId: string, owner: WgpuGuestBlobOwner): () => void {
   owners.set(pluginId, owner);
+  return () => { if (owners.get(pluginId) === owner) owners.delete(pluginId); };
 }
 
 /** ✂️ Serves the blob effects of one turn of `actorId` and answers the turn without them. */

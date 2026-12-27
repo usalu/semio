@@ -462,3 +462,108 @@ test("cancel interrupts a load waiting for another page's cache lock", async () 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("cancel interrupts manifest, cache and compilation waits without delaying another manifest user", async () => {
+  const root = await site(), server = await serve(root, undefined, "stall"), channel = new BroadcastChannel(testChannel);
+  const loader = createPackedCoreLoaderV1({ ...quick, stallMs: 2000 }, testScope);
+  try {
+    await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
+    const first = loader.load(server.core, WebAssembly.compileStreaming);
+    const result = Promise.allSettled([first]);
+    for (let tries = 0; tries < 100 && !server.requests.length; tries++) await settle();
+    channel.postMessage({ kind: "cancel" });
+    const cancelled = await Promise.race([result, new Promise<null>((resolve) => setTimeout(() => resolve(null), 300))]);
+    assert.ok(cancelled);
+    assert.equal((cancelled[0] as PromiseRejectedResult).reason.code, "cancelled");
+    await assert.rejects(loader.load(server.core, WebAssembly.compileStreaming), { code: "network" });
+    assert.equal(await compiled((await loader.load(server.core, WebAssembly.compileStreaming))!), fixture.result);
+    assert.equal(server.requests.filter(path => path === policy.manifestFile).length, 2);
+    for (const phase of fixture.startupWaits) {
+      const never = () => new Promise<any>(() => {});
+      const caches = memoryCaches();
+      Object.assign(globalThis, { caches: phase === "open" ? { ...caches, open: never } : {
+        ...caches,
+        keys: phase === "prune" ? never : caches.keys,
+        open: async (name: string) => {
+          const cache = await caches.open(name);
+          return { ...cache, match: phase === "match" ? never : phase === "read" ? async () => new Response(new ReadableStream({ pull: never })) : cache.match, put: phase === "put" ? never : cache.put };
+        },
+      } });
+      const instance = createPackedCoreLoaderV1({ ...quick, stallMs: 100 }, testScope);
+      try {
+        const load = instance.load(server.core, phase === "compile" ? never : WebAssembly.compileStreaming);
+        const outcome = Promise.allSettled([load]);
+        if (phase === "compile") {
+          await settle(); channel.postMessage({ kind: "cancel" });
+        }
+        const completed = await Promise.race([outcome, new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]);
+        assert.ok(completed, phase);
+        if (phase === "compile") assert.equal((completed[0] as PromiseRejectedResult).reason.code, "cancelled");
+        else assert.equal(await compiled((completed[0] as PromiseFulfilledResult<WebAssembly.Module>).value), fixture.result, phase);
+      } finally { instance.close(); }
+    }
+  } finally {
+    Reflect.deleteProperty(globalThis, "caches"); loader.close(); channel.close(); await server.close(); await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test("cancel interrupts pending optional cache reads", async () => {
+  const root = await site(), server = await serve(root), channel = new BroadcastChannel(testChannel);
+  try {
+    await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
+    for (const phase of fixture.startupWaits.filter((name) => ["open", "match", "read"].includes(name))) {
+      let entered!: () => void;
+      const started = new Promise<void>((resolve) => { entered = resolve; });
+      const never = () => { entered(); return new Promise<any>(() => {}); };
+      const caches = memoryCaches();
+      Object.assign(globalThis, { caches: { ...caches, open: phase === "open" ? never : async (name: string) => {
+        const cache = await caches.open(name);
+        return { ...cache, match: phase === "match" ? never : async () => new Response(new ReadableStream({ pull: never })) };
+      } } });
+      const loader = createPackedCoreLoaderV1({ ...quick, stallMs: 2000 }, testScope);
+      try {
+        const result = Promise.allSettled([loader.load(server.core, WebAssembly.compileStreaming)]);
+        await started;
+        channel.postMessage({ kind: "cancel" });
+        const cancelled = await Promise.race([result, new Promise<null>((resolve) => setTimeout(() => resolve(null), 300))]);
+        assert.ok(cancelled, phase);
+        assert.equal((cancelled[0] as PromiseRejectedResult).reason.code, "cancelled", phase);
+      } finally { loader.close(); }
+    }
+  } finally { Reflect.deleteProperty(globalThis, "caches"); channel.close(); await server.close(); await rm(root, { recursive: true, force: true }); }
+});
+
+
+test("cancel interrupts the collected compiler fallback", async () => {
+  const root = await site(), server = await serve(root), channel = new BroadcastChannel(testChannel), loader = createPackedCoreLoaderV1(quick, testScope);
+  let entered!: () => void;
+  const started = new Promise<void>((resolve) => { entered = resolve; });
+  try {
+    await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
+    const result = Promise.allSettled([loader.load(server.core, async (response) => { await response.body!.cancel(); throw new Error("unsupported"); }, () => { entered(); return new Promise<WebAssembly.Module>(() => {}); })]);
+    await started;
+    channel.postMessage({ kind: "cancel" });
+    const cancelled = await Promise.race([result, new Promise<null>((resolve) => setTimeout(() => resolve(null), 300))]);
+    assert.ok(cancelled);
+    assert.equal((cancelled[0] as PromiseRejectedResult).reason.code, "cancelled");
+  } finally { loader.close(); channel.close(); await server.close(); await rm(root, { recursive: true, force: true }); }
+});
+
+
+test("late compiler work cannot publish progress after cancellation", async () => {
+  const root = await site(), server = await serve(root), events: PackedLoadEvent[] = [], channel = new BroadcastChannel(testChannel), loader = createPackedCoreLoaderV1(quick, testScope);
+  let entered!: () => void, release!: () => void;
+  const started = new Promise<void>((resolve) => { entered = resolve; }), gate = new Promise<void>((resolve) => { release = resolve; });
+  channel.onmessage = (event) => events.push(event.data);
+  try {
+    await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
+    const result = Promise.allSettled([loader.load(server.core, async (response) => { entered(); await gate; return WebAssembly.compileStreaming(response); })]);
+    await started; channel.postMessage({ kind: "cancel" });
+    const cancelled = await result;
+    assert.equal((cancelled[0] as PromiseRejectedResult).reason.code, "cancelled");
+    await settle(); release(); await settle();
+    assert.equal(events.at(-1)?.stage, "cancelled");
+  } finally { release(); loader.close(); channel.close(); await server.close(); await rm(root, { recursive: true, force: true }); }
+});

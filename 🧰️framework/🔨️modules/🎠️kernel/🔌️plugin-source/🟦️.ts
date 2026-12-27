@@ -71,8 +71,8 @@ async function requireServedPluginModule(sourceId: string, pluginId: string, mod
 export interface PluginSource {
   readonly id: string;
   /** 🪛️ Every plugin this source can currently install (built or not — the panel shows "available"
-   * entries that haven't finished their first build yet). */
-  list(): Promise<readonly PluginRegistryEntry[]>;
+   * entries that haven't finished their first build yet). The signal withdraws asynchronous reads. */
+  list(signal?: AbortSignal): Promise<readonly PluginRegistryEntry[]>;
   /** 🧰️ Makes one install/reload of `pluginId` importable and answers its concrete module URL and stamp: a
    * local source checks the module is served and cache-busts it with `rebuiltAt` (its own boot version
    * before any `built` event, which then is the stamp); a remote source downloads and verifies it first,
@@ -182,6 +182,7 @@ export function extensionRegistryFromCatalog(catalog: PluginCatalog): readonly P
     contributes: target.contributes,
     consumes: target.consumes,
     activationEvents: target.activationEvents,
+    ...(target.tags === undefined ? {} : { tags: target.tags }),
     dependencies: dependsOnToPluginDependencies(target.dependsOn),
   }));
 }
@@ -232,10 +233,15 @@ export function multiplexPluginSources(...sources: readonly PluginSource[]): Plu
   if (sources.length === 1) { const source = sources[0]; if (!source) throw new Error("multiplexPluginSources requires an occupied source"); return source; }
   return {
     id: sources.map((source) => source.id).join("+"),
-    async list() {
+    async list(signal) {
+      signal?.throwIfAborted();
+      const lists = await Promise.all(sources.map(source => source.list(signal)));
+      signal?.throwIfAborted();
       const merged = new Map<string, PluginRegistryEntry>();
-      for (const entries of await Promise.all(sources.map((source) => source.list()))) {
-        for (const entry of entries) merged.set(entry.pluginId, entry);
+      for (const entries of lists) {
+        for (const entry of entries) {
+          if (!merged.has(entry.pluginId)) merged.set(entry.pluginId, entry);
+        }
       }
       return [...merged.values()];
     },

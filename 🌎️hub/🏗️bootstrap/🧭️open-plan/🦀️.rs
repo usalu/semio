@@ -284,6 +284,18 @@ pub struct DocumentOpenPlanLedgerV1 {
 }
 
 impl DocumentOpenPlanLedgerV1 {
+    /// ♻️ Expires issued receipts when their catalog owner is retired.
+    pub fn retire_catalog(&self) {
+        let Ok(mut inner) = self.inner.lock() else { return };
+        for record in inner.records.values_mut() {
+            if record.state == DocumentOpenPlanStateV1::Issued {
+                record.state = DocumentOpenPlanStateV1::Invalidated;
+            }
+        }
+        inner.issued_by_binding.clear();
+        inner.issued_by_binding_scope.clear();
+    }
+
     fn remove_issued_indexes(inner: &mut DocumentOpenPlanLedgerInnerV1, record: &DocumentOpenPlanRecordV1) {
         let binding = record.authority.subject.binding();
         if let Some(receipts) = inner.issued_by_binding.get_mut(&binding) {
@@ -339,8 +351,14 @@ impl DocumentOpenPlanLedgerV1 {
                 receipts.remove(&previous_digest);
             }
         }
-        if inner.records.len() >= DOCUMENT_OPEN_PLAN_LEDGER_CAPACITY || inner.issued_by_binding.get(&binding).map_or(0, BTreeSet::len) >= DOCUMENT_OPEN_PLAN_BINDING_CAPACITY {
+        if inner.issued_by_binding.get(&binding).map_or(0, BTreeSet::len) >= DOCUMENT_OPEN_PLAN_BINDING_CAPACITY {
             return Err(DocumentOpenPlanErrorCodeV1::DeadlineExceeded);
+        }
+        if inner.records.len() >= DOCUMENT_OPEN_PLAN_LEDGER_CAPACITY {
+            let replaced = inner.records.iter().filter(|(_, record)| record.state == DocumentOpenPlanStateV1::Invalidated)
+                .min_by_key(|(_, record)| record.expires_at_ms)
+                .map(|(digest, _)| *digest).ok_or(DocumentOpenPlanErrorCodeV1::DeadlineExceeded)?;
+            inner.records.remove(&replaced);
         }
         inner.issued_by_binding.entry(binding).or_default().insert(receipt_digest);
         inner.issued_by_binding_scope.insert(binding_scope, receipt_digest);
@@ -429,7 +447,7 @@ impl DocumentOpenPlanLedgerV1 {
             let audience = SocketAudienceV1::Document(authority.scope.clone());
             let selector = socket_grants.admit_document(audience, authority.server_actor_id.clone(), authority.subject.clone(), issued_at_ms, expires_at_ms, Arc::new(authority.clone())).map_err(|error| match error {
                 SocketGrantLedgerErrorV1::Capacity => DocumentOpenPlanErrorCodeV1::DeadlineExceeded,
-                SocketGrantLedgerErrorV1::Rejected => DocumentOpenPlanErrorCodeV1::Denied,
+                SocketGrantLedgerErrorV1::Rejected | SocketGrantLedgerErrorV1::CatalogRetired => DocumentOpenPlanErrorCodeV1::Denied,
             })?;
             Ok((selector, DocumentSocketGrantReceiptV1 { schema: DOCUMENT_SOCKET_GRANT_SCHEMA_V1, protocol: SESSION_PROTOCOL_V1, actor_id: authority.server_actor_id.clone(), expires_at_ms }))
         })

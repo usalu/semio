@@ -18,12 +18,46 @@ fn worksheet_window_retains_only_requested_cells() {
     let mut reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
     let range = reference.worksheet_range("Large").unwrap();
     let expected = (4999..5002).map(|row| range.get((row, 0)).unwrap().to_string()).collect::<Vec<_>>();
-    let actual = cells.iter().map(|cell| render_xlsx_cell_value(&cell.value, &prepared.shared_strings, Locale::En)).collect::<Vec<_>>();
+    let actual = cells.iter().map(|cell| render_xlsx_cell_value(&cell.value, &prepared.shared_strings, None, Locale::En)).collect::<Vec<_>>();
     assert_eq!(actual, expected);
 }
 
 fn descendant<'a>(node: &'a BuiltNode, key: &str) -> Option<&'a BuiltNode> {
     (node.key.as_str() == key).then_some(node).or_else(|| node.children.iter().find_map(|child| descendant(child, key)))
+}
+
+#[test]
+fn viewer_displays_cached_formula_result_like_calamine() {
+    use calamine::Reader;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{construction::build_minimal_xlsx, snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxWorkbook}};
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🧪️tests/🧫️fixtures/🔢️number-format/📊️cell-presentation.json")).unwrap();
+    let case = &fixture["cells"][0];
+    let document = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::Formula { expr: case["input"].as_str().unwrap().into(), cached: Some(Box::new(XlsxCellValue::Number(case["number"].as_f64().unwrap()))) } }] }], ..Default::default() });
+    let bytes = crate::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx(&document).unwrap();
+    let mut reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+    let expected = reference.worksheet_range("Sheet").unwrap().get((0, 0)).unwrap().to_string();
+    assert_eq!(expected, case["en"].as_str().unwrap());
+    let node = render(&document, Locale::En, &TreeWindows::unhosted()).unwrap();
+    semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node), |node| {
+        let table = descendant(node, "xlsx-viewer-sheet-0-grid").unwrap();
+        let Component::TableRow(row) = &table.children[0].component else { panic!("expected grid row") };
+        assert_eq!(row.cells[0].as_str(), expected);
+    });
+}
+
+#[test]
+fn viewer_clips_long_values_instead_of_hiding_them() {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{construction::build_minimal_xlsx, snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxWorkbook}};
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let text = "Long value ".repeat(UiText::default().capacity());
+    let document = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::InlineString(text) }] }], ..Default::default() });
+    let node = render(&document, Locale::En, &TreeWindows::unhosted()).unwrap();
+    semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node), |node| {
+        let table = descendant(node, "xlsx-viewer-sheet-0-grid").unwrap();
+        let Component::TableRow(row) = &table.children[0].component else { panic!("expected grid row") };
+        assert!(row.cells[0].as_str().starts_with("Long value "));
+    });
 }
 
 #[semio_framework_async_macros::async_test]

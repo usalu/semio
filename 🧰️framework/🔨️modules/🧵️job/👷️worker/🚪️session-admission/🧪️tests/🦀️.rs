@@ -39,6 +39,19 @@ fn original_worker_session_birth_keeps_both_real_null_frontiers_and_same_stock_o
  }}
 }
 
+/// 🈵️ Law: with every retirement slot taken, one full scan refuses the birth; it never goes round again within the same birth attempt.
+#[test]
+fn original_worker_session_birth_refuses_after_one_full_scan_of_taken_slots(){
+ let law=law();let g=stock(&law);let _slots=super::super::worker_session_slots_exclusive();let operation=OperationId(990_181);let generation=Generation(1);let mut caller=OriginalJobFixtureCaller::admit(operation,generation,g,clock,8000,law["maximumCpu"].as_u64().unwrap());
+ let taken:Vec<usize>=(0..WORKER_JOB_SESSION_SLOTS).filter(|index|super::super::retirement_slots_and_nodes::reserve_worker_job_retirement_slot_at(*index)).collect();
+ let mut job=Some(Probe{value:Some(Box::new(81))});let mut params=Some(BatchJobParams{operation,generation,cancel:caller.admit_alias(g),config:BatchDriveConfig{retained:g,site:"worker-full-law",stage:InteractiveStage::InteractiveStep,fuel_per_step:law["quantum"].as_u64().unwrap(),step_budget_us:8000},now_us:clock});let mut admission=WorkerJobSessionAdmission::<Probe,BatchJobSession<Probe>>::new();let mut output=None;
+ let mut scanned=0usize;let mut refused=false;
+ for _ in 0..law["maximumTurns"].as_u64().unwrap()as usize+WORKER_JOB_SESSION_SLOTS{let parked=admission.phase()=="slot";let result=caller.turn(g,|cx|admission.advance(&mut job,&mut params,&mut output,cx));if parked&&result.is_ok(){scanned+=1;}if result.is_err(){refused=true;break}}
+ for index in taken{assert!(super::super::retirement_slots_and_nodes::release_reserved_worker_job_retirement_slot(index));}
+ assert!(refused,"a full table must refuse");assert_eq!(scanned,WORKER_JOB_SESSION_SLOTS);assert_eq!(admission.phase(),"slot");assert!(output.is_none());
+ cleanup(&mut admission,&mut output,&mut caller,&law);caller.retire(g);
+}
+
 #[test]
 fn original_worker_session_quantum_one_keeps_paid_output_custody_and_denied_receiver(){
  let law=law();let g=stock(&law);let _slots=super::super::worker_session_slots_shared();let operation=OperationId(990_179);let generation=Generation(1);let mut caller=OriginalJobFixtureCaller::admit(operation,generation,g,clock,8000,law["maximumCpu"].as_u64().unwrap());let mut job=Some(Probe{value:Some(Box::new(79))});let mut params=Some(BatchJobParams{operation,generation,cancel:caller.admit_alias(g),config:BatchDriveConfig{retained:g,site:"worker-q1-law",stage:InteractiveStage::InteractiveStep,fuel_per_step:1,step_budget_us:8000},now_us:clock});let mut admission=WorkerJobSessionAdmission::<Probe,BatchJobSession<Probe>>::new();let mut output=None;

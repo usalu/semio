@@ -14,6 +14,19 @@ pub struct ShellDetached<T> {
     pub answer: std::sync::Arc<std::sync::Mutex<Option<T>>>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn store_shell_answer_and_wake<T>(slot: &std::sync::Mutex<Option<T>>, value: T, wake: impl FnOnce()) {
+    *slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(value);
+    wake();
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[test]
+fn detached_answer_is_visible_during_wake() {
+    let answer = std::sync::Mutex::new(None);
+    store_shell_answer_and_wake(&answer, 42, || assert_eq!(*answer.lock().unwrap(), Some(42)));
+}
+
 impl<T: 'static> ShellDetached<T> {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn spawn(request: impl std::future::Future<Output = T> + Send + 'static) -> Self
@@ -29,6 +42,21 @@ impl<T: 'static> ShellDetached<T> {
         Self { answer }
     }
 
+    /// 🔔️ Stores the answer before notifying the native frame owner.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn spawn_waking(request: impl std::future::Future<Output = T> + Send + 'static) -> Self
+    where
+        T: Send,
+    {
+        let answer = std::sync::Arc::new(std::sync::Mutex::new(None));
+        let slot = answer.clone();
+        semio_renderer_wgpu_host_base::spawn_app_task(async move {
+            let value = request.await;
+            store_shell_answer_and_wake(&slot, value, semio_renderer_wgpu_host_base::wake_host);
+        });
+        Self { answer }
+    }
+
     #[cfg(target_arch = "wasm32")]
     pub fn spawn(request: impl std::future::Future<Output = T> + 'static) -> Self {
         let answer = std::sync::Arc::new(std::sync::Mutex::new(None));
@@ -36,6 +64,19 @@ impl<T: 'static> ShellDetached<T> {
         semio_renderer_wgpu_host_base::spawn_app_task(async move {
             let value = request.await;
             *slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(value);
+        });
+        Self { answer }
+    }
+
+    /// 🔔️ Stores a browser answer before requesting a frame.
+    #[cfg(target_arch = "wasm32")]
+    pub fn spawn_waking(request: impl std::future::Future<Output = T> + 'static) -> Self {
+        let answer = std::sync::Arc::new(std::sync::Mutex::new(None));
+        let slot = answer.clone();
+        semio_renderer_wgpu_host_base::spawn_app_task(async move {
+            let value = request.await;
+            *slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(value);
+            semio_renderer_wgpu_program_bridge::wake_js_plugin_reload();
         });
         Self { answer }
     }

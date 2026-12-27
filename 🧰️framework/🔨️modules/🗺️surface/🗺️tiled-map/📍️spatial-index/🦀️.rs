@@ -10,13 +10,13 @@ const MAX_CELLS_PER_ENTRY: usize = 64;
 
 /// 📦️ Axis-aligned world bounds; the bounds of no points meet nothing.
 #[derive(Clone, Copy)]
-pub(super) struct WorldBounds {
+pub struct WorldBounds {
     min: Point,
     max: Point,
 }
 
 impl WorldBounds {
-    pub(super) fn of(points: impl IntoIterator<Item = Point>) -> Self {
+    pub fn of(points: impl IntoIterator<Item = Point>) -> Self {
         points.into_iter().fold(Self { min: Point::new(f64::INFINITY, f64::INFINITY), max: Point::new(f64::NEG_INFINITY, f64::NEG_INFINITY) }, |bounds, p| Self {
             min: Point::new(bounds.min.x.min(p.x), bounds.min.y.min(p.y)),
             max: Point::new(bounds.max.x.max(p.x), bounds.max.y.max(p.y)),
@@ -33,14 +33,14 @@ impl WorldBounds {
 }
 
 /// 📌️ One indexed feature: its id and projected world vertices.
-pub(super) struct OverlayEntry {
-    pub(super) id: String,
-    pub(super) world: Vec<Point>,
+pub struct OverlayEntry {
+    pub id: String,
+    pub world: Vec<Point>,
     bounds: WorldBounds,
 }
 
 /// 🕸️ The grid of one overlay layer; `large` holds the features spanning too many cells to be listed in each.
-pub(super) struct OverlayGrid {
+pub struct OverlayGrid {
     entries: Vec<OverlayEntry>,
     extent: WorldBounds,
     side: usize,
@@ -83,7 +83,7 @@ impl OverlayGrid {
     }
 
     /// 🔎️ The entries whose bounds meet `query`, in id order.
-    pub(super) fn candidates(&self, query: WorldBounds) -> Vec<&OverlayEntry> {
+    pub fn candidates(&self, query: WorldBounds) -> Vec<&OverlayEntry> {
         let (columns, rows) = self.cell_ranges(&query);
         let cell_count = (columns.end().saturating_sub(*columns.start()) + 1) * (rows.end().saturating_sub(*rows.start()) + 1);
         if cell_count >= self.entries.len() {
@@ -102,14 +102,14 @@ impl OverlayGrid {
 }
 
 /// 🗂️ One grid per overlay layer id.
-pub(super) struct OverlayIndex(std::collections::BTreeMap<String, OverlayGrid>);
+pub struct OverlayIndex(std::collections::BTreeMap<String, OverlayGrid>);
 
 impl OverlayIndex {
-    pub(super) fn build(tables: &MapOverlayTables) -> Self {
+    pub fn build(tables: &MapOverlayTables) -> Self {
         Self(tables.layers.iter().map(|(layer, features)| (layer.clone(), OverlayGrid::build(features.values()))).collect())
     }
 
-    pub(super) fn candidates(&self, layer: &str, query: WorldBounds) -> Vec<&OverlayEntry> {
+    pub fn candidates(&self, layer: &str, query: WorldBounds) -> Vec<&OverlayEntry> {
         self.0.get(layer).map(|grid| grid.candidates(query)).unwrap_or_default()
     }
 }

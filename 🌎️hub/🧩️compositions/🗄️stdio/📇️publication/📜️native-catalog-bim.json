@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "pluginId": "stdio-bim",
+  "packageId": "semio:stdio-bim",
+  "version": "0.1.0",
+  "nativeCodecs": [
+    {
+      "artifactKind": "s.stdio.bcf",
+      "artifactSchema": "stdio.bcf",
+      "packSchemaHash": "3db82c280974ca9d731e2e307793fa20f8dec869248743cfc9c2e83c7b06c4d0",
+      "factoryId": "stdio.native.bcf.v1",
+      "extension": "semio",
+      "protocolSourceSha256": "0bbdaddd4fc8c6cb6735daac4bacdb23f48289904231f262ffa1e33cb572419d"
+    }
+  ],
+  "openTargets": [],
+  "publication": "committed",
+  "hubBundle": "withheld",
+  "componentAdmission": {
+    "status": "absent",
+    "limitBytes": 1073741824
+  }
+}

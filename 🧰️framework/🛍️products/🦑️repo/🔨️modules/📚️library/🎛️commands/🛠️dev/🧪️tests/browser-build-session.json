@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "id": "discovered",
+      "catalog": null,
+      "resolved": "/catalog/current",
+      "events": [
+        "select",
+        "prepare:/catalog/current",
+        "build:/catalog/current"
+      ],
+      "after": null
+    },
+    {
+      "id": "explicit",
+      "catalog": "/catalog/pinned",
+      "resolved": "/catalog/unused",
+      "events": [
+        "prepare:/catalog/pinned",
+        "build:/catalog/pinned"
+      ],
+      "after": "/catalog/pinned"
+    }
+  ]
+}

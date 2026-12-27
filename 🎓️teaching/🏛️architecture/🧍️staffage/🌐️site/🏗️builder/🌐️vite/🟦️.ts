@@ -11,6 +11,8 @@ import { semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, type SemioHostH
 import { semioReferencedAssetsVitePlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🗃️assets/🟦️.ts";
 import { semioServeCloseVitePlugin, semioServeUpgradeVitePlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🚦️status-serve/🟦️.ts";
 import { STAFFAGE_MODULE_PREFIXES, staffageAssetVitePlugin } from "../../../🎯️targets/⚛️react/🌐️vite/🟦️.ts";
+import { ASSET_DETAIL_MODULE_META } from "../../../🎯️targets/⚛️react/🔨️modules/⚡️intent-preload/🟦️.ts";
+import { staffageStillVitePlugin } from "../../../🎯️targets/⚛️react/🌐️vite/🏞️stills/🟦️.ts";
 // #endregion 🔌️Adapters
 import { overviewStills } from "./🖼️stills/🟦️.ts";
 import { STALE_CHUNK_BOOT_SCRIPT, STALE_CHUNK_ENTRY_ID } from "../../🛟️recovery/🟦️.ts";
@@ -123,7 +125,10 @@ function staffageReleaseDocumentVitePlugin(): OwnedBuildPlugin {
     enforce: "post",
     transformIndexHtml: {
       order: "post",
-      handler: staffageReleaseHtml,
+      handler(html, context) {
+        const detail = Object.values(context.bundle ?? {}).find(chunk => chunk.facadeModuleId?.replaceAll("\\", "/").endsWith("/🔬️detail/🟦️.tsx"));
+        return staffageReleaseHtml(detail === undefined ? html : html.replace("</title>", `</title>\n    <meta name="${ASSET_DETAIL_MODULE_META}" content="${encodeURI("/" + detail.fileName)}" />`));
+      },
     },
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);
@@ -178,6 +183,7 @@ export default defineOwnedBuildConfigFactory(({ command, mode }) => ({
     ...uiTailwindBuildPlugins(),
     uiReactBuildPlugin(),
     firstFrames(),
+    staffageStillVitePlugin(),
     staffageReleaseDocumentVitePlugin(),
     ...(command === "build" && readBuildMode(mode) === "release" ? [uiNoBrowserExternalBuildPlugin(), uiMinifyBuildPlugin(staffageDataModule)] : []),
   ],

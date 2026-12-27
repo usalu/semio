@@ -6,11 +6,7 @@ members = [
     "🏅️standards/4️⃣ac1018/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
     "🏅️standards/4️⃣ac1018/🪆️subsets/✳️any/📚️examples/📦️packages/🦀️rust",
     "🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
-    "🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/📤️export/📦️packages/🦀️rust",
-    "🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/🧰️interaction-support/📦️packages/🦀️rust",
-    "🏅️standards/🔟ac1024/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust",
-    "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧭️edits/📦️packages/🦀️rust",
-    "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧭️edits/🧱️foundation/📦️packages/🦀️rust",
+    "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🎬️scene/📦️packages/🦀️rust",
     "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/📦️objects/📦️packages/🦀️rust",
     "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust",
     "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/🧱️records/📦️packages/🦀️rust",
@@ -44,7 +40,7 @@ members = [
     "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust",
     "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
     "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/🧮️geometry/📦️packages/🦀️rust",
-    "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🎬️scene/📦️packages/🦀️rust",
+    "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧭️edits/📦️packages/🦀️rust",
     "📦️packages/🦀️rust",
 ]
 exclude = [

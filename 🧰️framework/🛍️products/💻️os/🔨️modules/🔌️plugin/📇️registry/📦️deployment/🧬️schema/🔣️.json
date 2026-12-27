@@ -218,8 +218,27 @@
           "maxItems": 256,
           "uniqueItems": true,
           "items": {
-            "$ref": "#/$defs/PluginModuleIdentityV1"
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pluginId",
+              "version"
+            ],
+            "properties": {
+              "pluginId": {
+                "$ref": "#/$defs/PluginModuleIdentityV1"
+              },
+              "version": {
+                "description": "The exact version pin from the admitted package descriptor.",
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^=(?:0|[1-9][0-9]{0,19})(?:\\.(?:0|[1-9][0-9]{0,19})){2}(?![\\s\\S])"
+              }
+            }
           }
+        },
+        "tags": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/framework/manifest/schema.json#/$defs/PluginTags"
         },
         "dialectArtifactKinds": {
           "type": "array",

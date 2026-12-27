@@ -175,3 +175,28 @@ async fn flow_extension_descriptors_are_idempotent_and_conflict_rejecting() {
         .expect("one flow extension id may have exactly one contribution owner");
     assert_eq!(error.code, "plugin-assembly.flow-extension-target");
 }
+
+#[test]
+fn authored_group_tags_reach_the_manifest() {
+    let program = PluginBuilder::<_, semio_plugin_reactor_app::NoPluginApp>::new("builder-test-group-tags")
+        .label(semio_plugin_builder::LocalizedLabel::data("Group tags"))
+        .version("0.1.0")
+        .package_id("semio:builder-test-group-tags")
+        .tags(["3d-artifacts", "semio-artifacts"])
+        .try_build()
+        .expect("valid authored group tags");
+    assert_eq!(program.manifest.tags, ["3d-artifacts", "semio-artifacts"]);
+}
+
+#[test]
+fn duplicate_group_tags_fail_assembly() {
+    let error = PluginBuilder::<_, semio_plugin_reactor_app::NoPluginApp>::new("builder-test-duplicate-group-tags")
+        .label(semio_plugin_builder::LocalizedLabel::data("Duplicate group tags"))
+        .version("0.1.0")
+        .package_id("semio:builder-test-duplicate-group-tags")
+        .tags(["3d-artifacts", "3d-artifacts"])
+        .try_build()
+        .err()
+        .expect("duplicate authored group tags must be refused");
+    assert_eq!(error.code, "plugin-assembly.tags");
+}

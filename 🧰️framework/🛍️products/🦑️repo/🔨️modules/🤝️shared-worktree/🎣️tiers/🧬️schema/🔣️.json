@@ -3,6 +3,46 @@
   "$id": "https://semio.tech/framework/repo/shared-worktree/tiers/v1",
   "title": "Shared worktree change detection tiers: the hint drop file, the Claude Code hook payload, the passive latency percentiles and the language-agnostic fixture",
   "definitions": {
+    "OpenSetRecord": {
+      "description": "EN: The record of a set one publisher appends in more than one batch (`origins/<origin>/open-set.json`): peers apply no member while `complete` is false. DE: Der Eintrag eines Satzes, den ein Publizierender in mehreren Stapeln anhängt: solange `complete` falsch ist, wendet kein Replikat ein Mitglied an.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "complete",
+        "count",
+        "members",
+        "planned"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "planned": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "HintFile": {
       "description": "The content of one file in .cache/f/hints/: paths separated by NUL or newline (a trailing carriage return is dropped, empty items vanish), each absolute or relative to the worktree. The file is created under a name starting with a dot and renamed inside the directory.",
       "type": "string"

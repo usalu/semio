@@ -1,0 +1,16 @@
+{
+  "created": {
+    "id": "plane-01a2b356-a43b-738f-bd70-6ee4a7ed3939",
+    "label": "P1",
+    "origin": [1, 2, 3],
+    "xAxis": [0, 1, 0],
+    "yAxis": [0, 0, 1]
+  },
+  "renamed": "CAD acceptance plane",
+  "layer": { "id": "layer-walls", "name": "Walls", "material": "timber" },
+  "object": "object-01a2b343-2575-74da-8f14-803392d76e65",
+  "materials": {
+    "timber": "#b98a54",
+    "steel": "#8a929c"
+  }
+}

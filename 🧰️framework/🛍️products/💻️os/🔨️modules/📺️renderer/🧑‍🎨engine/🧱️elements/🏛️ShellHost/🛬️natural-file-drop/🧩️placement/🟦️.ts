@@ -30,8 +30,8 @@ export async function droppedSizeV1(file: File): Promise<DroppedSizeV1> {
   return size;
 }
 
-/** 🗺️ A lone raster keeps its own import; several files share one paste when their markup fits; whatever does not fit is placed beside it, one step each. */
-export async function planDroppedFilesV1(files: readonly File[], point: DroppedPointV1 | undefined, measure: (file: File) => Promise<DroppedSizeV1>, markup = true): Promise<readonly DroppedPlacementStepV1[]> {
+/** 🗺️ A lone raster keeps its own import; several files share one paste when their markup fits; whatever does not fit, an SVG file above `textBound` included, is placed beside it, one step each. */
+export async function planDroppedFilesV1(files: readonly File[], point: DroppedPointV1 | undefined, measure: (file: File) => Promise<DroppedSizeV1>, markup = true, textBound = Number.POSITIVE_INFINITY): Promise<readonly DroppedPlacementStepV1[]> {
   const shared: string[] = [];
   const single: File[] = [];
   let bytes = 0;
@@ -40,7 +40,7 @@ export async function planDroppedFilesV1(files: readonly File[], point: DroppedP
     let text: string | undefined;
     if (svg) text = await file.text();
     else if (markup && files.length > 1 && file.type === WRAPPABLE_MEDIA_TYPE && file.size <= DROPPED_MARKUP_BYTES_V1) text = await wrappedRaster(file, await measure(file));
-    if (text !== undefined && (svg || bytes + byteLength(text) <= DROPPED_MARKUP_BYTES_V1)) {
+    if (text !== undefined && (svg || bytes + byteLength(text) <= DROPPED_MARKUP_BYTES_V1) && bytes + byteLength(text) <= textBound) {
       shared.push(text);
       bytes += byteLength(text);
     } else single.push(file);

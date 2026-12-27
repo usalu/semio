@@ -11,6 +11,8 @@ import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { appCommandTakesPageRun, appOwnsCommand } from "../../🧱️elements/🏛️ShellHost/🟦️.tsx";
 import "../🧰️engine-contract-helpers/🟦️.ts";
+import Ajv from "ajv";
+import dispatchCases from "./dispatch.cases.json";
 import proceduralActionOwners from "./🔣️owners.json";
 
 
@@ -213,11 +215,12 @@ describe("undeclared action diagnostic", () => {
     for (const fragment of ["generation3d", "setActiveExample", "procedural-main", "window_kind_action_refs"]) expect(diagnostic?.message.includes(fragment)).toBe(true);
   });
 
-  /** ⚖️ LAW: the gate is app-wide — an action owned by ONE window kind is dispatchable from anywhere
-   * (a context menu, the palette, a keybinding), so declaring `addGeneration` only on the Generations
-   * window must not turn a context-menu dispatch from the flow window into a drop. */
-  it("accepts an action declared on any window kind, whatever window dispatched it", () => {
-    expect(undeclaredActionDiagnostic("generation3d", "addGeneration", windowKinds, "procedural-main")).toBeNull();
+  it("checks an addressed action against its own window, including when the registry repeats its id", () => {
+    const owns = new Ajv().compile({ enum: windowKinds.flatMap(kind => kind.actions.map(action => [kind.id, action.id])) });
+    for (const { action, target, allowed } of dispatchCases) {
+      expect(owns([target, action])).toBe(allowed);
+      expect(undeclaredActionDiagnostic("generation3d", action, windowKinds, target, [{ id: action }]) === null).toBe(allowed);
+    }
     expect(undeclaredActionDiagnostic("generation3d", "addGeneration", windowKinds, null)).toBeNull();
   });
 

@@ -22,7 +22,7 @@ fn every_command() -> Vec<DrawingCommand> {
         DrawingCommand::MoveLayer(move_layer::MoveLayer { layer_id: "layer-1".into(), target_id: "drawing-play-layers".into(), drop_position: "after".into() }),
         DrawingCommand::DeleteLayer(delete_layer::DeleteLayer { layer_id: "layer-1".into() }),
         DrawingCommand::DuplicateLayer(duplicate_layer::DuplicateLayer { layer_id: "layer-1".into() }),
-        DrawingCommand::ToggleLayerVisible(toggle_layer_visible::ToggleLayerVisible { layer_id: "layer-1".into() }),
+        DrawingCommand::ToggleLayerVisible(toggle_layer_visible::ToggleLayerVisible { ids: vec!["layer-1".into()] }),
         DrawingCommand::CombineBoolean(combine_boolean::CombineBoolean { operation: "union".into(), ids: vec!["a".into(), "b".into()] }),
         DrawingCommand::PatchLayer(patch_layer::PatchLayer { layer_id: "layer-1".into(), field: "opacity".into(), value: "0.4".into() }),
         DrawingCommand::PatchLayers(patch_layers::PatchLayers { preview:None,index:None, layer_ids: vec!["a".into(), "b".into()], field: "blendMode".into(), value: "\"multiply\"".into() }),
@@ -53,14 +53,14 @@ fn every_command() -> Vec<DrawingCommand> {
         DrawingCommand::EditPath(edit_path::EditPath { layer_id: "path".into(), edit: Box::new(semio_s_artifact_draw_drawing_geometry::editing::PathEdit::Reverse) }),
         DrawingCommand::EditFill(edit_fill::EditFill { layer_id: "a".into(), edit: Box::new(semio_s_artifact_draw_drawing_model::fill::FillEdit::Type { value: semio_s_artifact_draw_drawing_model::fill::FillType::LinearGradient }) }),
         DrawingCommand::DeleteSelection(delete_selection::DeleteSelection {}),
-        DrawingCommand::NudgeSelectionLeft(nudge_selection_left::NudgeSelectionLeft {}),
-        DrawingCommand::NudgeSelectionLeftFast(nudge_selection_left_fast::NudgeSelectionLeftFast {}),
-        DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight {}),
-        DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast {}),
-        DrawingCommand::NudgeSelectionUp(nudge_selection_up::NudgeSelectionUp {}),
-        DrawingCommand::NudgeSelectionUpFast(nudge_selection_up_fast::NudgeSelectionUpFast {}),
-        DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown {}),
-        DrawingCommand::NudgeSelectionDownFast(nudge_selection_down_fast::NudgeSelectionDownFast {}),
+        DrawingCommand::NudgeSelectionLeft(nudge_selection_left::NudgeSelectionLeft::default()),
+        DrawingCommand::NudgeSelectionLeftFast(nudge_selection_left_fast::NudgeSelectionLeftFast::default()),
+        DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()),
+        DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast::default()),
+        DrawingCommand::NudgeSelectionUp(nudge_selection_up::NudgeSelectionUp::default()),
+        DrawingCommand::NudgeSelectionUpFast(nudge_selection_up_fast::NudgeSelectionUpFast::default()),
+        DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown::default()),
+        DrawingCommand::NudgeSelectionDownFast(nudge_selection_down_fast::NudgeSelectionDownFast::default()),
         DrawingCommand::GestureNext(gesture_next::GestureNext {}),
         DrawingCommand::GesturePrevious(gesture_previous::GesturePrevious {}),
         DrawingCommand::ImportImage(import_image::ImportImage {payload:"data:image/png;base64,AAAA".into(),name:Some("Image.png".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None}),
@@ -93,6 +93,9 @@ fn every_command() -> Vec<DrawingCommand> {
         DrawingCommand::TextEditInput(semio_s_artifact_draw_drawing_editor_commands::text_edit_input::TextEditInput { id: "text-1".into(), value: "a\nb".into(), refused: None }),
         DrawingCommand::TextEditCommit(semio_s_artifact_draw_drawing_editor_commands::text_edit_commit::TextEditCommit { id: "text-1".into(), value: "a \"b\"".into() }),
         DrawingCommand::TextEditCancel(semio_s_artifact_draw_drawing_editor_commands::text_edit_cancel::TextEditCancel { id: "text-1".into() }),
+        DrawingCommand::NewDrawing(semio_s_artifact_draw_drawing_editor_commands::new_drawing::NewDrawing { preset: "custom".into(), width: 300.0, height: 200.5, name: "Karte".into() }),
+        DrawingCommand::NewDrawingAnswer(semio_s_artifact_draw_drawing_editor_commands::new_drawing_answer::NewDrawingAnswer { ok: true, value: "[]".into(), code: String::new() }),
+        DrawingCommand::ToggleLayerLocked(semio_s_artifact_draw_drawing_editor_commands::toggle_layer_locked::ToggleLayerLocked { ids: vec!["layer-1".into()] }),
     ]
 }
 
@@ -263,6 +266,9 @@ async fn every_command_row_prints_starting_with_its_wire_keyword() {
         "text-edit-input",
         "text-edit-commit",
         "text-edit-cancel",
+        "new-drawing",
+        "new-drawing-answer",
+        "toggle-layer-locked",
     ];
     assert_eq!(every_command().len(), expected_keywords.len(), "every command row needs its wire keyword, or the zip below silently skips it");
     for (command, keyword) in every_command().into_iter().zip(expected_keywords) {

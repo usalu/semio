@@ -295,6 +295,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             time_travel: time_travel.map(|panel| panel.status),
             reprojection: self.shared().reprojection_status(),
             edit_count: u32::try_from(self.stores.store.envelope().vcs.edits.len()).unwrap_or(u32::MAX),
+            history_full_percent: self.stores.store.history_full_percent(),
+            history_peers_refused: self.stores.store.peer_changes_refused(),
+            history_read_only: self.stores.store.history_read_only(),
         })
     }
 

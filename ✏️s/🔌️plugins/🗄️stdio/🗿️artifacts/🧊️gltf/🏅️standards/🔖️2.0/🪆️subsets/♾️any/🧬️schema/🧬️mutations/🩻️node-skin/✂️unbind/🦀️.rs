@@ -34,7 +34,7 @@ where
         return Vec::new();
     }
     match base.document.nodes[p.node].skin {
-        Some(current) => vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_node_skin::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_skin::GltfBindNodeSkinPayload { node: p.node, skin: current })],
+        Some(current) => vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_node_skin::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_skin::GltfBindNodeSkinPayload { restoring: current >= base.document.skins.len(), node: p.node, skin: current })],
         None => Vec::new(),
     }
 }

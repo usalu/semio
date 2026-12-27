@@ -210,3 +210,22 @@ test("every successful attach ensures the declared markers at the mount root, on
 test("timeout retries use the real backing format rather than the fixed image filename",async()=>{const oracleRun=spawnSync("python3",["-I",join(import.meta.dir,"retry.py")],{input:JSON.stringify(retryCases),encoding:"utf8"});expect(oracleRun.status,oracleRun.stderr).toBe(0);const oracle=JSON.parse(oracleRun.stdout),deadline=new NativeImageAttachDeadlineErrorV1(90000);for(const row of retryCases){const directory=join(root,row.id),image=join(directory,"fixed.dmg"),calls:string[]=[];mkdirSync(directory);writeFileSync(image,row.header);const run=async(program:string,args:readonly string[])=>{calls.push(program+" "+args.join(" "));if(program==="/usr/sbin/diskutil"&&args[0]==="image"||program==="/usr/bin/hdiutil"&&args[0]==="attach")throw deadline;if(program==="/usr/bin/hdiutil"&&args[0]==="info")return plist(image,entity("/dev/disk4"));if(program==="/usr/bin/hdiutil"&&args[0]==="detach")return"";throw Error("unexpected command");};expect(nativeImageIsAsifV1(image),row.id).toBe(row.expected==="diskutil");await expect(attachNativeImageV1(run,join(directory,"m"),image,quick())).rejects.toThrow("attach-timeout");const actual=calls.filter(call=>call.startsWith("/usr/sbin/diskutil image attach")||call.startsWith("/usr/bin/hdiutil attach"));expect(actual.length,row.id).toBe(4);expect(actual.slice(1).every(call=>call.startsWith(row.expected==="diskutil"?"/usr/sbin/diskutil image attach":"/usr/bin/hdiutil attach")),row.id).toBe(true);expect(oracle[row.id],row.id).toBe(row.expected);}});
 
 test("a wedged StorageKit refuses the ASIF fixed backing before hdiutil",async()=>{const image=join(root,"wedged-fixed.dmg"),calls:string[]=[];writeFileSync(image,"shdw");const run=async(program:string,args:readonly string[])=>{calls.push(program+" "+args.join(" "));return"";};await expect(attachNativeImageV1(run,join(root,"wedged-m"),image,quick([],true,"wedged"))).rejects.toThrow();expect(calls).toEqual([]);});
+
+test.skipIf(process.platform!=="darwin")("an image that a cut-off cycle left attached but unmounted is mounted again by the next attach, with its files",async()=>{
+ const image=join(root,"cut-off.dmg"),mount=join(root,"cut-off"),run=async(program:string,args:readonly string[])=>{const done=tool(program,[...args]);if(done.status!==0)throw Error(`${program} ${args.join(" ")}: ${done.stdout}${done.stderr}`);return done.stdout;};
+ const rowOf=()=>(nativeImageInformationV1(tool("/usr/bin/hdiutil",["info","-plist"]).stdout).images as Record<string,unknown>[]).find(entry=>entry["image-path"]===image);
+ try{
+  expect(tool("/usr/bin/hdiutil",["create","-size","600m","-type","UDIF","-layout","GPTSPUD","-fs","Case-sensitive APFS","-volname","semio",image]).status).toBe(0);
+  mkdirSync(mount);
+  await attachNativeImageV1(run,mount,image);
+  writeFileSync(join(mount,"kept"),"kept");
+  expect(tool("/sbin/umount",[mount]).status).toBe(0);
+  expect(rowOf()).toBeDefined();expect(statSync(mount).dev).toBe(statSync(root).dev);
+  await attachNativeImageV1(run,mount,image);
+  expect(statSync(mount).dev).not.toBe(statSync(root).dev);
+  expect(tool("/bin/cat",[join(mount,"kept")]).stdout).toBe("kept");
+ }finally{
+  const device=(rowOf()?.["system-entities"] as Record<string,unknown>[]|undefined)?.map(entry=>entry["dev-entry"] as string).find(value=>/^\/dev\/disk\d+$/u.test(value));
+  if(device!==undefined)tool("/usr/bin/hdiutil",["detach","-force",device]);
+ }
+},240000);

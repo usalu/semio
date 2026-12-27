@@ -226,7 +226,7 @@ function ToggleStandardButton({
         </span>
       ) : null}
       <ControlHotkeyBadge id={id} allowInline={Boolean(inlineText)} />
-      {icon !== undefined ? <span>{renderControlIcon(addIconSize(icon))}</span> : null}
+      {icon !== undefined ? <span>{renderControlIcon(addIconSize(icon))}</span> : inlineText || cell ? null : currentPressed ? <span>{renderControlIcon(addIconSize("check"))}</span> : <span data-slot="toggle-blank" aria-hidden="true" className="size-small" />}
       {stateWord ? <span data-slot="toggle-state" aria-hidden="true" className="shrink-0">{currentPressed ? stateWord.on : stateWord.off}</span> : null}
     </button>
   );

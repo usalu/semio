@@ -1,4 +1,5 @@
 /** 🧵️ The start-offset handle of a text on a path: the point the offset names and the drag along the sampled baseline. */
+import {MAX_TEXT_EXTENT} from "../../../📝️text/📐️typography/🟦️.ts";
 import {textPathPoint,type DrawingTextPath,type DrawingTextPathVertex} from "../../../📝️text/🧵️path/🟦️.ts";
 
 /** 📍️ The point the start offset names, held inside the path's ends. */
@@ -24,5 +25,5 @@ export function textPathDrag(line:readonly DrawingTextPathVertex[],path:DrawingT
   const from=textPathNearestArc(line,start),to=textPathNearestArc(line,cursor);
   if(from===null||to===null)return null;
   const travel=path.side==="left"?to-from:from-to;
-  return{...path,startOffset:Math.min(1e9,Math.max(-1e9,path.startOffset+travel))};
+  return{...path,startOffset:Math.min(MAX_TEXT_EXTENT,Math.max(-MAX_TEXT_EXTENT,path.startOffset+travel))};
 }

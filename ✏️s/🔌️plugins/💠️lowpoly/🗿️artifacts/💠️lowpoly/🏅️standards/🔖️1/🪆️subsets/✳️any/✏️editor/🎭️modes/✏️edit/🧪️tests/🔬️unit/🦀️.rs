@@ -85,3 +85,16 @@ fn escape_cancels_a_running_staged_command_after_an_open_operation() {
     drop(job);
     assert!(escape(&idle).is_empty());
 }
+
+#[test]
+fn paint_tools_are_app_wide_and_utilities_are_window_local() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("scopes.json")).unwrap();
+    let ids = |key: &str| fixture[key].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let tools = ids("tools");
+    for mode in [definition(), crate::editor::lowpoly::modes::paint::definition()] {
+        assert_eq!(mode.tools.iter().map(|id| id.as_str().to_string()).collect::<Vec<_>>(), tools);
+    }
+    for (window, key) in [(model::definition(), "model"), (crate::editor::lowpoly::modes::paint::windows::uv::definition(), "uv")] {
+        assert_eq!(window.utilities.iter().map(|id| id.as_str().to_string()).collect::<Vec<_>>(), ids(key));
+    }
+}

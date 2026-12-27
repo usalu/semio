@@ -1,0 +1,22 @@
+[
+  {
+    "id": "",
+    "value": "representation:"
+  },
+  {
+    "id": "all",
+    "value": "representation:all"
+  },
+  {
+    "id": "custom",
+    "value": "representation:custom"
+  },
+  {
+    "id": "representation:",
+    "value": "representation:representation:"
+  },
+  {
+    "id": "__custom__",
+    "value": "representation:__custom__"
+  }
+]

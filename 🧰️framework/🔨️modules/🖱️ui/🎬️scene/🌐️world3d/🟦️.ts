@@ -79,6 +79,9 @@ export type World3dScene = {
   readonly presentationJson?: string;
   readonly chunkingJson?: string;
   readonly environmentJson?: string;
+  /** 🎞️ The rig of the shown scene: node hierarchy, skins, instance bindings, animation clips, lights and cameras, sampled
+   * by the renderer at display rate. A renderer without playback ignores the lane and shows the rest pose. */
+  readonly rigJson?: string;
   readonly frameJson?: string;
   readonly fitJson?: string;
   /** 🌐️⛰️ GIS 3D terrain style/source descriptor, consumed by `🗺️WorldTerrainLayer`. */

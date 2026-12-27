@@ -242,7 +242,7 @@ impl HeadlessWorkspace {
                 let head = stamped_head(&entries);
                 (
                     entries,
-                    RevisionStamp { artifact_id: artifact_id.to_string(), head_edit_id: head, cursor: cursor.to_string() },
+                    RevisionStamp { artifact_id: artifact_id.to_string(), head_edit_id: head, cursor: cursor.to_string(), line: revision_line(patch["activeAlternativeId"].as_str(), &fold.trunk) },
                     cursor,
                     patch["canUndo"] == true,
                     patch["canRedo"] == true,
@@ -273,7 +273,7 @@ impl HeadlessWorkspace {
                 let applied_count = fold.applied.len() as u64;
                 (
                     entries,
-                    RevisionStamp { artifact_id: artifact_id.to_string(), head_edit_id: fold.applied.last().cloned().unwrap_or_default(), cursor: applied_count.to_string() },
+                    RevisionStamp { artifact_id: artifact_id.to_string(), head_edit_id: fold.applied.last().cloned().unwrap_or_default(), cursor: applied_count.to_string(), line: revision_line(fold.alternative.as_deref(), &fold.trunk) },
                     applied_count,
                     !fold.applied.is_empty(),
                     !fold.redo.is_empty(),
@@ -747,6 +747,10 @@ fn stamped_head(entries: &[Value]) -> String {
     semio_framework::kernel::history_head_edit_id(entries.iter().map(|entry| (entry["seq"].as_u64().unwrap_or_default(), entry["editId"].as_str(), entry["applied"] == true)))
 }
 
+fn revision_line(active: Option<&str>, trunk: &str) -> Option<String> {
+    active.filter(|line| *line != trunk).map(str::to_owned)
+}
+
 #[cfg(test)]
 mod head_tests {
     use super::*;
@@ -757,6 +761,9 @@ mod head_tests {
         let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/📖️shell-reads/🔣️.json")).unwrap();
         for case in fixture["heads"].as_array().unwrap() {
             assert_eq!(stamped_head(case["upserts"].as_array().unwrap()), case["head"].as_str().unwrap(), "{}", case["name"]);
+        }
+        for case in fixture["revisionLines"].as_array().unwrap() {
+            assert_eq!(revision_line(case["active"].as_str(), case["trunk"].as_str().unwrap()).as_deref(), case["line"].as_str(), "{}", case["name"]);
         }
     }
 }

@@ -8,12 +8,12 @@ use semio_plugin::Fault;
 use semio_s_plugin_block::BlockRepresentation;
 use semio_s_plugin_puzzle_assembly::delivery::{download, mesh_bytes, part_name};
 pub use semio_s_plugin_puzzle_assembly::{AssemblyFormat, Exported};
-use semio_s_plugin_puzzle_assembly::{export_assembly, import_part, Piece};
+use semio_s_plugin_puzzle_assembly::{export_assembly, import_mesh_part, import_part, Piece};
 pub use semio_s_plugin_puzzle_assembly::delivery::{language, upload, Upload};
 pub use semio_s_plugin_puzzle_assembly::{Language, Loss, LossKind};
 
 /// 📁️ What the file picker and a drop take.
-pub const IMPORT_EXTENSIONS: [&str; 5] = [".json", ".zip", ".txt", ".glb", ".gltf"];
+pub const IMPORT_EXTENSIONS: [&str; 8] = [".json", ".zip", ".txt", ".glb", ".gltf", ".obj", ".stl", ".ply"];
 /// 📏️ The largest file an import takes.
 pub const IMPORT_FILE_BYTES: usize = 4 * 1024 * 1024;
 /// 🧮️ That file as a base64 `data:` URL.
@@ -52,7 +52,11 @@ pub const PART_URL_BYTES: usize = 1_000_000;
 
 /// 📥️ One glTF or GLB file as a new representation with an id none of `existing` holds.
 pub fn part_representation(file_name: &str, bytes: &[u8], existing: &[&str]) -> Result<BlockRepresentation, Refusal> {
-    let mesh_url = import_part(bytes).map_err(|_| Refusal::Unreadable)?;
+    let extension = file_name.rsplit_once('.').map(|(_, extension)| extension).unwrap_or_default();
+    let mesh_url = match AssemblyFormat::from_extension(extension) {
+        Some(format @ (AssemblyFormat::Obj | AssemblyFormat::Stl | AssemblyFormat::Ply)) => import_mesh_part(bytes, format),
+        _ => import_part(bytes),
+    }.map_err(|_| Refusal::Unreadable)?;
     if mesh_url.len() > PART_URL_BYTES {
         return Err(Refusal::PartTooLarge);
     }
@@ -172,13 +176,18 @@ pub fn raw_bytes(payload: &str) -> Result<Vec<u8>, Refusal> {
     if payload.len() > IMPORT_PAYLOAD_BYTES {
         return Err(Refusal::TooLarge);
     }
-    let Some(rest) = payload.strip_prefix("data:") else { return Ok(payload.as_bytes().to_vec()) };
-    let (header, body) = rest.split_once(',').ok_or(Refusal::Unreadable)?;
-    if header.ends_with(";base64") {
-        semio_framework_io_base64::base64_standard_decode(body.trim()).map_err(|_| Refusal::Unreadable)
+    let bytes = if let Some(rest) = payload.strip_prefix("data:") {
+        let (header, body) = rest.split_once(',').ok_or(Refusal::Unreadable)?;
+        if header.ends_with(";base64") {
+            semio_framework_io_base64::base64_standard_decode(body.trim()).map_err(|_| Refusal::Unreadable)?
+        } else {
+            body.as_bytes().to_vec()
+        }
     } else {
-        Ok(body.as_bytes().to_vec())
-    }
+        payload.as_bytes().to_vec()
+    };
+    if bytes.len() > IMPORT_FILE_BYTES { return Err(Refusal::TooLarge); }
+    Ok(bytes)
 }
 
 /// 🔍️ The content of one opened or dropped file, within the size limit.
@@ -186,7 +195,14 @@ pub fn opened(name: &str, payload: &str) -> Result<Upload, Refusal> {
     if payload.len() > IMPORT_PAYLOAD_BYTES {
         return Err(Refusal::TooLarge);
     }
-    upload(name, payload).ok_or(Refusal::Unreadable)
+    let extension = name.rsplit_once('.').map(|(_, extension)| extension).unwrap_or_default();
+    if matches!(AssemblyFormat::from_extension(extension), Some(AssemblyFormat::Obj | AssemblyFormat::Stl | AssemblyFormat::Ply)) {
+        return raw_bytes(payload).map(Upload::Part);
+    }
+    let opened = upload(name, payload).ok_or(Refusal::Unreadable)?;
+    let len = match &opened { Upload::Document(text) => text.len(), Upload::Archive(bytes) | Upload::Part(bytes) => bytes.len() };
+    if len > IMPORT_FILE_BYTES { return Err(Refusal::TooLarge); }
+    Ok(opened)
 }
 
 /// 🎛️ The `format` argument of the export command, shared by both editors.

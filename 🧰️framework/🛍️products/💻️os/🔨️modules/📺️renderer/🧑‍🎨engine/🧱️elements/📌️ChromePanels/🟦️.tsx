@@ -165,15 +165,25 @@ export function ShellRouteNotFoundPage({ path, onHome }: { readonly path: string
 export function PluginRecoveryPanel({
   pluginId,
   quarantined,
+  started = true,
   onRestart,
   onDisable,
 }: {
   readonly pluginId: string;
   readonly quarantined: boolean;
+  readonly started?: boolean;
   readonly onRestart: () => void;
   readonly onDisable: () => void;
 }) {
   const site = React.useContext(ShellSiteContext);
+  if (!started)
+    return (
+      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-double p-double text-center" role="alert" data-plugin-recovery={pluginId} data-plugin-start-failed="">
+        <p className="text-sm font-medium">{shellLabel("ui.plugins.recovery.startTitle")}</p>
+        <p className="max-w-prose text-sm text-muted-foreground">{shellLabel("ui.plugins.recovery.startFailed")}</p>
+        <Button icon="rotate-ccw" text={shellLabel("ui.plugins.recovery.reloadPage")} onClick={() => window.location.reload()} />
+      </div>
+    );
   const message = quarantined ? shellLabel("ui.plugins.recovery.quarantined") : shellLabel("ui.plugins.recovery.crashed");
   if (site) return <ShellSiteRecovery navigation={site} pluginId={pluginId} />;
   return (

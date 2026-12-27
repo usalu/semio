@@ -1,5 +1,6 @@
 import {expect,test} from "bun:test";
 import cases from "./control-cases.json" with {type:"json"};
+import numericLimits from "./numeric-limits.json" with {type:"json"};
 import {parseIfc4x3Step,writeIfc4x3Step,writeIfc4x3StepChunks} from "../step.ts";
 
 const name="FILE_NAME('a','',(''),(''),'','','');",description="FILE_DESCRIPTION(('test'),'2;1');",schema="FILE_SCHEMA(('IFC4X3_ADD2'));";
@@ -36,4 +37,8 @@ test("neutral Part21 ignored characters and print directives retain semantic tex
  for(const row of cases.lexical){const graph=await parseIfc4x3Step(envelope(row.data));expect(graph.entities[0]!.name).toBe(row.nameAfter);expect(graph.entities[0]!.args[0]).toEqual(row.binary?{kind:"binary",value:row.binary}:{kind:"string",value:row.value!});expect(await parseIfc4x3Step(await writeIfc4x3Step(graph))).toEqual(graph);}
  const damaged=envelope("#1=IFCLABEL(\r\n?\t);");try{await parseIfc4x3Step(damaged);throw new Error("refusal expected");}catch(error){expect(error).toHaveProperty("offset",damaged.indexOf("?"));}
  await expect(parseIfc4x3Step(envelope("#1=IFCLABEL('\uD800\n\uDC00');"))).rejects.toHaveProperty("code","step.string");
+});
+
+test("numeric admission vectors stop at the configured scan boundary",async()=>{
+ for(const row of numericLimits.cases){const source=envelope(`#1=A(${row.prefix}${"0".repeat(row.digits)}${row.suffix});`),start=source.indexOf("#1=A(")+5;try{await parseIfc4x3Step(source,{maxNumericCodeUnits:4096});throw new Error("refusal expected");}catch(error){expect(error).toHaveProperty("code","step.numericLimit");expect((error as {offset:number}).offset).toBeLessThanOrEqual(start+4097);}}
 });

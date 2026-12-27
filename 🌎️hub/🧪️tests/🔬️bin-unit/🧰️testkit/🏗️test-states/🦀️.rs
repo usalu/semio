@@ -44,6 +44,8 @@ pub async fn test_state_with_directory(dir: std::path::PathBuf, directory: Sqlit
     let rebootstrap = Arc::new(VerifiedRebootstrapSource::new(directory.clone(), artifact_cas.clone()));
     let socket_binding_gates = Arc::new(SocketBindingGatesV1::default());
     let artifact_creation_commit_authority = Arc::new(HubArtifactCreationCommitAuthorityV1 { directory: directory.clone(), gates: socket_binding_gates.clone() });
+    let catalog_generation = Arc::new(semio_hub_state::HubCatalogGenerationV1::default());
+    let (catalog_current, _) = semio_hub_state::HubCatalogCurrentV1::bind(catalog_generation.clone());
     HubState {
         tracer: Tracer::disabled(),
         route_metrics: Arc::default(),
@@ -52,14 +54,10 @@ pub async fn test_state_with_directory(dir: std::path::PathBuf, directory: Sqlit
         artifact_cas,
         directory,
         rebootstrap,
-        artifact_authority: None,
-        verified_catalog: None,
-        artifact_creation: None,
+        catalog_generation: Some(catalog_generation),
+        catalog_current,
         artifact_creation_commit_authority,
         artifact_creation_tasks: Arc::new(ArtifactCreationHttpTaskOwnerV1::new()),
-        gis_map_binding: None,
-        inference_runtime: None,
-        openable_catalog: None,
         artifact_publication,
         artifact_maintenance: ArtifactCasMaintenanceSupervisor::disabled(),
         check_ins: Arc::new(DocumentCheckInJobs::default()),
@@ -124,6 +122,8 @@ pub async fn lag_test_state(directory_capacity: usize, fanout_capacity: usize) -
     let rebootstrap = Arc::new(VerifiedRebootstrapSource::new(directory.clone(), artifact_cas.clone()));
     let socket_binding_gates = Arc::new(SocketBindingGatesV1::default());
     let artifact_creation_commit_authority = Arc::new(HubArtifactCreationCommitAuthorityV1 { directory: directory.clone(), gates: socket_binding_gates.clone() });
+    let catalog_generation = Arc::new(semio_hub_state::HubCatalogGenerationV1::default());
+    let (catalog_current, _) = semio_hub_state::HubCatalogCurrentV1::bind(catalog_generation.clone());
     HubState {
         tracer: Tracer::disabled(),
         route_metrics: Arc::default(),
@@ -132,14 +132,10 @@ pub async fn lag_test_state(directory_capacity: usize, fanout_capacity: usize) -
         artifact_cas,
         directory,
         rebootstrap,
-        artifact_authority: None,
-        verified_catalog: None,
-        artifact_creation: None,
+        catalog_generation: Some(catalog_generation),
+        catalog_current,
         artifact_creation_commit_authority,
         artifact_creation_tasks: Arc::new(ArtifactCreationHttpTaskOwnerV1::new()),
-        gis_map_binding: None,
-        inference_runtime: None,
-        openable_catalog: None,
         artifact_publication,
         artifact_maintenance: ArtifactCasMaintenanceSupervisor::disabled(),
         check_ins: Arc::new(DocumentCheckInJobs::default()),

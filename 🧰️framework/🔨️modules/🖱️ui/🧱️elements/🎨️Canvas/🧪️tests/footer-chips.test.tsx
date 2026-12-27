@@ -66,13 +66,13 @@ describe("canvas bottom edge chips", () => {
     expect(footer.parentElement?.contains(row)).toBe(false);
   });
 
-  it("keeps the open bottom panel cap in the footer band", () => {
+  it("anchors the open bottom and top-left panel caps to their chrome bands", () => {
     const bottom = chromeHostedOpenPanelPositionStyle("bottom-right") as Record<string, unknown>;
     expect(bottom.bottom).toBe("calc(-1 * var(--footer-band-height))");
     expect(bottom.maxHeight).toBe("calc(100% + var(--footer-band-height))");
     expect(bottom["--panel-header-height"]).toBe("var(--footer-band-height)");
     const top = chromeHostedOpenPanelPositionStyle("top-left") as Record<string, unknown>;
-    expect(top.top).toBe("calc(-1 * var(--navbar-band-height))");
+    expect(top.top).toBe("calc(-1 * var(--navbar-leading-band, var(--navbar-band-height)))");
   });
 
   it.each(panelAnchors)("keeps %s panels above the canvas publishing only its own occupied box, never window space", (anchor) => {

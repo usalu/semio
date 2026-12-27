@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "source": "123;",
+      "digits": 3,
+      "offset": 3
+    },
+    {
+      "source": "1\n2\t3;",
+      "digits": 3,
+      "offset": 5
+    },
+    {
+      "source": "\n\t;",
+      "digits": 0,
+      "offset": 2
+    },
+    {
+      "source": "0\r\n09;",
+      "digits": 3,
+      "offset": 5
+    }
+  ]
+}

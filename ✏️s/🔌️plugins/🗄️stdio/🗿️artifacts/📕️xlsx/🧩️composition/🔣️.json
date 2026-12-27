@@ -171,8 +171,10 @@
       "prefix": ""
     }
   ],
+  "runtimeHost": "stdio-office",
   "nativeFactories": [
     {
+      "owner": "stdio-office",
       "factoryId": "stdio.native.xlsx.v1",
       "definitionPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/📜️artifact-definition.json",
       "protocolPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio"

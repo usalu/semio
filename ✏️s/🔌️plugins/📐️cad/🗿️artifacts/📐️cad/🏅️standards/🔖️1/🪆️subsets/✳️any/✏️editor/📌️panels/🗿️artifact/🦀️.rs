@@ -210,9 +210,7 @@ pub fn references_for<'a>(document: &'a CadSnapshot, model_definition_id: &str) 
     document.references_by_model_definition_id.get(model_definition_id).map_or(&[][..], |rows| rows.as_slice())
 }
 
-/// 🕹️ Only the app-owned reference-overlay selection is resolved here — mesh object selection is
-/// the framework-owned `"cad"` domain the built tree is bound to (`PanelTreeBuilder::interaction_domain`),
-/// which marks object rows by their raw ids itself.
+/// 🕹️ Resolves app-owned Artifact selection. The tree's framework-owned CAD domain marks object rows separately.
 pub fn document_tree_selected_ids(document: &CadSnapshot, runtime: &CadPlayRuntime) -> UiAssemblyResult<Option<UiFixedList<String>>> {
     if let (Some(model_definition_id), Some(reference_id)) = (runtime.selected_reference_model_definition_id.as_deref(), runtime.selected_reference_id.as_deref()) {
         let mut ids = UiFixedList::default();
@@ -300,13 +298,20 @@ pub fn build_document_tree(envelope: &CadPlayView, labels: &CadLabels, windows: 
         builder = builder.window_section(windows, "cad-play-document.planes", Some(ui_label(labels.construction_planes.as_str())?), true, &document.construction_planes, |plane| construction_plane_tree_item(plane, &document.layers, labels))?;
     }
     builder = builder.window_section(windows, "cad-play-document.nodes", Some(ui_label(labels.nodes.as_str())?), true, &document.nodes, |node| node_tree_item(node, shown.iter().flatten().filter(|object| object.styling.node.as_ref() == Some(&node.id)).count(), labels))?;
-    if let Some(ids) = document_tree_selected_ids(document, &envelope.runtime)? {
-        builder = builder.selected(ids)?;
-    }
     if let Some(ids) = document_tree_highlighted_ids(document, &envelope.runtime)? {
         builder = builder.highlighted(ids)?;
     }
-    builder.build()
+    let mut tree = builder.build()?;
+    if let Some(ids) = document_tree_selected_ids(document, &envelope.runtime)? {
+        for row in tree.children.iter_mut().flat_map(|section| section.children.iter_mut()) {
+            if ids.iter().any(|id| id == row.key.as_str()) {
+                if let ui::Component::TreeItem(props) = &mut row.component {
+                    props.selected = Some(true);
+                }
+            }
+        }
+    }
+    Ok(tree)
 }
 //#endregion 🔖️Render
 

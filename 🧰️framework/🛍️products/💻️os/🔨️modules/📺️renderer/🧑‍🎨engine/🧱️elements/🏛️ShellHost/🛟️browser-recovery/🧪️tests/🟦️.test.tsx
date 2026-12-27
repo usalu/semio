@@ -10,7 +10,7 @@ import stopped from "./🔣️stopped.json";
 const copies = (bytes?: Uint8Array) => ({ read: async () => bytes, write: async () => undefined });
 const folder = { read: async () => new Uint8Array([1]), list: async () => [{ documentId: "older" }] } as unknown as BrowserFolderV1;
 const panel = (locale: string, more: { onForget?: (id: string) => void; reload?: () => void; copy?: Uint8Array } = {}) =>
-  render(<BrowserRecoveryPanelV1 folder={folder} path="/@browser/x" appId="s.cad.cad" open={null} onForget={more.onForget ?? (() => undefined)} onRestore={() => undefined} copies={copies(more.copy)} locale={locale} reload={more.reload ?? (() => undefined)} />);
+  render(<BrowserRecoveryPanelV1 folder={folder} path="/@browser/x" appId="s.cad.cad" open={null} onForget={more.onForget ?? (() => undefined)} onRestore={async () => true} copies={copies(more.copy)} locale={locale} reload={more.reload ?? (() => undefined)} />);
 
 describe("recovery without a server", () => {
   afterEach(() => {
@@ -56,7 +56,7 @@ describe("recovery without a server", () => {
     const written: [string, number][] = [];
     let version = 0;
     const reading = { read: async () => new Uint8Array([++version]) } as unknown as BrowserFolderV1;
-    render(<BrowserRecoveryKeeperV1 folder={reading} path="/@browser/x" appId="s.cad.cad" open={{ documentId: "one", saved: true }} onForget={() => undefined} onRestore={() => undefined} copies={{ read: async () => undefined, write: async (key, bytes) => void written.push([key, bytes[0]!]) }} />);
+    render(<BrowserRecoveryKeeperV1 folder={reading} path="/@browser/x" appId="s.cad.cad" open={{ documentId: "one", saved: true }} onForget={() => undefined} onRestore={async () => true} copies={{ read: async () => undefined, write: async (key, bytes) => void written.push([key, bytes[0]!]) }} />);
     await vi.advanceTimersByTimeAsync(RECOVERY_HEALTHY_MS);
     expect(written).toEqual([]);
     await vi.advanceTimersByTimeAsync(RECOVERY_HEALTHY_MS);

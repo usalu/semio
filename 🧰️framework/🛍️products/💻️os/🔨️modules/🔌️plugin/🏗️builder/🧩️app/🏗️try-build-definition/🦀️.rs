@@ -32,6 +32,11 @@ impl AppBuilder {
                 return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} terminology_document for {} must contain non-empty segments", self.id, terminology_id)));
             }
         }
+        if !self.utility_groups.is_empty() {
+            if let Some(group) = self.utilities.iter().filter_map(|utility| utility.group.as_ref()).find(|group| !self.utility_groups.contains_key(group.as_str())) {
+                return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} names utility groups but not the group {}", self.id, group)));
+            }
+        }
         if !(!self.window_kinds.is_empty()) {
             return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} must declare at least one window kind", self.id)));
         }
@@ -541,6 +546,7 @@ impl AppBuilder {
             default_layout: self.default_layout,
             terminologies: self.terminologies,
             terminology_breadcrumbs: self.terminology_breadcrumbs,
+            utility_groups: self.utility_groups,
             introduction: self.introduction,
             tutorials: self.tutorials,
             dialogs: self.dialogs,

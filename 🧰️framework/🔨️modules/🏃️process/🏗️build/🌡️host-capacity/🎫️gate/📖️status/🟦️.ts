@@ -184,11 +184,9 @@ export function readGrants(directory:string,now:number,policy:HostCapacityPolicy
 /** 🪞️ Charges an adopted row only when no exact, positively observed explicit owner covers it. */
 export function retainChargedHostGrantsV1(rows:readonly HostGrantV1[],startOf:(pid:number)=>number|undefined,exactStartOf:(pid:number)=>number|undefined=startOf):HostGrantV1[]{
  const owner=(grant:HostGrantV1):string|undefined=>Number.isSafeInteger(grant.bootAtMs)&&grant.bootAtMs>0&&Number.isSafeInteger(grant.pid)&&grant.pid>0&&Number.isSafeInteger(grant.startMs)&&grant.startMs>0?`${grant.bootAtMs}:${grant.pid}:${grant.startMs}`:undefined;
- const starts=new Map<number,number|undefined>();
- const live=(grant:HostGrantV1):boolean=>{if(!starts.has(grant.pid)){try{starts.set(grant.pid,startOf(grant.pid));}catch{starts.set(grant.pid,undefined);}}return starts.get(grant.pid)===grant.startMs;};
- const explicit=new Set(rows.filter(grant=>grant.operation!=="unadmitted-run"&&grant.lentSinceMs===undefined&&grant.foreign===undefined&&owner(grant)!==undefined&&live(grant)).map(owner));
  const exactStarts=new Map<number,number|undefined>();
  const exact=(row:HostGrantV1)=>{if(!exactStarts.has(row.pid)){try{exactStarts.set(row.pid,exactStartOf(row.pid));}catch{exactStarts.set(row.pid,undefined);}}return exactStarts.get(row.pid)===row.startMs;};
+ const explicit=new Set(rows.filter(grant=>grant.operation!=="unadmitted-run"&&grant.lentSinceMs===undefined&&grant.foreign===undefined&&owner(grant)!==undefined&&exact(grant)).map(owner));
  const largest=new Map<string,HostGrantV1>();
  for(const row of rows){const key=owner(row);if(row.operation==="unadmitted-run"&&row.foreign===undefined&&row.priority==="lent"&&row.retainReservation===true&&row.lentSinceMs===undefined&&key!==undefined&&exact(row)){const prior=largest.get(key);if(!prior||prior.reservedMegabytes<row.reservedMegabytes)largest.set(key,row);}}
  return rows.filter(grant=>{const key=owner(grant);if(grant.operation==="unadmitted-run"&&grant.foreign===undefined&&grant.priority==="lent"&&grant.retainReservation===true&&grant.lentSinceMs===undefined&&key!==undefined&&exact(grant))return !explicit.has(key)&&largest.get(key)===grant;return grant.operation!=="unadmitted-run"||grant.foreign!==undefined||grant.lentSinceMs!==undefined||key===undefined||!explicit.has(key);});

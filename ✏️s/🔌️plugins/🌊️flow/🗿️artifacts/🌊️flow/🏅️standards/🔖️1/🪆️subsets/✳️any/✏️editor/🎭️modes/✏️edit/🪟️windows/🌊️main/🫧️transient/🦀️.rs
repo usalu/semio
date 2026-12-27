@@ -7,6 +7,8 @@ use crate::playbook::GenerationPlayState;
 pub struct FlowWindowTransient {
     pub generation_json: String,
     pub duplicate_widget_progress_json: String,
+    pub preview_outline_anchor: String,
+    pub preview_outline_offset: u64,
 }
 
 impl FlowWindowTransient {
@@ -16,7 +18,7 @@ impl FlowWindowTransient {
     }
 }
 
-semio_framework_value::artifact_retire_struct!(FlowWindowTransient { generation_json, duplicate_widget_progress_json });
+semio_framework_value::artifact_retire_struct!(FlowWindowTransient { generation_json, duplicate_widget_progress_json, preview_outline_anchor, preview_outline_offset });
 
 semio_plugin::transient_root! {
     state: FlowWindowTransient,
@@ -28,7 +30,7 @@ semio_plugin::transient_root! {
     payload_schema: "flow.windowtransient",
     envelope: "s.flow.flow.windowtransient",
     extension: "flowwindowtransient",
-    fields: { generation_json: String, duplicate_widget_progress_json: String },
+    fields: { generation_json: String, duplicate_widget_progress_json: String, preview_outline_anchor: String, preview_outline_offset: u64 },
 }
 
 semio_plugin::window_transient_owners! {
@@ -39,5 +41,6 @@ semio_plugin::window_transient_owners! {
         FlowGenerationsWindowTransientOwner => crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_GENERATIONS,
         FlowFormWindowTransientOwner => crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_GENERATE_FORM,
         FlowPreviewWindowTransientOwner => crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_GENERATE_PREVIEW,
+        FlowShapePreviewWindowTransientOwner => crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_PREVIEW,
     },
 }

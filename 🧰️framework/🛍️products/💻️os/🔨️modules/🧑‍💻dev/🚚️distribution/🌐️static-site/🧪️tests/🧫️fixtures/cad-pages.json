@@ -1,8 +1,9 @@
 {
   "host": "cad.semio-tech.com",
   "documentStorage": "application",
-  "versioned": { "stableRoots": ["cad-assets"] },
+  "versioned": { "stableRoots": ["cad-assets"], "releaseRoots": ["cad-assets/🏗️modelDefinitions"] },
   "invalidStableRoots": ["", ".", "..", ".git", "/cad-assets", "cad-assets/", "assets/model", "assets\\model", "C:assets", " assets", "assets ", "assets.", "assets*", "assets\n"],
+  "invalidReleaseRoots": ["", ".", "assets", "/cad-assets/model", "cad-assets/", "cad-assets/../model", "cad-assets//model", "cad-assets\\model", "C:assets/model"],
   "panes": ["cad"],
   "languages": ["en", "de"],
   "required": [

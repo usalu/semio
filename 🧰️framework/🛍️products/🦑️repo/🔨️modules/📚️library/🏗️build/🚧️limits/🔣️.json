@@ -50,7 +50,8 @@
         "arm64": ["target_arch=aarch64", "target_pointer_width=64"],
         "x64": ["target_arch=x86_64", "target_pointer_width=64"]
       },
-      "wasm": ["debug_assertions", "panic=abort", "target_arch=wasm32", "target_os=wasi", "target_family=wasm", "target_env=p2", "target_endian=little", "target_pointer_width=32", "target_has_atomic=32", "target_has_atomic=64", "target_has_atomic=ptr"]
+      "wasm": ["debug_assertions", "panic=abort", "target_arch=wasm32", "target_os=wasi", "target_family=wasm", "target_env=p2", "target_endian=little", "target_pointer_width=32", "target_has_atomic=32", "target_has_atomic=64", "target_has_atomic=ptr"],
+      "browser": ["debug_assertions", "panic=abort", "target_arch=wasm32", "target_os=unknown", "target_family=wasm", "target_env=", "target_vendor=unknown", "target_endian=little", "target_pointer_width=32", "target_has_atomic=32", "target_has_atomic=64", "target_has_atomic=ptr"]
     }
   },
   "predict": {
@@ -172,5 +173,7 @@
   "store": {
     "directory": ["v1", "origins"],
     "memoryFile": "memory.json"
-  }
+  },
+ "gate": { "sinceMinutes": 60 },
+ "references": { "prefix": "semio_", "workspaces": ["Cargo.toml", "🧰️framework/Cargo.toml", "🌎️hub/Cargo.toml"], "maximumDependants": 64 }
 }

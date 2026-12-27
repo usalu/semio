@@ -67,7 +67,13 @@ pub fn decode_glb(bytes: &[u8]) -> Result<GltfSnapshot, String> {
         let clen = u32::from_le_bytes(bytes[pos..pos + 4].try_into().unwrap()) as usize;
         let ctype: [u8; 4] = bytes[pos + 4..pos + 8].try_into().unwrap();
         pos += 8;
-        if pos + clen > bytes.len() {
+        if clen % 4 != 0 {
+            return Err("glb: chunk length is not a multiple of 4".into());
+        }
+        if json_chunk.is_none() && &ctype != CHUNK_TYPE_JSON {
+            return Err("glb: the first chunk is not the JSON chunk".into());
+        }
+        if clen > bytes.len() - pos {
             return Err("glb: chunk length overruns container".into());
         }
         let chunk = &bytes[pos..pos + clen];

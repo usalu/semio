@@ -248,3 +248,23 @@ fn twenty_appended_saves_leave_at_most_four_edits_to_replay() {
         std::fs::remove_dir_all(folder).unwrap();
     });
 }
+/// 🧷️ LAW: what a save answers is what a read of the folder gives, so the hash told to the watcher is the hash of the stored archive and
+/// the actor never takes its own write for a foreign change: after a full record, after appended records and after a head.
+#[test]
+fn a_save_answers_the_archive_the_folder_then_reads() {
+    semio_framework_async::block_on(async {
+        let folder = std::path::PathBuf::from(std::env::var("SEMIO_TEST_ARTIFACT_DIR").expect("owned output")).join(format!("answered-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let storage = FolderEventLogStorage::new(folder.clone());
+        let state = b"state".to_vec();
+        for (edits, head) in [(1, false), (2, false), (3, true), (4, false), (4, false), (5, true)] {
+            let carrier = semio_os_spr::DocumentArchivePack { parent_pack: b"genesis".to_vec(), parent_spr: sealed(edits, head.then_some(state.as_slice())).await, members: Vec::new() };
+            let archive = semio_os_spr::encode_document_archive_bytes(&carrier).unwrap();
+            let answered = storage.append_archive_history("a", "schema", &archive).await.unwrap();
+            assert_eq!(storage.read_archive("a").await.unwrap(), Some(answered.clone()), "{edits} edits");
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            assert_eq!(storage.read_archive("a").await.unwrap(), Some(answered), "{edits} edits, after everything that follows the save");
+        }
+        std::fs::remove_dir_all(folder).unwrap();
+    });
+}

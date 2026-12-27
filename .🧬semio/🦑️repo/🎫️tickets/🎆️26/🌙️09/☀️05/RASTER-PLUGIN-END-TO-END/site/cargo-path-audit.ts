@@ -5,6 +5,7 @@ const root = resolve(process.argv[2] ?? ".");
 const requested = ["Cargo.toml", "🧰️framework/Cargo.toml", "🌎️hub/Cargo.toml"].map(name => join(root, name));
 const pending = new Map(requested.map(path => [path, new Set(["workspace"])]));
 const observed = new Set<string>();
+const manifests = new Map<string, Manifest>();
 const missing = new Map<string, Set<string>>();
 
 type Manifest = {
@@ -42,6 +43,7 @@ while (pending.size) {
       return;
     }
     const manifest = Bun.TOML.parse(await readFile(path, "utf8")) as Manifest;
+    manifests.set(path, manifest);
     const directory = dirname(path);
     if (manifest.package?.workspace !== undefined) add(resolve(directory, manifest.package.workspace, "Cargo.toml"), path);
     for (const member of manifest.workspace?.members ?? []) {
@@ -57,8 +59,34 @@ while (pending.size) {
   }));
 }
 
+const missingWorkspaceDependencies: { manifest: string; workspace: string; dependency: string }[] = [];
+for (const [file, manifest] of manifests) {
+  let owner = manifest.workspace ? file : undefined;
+  if (manifest.package?.workspace !== undefined) owner = resolve(dirname(file), manifest.package.workspace, "Cargo.toml");
+  if (owner === undefined) {
+    for (let parent = dirname(dirname(file)); parent !== dirname(parent); parent = dirname(parent)) {
+      const candidate = join(parent, "Cargo.toml");
+      if (manifests.get(candidate)?.workspace !== undefined) {
+        owner = candidate;
+        break;
+      }
+    }
+  }
+  if (owner === undefined) continue;
+  const dependencies = manifests.get(owner)?.workspace?.dependencies ?? {};
+  for (const table of [manifest, ...Object.values(manifest.target ?? {})]) {
+    for (const kind of ["dependencies", "dev-dependencies", "build-dependencies"]) {
+      for (const [name, value] of Object.entries((table[kind] as Table) ?? {})) {
+        if (typeof value !== "object" || value === null || !("workspace" in value) || value.workspace !== true) continue;
+        if (!(name in dependencies)) missingWorkspaceDependencies.push({ manifest:relative(root,file), workspace:relative(root,owner), dependency:name });
+      }
+    }
+  }
+}
+
 console.log(JSON.stringify({
   checked: observed.size,
+  missingWorkspaceDependencies,
   missing: [...missing].map(([path, origins]) => ({path:relative(root,path), from:[...origins].map(origin=>relative(root,origin))})),
 }, null, 2));
-process.exitCode = missing.size > 0 ? 1 : 0;
+process.exitCode = missing.size > 0 || missingWorkspaceDependencies.length > 0 ? 1 : 0;

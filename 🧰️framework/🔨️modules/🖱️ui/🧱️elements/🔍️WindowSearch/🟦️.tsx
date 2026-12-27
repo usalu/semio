@@ -204,7 +204,7 @@ export function isWindowSearchTypingTarget(t: EventTarget | null): boolean {
 /** 🔐️ True when printable keys should route to the active window search action (skip other text fields). */
 export function shouldRouteKeysToWindowSearch(t: EventTarget | null): boolean {
   if (isWindowSearchTypingTarget(t)) return false;
-  if (t instanceof Element && t.closest(KEY_OWNING_LAYER_SELECTOR)) return false;
+  if (t instanceof Element && t.closest(`${KEY_OWNING_LAYER_SELECTOR},${PANEL_SELECTOR}`)) return false;
   const searchField = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
   const active = document.activeElement;
   if (searchField && (active === searchField || searchField.contains(active))) return false;
@@ -355,7 +355,7 @@ export const SEARCH_LINE_RELEASE_EVENT_V1 = "ui-search-line-release";
 const SEARCH_LINE_DRAFT_EVENT_V1 = "ui-search-line-draft";
 
 /** ✍️ Puts `text` into the typed line, so it leads before the program has echoed it; without a mounted line it goes to the program alone. */
-function writeSearchDraft(input: SearchInput, text: string): void {
+export function writeSearchDraft(input: SearchInput, text: string): void {
   const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
   if (field) field.dispatchEvent(new CustomEvent(SEARCH_LINE_DRAFT_EVENT_V1, { bubbles: true, detail: { text, publish: true } }));
   else input.onChange?.(text);
@@ -383,6 +383,8 @@ export interface SearchProps extends SearchSpec {
 
 const ENGAGEMENT_VIEWPORT_SELECTOR = "[data-engagement-viewport]";
 const KEY_OWNING_LAYER_SELECTOR = '[role="dialog"],[role="alertdialog"],[role="menu"]';
+/** 🗄️ Side panels and the narrow sheet never open the window's typed line; a tool's own option keys still act from there. */
+const PANEL_SELECTOR = '[data-slot="panel"],[data-slot="mobile-panel-content"]';
 const INTERACTIVE_CONTROL_SELECTOR = 'button,a[href],select,summary,[role="button"],[role="menuitem"],[role="tab"],[role="option"],[role="checkbox"],[role="radio"],[role="switch"],[role="slider"],[role="combobox"],[role="treeitem"],[role="gridcell"]';
 
 /** 🎯️ Classifies a keydown target for {@link engagementKeyCommand}; the empty action line counts as window chrome, so keys keep acting after it took the focus. */
@@ -404,6 +406,7 @@ export function routeEngagementKey(search: SearchSpec | undefined, event: Pick<K
   const command = engagementKeyCommand({ sessionActive: Boolean(search.sessionActive), draft: abandoned ? "" : field?.value || input.value || "", options: search.possibles ?? [], surface: engagementKeySurface(event.target), overrides }, event);
   if (!command) return null;
   if (command.kind === "draft") {
+    if (event.target instanceof Element && event.target.closest(PANEL_SELECTOR)) return null;
     if (event.target instanceof HTMLInputElement && event.target.closest('[data-slot="search"]')) return null;
     writeSearchDraft(input, command.text);
   } else if (command.kind === "submit") {

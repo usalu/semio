@@ -98,16 +98,17 @@ export function limitsCratesOfV1(root:string,path:string,ports:LimitsCratePortsV
  return found;
 }
 
-/** 🧭️ The cfg sets a crate is measured under: the running platform and wasm32. The values are the ones `rustc --print cfg` reports for the matching targets, values unquoted as the compiler admission writes them; a set carries the default features of the crate. */
+/** 🧭️ The cfg sets a crate is measured under: the running platform, wasm32 (the WASI component) and browser (wasm32-unknown-unknown, where `not(target_env = "p2")` code is compiled). The values are the ones `rustc --print cfg` reports for the matching targets, values unquoted as the compiler admission writes them; a set carries the default features of the crate. */
 export function limitsCfgSetsV1(features:readonly string[],platform:string=process.platform,architecture:string=process.arch):readonly Readonly<{name:string;cfg:readonly string[]}>[]{
  const set=rules.cfg,platforms=set.platforms as Readonly<Record<string,readonly string[]>>,architectures=set.architectures as Readonly<Record<string,readonly string[]>>,feature=features.map(name=>`feature=${name}`);
  return [
   {name:"host",cfg:[...set.common,...platforms[platform]??[],...architectures[architecture]??[],...feature]},
   {name:"wasm32",cfg:[...set.wasm,...feature]},
+  {name:"browser",cfg:[...set.browser,...feature]},
  ];
 }
 
-/** 🔢️ The largest closure of a crate: every entry (test, example and bench targets and the library test harness with cfg `test`, the others under host and wasm32)  read by the compiler admission's own source closure (`readRustSourceClosureV1`, the counter of the gate, `activeLines` per file summed), the maximum kept. Read-only limits leave compiler-generated references pending for compiler dep-info qualification. Undefined when the crate has no readable entry. */
+/** 🔢️ The largest closure of a crate: every entry (test, example and bench targets and the library test harness with cfg `test`, the others under host, wasm32 and browser)  read by the compiler admission's own source closure (`readRustSourceClosureV1`, the counter of the gate, `activeLines` per file summed), the maximum kept. Read-only limits leave compiler-generated references pending for compiler dep-info qualification. Undefined when the crate has no readable entry. */
 export async function limitsMeasureCrateV1(root:string,crate:LimitsCrateV1,ports:LimitsCratePortsV1={}):Promise<LimitsClosureV1|undefined>{
  const read=async(path:string)=>{
   ports.signal?.throwIfAborted();

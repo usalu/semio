@@ -310,8 +310,12 @@ members = [
     "🧩️compositions/🗄️stdio/🗃️apps/🪟️bmp/🪪️registration/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️dwg-owner/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🧩️extensions/🎬️video/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🧩️extensions/🎬️video/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/🎵️media/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/🎵️media/🧩️component/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🧩️extensions/📄️documents/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🧩️extensions/📄️documents/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/🏠️bim/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/🏠️bim/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/💼️office/📦️packages/🦀️rust",
@@ -896,11 +900,13 @@ semio-s-artifact-norm-vdi3805 = { path = "../✏️s/🔌️plugins/📕️norm/
 semio-hub-stdio-text = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔤️text/📦️packages/🦀️rust" }
 semio-hub-stdio-image = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🖼️image/📦️packages/🦀️rust" }
 semio-hub-stdio-media = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🎵️media/📦️packages/🦀️rust" }
+semio-hub-stdio-video = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🎬️video/📦️packages/🦀️rust" }
 semio-hub-stdio-cad = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🛠️cad/📦️packages/🦀️rust" }
 semio-hub-stdio-bim = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🏠️bim/📦️packages/🦀️rust" }
 semio-hub-stdio-mesh = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/📦️packages/🦀️rust" }
 semio-hub-stdio-pdf = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/📦️packages/🦀️rust" }
 semio-hub-stdio-office = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/💼️office/📦️packages/🦀️rust" }
+semio-hub-stdio-documents = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📄️documents/📦️packages/🦀️rust" }
 semio-hub-stdio-semio = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🧿️semio/📦️packages/🦀️rust" }
 semio-hub-stdio-binary = { path = "../🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔢️binary/📦️packages/🦀️rust" }
 semio-hub-gis = { path = "../🌎️hub/🧩️compositions/🌍️gis/📦️packages/🦀️rust" }

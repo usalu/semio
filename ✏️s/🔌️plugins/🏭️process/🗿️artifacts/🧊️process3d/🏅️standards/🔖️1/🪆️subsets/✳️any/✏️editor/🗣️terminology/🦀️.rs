@@ -7,6 +7,7 @@ semio_ui_locale::app_labels! {
     pub struct Process3dLabels {
         stock: native_en "Stock", native_de "Rohteil", reuse_en "Stock", reuse_de "Rohteil";
         steps: native_en "Steps", native_de "Schritte", reuse_en "Steps", reuse_de "Schritte";
+        engagement_hint: native_en "back, forward, all", native_de "zurück, vorwärts, alle", reuse_en "back, forward, all", reuse_de "zurück, vorwärts, alle";
         select: native_en "Select", native_de "Auswählen", reuse_en "Select", reuse_de "Auswählen";
         cut: native_en "Cut", native_de "Schnitt", reuse_en "Cut", reuse_de "Schnitt";
         drill: native_en "Drill", native_de "Bohrung", reuse_en "Drill", reuse_de "Bohrung";

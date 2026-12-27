@@ -527,6 +527,7 @@ pub struct EventRouter {
     pub(super) control_border: f32,
     pub(super) control_gap: f32,
     pub(super) tree_drag_handle_press: Option<NodeId>,
+    pub(super) row_action_sweep: Option<super::row_action_sweep::RowActionSweep>,
     /// 🎒️ Per-node `DragPayload` a `Press` capture on that node may promote into, set via
     /// `set_drag_payload`.
     pub(super) drag_payloads: BTreeMap<NodeId, DragPayload>,

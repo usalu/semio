@@ -46,28 +46,13 @@ pub fn shell_sync_pill_text(pill: ShellSyncPill, is_de: bool) -> String {
 
 //#endregion 🚦️SyncPill
 //#region ActionPanelAndUtilities
-/// 🧰️ Resolves the utilities a window kind presents in the utility bar — the utility mirror of
-/// {@link semio_framework::resolve_window_actions}: explicit `window_kind.utilities` refs in declared
-/// order, plus any app utility referenced by no window kind (an "orphan" appearing on every window — the
-/// scoping fallback that prevents blank utility bars mid-migration, Architecture Decision 8).
+/// 🧰️ Resolves only this window's utility references, once each in declaration order.
 pub fn resolve_window_utilities<'a>(app: &'a AppDefinition, window_kind: &semio_framework::WindowKindDefinition) -> Vec<&'a semio_framework::UtilityDefinition> {
-    use std::collections::HashSet;
-    let referenced: HashSet<&str> = app.window_kinds.iter().flat_map(|window| window.utilities.iter().map(|utility_ref| utility_ref.as_str())).collect();
-    let mut resolved: Vec<&'a semio_framework::UtilityDefinition> = Vec::new();
-    let mut seen: HashSet<&str> = HashSet::new();
-    for utility_ref in &window_kind.utilities {
-        if let Some(utility) = app.utilities.iter().find(|utility| utility.id == utility_ref.as_str()) {
-            if seen.insert(utility.id.as_str()) {
-                resolved.push(utility);
-            }
-        }
-    }
-    for utility in &app.utilities {
-        if !referenced.contains(utility.id.as_str()) && seen.insert(utility.id.as_str()) {
-            resolved.push(utility);
-        }
-    }
-    resolved
+    let mut seen = std::collections::HashSet::new();
+    window_kind.utilities.iter()
+        .filter(|reference| seen.insert(reference.as_str()))
+        .filter_map(|reference| app.utilities.iter().find(|utility| utility.id == reference.as_str()))
+        .collect()
 }
 
 //#region 🔀️ChromeParity

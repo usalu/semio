@@ -6,6 +6,7 @@ import type { PickedFileFlowPortV1, PickedFileTaskV1 } from "../📂️picked-fi
 /** 🪢️ What an Open file gesture does instead of showing the new document: keep it open beside the asking one and run `action` on the program that asked, with the address of the kept one. */
 export type NaturalBindV1 = Readonly<{ action: string; extensions: readonly string[] }>;
 
+
 /** 🧾️ Reads the hidden `bindAction` and `extensions` arguments of the Open file verb; without both it is a plain open. */
 export function naturalBindV1(args: unknown): NaturalBindV1 | null {
   const { bindAction, extensions } = (typeof args === "object" && args !== null ? args : {}) as Readonly<{ bindAction?: unknown; extensions?: unknown }>;

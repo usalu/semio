@@ -1,13 +1,15 @@
 /** 📏️ A document that is getting full or has become too large to save, against the archive codec, the command pages and the worker's status events. */
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
+import Ajv from "ajv";
+import memberCases from "../../../../📡️spr/🧵️channel/📦️archive/🧪️tests/🧫️fixtures/📏️member-bytes.json" with { type: "json" };
 import { GUEST_HOST_ANSWER_CEILING_BYTES } from "@semio-tech/framework-trace/memory";
 import { createShardCommandIngressPages } from "@semio-tech/framework/actor/shard-client/wire";
-import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
+import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES, decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { handleDocumentEventMessage } from "../../🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts";
 import { OpenWithPromptHostV1 } from "../../🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.tsx";
 import { deriveSavedStateV1, saveFailureTextV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts";
-import { archiveExcessV1, DOCUMENT_FILLING_LABEL_V1, DocumentFillWatchV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, SAVED_MEMBER_MAXIMUM_BYTES_V1, documentFillingTextV1, encodeSavableArchiveV1, SAVED_DOCUMENT_MAXIMUM_BYTES_V1, tellDocumentFillingV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+import { archiveExcessV1, DOCUMENT_FILLING_LABEL_V1, DocumentFillWatchV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, documentFillingTextV1, encodeSavableArchiveV1, SAVED_DOCUMENT_MAXIMUM_BYTES_V1, tellDocumentFillingV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
 
 const archive = (bytes: number) => ({ parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(bytes), members: [] });
 
@@ -26,11 +28,15 @@ describe("the size of a saved document", () => {
 
   it("applies the member bound just below and just above it, before and after encoding", () => {
     const holding = (bytes: number) => ({ parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(1), members: [{ ordinal: 0, reference: { artifact_id: "a", artifact_kind: "b", standard: "c", subset: "d" }, owner: { parent: { artifact_id: "e", artifact_kind: "f", standard: "g", subset: "h" }, slot: "i", child_id: "a" }, envelope_pack: new Uint8Array(bytes) }] }) as unknown as Parameters<typeof archiveExcessV1>[0];
-    expect(archiveExcessV1(holding(SAVED_MEMBER_MAXIMUM_BYTES_V1))).toBeNull();
-    const excess = archiveExcessV1(holding(SAVED_MEMBER_MAXIMUM_BYTES_V1 + 1))!;
-    expect(excess).toEqual({ part: "member", bytes: SAVED_MEMBER_MAXIMUM_BYTES_V1 + 1, maximumBytes: SAVED_MEMBER_MAXIMUM_BYTES_V1 });
-    expect(encodeSavableArchiveV1(holding(SAVED_MEMBER_MAXIMUM_BYTES_V1 + 1))).toBeNull();
-    expect(documentTooLargeTextV1("import", excess, "a.zip", "en")).toBe("“a.zip” was not opened. A part of it takes 1.01 MiB; a part can be at most 1 MiB.");
+    const oracle = new Ajv({ strict: true }).compile({ type: "integer", maximum: DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES });
+    for (const { bytes, allowed } of memberCases.cases) {
+      expect(oracle(bytes)).toBe(allowed);
+      expect(archiveExcessV1(holding(bytes)) === null).toBe(allowed);
+    }
+    const excess = archiveExcessV1(holding(DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES + 1))!;
+    expect(excess).toEqual({ part: "member", bytes: DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES + 1, maximumBytes: DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES });
+    expect(encodeSavableArchiveV1(holding(DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES + 1))).toBeNull();
+    expect(documentTooLargeTextV1("import", excess, "a.zip", "en")).toBe("“a.zip” was not opened. A part of it takes 4.01 MiB; a part can be at most 4 MiB.");
   });
 
   it("applies the document bound to encoded bytes and words the size and the limit", () => {
@@ -47,7 +53,7 @@ describe("the size of a saved document", () => {
       while (encodeSavableArchiveV1(make(bytes + 1)) !== null) bytes += 1;
       return make(bytes);
     };
-    const member = { ordinal: 0, reference: { artifact_id: "a", artifact_kind: "b", standard: "c", subset: "d" }, owner: { parent: { artifact_id: "e", artifact_kind: "f", standard: "g", subset: "h" }, slot: "i", child_id: "a" }, envelope_pack: new Uint8Array(SAVED_MEMBER_MAXIMUM_BYTES_V1) };
+    const member = { ordinal: 0, reference: { artifact_id: "a", artifact_kind: "b", standard: "c", subset: "d" }, owner: { parent: { artifact_id: "e", artifact_kind: "f", standard: "g", subset: "h" }, slot: "i", child_id: "a" }, envelope_pack: new Uint8Array(DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES) };
     const atLimit = [largest(archive), largest((bytes) => ({ parent_pack: new Uint8Array(bytes), parent_spr: new Uint8Array(1), members: [] })), { parent_pack: new Uint8Array(1), parent_spr: new Uint8Array(1), members: [member] } as unknown as Document];
     for (const document of atLimit) {
       const saved = encodeSavableArchiveV1(document)!;
@@ -64,7 +70,7 @@ describe("the size of a saved document", () => {
     expect(declared(folder, "ARCHIVE_BYTES")).toBeGreaterThanOrEqual(SAVED_DOCUMENT_MAXIMUM_BYTES_V1);
     expect(declared(`${wgpu}/🪝️window-actions/📎️local-folders/📥️restore.rs`, "NATIVE_FOLDER_ARCHIVE_REOPEN_MAXIMUM_BYTES")).toBeGreaterThanOrEqual(SAVED_DOCUMENT_MAXIMUM_BYTES_V1);
     expect(source(`${wgpu}/📂️doc-open/🎨️theme-file-import-and-accessibility/🗂️kept-open.rs`)).toContain("let limit = protocol::channel::archive_schema::DOCUMENT_ARCHIVE_MAXIMUM_BYTES;");
-    expect(declared("../../../../🏪️store/📦️codec/🧬️owned-schema/📄️decode-page-state-and-authority/🦀️.rs", "DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES")).toBe(SAVED_MEMBER_MAXIMUM_BYTES_V1);
+    expect(source("../../../../🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs")).toContain("document_archive_member_extent_allowed(bytes)");
   });
 
   it("asks to view read-only as a question without options", async () => {

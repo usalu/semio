@@ -79,6 +79,7 @@ describe("the shell's mounts", () => {
     expect(host).toMatch(/<LocalDocumentsDialogV1 [^\n]*request=\{documentsView\}/u);
     expect(host).toMatch(/<CurrentDocumentNameV1 [^\n]*renameCurrentDocument\(\)/u);
     expect(host).toContain("useDocumentTitleV1(ownsPage, brand?.windowTitle ?? activeAppTitle, currentDocument.name)");
+    expect(source("🎮️focus-and-input", "🟦️.tsx")).toMatch(/return \{\s*panel, activeAppTitle,/u);
   });
 
   it("leaves the page title to the one that names the document", () => {

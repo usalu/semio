@@ -697,14 +697,20 @@ pub struct ExtensionActivation {
 }
 
 pub enum KernelRequest {
+    /// 🔍️ Checks the exact component before publishing a replacement without activating an app.
+    PreflightComponent { owner: CreateAppRequestOwner, component_sha256: [u8; 32], expected_bytes: Option<u64>, generation: Option<Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>> },
     CreateApp {
         owner: CreateAppRequestOwner,
         purpose: ActorInstanceOpenPurpose,
+        component_sha256: Option<[u8; 32]>,
+        generation: Option<Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>,
     },
     /// 🧩️ Activates a runtime-installed extension beside a live parent WITHOUT re-creating the parent; answered as `KernelOutcome::Created(instance)`, where `instance` is the extension's own instance id (its surfaces and its close address it like any app instance; `DestroyApp` retires it).
     ActivateExtension {
         owner: CreateAppRequestOwner,
         activation: ExtensionActivation,
+        component_sha256: Option<[u8; 32]>,
+        generation: Option<Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>,
     },
     DestroyApp {
         owner: Arc<KernelCloseSubmission>,
@@ -759,7 +765,7 @@ pub fn kernel_request_interleavable(request: &KernelRequest, busy: u32) -> bool 
     match request {
         KernelRequest::Exchange { instance, .. } | KernelRequest::AdvanceRetained { instance, .. } | KernelRequest::AdvanceProductReplay { instance } | KernelRequest::ExchangeCommands { instance, .. } => *instance != busy,
         KernelRequest::MountProductReplay { owner } | KernelRequest::RetireProductReplay { owner } => owner.instance != busy,
-        KernelRequest::CreateApp { .. } | KernelRequest::ActivateExtension { .. } | KernelRequest::AcknowledgeJobProgress { .. } => true,
+        KernelRequest::CreateApp { .. } | KernelRequest::PreflightComponent { .. } | KernelRequest::ActivateExtension { .. } | KernelRequest::AcknowledgeJobProgress { .. } => true,
         KernelRequest::DestroyApp { .. } | KernelRequest::CloseRealm { .. } | KernelRequest::RetireProductReplayRefusal { .. } | KernelRequest::CloseRejectedCommandBuild { .. } | KernelRequest::CloseRejectedEvents { .. } => false,
     }
 }
@@ -769,7 +775,7 @@ impl KernelRequest {
         match self {
             Self::ExchangeCommands { driver, .. } => (driver.remaining_pages(), driver.remaining_bytes()),
             Self::CloseRejectedCommandBuild { owner, .. } => (owner.remaining_pages(), owner.remaining_bytes()),
-            Self::ActivateExtension { .. } => (0, 0),
+            Self::ActivateExtension { .. } | Self::PreflightComponent { .. } => (0, 0),
             Self::CreateApp { purpose, .. } => (0, match purpose {
                 ActorInstanceOpenPurpose::Ordinary => 0,
                 ActorInstanceOpenPurpose::NaturalSource { declaration, .. } =>

@@ -2,6 +2,15 @@
 
 Phase B starts only after "tree compiles" **and** the joint check that mounts the byte-file reference. Guides land before fonts. `S` = `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any`, `ST` = `…/🪆️subsets/🧱️structure`, `E` = `S/✏️editor`, `F` = `🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font`, `H` = `…/🖍️drawing/🔨️modules/🏠️host/🧰️owned`.
 
+## Round of 2026-12-24
+
+**Failures first:** no Rust compiled. The retained inverse and decision of `replaceTextFont` are written by mirroring `replaceTextPath` and need the retained-authority laws.
+
+- `explicit-mutation-arms` had two wrong edits: it replaced `_=>None` of two `match self.phase` with event names, which cannot compile. Removed (40 edits).
+- History law `🔤️replace-text-font/🧪️tests/🕰️history`: do, undo, redo, another author's edit of the same text; TypeScript green, Rust mounted by `fonts-phase-b`.
+- `🧱️byte-reference` test 6 (`fixture.urls`): the test file (23 Dec 22:01) is newer than its fixture (15:26) and neither was ever committed. The peer's fixture half has not arrived; nothing changed.
+- Scripts: `split-crates` still needed, repaired; `list-operations` still needed, was only stopped by the split; `multi-user-wide` partly superseded, reduced. Earlier copies in `🗃️done-lists/`.
+
 ## Shipped roots and explicit mutation arms (2026-12-23)
 
 **Failures first:** `list-operations` no longer applies after `explicit-mutation-arms`: it anchors on three catch-alls the list replaces (twice in `🔀️rebase/🦀️.rs`: `_=>PublicationStep::Keep(index)` and the `own` filter; once the `matches!` list in `🪜️candidate-step`). Its owner has to anchor on the explicit arms and add its events to them; until then the checker stops that script and does not check it. Nothing compiled.

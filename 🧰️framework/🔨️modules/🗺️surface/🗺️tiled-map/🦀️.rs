@@ -64,9 +64,7 @@ const MAX_MAP_TILE_CACHE_ENTRIES: usize = 512;
 mod editing;
 pub use editing::*;
 use editing::{feature_opacity, feature_paint};
-#[path = "📍️spatial-index/🦀️.rs"]
-mod spatial_index;
-use spatial_index::*;
+use tiled_map_model::spatial_index::*;
 #[path = "🏷️overlay-layout/🦀️.rs"]
 mod overlay_layout;
 use overlay_layout::*;

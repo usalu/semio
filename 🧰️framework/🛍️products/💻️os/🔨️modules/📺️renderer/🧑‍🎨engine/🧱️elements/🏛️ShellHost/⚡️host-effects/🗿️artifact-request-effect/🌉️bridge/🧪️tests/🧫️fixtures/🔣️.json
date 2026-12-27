@@ -262,5 +262,43 @@
       ],
       "destroyed": 1
     }
-  ]
+  ],
+  "titles": {
+    "label": {
+      "native": {
+        "en": "Note",
+        "de": "Notiz"
+      },
+      "reuse": {
+        "en": "Record",
+        "de": "Beleg"
+      }
+    },
+    "cases": [
+      {
+        "locale": "en",
+        "terminology": "native",
+        "kind": "s.note.note",
+        "expected": "Note"
+      },
+      {
+        "locale": "de",
+        "terminology": "native",
+        "kind": "s.note.note",
+        "expected": "Notiz"
+      },
+      {
+        "locale": "de",
+        "terminology": "reuse",
+        "kind": "s.note.note",
+        "expected": "Beleg"
+      },
+      {
+        "locale": "en",
+        "terminology": "native",
+        "kind": "missing.kind",
+        "expected": "missing.kind"
+      }
+    ]
+  }
 }

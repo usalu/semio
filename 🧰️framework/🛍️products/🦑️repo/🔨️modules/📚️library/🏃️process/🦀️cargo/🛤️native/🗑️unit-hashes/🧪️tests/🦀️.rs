@@ -1372,8 +1372,9 @@ fn pruning_the_entry_index_agrees_with_the_python_oracle_and_removes_lost_dead_a
         for digest in row["present"].as_array().unwrap() { let store = semio_framework_repo_cas_reclaim::Store::new(&cas); let path = store.object_path(digest.as_str().unwrap()); std::fs::create_dir_all(path.parent().unwrap()).unwrap(); std::fs::write(path, b"x").unwrap(); }
         for digest in row["packed"].as_array().into_iter().flatten() { let store = semio_framework_repo_cas_reclaim::Store::new(&cas); let path = store.object_path(digest.as_str().unwrap()); std::fs::create_dir_all(path.parent().unwrap()).unwrap(); std::fs::write(format!("{}.z", path.display()), b"x").unwrap(); }
         let store = semio_framework_repo_cas_reclaim::Store::new(&cas);
-        let got = prune::references(&row["entry"]).is_none_or(|digests| prune::lost(&store, &digests));
-        assert_eq!(json!(got), *expect, "{}", row["name"]);
+        let got = prune::why(&store, &row["entry"]).map_or(serde_json::Value::Null, |cause| json!({"cause": cause.cause, "role": cause.role, "digest": cause.digest}));
+        assert_eq!(got, *expect, "{}", row["name"]);
+        assert_eq!(got, row["why"], "{}", row["name"]);
         std::fs::remove_dir_all(&cas).ok();
     }
     let root = scratch("prune-root");
@@ -1391,6 +1392,11 @@ fn pruning_the_entry_index_agrees_with_the_python_oracle_and_removes_lost_dead_a
     assert_eq!(pruned, prune::Pruned { entries: 2, temporary: 1 });
     assert!(directory.join("1.json").exists() && !directory.join("2.json").exists() && !directory.join("3.json").exists());
     assert!(!emptied.exists(), "an emptied entry directory goes");
+    let record: serde_json::Value = serde_json::from_str(std::fs::read_to_string(root.join("y").join("losses.jsonl")).unwrap().trim()).unwrap();
+    assert_eq!((record["pruner"].as_str(), record["removed"].as_u64()), (Some("native"), Some(2)));
+    let mut losses = record["losses"].as_array().unwrap().clone();
+    losses.sort_by_key(|row| row["entry"].as_str().map(str::to_owned));
+    assert_eq!(losses, vec![json!({"entry": "e/ab/key1/2.json", "cause": "missing", "role": "output", "digest": "b".repeat(64), "again": false}), json!({"entry": "e/ab/key1/3.json", "cause": "unreadable", "role": null, "digest": null, "again": false})]);
     std::fs::remove_dir_all(&root).ok();
     std::fs::remove_dir_all(&cas).ok();
 }

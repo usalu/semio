@@ -48,3 +48,18 @@ test("the products charge quotes its ceiling minus every held persistent State c
  expect(repositoryCacheArtifactBytesV1("products",33284947968,[])).toBe(33284947968);
  expect(repositoryCacheArtifactBytesV1("graph",5367660544,rows)).toBe(5367660544);
 });
+
+test("whole retirement recovers only existing charges through removal-only custody when over quota",async()=>{
+ const source=readFileSync(resolve(import.meta.dir,"../🟦️.ts"),"utf8"),tree=ts.createSourceFile("reservation.ts",source,ts.ScriptTarget.Latest,true),names=["repositoryCacheLaneReservationsV1","repositoryCacheRetirementReservationsV1"],declarations=names.map(name=>tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name)!.getText(tree).replace(/^export /u,"")),code=ts.transpileModule(declarations.join("\n")+";return repositoryCacheRetirementReservationsV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const database=new Database(":memory:");try{for(const kind of ["artifact-publication","compiler-workspace"]){
+  const row={id:"original",owner:"repository:graph-store",kind,phase:"committed",bytes:100},expected=database.query("SELECT json_extract(?1,'$.id') AS id").get(JSON.stringify(row)) as {id:string},ordinary={name:"ordinary"},removal={name:"removal"},image={root:"/graph",port:ordinary,recheck:async()=>{}},control={},calls:string[]=[];
+  const bindings={checkResourceLeaseControl:()=>{},chargeContextV1:()=>({policy:{}}),nativeRecomputableRetirementVerdictV1:()=>"admitted",refuseCachingV1:()=>Error("invalid"),removalOnlyNativeStoragePortV1:(port:unknown)=>{expect(port).toBe(ordinary);return removal;},observeNativeStorageStateV1:async({port}:any)=>{expect(port).toBe(removal);return{allocations:[row]};},recoverNativeStorageReservationV1:async({port,id}:any)=>{expect(port).toBe(removal);expect(id).toBe(expected.id);calls.push("recover");return{allocation:row,recheck:async()=>{}};},repositoryCacheStoreReservationV1:async(_w:unknown,_id:unknown,_image:unknown,_control:unknown,existing:boolean,removalOnly:boolean)=>{expect(existing).toBe(true);expect(removalOnly).toBe(true);calls.push("recover");return{allocation:row};}};
+  const run=new Function(...Object.keys(bindings),code)(...Object.values(bindings));expect((await run("/workspace","graph",image,control))[0].allocation.id).toBe(expected.id);expect(calls).toEqual(["recover"]);
+ }}finally{database.close();}
+});
+
+test("retirement recognizes only the authentic removal-only refinement of its original port",async()=>{
+ const {removalOnlyNativeStoragePortV1,isNativeStorageRemovalPortOfV1}=await import("../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️port/🟦️.ts");
+ const calls:string[]=[],original={measure:async(_b:unknown,r:{mode:string})=>{calls.push(r.mode);}} as any,other={...original},narrow=removalOnlyNativeStoragePortV1(original);
+ expect(isNativeStorageRemovalPortOfV1(narrow,original)).toBe(true);expect(isNativeStorageRemovalPortOfV1(Object.create(original),original)).toBe(false);expect(isNativeStorageRemovalPortOfV1(narrow,other)).toBe(false);await narrow.measure!({} as any,{mode:"recheck",requestBytes:0},{} as any);expect(calls).toEqual(["reclaim"]);await expect(narrow.measure!({} as any,{mode:"reserve",requestBytes:1},{} as any)).rejects.toThrow();
+});

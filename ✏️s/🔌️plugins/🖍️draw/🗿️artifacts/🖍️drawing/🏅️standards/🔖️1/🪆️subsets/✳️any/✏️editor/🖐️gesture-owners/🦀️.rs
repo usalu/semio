@@ -98,7 +98,7 @@ impl DrawingInstanceOperationOwner {
 
     /// 🔀️ Whether the gesture under `key` outlives the document moving from `observed` to `live`: the same app instance, and
     /// no hit test or trace still reading the old geometry.
-    fn carries_over(&mut self, key: FixedOperationKey, observed: SceneIdentity, live: SceneIdentity) -> bool {
+    pub fn carries_over(&mut self, key: FixedOperationKey, observed: SceneIdentity, live: SceneIdentity) -> bool {
         observed.instance != 0 && observed.instance == live.instance && self.operations.get_mut(key).and_then(|owner| owner.session.as_ref()).is_some_and(|session| session.point_query.is_none() && session.trace_pointer.is_none())
     }
 
@@ -150,6 +150,7 @@ impl DrawingInstanceOperationOwner {
             if let Some(original) = payload.original.as_ref() {
                 let selection = original.interaction_state.selection.get(DRAWING_INTERACTION_DOMAIN).map(|selection| selection.ids.as_slice()).unwrap_or(&[]);
                 semio_s_artifact_draw_drawing_editor_tool::place_in_entered_group(original.snapshot.as_ref(), selection, emit);
+                semio_s_artifact_draw_drawing_mutations::admit_growth(original.snapshot.as_ref(), &emit.artifact_mutations)?;
             }
             let live = self.active.and_then(|(key, _)| self.operations.get_mut(key)).and_then(|owner| owner.session.as_mut()).and_then(|session| session.notice.take());
             emit.effects.extend(self.notice.take().or(live).map(|message| semio_plugin::Effect::Notify { message }));
@@ -217,6 +218,14 @@ impl DrawingInstanceOperationOwner {
         if session.tool.context().points_overflowed {
             self.abandon(live_key);
             return Err(Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.point-capacity"), "the fixed Drawing gesture point capacity was exceeded"));
+        }
+        if let DrawingCommand::CanvasPointerDown(press) = command {
+            if press.generation.is_none() && session.point_query.as_ref().is_none_or(|query| query.command_id != command.command_id()) {
+                session.point_query = None;
+                if ["pressing", "dragging"].iter().any(|state| session.tool.matches(state)) {
+                    let _ = session.cancel();
+                }
+            }
         }
         if let Some(query) = session.point_query.as_mut() {
             if query.command_id != command.command_id() {

@@ -578,14 +578,15 @@ test("a delegated reclaim refusal is structured, preserves completed owners and 
  }finally{sqlite.close();}
 });
 
-test("a store over its quota with a declared dedupe place makes the collection deduplicate, the dependency generations being one",()=>{
+test("only declared product places trigger deduplication",()=>{
  const declared=machinePolicyV1(),GIB=1024**3,totalBytes=20*GIB;
  const uses=(dependencies:number,rust:number)=>declared.stores.map(store=>({id:store.id,usedBytes:store.id==="dependencies"?dependencies:store.id==="rust"?rust:0,envelopeBytes:store.loose?null:64*GIB,evictableBytes:null}));
  const plan=(dependencies:number,rust:number)=>planMachineBudgetV1({totalBytes,hostFreeBytes:null,uses:uses(dependencies,rust)},declared);
  const dependencyPlan=plan(2*totalBytes,0);
- expect(declared.dedupe.some(target=>target.partition==="dependencies"&&target.directory==="j")).toBe(true);
+ expect(declared.dedupe.map(target=>target.id).sort()).toEqual(["bazel-outputs","bazel-workspaces","vite-products"]);
+ expect(declared.dedupe.every(target=>target.partition==="products")).toBe(true);
  expect(dependencyPlan.stores.find(store=>store.id==="dependencies")!.excessBytes).toBeGreaterThan(0);
- expect(cacheDedupePressedV1(dependencyPlan,declared)).toBe(true);
+ expect(cacheDedupePressedV1(dependencyPlan,declared)).toBe(false);
  expect(cacheDedupePressedV1(plan(0,0),declared)).toBe(false);
  expect(cacheDedupePressedV1(null,declared)).toBe(false);
  const rustOnly=plan(0,2*totalBytes);

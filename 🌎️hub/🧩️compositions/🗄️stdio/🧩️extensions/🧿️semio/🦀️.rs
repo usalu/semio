@@ -93,5 +93,7 @@ pub fn plugin() -> Result<Plugin<StdioSemioApps>, PluginAssemblyError> {
     builder = builder.registered::<semio_hub_stdio_semio_video_registration::SemioVideoViewerCreate>(semio_hub_stdio_semio_video_registration::semio_video_viewer_registration());
     builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_semio::definition()?.identity().as_str().into() });
     builder = builder.execution(ExecutionMode::Isolated).requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist contributed editor operations to the open document".into(), optional: false });
-    builder.try_build()
+    let mut plugin = builder.try_build()?;
+    plugin.manifest.tags = vec!["stdio".into(), "semio-artifacts".into()];
+    Ok(plugin)
 }

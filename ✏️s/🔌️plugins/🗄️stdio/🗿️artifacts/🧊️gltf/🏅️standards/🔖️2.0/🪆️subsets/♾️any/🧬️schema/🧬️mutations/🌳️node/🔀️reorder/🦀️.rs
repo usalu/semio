@@ -2,7 +2,6 @@
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::diff::*;
 use crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level::rejection_outcome;
 use crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::*;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfNode;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSnapshot;
 pub const ID: &str = "s.stdio.gltf.mutation.reorder-nodes.v1";
 pub const TOUCHED_PATHS: &[&str] = &["document/nodes"];
@@ -29,10 +28,11 @@ pub fn plan(p: &GltfReorderNodesPayload, base: &GltfSnapshot) -> Result<GltfDiff
     let mut diff = rewire(base, GltfTopLevelFamily::Nodes, &mut remap);
     let slot = diff.nodes.get_or_insert_with(Default::default);
     slot.modified.retain(|entry| p.order[entry.index] == entry.index);
+    slot.removed.retain(|index| p.order[*index] == *index);
+    slot.added.retain(|entry| p.order[entry.index] == entry.index);
     for (new, old) in p.order.iter().enumerate() {
         if new != *old {
-            let source = &base.document.nodes[*old];
-            let item = GltfNode { children: source.children.iter().filter_map(|child| remap(*child)).collect(), ..source.clone() };
+            let item = rewired_node(base, *old, &mut remap);
             slot.removed.push(*old);
             slot.added.push(GltfAdded { index: new, item });
         }

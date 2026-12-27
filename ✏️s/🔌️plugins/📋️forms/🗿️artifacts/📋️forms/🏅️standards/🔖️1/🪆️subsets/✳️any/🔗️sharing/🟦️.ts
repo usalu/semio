@@ -2,7 +2,7 @@
 import { answerError } from "../🧬️schema/✅️validation/🟦️.ts";
 import { type FormsDefinition } from "../🧬️schema/📝️definition/🟦️.ts";
 import type { FormQuestion } from "../🧬️schema/🧱️form-model/🟦️.ts";
-import { type FormsResponse } from "../🧬️schema/📨️response/🟦️.ts";
+import { formsResponseEqual, type FormsResponse } from "../🧬️schema/📨️response/🟦️.ts";
 import { defaultFormsJsonReadControl, formsDefinitionJsonText, formsJsonNumber, parseFormsJsonDefinition, parseFormsJsonResponse, parseFormsJsonValue, readFormsJsonText, type FormsJsonReadControl } from "../🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";
 
 export const SHARED_TITLE_MAXIMUM_CHARS = 512;
@@ -72,14 +72,10 @@ export async function readAnswerFile(text: string, control: FormsJsonReadControl
   }
 }
 
-const identical = (left: FormsResponse, right: FormsResponse): boolean => {
-  const text = (response: FormsResponse) => JSON.stringify([response.submittedAt, response.definitionVersion, response.answers], (_, value) => (typeof value === "bigint" ? `${value}n` : value));
-  return text(left) === text(right);
-};
-
 /** 🔀️ Adds the submissions the form does not hold; a held identity is never added twice and never overwritten. */
 export function mergeAnswers(held: readonly FormsResponse[], incoming: readonly FormsResponse[]): { added: FormsResponse[]; present: string[]; conflicting: string[] } {
-  const known = new Map(held.map((response) => [response.id, response]));
+  const known = new Map<string, FormsResponse>();
+  for (const response of held) if (!known.has(response.id)) known.set(response.id, response);
   const added: FormsResponse[] = [];
   const present: string[] = [];
   const conflicting: string[] = [];
@@ -88,7 +84,7 @@ export function mergeAnswers(held: readonly FormsResponse[], incoming: readonly 
     if (existing === undefined) {
       known.set(response.id, response);
       added.push(response);
-    } else (identical(existing, response) ? present : conflicting).push(response.id);
+    } else (formsResponseEqual(existing, response) ? present : conflicting).push(response.id);
   }
   return { added, present, conflicting };
 }

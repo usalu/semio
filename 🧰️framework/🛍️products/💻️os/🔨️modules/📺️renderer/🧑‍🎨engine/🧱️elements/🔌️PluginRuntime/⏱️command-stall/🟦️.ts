@@ -3,7 +3,12 @@
  * the cancelled turn rejects with `plugin.command-cancelled` and releases the lane, so every later input runs. A held
  * lane is therefore always visible and always escapable, never a silent hold (ticket 26/09/23 S15: a program whose turn
  * waited 20 s behind a busy main thread swallowed every later undo without a trace). The watch starts a turn's clock
- * when the lane STARTS the turn, so a command waiting its turn is never reported. */
+ * when the lane STARTS the turn, so a command waiting its turn is never reported.
+ *
+ * ⛔️ The guest owns the verdict while it still answers turns. The watch covers only what the guest cannot say: a command
+ * that returns no turn for `idleBoundMs` (its stage and progress move with every returned turn) is refused, however slow
+ * a moving one is. An expendable chrome note is refused at the stall bound, and every turn of a retired document at once.
+ * Each rejects like a cancelled turn, so the lane goes on. */
 
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import contract from "./🔣️.json" with { type: "json" };
@@ -38,6 +43,8 @@ export type CommandStallClockV1 = Readonly<{
 }>;
 
 export type CommandStallWatchV1 = Readonly<{
+  /** 🪦️ Refuses every watched turn of an actor whose document is retired. */
+  retire(actorId: string): void;
   /** 👂️ Runs `run` as one watched turn; rejects with {@link CommandCancelledErrorV1} when the person cancels it. */
   watch<T>(label: CommandStallLabelV1, run: () => Promise<T>): Promise<T>;
   /** ⏹️ Cancels a reported stall; `false` when it already settled. */
@@ -52,6 +59,7 @@ export function createCommandStallWatchV1(clock: CommandStallClockV1, boundMs: n
   let nextId = 0;
   let current: readonly CommandStallV1[] = [];
   const cancellers = new Map<number, () => void>();
+  const actors = new Map<number, string>();
   const listeners = new Set<() => void>();
   const publish = (next: readonly CommandStallV1[]): void => {
     current = next;
@@ -59,17 +67,35 @@ export function createCommandStallWatchV1(clock: CommandStallClockV1, boundMs: n
   };
   const forget = (id: number): void => {
     cancellers.delete(id);
+    actors.delete(id);
     if (current.some((stall) => stall.id === id)) publish(current.filter((stall) => stall.id !== id));
   };
   return Object.freeze({
     watch<T>(label: CommandStallLabelV1, run: () => Promise<T>): Promise<T> {
       nextId += 1;
       const stall: CommandStallV1 = Object.freeze({ ...label, id: nextId, startedAtMs: clock.now() });
-      const timer = clock.setTimer(() => {
+      const standing = () => `${stall.stage?.() ?? ""}|${stall.progress?.()?.done ?? ""}`;
+      const expendable = stall.commandId !== null && contract.expendableCommands.includes(stall.commandId);
+      let seen = "", still = 0;
+      const recheck = (): void => {
+        if (!cancellers.has(stall.id)) return;
+        const now = standing();
+        still = now === seen ? still + boundMs : 0;
+        seen = now;
+        if (still >= contract.idleBoundMs) {
+          console.warn(`[os-shell] command refused: ${stall.programId} ${stall.commandId ?? "interaction"} returned no turn on ${stall.actorId}'s lane for ${still} ms`);
+          cancellers.get(stall.id)!();
+        } else timer = clock.setTimer(recheck, boundMs);
+      };
+      let timer = clock.setTimer(() => {
         if (!cancellers.has(stall.id)) return;
         console.warn(`[os-shell] command stalled: ${stall.programId} ${stall.commandId ?? "interaction"} has held ${stall.actorId}'s lane for ${boundMs} ms (operation: ${stall.commandId ?? stall.operation ?? "unnamed"}, stage: ${stall.stage?.() ?? "unreported"})`);
+        if (expendable) return cancellers.get(stall.id)!();
         publish([...current, stall]);
+        seen = standing();
+        timer = clock.setTimer(recheck, boundMs);
       }, boundMs);
+      actors.set(stall.id, stall.actorId);
       const cancelled = new Promise<never>((_, reject) => cancellers.set(stall.id, () => reject(new CommandCancelledErrorV1(stall))));
       const settled = run();
       void settled.catch(() => undefined);
@@ -83,6 +109,9 @@ export function createCommandStallWatchV1(clock: CommandStallClockV1, boundMs: n
       if (!cancel) return false;
       cancel();
       return true;
+    },
+    retire(actorId: string): void {
+      for (const [id, owner] of [...actors]) if (owner === actorId) cancellers.get(id)?.();
     },
     stalls: () => current,
     subscribe(listener: () => void): () => void {

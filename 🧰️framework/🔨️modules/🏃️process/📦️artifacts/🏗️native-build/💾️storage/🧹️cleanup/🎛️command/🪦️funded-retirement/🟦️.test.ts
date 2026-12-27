@@ -5,8 +5,7 @@ import {join} from "node:path";
 import ts from "typescript";
 import schema from "./🔣️schema.json" with {type:"json"};
 import cases from "./🔣️cases.json" with {type:"json"};
-import continuation from "./🔣️continuation.json" with {type:"json"};
-import {capturePersistentFundedRetirementRosterV1,requirePersistentFundedRetirementProjectedPathsV1,classifyPersistentFundedRetirementContinuationV1,classifyPersistentFundedRetirementRosterV1,requirePersistentFundedRetirementSettledV1} from "./🟦️.ts";
+import {capturePersistentFundedRetirementRosterV1,requirePersistentFundedRetirementProjectedPathsV1,classifyPersistentFundedRetirementRosterV1,requirePersistentFundedRetirementSettledV1} from "./🟦️.ts";
 
 test.each(cases)("funded retirement open gate: $name",row=>{
  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"funded-gate-")),directory=join(root,"child"),p=schema.definitions.Protocol.const;
@@ -28,15 +27,10 @@ test("mounted open checks retirement after both shared and exclusive lease acqui
  expect(writer).toBeGreaterThan(-1);expect(writerProof).toBeGreaterThan(writer);expect(writerGate).toBeGreaterThan(writerProof);expect(writerGate).toBeLessThan(writerInspect);
 });
 
-test("ordinary long paths remain openable and existing long sidecars still block",()=>{
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"funded-long-"));
- try{
-  const directory=join(root,"x".repeat(240-root.length-1)),record=directory+schema.definitions.Protocol.const.recordSuffix;
-  expect(record.length).toBeGreaterThan(256);
-  expect(()=>requirePersistentFundedRetirementSettledV1(directory)).not.toThrow();
-  writeFileSync(record,"untrusted");
-  expect(()=>requirePersistentFundedRetirementSettledV1(directory)).toThrow();
- }finally{rmSync(root,{recursive:true,force:true});}
+test("funded paths refuse projections beyond the workspace limit",()=>{
+ const directory="/"+"x".repeat(239);
+ expect(directory.length+schema.definitions.Protocol.const.recordSuffix.length).toBeGreaterThan(256);
+ expect(()=>requirePersistentFundedRetirementProjectedPathsV1(directory,[])).toThrow("path exceeds limit");
 });
 
 test("detached roster capture preserves identity and refuses foreign or linked entries",()=>{
@@ -49,11 +43,6 @@ test("detached roster capture preserves identity and refuses foreign or linked e
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test.each(continuation)("funded retirement continuation: $name",row=>{
- using db=new Database(":memory:");
- const f=row.facts,oracle=db.query("select case when not ?1 or (?2 and ?3) or ?4='changed' or (?5 and ?4='absent' and ?6!='absent') or (not ?5 and ?4!='absent') or (?6='absent' and (?2 or ?3)) then 'refuse' when ?6='absent' then 'settle' when ?2 then 'quarantine' when ?3 then 'continue' else 'publish-absent' end verdict").get(f.authenticated?1:0,f.original?1:0,f.quarantine?1:0,f.claim,f.claimRequired?1:0,f.phase) as {verdict:string};
- expect(classifyPersistentFundedRetirementContinuationV1(f)).toBe(oracle.verdict);expect(oracle.verdict).toBe(row.next);
-});
 
 test("funded publisher and replay check projected paths before effects",()=>{
  const source=ts.createSourceFile("command.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true);

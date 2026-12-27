@@ -1,0 +1,25 @@
+{
+  "name": "portable-document-archive",
+  "magic": "SEMIOARC",
+  "version": 1,
+  "integer": "unsigned 32-bit little-endian",
+  "fields": [
+    "magic: 8 bytes",
+    "version: u8",
+    "archive length: u32",
+    "archive: bytes",
+    "file count: u32",
+    "files: repeated (reference length: u32, canonical UTF-8 semio-blob reference, byte length: u32, payload bytes)"
+  ],
+  "limits": {
+    "carrierBytes": 268435456,
+    "fileBytes": 134217728,
+    "fileCount": 1024
+  },
+  "invariants": [
+    "archive is a nonempty bounded nested document archive",
+    "reference is canonical and its declared size equals payload length",
+    "references and roots are unique",
+    "no trailing bytes"
+  ]
+}

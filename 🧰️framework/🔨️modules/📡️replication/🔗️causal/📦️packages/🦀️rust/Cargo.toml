@@ -21,6 +21,9 @@ workspace = true
 [lib]
 path = "🦀️.rs"
 
+[features]
+history-limit = []
+
 [dependencies]
 semio-framework-replication-codec = { path = "../../../⚙️codec/📦️packages/🦀️rust" }
 semio-framework-replication-edit = { path = "../../../🎮️mutation/✏️edit/📦️packages/🦀️rust" }

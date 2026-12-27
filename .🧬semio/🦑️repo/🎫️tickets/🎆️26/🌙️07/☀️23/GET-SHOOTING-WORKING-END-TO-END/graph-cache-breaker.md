@@ -1,0 +1,7 @@
+# Graph cache breaker diagnostic
+
+The unavailable owner outcome does not prove a distinct remote failure per look. fetchGraphEntryV1 returns unavailable without a request when the shared breaker has a down or denied marker and another process holds the probe. A first actual network error, timeout, denied response, or server error can therefore produce many local unavailable counts while local inference continues. The existing diagnostic aggregates these but discards the initiating cause.
+
+The graph fleet client now reports the existing typed refusal code and HTTP status when a real failure first opens a closed breaker. It does not emit endpoint, credentials, response body or exception text and does not change the breaker rules. Neutral fake-fetch vectors for network, timeout, 503 and 403 passed against a SQLite oracle (one test, twelve assertions; run 20261226T212316839Z-59990-j0vytr). The existing concurrent probe behavior passed its independent Python oracle (one test, 23 assertions; run 20261226T212244017Z-58162-dhuqtn).
+
+The already-running host is pinned and cannot emit the new diagnostic. Existing logs cannot recover the initiating network error, response status or timeout; a future fresh breaker opening under the promoted code, or contemporaneous server-side telemetry correlated by time, is required to identify the underlying cause. Response-body read errors remain represented as transport without a detailed opening cause. No cache, leases, active host or release was changed during this investigation.

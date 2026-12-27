@@ -58,7 +58,7 @@ Feature: Apply every registered glTF 2.0 mesh mutation to a real-world document
       | move-primitive | 🔺️primitive/🚚️move/⬅️before.gltf | {"mesh": 0, "primitive": 0, "position": 1} |
       | move-primitive-attribute | 🔤️primitive/🚚️move/⬅️before.gltf | {"mesh": 0, "primitive": 0, "semantic": "POSITION", "position": 2} |
       | reorder-accessors | 📐️accessor/🔀️reorder/⬅️before.gltf | {"order": [18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]} |
-      | reorder-meshs | 🕸️mesh/🔀️reorder/⬅️before.gltf | {"order": [2, 1, 0]} |
+      | reorder-meshes | 🕸️mesh/🔀️reorder/⬅️before.gltf | {"order": [2, 1, 0]} |
       | reorder-morph-target-attributes | 🎚️morph/🔀️reorder/⬅️before.gltf | {"mesh": 0, "primitive": 0, "target": 0, "order": ["NORMAL", "POSITION"]} |
       | reorder-morph-targets | 🧬️morph/🔀️reorder/⬅️before.gltf | {"mesh": 0, "primitive": 0, "order": [1, 0]} |
       | reorder-primitive-attributes | 🔤️primitive/🔀️reorder/⬅️before.gltf | {"mesh": 0, "primitive": 0, "order": ["TEXCOORD_0", "NORMAL", "POSITION"]} |
@@ -107,7 +107,7 @@ Feature: Apply every registered glTF 2.0 mesh mutation to a real-world document
       | move-primitive | 🔺️primitive/🚚️move/⬅️before.gltf | {"mesh": 0, "primitive": 0, "position": 1} | [{"kind": "move-primitive", "params": {"mesh": 0, "primitive": 1, "position": 0}}] | null |
       | move-primitive-attribute | 🔤️primitive/🚚️move/⬅️before.gltf | {"mesh": 0, "primitive": 0, "semantic": "POSITION", "position": 2} | [{"kind": "move-primitive-attribute", "params": {"mesh": 0, "primitive": 0, "semantic": "POSITION", "position": 0}}] | null |
       | reorder-accessors | 📐️accessor/🔀️reorder/⬅️before.gltf | {"order": [18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]} | [{"kind": "reorder-accessors", "params": {"order": [18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]}}] | null |
-      | reorder-meshs | 🕸️mesh/🔀️reorder/⬅️before.gltf | {"order": [2, 1, 0]} | [{"kind": "reorder-meshs", "params": {"order": [2, 1, 0]}}] | null |
+      | reorder-meshes | 🕸️mesh/🔀️reorder/⬅️before.gltf | {"order": [2, 1, 0]} | [{"kind": "reorder-meshes", "params": {"order": [2, 1, 0]}}] | null |
       | reorder-morph-target-attributes | 🎚️morph/🔀️reorder/⬅️before.gltf | {"mesh": 0, "primitive": 0, "target": 0, "order": ["NORMAL", "POSITION"]} | [{"kind": "reorder-morph-target-attributes", "params": {"mesh": 0, "primitive": 0, "target": 0, "order": ["POSITION", "NORMAL"]}}] | null |
       | reorder-morph-targets | 🧬️morph/🔀️reorder/⬅️before.gltf | {"mesh": 0, "primitive": 0, "order": [1, 0]} | [{"kind": "reorder-morph-targets", "params": {"mesh": 0, "primitive": 0, "order": [1, 0]}}] | null |
       | reorder-primitive-attributes | 🔤️primitive/🔀️reorder/⬅️before.gltf | {"mesh": 0, "primitive": 0, "order": ["TEXCOORD_0", "NORMAL", "POSITION"]} | [{"kind": "reorder-primitive-attributes", "params": {"mesh": 0, "primitive": 0, "order": ["POSITION", "NORMAL", "TEXCOORD_0"]}}] | null |

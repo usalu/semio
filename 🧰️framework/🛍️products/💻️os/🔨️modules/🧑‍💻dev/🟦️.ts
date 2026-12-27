@@ -1,3 +1,4 @@
+/// <reference path="./🖥️renderer/🌿️virtual/🟦️.d.ts" />
 // #region 🧲️Header
 /** 🖥️ OS dev runner — boots the Rust program framework with a selectable renderer. */
 // #endregion 🧲️Header
@@ -15,7 +16,6 @@ import { readEmbeddedSiteV1, selectPlaygroundVariantV1, siteExampleV1, siteNavig
 
 /** 🚀️ Boots the selected playground with its owner's browser contributions. */
 export async function bootFrameworkOsDev(options: { readonly catalogRows: PluginCatalogRowsV1; readonly variant: string; readonly admission: PluginCatalogAdmissionV1; readonly backboneWorkerFactory?: import("@semio-tech/framework-renderer-react").FrameworkOsBootExecution["backboneWorkerFactory"]; readonly documentServices?: import("@semio-tech/framework-renderer-react").FrameworkOsBootExecution["documentServices"]; readonly brands: readonly import("@semio-tech/framework").ShellBrand[]; readonly formatCatalog?: import("@semio-tech/framework-renderer-react").ShellHostPortsV1["formatCatalog"]; readonly samples?: import("@semio-tech/framework-renderer-react").ShellHostPortsV1["samples"]; readonly surfaceSessionFactories?: import("@semio-tech/framework-renderer-react").FrameworkOsBootOptions["surfaceSessionFactories"] }) {
-const renderer = import.meta.env.VITE_SEMIO_RENDERER ?? import.meta.env.SEMIO_RENDERER ?? "react";
 const rows = admitPluginCatalogV1(options.catalogRows, options.admission), catalog = pluginCatalogV1(rows);
 const site = typeof document === "undefined" ? undefined : readEmbeddedSiteV1(document);
 const variant = selectPlaygroundVariantV1({ built: options.variant, playgrounds: catalog.playgrounds, search: typeof window === "undefined" ? "" : window.location.search, site });
@@ -59,20 +59,8 @@ const defaults = {
 };
 
 if (typeof document !== "undefined" && document.getElementById("root") != null ) {
-  const plugins = boot.plugins;
-  if (renderer !== "wgpu") {
-    const [{ bootFrameworkOs }, { createFrameworkOsHostPortsV1 }] = await Promise.all([
-      import("@semio-tech/framework-renderer-react"),
-      import("./🪝️host-ports/🟦️.ts"),
-    ]);
-    return bootFrameworkOs({ catalog: rows, plugin: pluginFilter, plugins, surfaceSessionFactories: options.surfaceSessionFactories, appId, appRole, locks, defaults, brand, siteNavigation: site && siteNavigationV1(site) }, { backboneWorkerFactory: options.backboneWorkerFactory, documentServices: options.documentServices, hostPorts: createFrameworkOsHostPortsV1({ ...(options.formatCatalog === undefined ? {} : { formatCatalog: options.formatCatalog }), ...(options.samples === undefined ? {} : { samples: options.samples }) }) }).catch((error) => {
-      console.error("[TRACE] os-dev react boot failed", error);
-      throw error;
-    });
-  }
-  const { bootFrameworkOsWgpu } = await import("@semio-tech/framework-renderer-wgpu");
-  const mounted = await bootFrameworkOsWgpu({ catalog: rows, plugin: pluginFilter || undefined, appId, appRole, locks, defaults, brand: brand?.id, formatCatalog: options.formatCatalog }, { frameWorkerUrl: "/🎞️frame-worker.js/🟨️.js", pageBindings: true });
-  return { dispose: () => { void mounted(); } };
+  const { bootActiveRendererV1 } = await import("virtual:semio-active-renderer");
+  return bootActiveRendererV1({ options, rows, plugin: pluginFilter, plugins: boot.plugins, appId, appRole, locks, defaults, brand, siteNavigation: site && siteNavigationV1(site) });
 }
 return { dispose() {} };
 

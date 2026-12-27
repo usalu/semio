@@ -343,6 +343,8 @@ function renamed(expr: FormExpr, question: string, old: string, next: string): F
     case "eq": case "contains": {
       const found = operand(expr.left, expr.right);
       if (found && found.question === question && found.value.kind === "text" && found.value.value === old) return { ...expr, right: { kind: "const", value: text(next) } };
+      const reversed = expr.kind === "eq" ? operand(expr.right, expr.left) : undefined;
+      if (reversed && reversed.question === question && reversed.value.kind === "text" && reversed.value.value === old) return { ...expr, left: { kind: "const", value: text(next) } };
     }
     // falls through
     case "greater": case "less": case "add": case "subtract": case "multiply": case "divide": { const left = walk(expr.left), right = walk(expr.right); return left === expr.left && right === expr.right ? expr : { ...expr, left, right }; }

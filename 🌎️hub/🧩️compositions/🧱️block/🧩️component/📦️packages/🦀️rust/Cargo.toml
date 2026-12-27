@@ -19,6 +19,7 @@ component-kind = "plugin"
 
 [[package.metadata.semio.playground]]
 variant = "block2d"
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/🧱️block/🧬️schema/🔣️.json"
 compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
 app = "s.block.block2d@1/*#editor"
 aliases = ["block 2d"]
@@ -26,6 +27,7 @@ ports = { react = 6024, wgpu = 6124 }
 
 [[package.metadata.semio.playground]]
 variant = "block3d"
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/🧱️block/🧬️schema/🔣️.json"
 compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
 app = "s.block.block3d@1/*#editor"
 aliases = ["block 3d"]
@@ -33,6 +35,7 @@ ports = { react = 6025, wgpu = 6125 }
 
 [[package.metadata.semio.playground]]
 variant = "block5d"
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/🧱️block/🧬️schema/🔣️.json"
 compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
 app = "s.block.block5d@1/*#editor"
 aliases = ["block 5d"]
@@ -41,7 +44,6 @@ ports = { react = 6026, wgpu = 6126 }
 [[package.metadata.semio.assets]]
 kind = "mesh-collection"
 route = "/mesh"
-app = "s.block.block3d@1/*#editor"
 catalog = "🧰️framework/🔨️modules/🖼️assets/🥽️mesh/📇️catalog.json"
 
 [package.metadata.semio.sources]

@@ -14,12 +14,14 @@ mod original_targets;
 
 //#region 🔖️Leaves
 use semio_s_artifact_raster_raster_mutations_pixels::add_layer_asset;
+pub use semio_s_artifact_raster_raster_mutations_pixels::add_layer_asset::AddLayerAsset;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_adjustment_kind;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_blend_mode;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_opacity;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_visible;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_locked;
 use semio_s_artifact_raster_raster_mutations_layers::create_layer;
+pub use semio_s_artifact_raster_raster_mutations_layers::create_layer::CreateLayer;
 use semio_s_artifact_raster_raster_mutations_layers::delete_layer;
 use semio_s_artifact_raster_raster_mutations_layers::move_layer;
 use semio_s_artifact_raster_raster_mutations_pixels::remove_layer_asset;
@@ -41,7 +43,9 @@ use semio_s_artifact_raster_raster_mutations_pixels::gradient_fill;
 use semio_s_artifact_raster_raster_mutations_pixels::retouch_stroke;
 use semio_s_artifact_raster_raster_mutations_pixels::change_layer_content;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_canvas;
+pub use semio_s_artifact_raster_raster_mutations_layer_props::change_canvas::ChangeCanvas;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_guides;
+pub use semio_s_artifact_raster_raster_mutations_layer_props::change_guides::ChangeGuides;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_clipping;
 //#endregion 🔖️Leaves
 

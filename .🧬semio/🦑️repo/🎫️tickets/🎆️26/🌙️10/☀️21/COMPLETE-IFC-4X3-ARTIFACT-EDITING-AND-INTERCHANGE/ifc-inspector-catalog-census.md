@@ -1,0 +1,5 @@
+# IFC4.3 inspector catalog census
+
+The read-only standalone inspector initially reused the IFC4 subtype lookup. Comparing its neutral semantic field descriptors against the checked-in IFC4.3 ADD2 catalog found 2,281 inherited slots across 404 recognized classes. Every projected slot agreed with the IFC4.3 declaration name, ordinal and optionality. The native IFC4.3 subtype lookup identified 2,805 matching slots, including 524 omitted by the IFC4 lookup. IFCALIGNMENT was among the classes whose inherited fields were omitted. The 2,805 native-family matches had zero name, ordinal or optionality conflicts. Run `20261227T012650268Z-54688-a86dkc` executed `ifc-inspector-catalog-census.mjs`.
+
+The subtype query belongs to the artifact dialect. A shared read-only projection can accept the native subtype lookup while keeping the IFC4 default. This check covers the existing summary fields, not every EXPRESS attribute or the full validation conditions for edits. The declaration-aware Details editor remains the source of editable IFC4.3 fields.

@@ -116,7 +116,7 @@ fn row_action_accessibility_nodes(record: &ui_contract::UiNodeRecord, depth: usi
         button.actionable = !disabled;
         button.focused = false;
         button.checked = None;
-        button.pressed = None;
+        button.pressed = action.pressed;
         button.selected = None;
         button.expanded = None;
         button.level = None;

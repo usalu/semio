@@ -103,6 +103,7 @@ export type SpaceArtifactCreationCatalogStatusV1 = Readonly<{
  * — plugin surfaces never talk to the network, and the shell never opens a directory socket on the
  * UI thread; see `🏪️store/👷️worker/🟦️.ts`'s `🔖️Directory` region. */
 export type BackboneWorkerRequest =
+  | ClosePreparationV1
   | BrowserDocumentQueryRequest
   | BrowserDocumentQueryCancel
   | SignedOriginalMediaWorkerRequest
@@ -195,6 +196,7 @@ export type ArtifactBootstrapWorkerEvent =
  * bounded, in-memory offline queue's length (contract-freeze §C6 "commands queue... and flush on
  * reconnect"). */
 export type BackboneWorkerResponse =
+  | CloseReceiptV1
   | BrowserDocumentQueryResult
   | SignedOriginalMediaWorkerReply
   | WitnessOfferV1
@@ -272,3 +274,4 @@ export type BackboneWorkerResponse =
   | { readonly kind: "directory-status"; readonly pendingCommands: number };
 //#endregion 🔖️EnvelopeCodec
 //#endregion 🔖️BackboneWorkerProtocol
+import type { ClosePreparationV1, CloseReceiptV1 } from "./🛑️close-receipt/🟦️.ts";

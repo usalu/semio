@@ -1,6 +1,7 @@
 /** 🌳️ Browser journeys for the object tree, paint layers, colours, UVs, history, persistence and the German UI.
  * @see ./scene.md */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Instance, Journey, Kit, Labelled, Mesh, Seat } from "../lowpoly-journeys.ts";
@@ -10,7 +11,7 @@ type Rgb = [number, number, number];
 type Data = Mesh & { uvs?: number[]; edgeIsSeam?: number[] };
 
 export default (kit: Kit): Record<string, Journey> => {
-  const { MODEL, UV, root, sleep, until, timed, press, closePanels, command, paintFill, utility, scene, selection, triangleCount, textures, visibleTriangle, clickWorld, pixels, grab, settled, rendered, repainted, shot, boot, engagement, addPrimitiveFromCatalogue } = kit;
+  const { MODEL, UV, root, sleep, until, timed, press, closePanels, command, paintFill, utility, tool, scene, selection, triangleCount, textures, visibleTriangle, clickWorld, pixels, grab, settled, rendered, repainted, shot, boot, engagement, addPrimitiveFromCatalogue } = kit;
 
   const RED: Rgb = [255, 64, 64];
   const WHITE: Rgb = [255, 255, 255];
@@ -49,12 +50,59 @@ export default (kit: Kit): Record<string, Journey> => {
   const openTree = (seat: Seat) => openPanel(seat, ARTIFACT, node("lowpoly-play-document"));
   const openLayers = (seat: Seat) => openPanel(seat, LAYERS, layerRow(0));
 
+  async function textureSignature(seat: Seat, encoded: string) {
+    const images = await seat.scratch.evaluate(async value => {
+      const out: ({ width: number; height: number; bytes: number[] } | null)[] = [];
+      for (const data of value.split("|")) {
+        if (!data) { out.push(null); continue; }
+        const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+        const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+        context.drawImage(bitmap, 0, 0);
+        out.push({ width: bitmap.width, height: bitmap.height, bytes: [...context.getImageData(0, 0, bitmap.width, bitmap.height).data] });
+        bitmap.close();
+      }
+      return out;
+    }, encoded);
+    return images.map(image => image ? `${image.width}x${image.height}:${createHash("sha256").update(Buffer.from(image.bytes)).digest("hex")}` : "").join("|");
+  }
+
   async function history(seat: Seat, what: string, probe: () => Promise<unknown>, before: unknown, after: unknown) {
+    const paintStroke = what === "brush stroke" || what === "eraser stroke";
     const equals = (wanted: unknown) => async () => JSON.stringify(await probe()) === JSON.stringify(wanted);
     assert.notDeepEqual(after, before, `${what} changed nothing`);
+    const observed = paintStroke ? await paint(seat) : "";
+    if (paintStroke) await seat.page.evaluate(selector => {
+      const records: string[] = [];
+      const collect = (changes: MutationRecord[]) => {
+        for (const change of changes) {
+          if (change.type === "attributes" && (change.target as Element).matches(selector) && change.oldValue !== null) records.push(change.oldValue);
+          for (const node of change.removedNodes) if (node instanceof Element) {
+            const host = node.matches(selector) ? node : node.querySelector(selector);
+            const raw = host?.getAttribute("data-meshes-json");
+            if (raw !== null && raw !== undefined) records.push(raw);
+          }
+        }
+      };
+      const observer = new MutationObserver(collect);
+      observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-meshes-json"], attributeOldValue: true });
+      (window as any).__uvPaintHistory = { observer, records, collect };
+    }, MODEL);
     await seat.page.locator(MODEL).first().focus();
     await timed(seat, `undo ${what}`, () => seat.page.keyboard.press(`${mod()}+z`), () => until(`undo of ${what}`, equals(before)));
-    await timed(seat, `redo ${what}`, () => seat.page.keyboard.press(`${mod()}+Shift+z`), () => until(`redo of ${what}`, equals(after)));
+    if (paintStroke) {
+      const records = await seat.page.evaluate(() => {
+        const capture = (window as any).__uvPaintHistory;
+        capture.collect(capture.observer.takeRecords());
+        capture.observer.disconnect();
+        delete (window as any).__uvPaintHistory;
+        return capture.records as string[];
+      });
+      const last = records.at(-1);
+      const encoded = last ? (JSON.parse(last) as { data: { paintTextureBase64?: string } }[]).map(entry => entry.data.paintTextureBase64 ?? "").join("|") : observed;
+      const expected = await textureSignature(seat, encoded);
+      assert.notEqual(expected, await textureSignature(seat, before as string), "the stroke changed no pixels");
+      await timed(seat, `redo ${what}`, () => seat.page.keyboard.press(`${mod()}+Shift+z`), () => until(`redo of ${what}`, async () => await textureSignature(seat, await paint(seat)) === expected));
+    } else await timed(seat, `redo ${what}`, () => seat.page.keyboard.press(`${mod()}+Shift+z`), () => until(`redo of ${what}`, equals(after)));
   }
 
   async function texture(seat: Seat, colour: Rgb = RED, at: [number, number] = [0.5, 0.5], index = 0) {
@@ -123,6 +171,7 @@ export default (kit: Kit): Record<string, Journey> => {
 
   async function paintMode(seat: Seat) {
     await boot(seat);
+    await kit.importCube(seat);
     await press(seat, '[id="playground.navbar.modes.paint"]');
     await seat.page.locator(`${UV} canvas`).first().waitFor({ timeout: 60_000 });
     await closePanels(seat);
@@ -130,9 +179,40 @@ export default (kit: Kit): Record<string, Journey> => {
     await settled(seat, UV);
     await settled(seat);
   }
-  async function uvPoint(seat: Seat, u: number, v: number) {
+  const uvFrames = new WeakMap<Seat, { left: number; top: number; width: number; height: number }>();
+  /** 🖼️ Calibrates from the rendered texture square, independent of the canvas camera and device pixel ratio. */
+  async function uvFrame(seat: Seat) {
+    const cached = uvFrames.get(seat);
+    if (cached) return cached;
+    const image = await grab(seat, UV);
+    const rect = await seat.scratch.evaluate(async base64 => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+      context.drawImage(bitmap, 0, 0);
+      const data = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      const find = (red: boolean) => {
+        let left = bitmap.width, right = -1, top = bitmap.height, bottom = -1, count = 0;
+        for (let y = 0; y < bitmap.height; y++) for (let x = 0; x < bitmap.width; x++) {
+          const at = (y * bitmap.width + x) * 4;
+          const [r, g, b] = [data[at]!, data[at + 1]!, data[at + 2]!];
+          if (red ? r > 180 && g < 170 && b < 170 : r > 248 && g > 248 && b > 245) {
+            left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); count++;
+          }
+        }
+        return { left, top, width: right - left + 1, height: bottom - top + 1, count };
+      };
+      const choices = [find(false), find(true)].filter(r => r.width > 40 && r.height > 40 && Math.abs(r.width - r.height) < Math.max(r.width, r.height) * 0.03 && r.count > r.width * r.height * 0.2);
+      return { rect: choices.sort((a, b) => b.count - a.count)[0], width: bitmap.width, height: bitmap.height };
+    }, image.toString("base64"));
+    assert(rect.rect, "the rendered UV texture square could not be calibrated");
     const box = (await seat.page.locator(`${UV} canvas`).first().boundingBox())!;
-    return { x: box.x + box.width / 2 + (u - 0.5) * 256, y: box.y + box.height / 2 + (0.5 - v) * 256 };
+    const frame = { left: box.x + rect.rect.left * box.width / rect.width, top: box.y + rect.rect.top * box.height / rect.height, width: rect.rect.width * box.width / rect.width, height: rect.rect.height * box.height / rect.height };
+    uvFrames.set(seat, frame);
+    return frame;
+  }
+  async function uvPoint(seat: Seat, u: number, v: number) {
+    const frame = await uvFrame(seat);
+    return { x: frame.left + u * frame.width, y: frame.top + (1 - v) * frame.height };
   }
   async function uvDrag(seat: Seat, from: [number, number], to: [number, number]) {
     const start = await uvPoint(seat, ...from);
@@ -147,7 +227,7 @@ export default (kit: Kit): Record<string, Journey> => {
     await seat.page.mouse.click(at.x, at.y);
   }
   async function arm(seat: Seat, id: "brush" | "eraser" | "fill" | "eyedropper") {
-    await utility(seat, id, "paint");
+    await tool(seat, id);
     await closePanels(seat);
   }
   async function measure(seat: Seat, id: string) {
@@ -394,6 +474,51 @@ export default (kit: Kit): Record<string, Journey> => {
     await shot(seat, "paint-brush");
   };
 
+  const paintToolScope: Journey = async seat => {
+    await paintMode(seat);
+    await tool(seat, "eraser", UV);
+    await tool(seat, "fill");
+    await closePanels(seat);
+    await uvClick(seat, 0.5, 0.5);
+    await covered(seat, RED, "the app-wide fill armed in 3D works in UV");
+    const filled = await texture(seat);
+    await tool(seat, "eraser", UV);
+    await press(seat, '[id="playground.navbar.modes.edit"]');
+    await seat.page.locator(UV).first().waitFor({ state: "hidden" });
+    await until("the app-wide eraser stays armed in Edit", async () => (await selection(seat)).transformMode === "eraser");
+    await press(seat, '[id="playground.navbar.modes.paint"]');
+    await seat.page.locator(UV).first().waitFor();
+    await until("the app-wide eraser stays armed in Paint", async () => (await selection(seat)).transformMode === "eraser");
+    await closePanels(seat);
+    const { centre, vertex } = await kit.visibleTriangle(seat);
+    const end = kit.add(centre, kit.times(kit.sub(vertex, centre), 0.4));
+    const from = await kit.project(seat, centre);
+    const to = await kit.project(seat, end);
+    await seat.page.mouse.move(from.x, from.y);
+    await seat.page.mouse.down();
+    await seat.page.mouse.move(to.x, to.y, { steps: 12 });
+    await seat.page.mouse.up();
+    await until("the app-wide eraser armed in UV removes a local stroke in 3D", async () => {
+      const current = await texture(seat);
+      return current.painted > 0 && current.painted < filled.painted;
+    });
+    await shot(seat, "paint-tool-scope");
+  };
+
+  const windowUtilityScope: Journey = async seat => {
+    await paintMode(seat);
+    await utility(seat, "move");
+    const uvWindow = seat.page.locator(UV).first().locator('xpath=ancestor::*[@data-slot="window"][1]');
+    const armed = (id: string) => uvWindow.locator(`[id="${id}"]`).first();
+    const group = uvWindow.locator('[id$=".group.group:uv"]').first();
+    if (!(await armed("uvLasso").isVisible())) await group.click();
+    await armed("uvLasso").click();
+    await until("UV lasso is armed in its window", async () => (await armed("uvLasso").getAttribute("aria-pressed")) === "true");
+    assert.equal((await selection(seat)).activeUtility, "move", "UV lasso must leave the 3D move utility armed");
+    await utility(seat, "rotate");
+    assert.equal(await armed("uvLasso").getAttribute("aria-pressed"), "true", "3D rotate must leave UV lasso armed");
+  };
+
   const eraser: Journey = async seat => {
     await paintMode(seat);
     await arm(seat, "fill");
@@ -460,9 +585,21 @@ export default (kit: Kit): Record<string, Journey> => {
     await shot(seat, "paint-colours");
   };
 
+  /** 📦️ A cube whose six faces initially overlap in UV, unlike the unwrap atlas. */
+  async function overlappingUvCube(seat: Seat) {
+    const vertices = kit.CUBE.map(point => `v ${point.join(" ")}`);
+    const uv = ["vt 0.1 0.1", "vt 0.9 0.1", "vt 0.9 0.9", "vt 0.1 0.9"];
+    const faces = kit.CUBE_QUADS.map(quad => `f ${quad.map((vertex, at) => `${vertex}/${at + 1}`).join(" ")}`);
+    const before = JSON.stringify((await mesh(seat, (await ids(seat))[0]!)).uvs);
+    seat.picker = { name: "overlapping-uv.obj", bytes: Buffer.from(["o UV cube", ...vertices, ...uv, ...faces, ""].join("\n")) };
+    await command(seat, "loadMeshRequest", { mode: "replace" });
+    await until("the UV fixture", async () => (await instances(seat)).length === 1 && triangleCount(await scene(seat)) === 12 && seat.picker === null && JSON.stringify((await mesh(seat, (await ids(seat))[0]!)).uvs) !== before);
+    return (await ids(seat))[0]!;
+  }
+
   const unwrap: Journey = async seat => {
     await paintMode(seat);
-    const sphere = await added(seat, "ico_sphere");
+    const sphere = await overlappingUvCube(seat);
     const before = (await mesh(seat, sphere)).uvs;
     const uv = await settled(seat, UV);
     await timed(seat, "unwrap", () => command(seat, "unwrapActive"), () => until("new texture coordinates", async () => JSON.stringify((await mesh(seat, sphere)).uvs) !== JSON.stringify(before)));
@@ -483,7 +620,7 @@ export default (kit: Kit): Record<string, Journey> => {
     await settled(seat, UV);
     const [id] = await ids(seat);
     const seams = async () => (await mesh(seat, id!)).edgeIsSeam!.filter(Boolean).length;
-    await utility(seat, "move", "transform");
+    await utility(seat, "move");
     await engagement(seat, "select-edge");
     await closePanels(seat);
     await clickWorld(seat, (await visibleTriangle(seat)).edge);
@@ -540,7 +677,7 @@ export default (kit: Kit): Record<string, Journey> => {
 
   const reloadUv: Journey = async seat => {
     await paintMode(seat);
-    const sphere = await added(seat, "ico_sphere");
+    const sphere = await overlappingUvCube(seat);
     const initial = JSON.stringify((await mesh(seat, sphere)).uvs);
     await command(seat, "unwrapActive");
     await until("new texture coordinates", async () => JSON.stringify((await mesh(seat, sphere)).uvs) !== initial);
@@ -594,6 +731,8 @@ export default (kit: Kit): Record<string, Journey> => {
     "paint-brush": brush,
     "paint-eraser": eraser,
     "paint-fill-click": fillClick,
+    "paint-tool-scope": paintToolScope,
+    "window-utility-scope": windowUtilityScope,
     "paint-fill-face": fillFace,
     "paint-colours": colours,
     "uv-unwrap": unwrap,

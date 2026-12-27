@@ -149,7 +149,7 @@ fn find<'a>(layers: &'a [LayerNode], id: &str, parent: Affine) -> Option<(Affine
 fn pictures_of(host: &RasterHost, node: &LayerNode, into: Affine, images: &mut Vec<(String, [f64; 6])>, bounds: &mut [f64; 4]) {
     match node {
         LayerNode::Pixel { id, visible: true, width, height, image_key, .. } => {
-            let key = image_key.clone().unwrap_or_else(|| RasterHost::layer_pixel_buffer_key(id));
+            let key = image_key.clone().unwrap_or_else(|| layer_pixel_buffer_key(id));
             let (w, h) = (f64::from(*width), f64::from(*height));
             let extent = host.buffers.paint.get(&key).map_or((*width, *height), |image| (image.width, image.height));
             let placement = into * Affine::new([w / f64::from(extent.0.max(1)), 0.0, 0.0, h / f64::from(extent.1.max(1)), -w / 2.0, -h / 2.0]);
@@ -307,7 +307,7 @@ impl RasterHost {
 
     fn remainder(&self, id: &str, image_key: Option<&str>) -> Option<semio_framework_pixels::RasterImage> {
         let selection = self.transform.selection.as_ref()?;
-        let fallback = RasterHost::layer_pixel_buffer_key(id);
+        let fallback = layer_pixel_buffer_key(id);
         let image = self.buffers.paint.get(image_key.unwrap_or(&fallback))?;
         if (image.width, image.height) != (selection.width, selection.height) {
             return None;
@@ -581,7 +581,7 @@ impl RasterHost {
 
     fn lifted(&self, subject: &Subject) -> Option<canvas::RasterImage> {
         let selection = self.transform.selection.as_ref().filter(|_| subject.selection == Some(TransformTarget::Pixels))?;
-        let fallback = RasterHost::layer_pixel_buffer_key(&subject.layer_id);
+        let fallback = layer_pixel_buffer_key(&subject.layer_id);
         let (_, node) = find(&self.document.layers, &subject.layer_id, Affine::IDENTITY)?;
         let LayerNode::Pixel { image_key, .. } = node else { return None };
         let image = self.buffers.paint.get(image_key.as_deref().unwrap_or(&fallback))?;

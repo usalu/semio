@@ -1,0 +1,7 @@
+# Vite release source discovery
+
+The fleet read gate found `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📦️release.ts` on g1-m20 (28,802 bytes; SHA-256 `b4d625c35659807f59b175323417855c625d23ed74c024613a9cdba524b1cd1a`). g1-m08, m11 and m18 returned missing. The peer's sibling entrypoint exactly matches the local entrypoint (SHA-256 `e231b2030349c72af34c8f41bd4bcd10c2b5be50bbf2166924fb844b078002fb`), and the peer file exports the names it imports. Its explicit relative imports exist locally; full transitive runtime validity was not tested. No source was copied or edited.
+
+The fleet read JSON exposes file rows under `result.rows[]` with `path`, `base64`, `bytes`, and `sha256`. The same peer has the distribution static-site selection module (743 bytes, SHA-256 `8aa91de9bfcf3f9c7b0d6ed649668f608cf50f5c41d4ca1127795c5db6f1869f`) and session static-site producer (6715 bytes, SHA-256 `4ae154780a4ed230b68de4e2472d57b5143aa4ae1b26a29430e17627a526dd83`). They were read only.
+
+The g1-m20 local-site subtree also has `session/🌐️static-site/🟦️.ts` (2798 bytes, SHA-256 `514ee0d294e845c13ab53b9348ab3f2ce4c099c1be54cf3f7bae48c1bd557137`) and its literal `🔣️.json` import (3267 bytes, SHA-256 `6e682443e9077604f81cfb641838ccb603d26b6a3aa091102117aaa68e2559e2`). Both were absent locally; peer payload digests were verified. The restored local producer matched the peer digest and its only missing literal import was that TypeScript file, whose only missing literal import was the JSON. No source was copied or edited in this check.

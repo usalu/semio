@@ -9,13 +9,25 @@ import { browserBlobStore, type BrowserBlobStore } from "../../../../../🏪️s
 export const BYTE_FILE_ABOVE_ARG = "fileReferenceAbove";
 
 type DeclaredCommand = Readonly<{ id: string; args?: readonly Readonly<{ id: string; schema: unknown }>[] }>;
+type ByteFileApp = Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }>;
+
+const declaredCommands = (app: AppDefinition | undefined) => {
+  const declared = app as ByteFileApp | undefined;
+  return [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap(mode => mode.commands ?? [])];
+};
+const declaredByteFileMaximum = (command: DeclaredCommand | undefined) => {
+  const schema = command?.args?.find(arg => arg.id === BYTE_FILE_ABOVE_ARG)?.schema as { max?: number } | undefined;
+  return typeof schema?.max === "number" ? schema.max : undefined;
+};
 
 /** 🔎️ The size above which `action` takes a file by reference; `undefined` when it always takes its text. */
 export function byteFileAboveV1(app: AppDefinition | undefined, action: string): number | undefined {
-  const declared = app as Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }> | undefined;
-  const command = [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap((mode) => mode.commands ?? [])].find((entry) => entry.id === action);
-  const schema = command?.args?.find((arg) => arg.id === BYTE_FILE_ABOVE_ARG)?.schema as { max?: number } | undefined;
-  return typeof schema?.max === "number" ? schema.max : undefined;
+  return declaredByteFileMaximum(declaredCommands(app).find(entry => entry.id === action));
+}
+
+/** 🧾️ Whether a manifest advertises that its documents may contain browser byte-file references. */
+export function appDeclaresByteFilesV1(app: AppDefinition): boolean {
+  return declaredCommands(app).some(command => declaredByteFileMaximum(command) !== undefined);
 }
 
 let device: BrowserBlobStore | undefined;

@@ -1,0 +1,7 @@
+# Doctor graph probe and execution
+
+The doctor finding `graph.image-missing` does not test a graph query. `🩺️doctor/🔎️probes/🦀️.rs` `missing_graph_images` iterates the graph partition and **every** budget partition marked essential unless its policy placement is `short-root`, and checks only for `image.json` under the declared checkout directory. Rust is marked essential with directory `.cache/b/r`; the probe returns early without reading the graph pointer when that file is absent. Its analysis maps any missing image to the absolute claim that every graph query is refused.
+
+Canonical run `20261227T000905601Z-90833-6shb1l` says `graph: plan answered and verified`, loads graph `440cffa5563d`, and reaches the execution phase with 17 planned tasks; its later execution failure is a separate matter. This directly disproves the doctor's universal claim for that execution, but does not prove a Rust compile would succeed. The Rust store can also use machine-specific Darwin placement via `rustPartitionPlacementV1`, whereas this graph probe only inspects the policy directory. The precise active placement at the doctor sample has not been verified.
+
+A safe fix requires defining and testing the graph reader's actual minimal partition prerequisites and the platform placement semantics, not just changing the finding text or assuming every absent essential store is harmless. No code, graph service, capacity or store was changed during this audit.

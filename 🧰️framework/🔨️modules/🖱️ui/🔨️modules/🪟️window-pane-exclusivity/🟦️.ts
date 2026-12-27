@@ -67,6 +67,11 @@ export function windowViewportInsetV1(bodyWidthPx: number, panes: readonly Windo
   return best.to - best.from < minViewportPx ? none : { leftPx: Math.round(best.from), rightPx: Math.round(bodyWidthPx - best.to) };
 }
 
+/** 🧰️ Whether a window shows its utility bar without being asked: never on a phone, else once its body holds the bar and as much drawing beside it. */
+export function windowUtilityBarOpensAtStartV1(bodyWidthPx: number, barWidthPx: number, mobile: boolean): boolean {
+  return !mobile && bodyWidthPx >= 2 * barWidthPx;
+}
+
 /** 📦️ A rectangle in viewport pixels. */
 export type WindowRectV1 = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
 

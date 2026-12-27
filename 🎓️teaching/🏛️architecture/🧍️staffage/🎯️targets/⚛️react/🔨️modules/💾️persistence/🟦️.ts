@@ -1,14 +1,12 @@
-/** 💾️ Local-first persistence of the archive app: an event-sourced store whose folded state is saved under one versioned key.
+/** 💾️ Local-first archive events: an atomic IndexedDB checkpoint and bounded event tail, with an optimistic in-memory projection.
  *
- * Commands become events ({@link ArchiveEvent}); a pure reducer folds them into {@link ArchiveState}; every event is written through to storage as a `{ version, state }` snapshot
- * and published to subscribers, so the UI is a projection of the event stream. Storage is injected: the browser's `localStorage`, or memory when storage is blocked or full
- * (the store then reports `persistence: "volatile"` and the UI says so). Another tab's write arrives as a `storage` event and replaces the folded state.
- * Persisted local-only: preferences, favorites, saved collections, the playground. Ephemeral shared: everything in the URL. Ephemeral local-only: clock, hover, drag.
+ * Browser tabs serialize events in transaction commit order. Local edits render immediately, remain volatile until committed, and retry after failures. A folded localStorage projection bootstraps the interface and signals other tabs; IndexedDB is authoritative once initialized.
  *
- * @see ../🗺️routing/🟦️.ts — the ephemeral shared state
- * @see https://developer.mozilla.org/docs/Web/API/Window/storage_event — cross-tab events
+ * @see ./🗄️journal/🟦️.ts — transactional checkpoint and retained event tail
+ * @see https://developer.mozilla.org/docs/Web/API/IndexedDB_API — browser transactions
  */
 import { useSyncExternalStore } from "react";
+import { IndexedJournal, memoryJournal, type ArchiveJournal, type JournalHead } from "./🗄️journal/🟦️.ts";
 import { PLANAR_VIEWPOINTS, STYLE_IDS } from "@teaching/staffage";
 import type { Language, Slug, StyleId, Text, View, PlanarViewpoint } from "@teaching/staffage";
 import { isLanguage } from "../🌐️i18n/🟦️.ts";
@@ -17,7 +15,7 @@ import { DEFAULT_CAMERA, isCameraPreset, type CameraPresetName } from "../🧊�
 /** 🔖️ The version of the stored document; a different version is dropped, not migrated. */
 export const STORAGE_VERSION = 1;
 
-/** 🔑️ The one key the folded state lives under. */
+/** 🔑️ The key for the materialized projection of durable events. */
 export const STORAGE_KEY = `semio.staffage.v${STORAGE_VERSION}`;
 
 /** 🗄️ The storage surface the store needs. */
@@ -25,24 +23,30 @@ export interface StorageArea {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
+  readonly length?: number;
+  key?(index: number): string | null;
+  readonly journal?: ArchiveJournal;
+  broadcast?(): void;
+  listen?(listener: () => void): () => void;
 }
 
 /** 🧠️ A storage area that lives and dies with the page. */
-export function memoryStorage(): StorageArea {
-  const items = new Map<string, string>();
-  return { getItem: (key) => items.get(key) ?? null, setItem: (key, value) => void items.set(key, value), removeItem: (key) => void items.delete(key) };
+export function memoryStorage(): StorageArea & { readonly length: number; key(index: number): string | null; readonly journal: ReturnType<typeof memoryJournal> } {
+  const items = new Map<string, string>(), keys: string[] = [];
+  const journal = memoryJournal(reduce);
+  return { journal, get length() { return keys.length; }, key: (index) => keys[index] ?? null, getItem: (key) => items.get(key) ?? null, setItem: (key, value) => { if (!items.has(key)) keys.push(key); items.set(key, value); }, removeItem: (key) => { if (items.delete(key)) keys.splice(keys.indexOf(key), 1); } };
 }
 
-/** 🌐️ The browser's `localStorage` when it works, else memory. */
+/** 🌐️ The browser's `localStorage`, accessed on each operation so blocked storage can recover. */
 export function browserStorage(): { readonly area: StorageArea; readonly durable: boolean } {
-  try {
-    const probe = `${STORAGE_KEY}.probe`;
-    localStorage.setItem(probe, "1");
-    localStorage.removeItem(probe);
-    return { area: localStorage, durable: true };
-  } catch {
-    return { area: memoryStorage(), durable: false };
-  }
+  let channel: BroadcastChannel | undefined;
+  const area: StorageArea = {
+    journal: new IndexedJournal(STORAGE_KEY, reduce),
+    get length() { return localStorage.length; }, key: (index) => localStorage.key(index), getItem: (key) => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value), removeItem: (key) => localStorage.removeItem(key),
+    broadcast: () => { try { channel?.postMessage("changed"); } catch {} },
+    listen: (listener) => { if (typeof BroadcastChannel === "undefined") return () => undefined; try { channel = new BroadcastChannel(STORAGE_KEY); channel.addEventListener("message", listener); return () => { channel?.removeEventListener("message", listener); channel?.close(); channel = undefined; }; } catch { return () => undefined; } },
+  };
+  return { area, durable: true };
 }
 
 /** 🌓️ A colour theme choice. */
@@ -82,7 +86,7 @@ export const TRACK_DEFAULTS: Track = { startS: 0, durationS: null, speed: 1, loo
 export const TRACK_LIMITS = { speed: { min: 0.05, max: 8 }, durationS: { min: 0.1, max: 3600 }, startS: { max: 3600 } } as const;
 
 /** 📍️ One asset in the shared scene: `xM` metres ahead from the left end of the ground, `zM` metres sideways from the middle (the asset's left is +), `yawDeg` its turn about the vertical axis, `pick` its pose or clip, `offsetS` the clip time its window starts at, and the {@link Track} that plays it. Every playground projects this one position and this one state. */
-export type Placement = Track & { readonly id: string; readonly asset: Slug; readonly xM: number; readonly zM: number; readonly yawDeg: number; readonly pick: Selection | null; readonly offsetS: number; readonly mirrored: boolean };
+export type Placement = Track & { readonly id: string; readonly asset: Slug; readonly xM: number; readonly zM: number; readonly yawDeg: number; readonly pick: Selection | null; readonly offsetS: number; readonly mirrored: boolean; readonly autoTiming?: boolean; readonly speedMS?: number; readonly phases?: readonly { readonly at: number; readonly clip: Slug }[]; readonly path?: readonly { readonly xM: number; readonly zM: number }[] };
 
 /** 🧪️ The shared scene of the three playgrounds: scale, representation and ground (`lengthM` ahead, `depthM` sideways), the section viewpoint, the 3D camera, the style of the 3D model, the timeline length (`null` = the longest window), and the placements. */
 export type Playground = { readonly scale: number; readonly view: View; readonly viewpoint: SectionViewpoint; readonly camera: CameraPresetName; readonly style: StyleId; readonly background: Background; readonly lengthM: number; readonly depthM: number; readonly timelineS: number | null; readonly placements: readonly Placement[] };
@@ -174,15 +178,17 @@ export function reduce(state: ArchiveState, event: ArchiveEvent): ArchiveState {
       return { ...state, collections: state.collections.filter((collection) => collection.id !== event.id) };
     case "playground-configured": {
       const next = { ...playground, ...event.patch, timelineS: clampTimeline(event.patch.timelineS === undefined ? playground.timelineS : event.patch.timelineS) };
-      return { ...state, playground: { ...next, placements: next.placements.map((placement) => ({ ...placement, xM: clampX(next, placement.xM), zM: clampZ(next, placement.zM) })) } };
+      return { ...state, playground: { ...next, placements: next.placements.map((placement) => ({ ...placement, xM: clampX(next, placement.xM), zM: clampZ(next, placement.zM), ...(placement.path === undefined ? {} : { path: placement.path.map((point) => ({ xM: clampX(next, point.xM), zM: clampZ(next, point.zM) })) }) })) } };
     }
     case "placement-added":
       return { ...state, playground: { ...playground, placements: [...playground.placements, { ...event.placement, ...clampTrack(event.placement), xM: clampX(playground, event.placement.xM), zM: clampZ(playground, event.placement.zM), yawDeg: wrapYaw(event.placement.yawDeg) }] } };
     case "placement-changed":
-      return { ...state, playground: { ...playground, placements: playground.placements.map((placement) => (placement.id === event.id ? { ...placement, ...event.patch, ...clampTrack({ ...placement, ...event.patch }), xM: clampX(playground, event.patch.xM ?? placement.xM), zM: clampZ(playground, event.patch.zM ?? placement.zM), yawDeg: wrapYaw(event.patch.yawDeg ?? placement.yawDeg) } : placement)) } };
+      return { ...state, playground: { ...playground, placements: playground.placements.map((placement) => (placement.id === event.id ? { ...placement, ...event.patch, ...clampTrack({ ...placement, ...event.patch }), xM: clampX(playground, event.patch.xM ?? placement.xM), zM: clampZ(playground, event.patch.zM ?? placement.zM), yawDeg: wrapYaw(event.patch.yawDeg ?? placement.yawDeg), ...((event.patch.path ?? placement.path) === undefined ? {} : { path: (event.patch.path ?? placement.path)!.map((point) => ({ xM: clampX(playground, point.xM), zM: clampZ(playground, point.zM) })) }) } : placement)) } };
     case "placement-duplicated": {
       const source = playground.placements.find((placement) => placement.id === event.id);
-      return source === undefined ? state : { ...state, playground: { ...playground, placements: [...playground.placements, { ...source, id: event.newId, xM: clampX(playground, source.xM + 0.6), zM: source.zM, yawDeg: source.yawDeg }] } };
+      if (source === undefined) return state;
+      const dx = Math.min(0.6, playground.lengthM - Math.max(source.xM, ...(source.path ?? []).map((point) => point.xM)));
+      return { ...state, playground: { ...playground, placements: [...playground.placements, { ...source, id: event.newId, xM: source.xM + dx, ...(source.path === undefined ? {} : { path: source.path.map((point) => ({ ...point, xM: point.xM + dx })) }) }] } };
     }
     case "placement-removed":
       return { ...state, playground: { ...playground, placements: playground.placements.filter((placement) => placement.id !== event.id) } };
@@ -241,7 +247,7 @@ export function sanitize(value: unknown, views: readonly View[]): ArchiveState {
       placements: Array.isArray(ground.placements)
         ? ground.placements.flatMap((item) =>
             isRecord(item) && typeof item.id === "string" && isSlug(item.asset)
-              ? [{ id: item.id, asset: item.asset, xM: Math.min(Math.max(finite(item.xM, 0), 0), lengthM), zM: Math.min(Math.max(finite(item.zM, 0), -depthM / 2), depthM / 2), yawDeg: wrapYaw(finite(item.yawDeg, 0)), pick: sanitizePick(item.pick), offsetS: finite(item.offsetS, 0), mirrored: item.mirrored === true, ...clampTrack({ startS: finite(item.startS, TRACK_DEFAULTS.startS), durationS: typeof item.durationS === "number" && Number.isFinite(item.durationS) ? item.durationS : null, speed: finite(item.speed, TRACK_DEFAULTS.speed), loop: item.loop !== false, holdS: typeof item.holdS === "number" && Number.isFinite(item.holdS) ? item.holdS : null }) }]
+              ? [{ id: item.id, asset: item.asset, xM: Math.min(Math.max(finite(item.xM, 0), 0), lengthM), zM: Math.min(Math.max(finite(item.zM, 0), -depthM / 2), depthM / 2), yawDeg: wrapYaw(finite(item.yawDeg, 0)), pick: sanitizePick(item.pick), offsetS: finite(item.offsetS, 0), mirrored: item.mirrored === true, ...(typeof item.autoTiming === "boolean" ? { autoTiming: item.autoTiming } : {}), ...(typeof item.speedMS === "number" && Number.isFinite(item.speedMS) ? { speedMS: within(item.speedMS, 0.05, 100) } : {}), ...(Array.isArray(item.phases) ? { phases: item.phases.flatMap((phase: unknown) => isRecord(phase) && typeof phase.at === "number" && Number.isFinite(phase.at) && typeof phase.clip === "string" && isSlug(phase.clip) ? [{ at: within(phase.at, 0, 1), clip: phase.clip }] : []).sort((a: { at: number }, b: { at: number }) => a.at - b.at) } : {}), ...(Array.isArray(item.path) ? { path: item.path.flatMap((point: unknown) => isRecord(point) && typeof point.xM === "number" && Number.isFinite(point.xM) && typeof point.zM === "number" && Number.isFinite(point.zM) ? [{ xM: within(point.xM, 0, lengthM), zM: within(point.zM, -depthM / 2, depthM / 2) }] : []) } : {}), ...clampTrack({ startS: finite(item.startS, TRACK_DEFAULTS.startS), durationS: typeof item.durationS === "number" && Number.isFinite(item.durationS) ? item.durationS : null, speed: finite(item.speed, TRACK_DEFAULTS.speed), loop: item.loop !== false, holdS: typeof item.holdS === "number" && Number.isFinite(item.holdS) ? item.holdS : null }) }]
               : [],
           )
         : [],
@@ -263,83 +269,133 @@ export function storedProblems(value: unknown): readonly Text[] {
 /** 📦️ Whether what the store holds survives a reload. */
 export type PersistenceMode = "durable" | "volatile";
 
-/** 🏪️ The event-sourced store: `dispatch` an event, read the folded state, subscribe to changes. */
+/** 🔑️ Keys retired after the transactional journal initializes from the folded projection. */
+export const EVENT_PREFIX = `${STORAGE_KEY}.event.`;
+/** 🔑️ The former shared base projection. */
+export const BASE_KEY = `${STORAGE_KEY}.base`;
+
+/** 🏪️ A local-first store with optimistic edits and a transactional bounded journal. */
 export class ArchiveStore {
-  #state: ArchiveState;
-  #mode: PersistenceMode;
+  #state: ArchiveState = INITIAL_STATE;
+  #base: ArchiveState = INITIAL_STATE;
+  #revision = 0;
+  #mode: PersistenceMode = "volatile";
   #problems: readonly Text[] = [];
+  #ready = false;
+  #busy = false;
+  #needsRefresh = false;
+  #dispatching = false;
+  #retired = false;
+  readonly #pending: ArchiveEvent[] = [];
   readonly #listeners = new Set<() => void>();
   readonly #observers = new Set<(event: ArchiveEvent) => void>();
   readonly #storage: StorageArea;
+  readonly #journal: ArchiveJournal;
   readonly #views: readonly View[];
+  readonly #durable: boolean;
 
   constructor(storage: StorageArea, views: readonly View[], durable = true) {
-    this.#storage = storage;
-    this.#views = views;
-    this.#mode = durable ? "durable" : "volatile";
-    this.#state = this.#read();
+    this.#storage = storage; this.#views = views;
+    this.#journal = storage.journal ?? memoryJournal(reduce);
+    this.#durable = durable && storage.journal !== undefined;
+    try {
+      const raw = storage.getItem(STORAGE_KEY);
+      let parsed: unknown = null;
+      try { if (raw !== null) parsed = JSON.parse(raw); } catch { parsed = null; }
+      this.#base = sanitize(parsed, views); this.#state = this.#base; this.#problems = storedProblems(parsed);
+    } catch { this.#mode = "volatile"; }
+    this.#refresh();
   }
 
-  get problems(): readonly Text[] {
-    return this.#problems;
-  }
-
-  get mode(): PersistenceMode {
-    return this.#mode;
-  }
-
+  get problems(): readonly Text[] { return this.#problems; }
+  get ready(): boolean { return this.#ready; }
+  get mode(): PersistenceMode { return this.#mode; }
   getSnapshot = (): ArchiveState => this.#state;
-
-  subscribe = (listener: () => void): (() => void) => {
-    this.#listeners.add(listener);
-    return () => void this.#listeners.delete(listener);
-  };
-
-  observe(observer: (event: ArchiveEvent) => void): () => void {
-    this.#observers.add(observer);
-    return () => void this.#observers.delete(observer);
-  }
+  subscribe = (listener: () => void): (() => void) => { this.#listeners.add(listener); return () => void this.#listeners.delete(listener); };
+  observe(observer: (event: ArchiveEvent) => void): () => void { this.#observers.add(observer); return () => void this.#observers.delete(observer); }
 
   dispatch(event: ArchiveEvent): void {
+    const before = this.#state, mode = this.#mode;
     const next = reduce(this.#state, event);
-    if (next === this.#state) return;
-    this.#state = next;
-    this.#write();
+    if (next === this.#state) { if (this.#pending.length > 0) this.#flush(); return; }
+    this.#state = next; this.#pending.push(event); this.#mode = "volatile";
+    this.#dispatching = true;
     for (const observer of [...this.#observers]) observer(event);
-    for (const listener of [...this.#listeners]) listener();
+    this.#flush();
+    this.#dispatching = false;
+    this.#announce(before, mode);
   }
 
-  reload(): void {
-    this.#state = this.#read();
-    for (const listener of [...this.#listeners]) listener();
-  }
+  reload(): void { this.#refresh(); }
 
   watch(target: Pick<Window, "addEventListener" | "removeEventListener">): () => void {
-    const onStorage = (event: Event): void => {
-      if ((event as StorageEvent).key === STORAGE_KEY || (event as StorageEvent).key === null) this.reload();
+    const onStorage = (event: Event): void => { const key = (event as StorageEvent).key; if (key === null || key === STORAGE_KEY) this.reload(); };
+    const retry = (): void => { this.reload(); };
+    target.addEventListener("storage", onStorage); target.addEventListener("focus", retry); target.addEventListener("online", retry);
+    const stop = this.#storage.listen?.(retry);
+    return () => { stop?.(); target.removeEventListener("storage", onStorage); target.removeEventListener("focus", retry); target.removeEventListener("online", retry); };
+  }
+
+  #announce(before: ArchiveState, mode: PersistenceMode): void {
+    if (this.#dispatching) return;
+    if (this.#state === before && this.#mode !== mode) this.#state = { ...this.#state };
+    if (this.#state !== before || this.#mode !== mode) for (const listener of [...this.#listeners]) listener();
+  }
+
+  #accept(head: JournalHead): void {
+    if (!Number.isSafeInteger(head.revision) || head.revision < this.#revision) return;
+    const base = sanitize({ version: STORAGE_VERSION, state: head.state }, this.#views);
+    this.#base = base; this.#revision = head.revision;
+    const next = this.#pending.reduce(reduce, base);
+    if (JSON.stringify(next) !== JSON.stringify(this.#state)) this.#state = next;
+    this.#mode = this.#durable && this.#ready && this.#pending.length === 0 ? "durable" : "volatile";
+  }
+
+  #refresh(): void {
+    if (this.#busy) { this.#needsRefresh = true; return; }
+    this.#needsRefresh = false;
+    const before = this.#state, mode = this.#mode;
+    try {
+      const result = this.#journal.read(this.#base);
+      if (result instanceof Promise) {
+        result.then((head) => { if (this.#busy) { this.#needsRefresh = true; return; } const prior = this.#state, old = this.#mode; this.#ready = true; this.#accept(head); this.#retire(); this.#project(); this.#flush(); this.#announce(prior, old); }, () => { const prior = this.#state, old = this.#mode; this.#mode = "volatile"; this.#announce(prior, old); });
+      } else { this.#ready = true; this.#accept(result); this.#retire(); this.#project(); this.#flush(); }
+    } catch { this.#mode = "volatile"; }
+    this.#announce(before, mode);
+  }
+
+  #flush(): void {
+    if (!this.#ready || this.#busy || this.#pending.length === 0) return;
+    this.#busy = true;
+    const event = this.#pending[0]!;
+    const success = (head: JournalHead): void => {
+      const before = this.#state, mode = this.#mode;
+      this.#pending.shift(); this.#busy = false; this.#accept(head); this.#project(); try { this.#storage.broadcast?.(); } catch {} if (this.#needsRefresh) this.#refresh(); else this.#flush(); this.#announce(before, mode);
     };
-    target.addEventListener("storage", onStorage);
-    return () => target.removeEventListener("storage", onStorage);
+    const failure = (): void => { const before = this.#state, mode = this.#mode; this.#busy = false; this.#mode = "volatile"; if (this.#needsRefresh) this.#refresh(); this.#announce(before, mode); };
+    try { const result = this.#journal.commit(this.#base, event); if (result instanceof Promise) result.then(success, failure); else success(result); }
+    catch { failure(); }
   }
 
-  #read(): ArchiveState {
-    try {
-      const raw = this.#storage.getItem(STORAGE_KEY);
-      const parsed: unknown = raw === null ? null : JSON.parse(raw);
-      this.#problems = storedProblems(parsed);
-      return raw === null ? INITIAL_STATE : sanitize(parsed, this.#views);
-    } catch {
-      this.#problems = [];
-      return INITIAL_STATE;
-    }
+  #project(): void {
+    if (this.#pending.length > 0 || this.#revision === 0) return;
+    try { const raw = JSON.stringify({ version: STORAGE_VERSION, state: this.#base }); if (this.#storage.getItem(STORAGE_KEY) !== raw) this.#storage.setItem(STORAGE_KEY, raw); } catch {}
   }
 
-  #write(): void {
+  #retire(): void {
+    if (this.#retired || !this.#durable) return;
     try {
-      this.#storage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, state: this.#state }));
-    } catch {
-      this.#mode = "volatile";
-    }
+      if (this.#storage.length === undefined || this.#storage.key === undefined) return;
+      let index = this.#storage.length - 1;
+      this.#retired = true;
+      const step = (): void => {
+        try {
+          for (let remaining = 32; remaining > 0 && index >= 0; remaining--, index--) { const key = this.#storage.key!(index); if (key === BASE_KEY || key?.startsWith(EVENT_PREFIX)) this.#storage.removeItem(key); }
+          if (index >= 0) setTimeout(step, 0);
+        } catch { this.#retired = false; }
+      };
+      setTimeout(step, 0);
+    } catch {}
   }
 }
 

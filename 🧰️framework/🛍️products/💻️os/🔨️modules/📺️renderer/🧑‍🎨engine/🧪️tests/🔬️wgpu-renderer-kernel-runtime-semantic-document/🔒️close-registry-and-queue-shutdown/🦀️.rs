@@ -78,7 +78,7 @@ fn settle_shutdown(queue: &KernelRequestQueue) -> (bool, usize, usize) {
 fn fixed_kernel_request_queue_shutdown_releases_create_fields_one_owner_per_grant() {
     let queue = KernelRequestQueue::default();
     queue
-        .try_push(KernelRequest::CreateApp { owner: create_owner("plugin", "app"), purpose: semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary }, Arc::new(ResponseSlot::default()), None)
+        .try_push(KernelRequest::CreateApp { owner: create_owner("plugin", "app"), purpose: semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary, component_sha256: None, generation: None }, Arc::new(ResponseSlot::default()), None)
         .unwrap_or_else(|_| panic!("fixture request queue admission"));
     assert!(queue.begin_shutdown());
     assert_eq!(settle_shutdown(&queue), (true, 1, 0));
@@ -116,7 +116,7 @@ fn a_live_extension_activation_is_interleavable_creditless_and_shut_down_like_it
     assert_eq!((activation.extension.extension_id.as_str(), activation.extension.package.0.as_str()), ("ext", "ext"));
     assert_eq!(activation.extension.capability_requests.iter().map(|grant| (grant.capability.as_str(), grant.scope.is_none())).collect::<Vec<_>>(), [("flow.operator", true)], "a manifest's capability names are unscoped REQUESTS");
 
-    let request = KernelRequest::ActivateExtension { owner: owner(), activation: activation.clone() };
+    let request = KernelRequest::ActivateExtension { owner: owner(), activation: activation.clone(), component_sha256: None, generation: None };
     assert!(kernel_request_interleavable(&request, 7), "served while the parent's own turn is mid-flight");
     assert_eq!(request.command_credits(), (0, 0));
 
@@ -126,6 +126,27 @@ fn a_live_extension_activation_is_interleavable_creditless_and_shut_down_like_it
         assert!(queue.begin_shutdown());
         settle_shutdown(&queue)
     };
-    let create = KernelRequest::CreateApp { owner: owner(), purpose: semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary };
+    let create = KernelRequest::CreateApp { owner: owner(), purpose: semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary, component_sha256: None, generation: None };
     assert_eq!(drain(request), drain(create), "the extension request's owner closes like a create owner");
+}
+
+/// 🧩️ A cancelled queued preflight releases the same bounded source owner as a create request.
+#[test]
+fn preflight_queue_shutdown_closes_its_source_owner() {
+    let queue = KernelRequestQueue::default();
+    queue.try_push(KernelRequest::PreflightComponent { owner: create_owner("plugin", ""), component_sha256: [0; 32], expected_bytes: None, generation: None }, Arc::new(ResponseSlot::default()), None).unwrap_or_else(|_| panic!("preflight queue admission"));
+    assert!(queue.begin_shutdown());
+    assert_eq!(settle_shutdown(&queue), (true, 1, 0));
+}
+
+/// 🧪️ A matching digest does not admit malformed component bytes.
+#[test]
+fn preflight_rejects_digest_matching_malformed_component() {
+    let path = std::env::temp_dir().join(format!("semio-preflight-invalid-{}", std::process::id()));
+    let bytes = b"not a component";
+    std::fs::write(&path, bytes).expect("write candidate");
+    let digest = semio_framework_hash::Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+    let result = semio_framework_async::block_on(KernelClient::get().preflight_component(&path, "preflight-test", &digest, None, None));
+    std::fs::remove_file(path).expect("remove candidate");
+    assert!(result.is_err());
 }

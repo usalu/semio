@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["schema", "expectedPluginId", "expectedPackageId", "providerId", "pluginId", "packageId"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "semio.stdio.native-openable-catalog-provider/v1" },
+    "expectedPluginId": { "type": "string", "maxLength": 256, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "expectedPackageId": { "type": "string", "maxLength": 262, "pattern": "^semio:[a-z0-9]+(-[a-z0-9]+)*$" },
+    "providerId": { "type": "string", "maxLength": 273, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/native-codecs/v1$" },
+    "pluginId": { "type": "string", "const": { "$data": "1/expectedPluginId" } },
+    "packageId": { "type": "string", "const": { "$data": "1/expectedPackageId" } }
+  }
+}

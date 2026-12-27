@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { verifyStaticCoreV1 } from "./bim-static-core.mjs";
 
 const root = process.cwd();
 const sourceRoot = resolve(process.env.BIM_SOURCE_ROOT ?? root);
@@ -26,6 +27,7 @@ if (home) {
     const cores: { path: string; sha256: string; bytes: number }[] = transpile.transpile.files.filter((file: { path: string }) => file.path.endsWith(".wasm"));
     assert.ok(cores.length > 0, "The transpile receipt has no WASM files");
     for (const core of cores) {
+      if (process.env.BIM_STATIC_CORES === "1") { await verifyStaticCoreV1(moduleUrl, core); continue; }
       const response = await fetch(new URL(core.path, moduleUrl), { signal: AbortSignal.timeout(60000) });
       assert.equal(response.status, 200);
       assert.ok(response.body);

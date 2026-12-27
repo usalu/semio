@@ -68,6 +68,22 @@
       "outputs": []
     },
     {
+      "id": "local-site-session",
+      "owner": "@semio-tech/framework-os-dev",
+      "name": "local-site-session-{variant}",
+      "outputs": [
+        "{workspaceRoot}/.cache/b/p/m/browser/release/static-sites/{variant}/session"
+      ]
+    },
+    {
+      "id": "build-local-site-release",
+      "owner": "@semio-tech/framework-os-dev",
+      "name": "build-local-site-{variant}-react-release",
+      "outputs": [
+        "{receipt}"
+      ]
+    },
+    {
       "id": "build-release",
       "owner": "@semio-tech/framework-os-dev",
       "name": "build-{variant}-react-release",
@@ -88,5 +104,12 @@
     "name": "component-model",
     "driver": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts",
     "output": "{receipt}"
+  },
+  "componentDescribeTarget": {
+    "name": "component-describe-release",
+    "driver": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts",
+    "command": "describe-owner",
+    "profile": "release",
+    "facet": "browser"
   }
 }

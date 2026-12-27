@@ -14,6 +14,7 @@ const REFUSALS:Record<string,FontMessage>={
   "font.format":{en:"Only single TrueType and OpenType files (TTF, OTF) can be added.",de:"Nur einzelne TrueType- und OpenType-Dateien (TTF, OTF) können hinzugefügt werden."},
   "font.restricted":{en:"The licence of this font does not allow adding it to a document.",de:"Die Lizenz dieser Schrift erlaubt nicht, sie in ein Dokument aufzunehmen."},
   "font.preview-only":{en:"The licence of this font allows viewing and printing only, not editing.",de:"Die Lizenz dieser Schrift erlaubt nur Ansehen und Drucken, nicht Bearbeiten."},
+  "font.bitmap-only":{en:"The licence of this font allows embedding its bitmaps only, not its outlines.",de:"Die Lizenz dieser Schrift erlaubt nur das Einbetten ihrer Bitmaps, nicht ihrer Umrisse."},
   "font.duplicate":{en:"This document already has this font style.",de:"Dieses Dokument enthält diesen Schriftschnitt bereits."},
 };
 /** 🚫️ The message of a refusal code of {@link admitFont} and `fontIdentity`. */
@@ -28,7 +29,14 @@ function tablesAreBounded(bytes:Uint8Array,outlines:FontOutlines):void{
   }
   const required=outlines==="truetype"?["cmap","hhea","hmtx","glyf","loca"]:["cmap","hhea","hmtx","CFF "];
   if(!required.every(tag=>tags.has(tag)))throw Error("font.tables");
+  const metrics=[...tags].indexOf("OS/2");
+  if(metrics>=0){const at=view.getUint32(20+metrics*16);if(at+10<=bytes.length&&(view.getUint16(at+8)&0x200)!==0)throw Error("font.bitmap-only");}
 }
+/** 📜️ What the licence bits of a font let a document do with it. */
+export const permissionNotice=(embedding:FontIdentity["embedding"]):FontMessage=>
+  embedding==="previewAndPrint"?{en:"This font is not added: its licence allows viewing and printing only, and a document is edited.",de:"Diese Schrift wird nicht hinzugefügt: Ihre Lizenz erlaubt nur Ansehen und Drucken, ein Dokument wird aber bearbeitet."}
+  :embedding==="restricted"?{en:"This font is not added: its licence forbids embedding.",de:"Diese Schrift wird nicht hinzugefügt: Ihre Lizenz verbietet das Einbetten."}
+  :{en:"This font travels with the document: collaborators can edit with it and exports may contain it.",de:"Diese Schrift reist mit dem Dokument: Mitwirkende können damit arbeiten und Exporte dürfen sie enthalten."};
 /** 🛂️ Admits an untrusted font file into a document that already carries `held` faces weighing `heldBytes`. */
 export function admitFont(bytes:Uint8Array,held:readonly FontIdentity[],heldBytes:number):FontIdentity{
   const identity=fontIdentity(bytes);

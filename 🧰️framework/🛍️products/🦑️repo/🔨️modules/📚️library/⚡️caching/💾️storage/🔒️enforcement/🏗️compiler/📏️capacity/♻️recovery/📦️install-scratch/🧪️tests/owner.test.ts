@@ -25,8 +25,8 @@ test.skipIf(process.platform!=="darwin")("actual writer and Cargo locks preserve
   const layout=repositoryCompilerLayoutV1(image.root,"prototype"),target=join(layout.targetDirectory,"release"),binary=join(layout.homeDirectory,"bin","trunk"),receipt=join(layout.homeDirectory,".crates2.json");
   mkdirSync(join(target,"deps"),{recursive:true});mkdirSync(join(target,"build"),{recursive:true});mkdirSync(join(layout.homeDirectory,"bin"),{recursive:true});mkdirSync(layout.buildDirectory,{recursive:true});
   for(const name of [".cargo-lock",".cargo-build-lock",".cargo-artifact-lock"])writeFileSync(join(target,name),"");
-  writeFileSync(join(target,"trunk.d"),"fixture");writeFileSync(join(target,"deps","old.rlib"),"cache");writeFileSync(join(target,"build","old"),"build");
-  writeFileSync(binary,"#!/bin/sh\nprintf 'trunk 0.21.14\\n'\n");chmodSync(binary,0o755);writeFileSync(receipt,JSON.stringify({installs:{"trunk 0.21.14 (registry+test)":{bins:["trunk"]}}}));
+  writeFileSync(join(target,"trunk.d"),"fixture");writeFileSync(join(target,"wasm-bindgen.d"),"fixture");writeFileSync(join(target,"libwasm_bindgen_cli.d"),"fixture");writeFileSync(join(target,"libwasm_bindgen_cli.rlib"),"library");writeFileSync(join(target,"deps","old.rlib"),"cache");writeFileSync(join(target,"build","old"),"build");
+  writeFileSync(binary,"#!/bin/sh\nprintf 'trunk 0.21.14\\n'\n");chmodSync(binary,0o755);const wasm=join(layout.homeDirectory,"bin","wasm-bindgen");writeFileSync(wasm,"#!/bin/sh\nprintf 'wasm-bindgen 0.2.129\\n'\n");chmodSync(wasm,0o755);writeFileSync(receipt,JSON.stringify({installs:{"trunk 0.21.14 (registry+test)":{bins:["trunk"]},"wasm-bindgen-cli 0.2.129 (registry+test)":{bins:["wasm-bindgen"]}}}));
   const held=storage,originalImage=image,input={storage:held,mode:"prototype" as const,workspace,invocation:original,control};
   await withCompilerWriterCustodyV1(originalImage,leaseDirectory,control,{version:1,wait:true,mode:"shared"},async()=>{
    const plan=await previewInstallScratchV1(input);expect(plan).toBeDefined();
@@ -38,7 +38,7 @@ test.skipIf(process.platform!=="darwin")("actual writer and Cargo locks preserve
    await expect(retireInstallScratchV1(input,"0".repeat(64))).rejects.toThrow();expect(existsSync(join(target,"deps","old.rlib"))).toBe(true);
    const retired=await retireInstallScratchV1(input,plan!.stamp);expect(retired?.bytes).toBe(10);
    expect(existsSync(join(target,"deps"))).toBe(false);expect(existsSync(join(target,"build"))).toBe(false);
-   for(const path of [binary,receipt,join(target,"trunk.d"),join(target,".cargo-lock"),join(target,".cargo-build-lock"),join(target,".cargo-artifact-lock")])expect(existsSync(path)).toBe(true);
+   for(const path of [binary,wasm,receipt,join(target,"trunk.d"),join(target,"wasm-bindgen.d"),join(target,"libwasm_bindgen_cli.d"),join(target,"libwasm_bindgen_cli.rlib"),join(target,".cargo-lock"),join(target,".cargo-build-lock"),join(target,".cargo-artifact-lock")])expect(existsSync(path)).toBe(true);
   });
  }finally{
   if(storage&&policy&&image)await(await recoverNativeStorageReservationV1({policy,control,port:nativeStorageRetirementPortV1(image.port,async()=>{}),id:storage.allocation.id})).retire();

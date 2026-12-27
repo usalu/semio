@@ -5,12 +5,13 @@ import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { deflateRawSync } from "node:zlib";
-import { admitCompositionContributionV1, selectCompositionContributionsV1, resolveCompositionNativeFactoriesV1, resolveCompositionOpenTargetsV1, type CompositionNativeReceiptV1, type CompositionContributionV1, type CompositionAppV1 } from "./📋️contract/🟦️.ts";
+import { admitCompositionContributionV1, selectCompositionContributionsV1, resolveCompositionNativeFactoriesV1, resolveCompositionOpenTargetsV1, projectCompositionNativeProviderV1, type CompositionOwnedNativeReceiptV1, type CompositionContributionV1, type CompositionAppV1 } from "./📋️contract/🟦️.ts";
+import { validateNativeOwnership } from "./📋️contract/🏠️native-ownership/🟦️.ts";
 
 type AppPartitionV1 = { root: string; enum: string; variants: string[] };
 type RuntimeShardV1 = AppPartitionV1 & { appLibraries?: AppPartitionV1[] };
-type OwnerV1 = { id: string; root: string; enum: string; label: { en: string; de: string }; main: boolean; shards: RuntimeShardV1[]; appLibraries?: AppPartitionV1[] };
-type InputV1 = { directory: string; manifest: string; contribution: CompositionContributionV1; observed: Map<string, string>; nativeReceipts: CompositionNativeReceiptV1[] };
+type OwnerV1 = { id: string; tags: string[]; root: string; enum: string; label: { en: string; de: string }; main: boolean; shards: RuntimeShardV1[]; appLibraries?: AppPartitionV1[] };
+type InputV1 = { directory: string; manifest: string; contribution: CompositionContributionV1; observed: Map<string, string>; nativeReceipts: CompositionOwnedNativeReceiptV1[] };
 const boundary = 4 * 1024 * 1024;
 /** 📇️ The full artifact catalog crate's manifest, whose dependency region the composition publishes. */
 export const CATALOG_MANIFEST = "🔌️plugin/📇️catalog/📦️packages/🦀️rust/Cargo.toml";
@@ -39,7 +40,10 @@ function read(root: string, path: string): string {
 function owners(value: unknown): OwnerV1[] {
   const document = value as { schema: string; owners: OwnerV1[] };
   if (!document || Object.keys(document).sort().join(",") !== "owners,schema" || document.schema !== "semio.stdio.composition-owners/v1" || !Array.isArray(document.owners)) throw new Error("Invalid Stdio composition owner authority");
-  for (const owner of document.owners) if (!owner || Object.keys(owner).sort().join(",") !== (owner.appLibraries !== undefined ? "appLibraries,enum,id,label,main,root,shards" : "enum,id,label,main,root,shards") || !/^[a-z][a-z0-9-]*$/.test(owner.id) || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(owner.enum) || !owner.label || typeof owner.label !== "object" || Object.keys(owner.label).sort().join(",") !== "de,en" || typeof owner.label.en !== "string" || !owner.label.en.length || typeof owner.label.de !== "string" || !owner.label.de.length || typeof owner.main !== "boolean" || typeof owner.root !== "string" || owner.root.split("/").some((part) => !part || part === "." || part === "..") || !owner.root.endsWith("/🦀️.rs")) throw new Error("Invalid Stdio composition owner");
+  for (const owner of document.owners) if (!owner || Object.keys(owner).sort().join(",") !== (owner.appLibraries !== undefined ? "appLibraries,enum,id,label,main,root,shards,tags" : "enum,id,label,main,root,shards,tags") || !/^[a-z][a-z0-9-]*$/.test(owner.id) || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(owner.enum) || !owner.label || typeof owner.label !== "object" || Object.keys(owner.label).sort().join(",") !== "de,en" || typeof owner.label.en !== "string" || !owner.label.en.length || typeof owner.label.de !== "string" || !owner.label.de.length || typeof owner.main !== "boolean" || typeof owner.root !== "string" || owner.root.split("/").some((part) => !part || part === "." || part === "..") || !owner.root.endsWith("/🦀️.rs")) throw new Error("Invalid Stdio composition owner");
+  for (const owner of document.owners) {
+    if (!Array.isArray(owner.tags) || !owner.tags.includes("stdio") || new Set(owner.tags).size !== owner.tags.length || owner.tags.some(tag => typeof tag !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/u.test(tag))) throw new Error("Invalid Stdio composition tags");
+  }
   for (const key of ["id", "root", "enum"] as const) if (new Set(document.owners.map((owner) => owner[key])).size !== document.owners.length) throw new Error(`Duplicate composition owner ${key}`);
   for (const owner of document.owners) {
     if (!Array.isArray(owner.shards) || (owner.main && !owner.appLibraries) || (owner.appLibraries !== undefined && (owner.shards.length !== 0 || !Array.isArray(owner.appLibraries) || !owner.appLibraries.length))) throw new Error("Invalid Stdio composition app partition authority");
@@ -127,8 +131,24 @@ function pluginSource(owner: OwnerV1, rows: CompositionContributionV1[], apps: s
   const hosted = rows.filter((row) => row.apps.some((app) => app.owner === owner.id));
   const crate = (row: CompositionContributionV1) => row.package.replaceAll("-", "_");
   const activations = hosted.map((row) => `    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: ${row.runtimeHost === undefined ? `${crate(row)}::artifact_kind().id` : `${crate(row)}::definition()?.identity().as_str().into()`} });`).join("\n");
-  const assembly = owner.main ? `    let registry = semio_hub_stdio_catalog::selected_registry()?;\n    let plan = semio_s_plugin_stdio::AssemblyPlan::new(&registry, semio_s_plugin_stdio::AssemblyOwner { plugin_id: ${JSON.stringify(owner.id)}, package_id: semio_hub_stdio_catalog::component_package_id()?, package_version: env!("CARGO_PKG_VERSION") })?;\n    let catalog = semio_hub_stdio_catalog::artifact_catalog_contribution(plan.assemblies())?;\n    builder = plan.apply(builder);` : hosted.map((row) => `    builder = builder.${row.runtimeHost === owner.id ? `runtime_host_artifact(${row.catalogPackage!.replaceAll("-", "_")}::assembly()?.into_runtime()?)` : `host_artifact(${(row.catalogPackage ?? row.package).replaceAll("-", "_")}::declaration(${crate(row)}::definition()?).map_err(PluginAssemblyError::definition)?)`};`).join("\n") + hostedCatalogSource(owner, hosted);
-  return `/// ${doc}\npub fn plugin() -> Result<Plugin<${apps}>, PluginAssemblyError> {\n    let mut builder = semio_plugin::PluginBuilder::<semio_plugin::NeedsLabel, ${apps}>::new(${JSON.stringify(owner.id)}).label(semio_plugin::LocalizedLabel::native(${JSON.stringify(owner.label.en)}, ${JSON.stringify(owner.label.de)})).version(env!("CARGO_PKG_VERSION")).package_id(${owner.main ? "semio_hub_stdio_catalog::component_package_id()?" : JSON.stringify(`semio:${owner.id}`)}).schema_documents("stdio", semio_s_artifact_stdio_contract::STDIO_REGISTRY_SCHEMA_DOCUMENTS)${owner.main ? '.schema_documents("stdio", semio_hub_stdio_catalog::CATALOG_SCHEMA_DOCUMENTS)' : '.depends_on("stdio", semio_framework::tree_pin!())'};\n${assembly}\n${registrations}\n${activations}\n    builder = builder.execution(ExecutionMode::Isolated).requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist contributed editor operations to the open document".into(), optional: false });\n    ${owner.main ? "builder.contributes_topic(catalog)" : "builder"}.try_build()\n}\n`;
+  const nativeFactories = hosted.flatMap(row => {
+    if (row.runtimeHost !== owner.id) return [];
+    const ids = row.nativeFactories.filter(factory => factory.owner === owner.id).map(factory => JSON.stringify(factory.factoryId));
+    if (!ids.length) return [];
+    const runtimeCrate = (row.catalogPackage ?? row.package).replaceAll("-", "_");
+    return [`    native_factories.extend(${runtimeCrate}::native_codecs().into_iter().filter(|factory| matches!(factory.id, ${ids.join(" | ")})));`];
+  });
+  const nativeKinds = nativeFactories.length ? [
+    "    let mut native_factories = Vec::new();",
+    ...nativeFactories,
+    "    for kind in semio_hub_stdio_catalog_projection::native_codec_kind_specs(native_factories)? { builder = builder.artifact_kind(kind); }",
+  ].join("\n") : "";
+  if (owner.main) {
+    const local = rows.filter(row => row.runtimeHost === undefined).map(row => `${(row.catalogPackage ?? row.package).replaceAll("-", "_")}::contribution()`).join(", ");
+    return `/// ${doc}\npub fn plugin() -> Result<Plugin<${apps}>, PluginAssemblyError> {\n    let registry = semio_s_artifact_stdio_contract::registry::ContributionRegistry::new(vec![${local}])?;\n    let plan = semio_s_plugin_stdio::AssemblyPlan::new(&registry, semio_s_plugin_stdio::AssemblyOwner { plugin_id: ${JSON.stringify(owner.id)}, package_id: semio_hub_stdio_catalog_definition::component_package_id()?, package_version: env!("CARGO_PKG_VERSION") })?;\n    let (definitions, catalog) = semio_hub_stdio_catalog_definition::prepared_assembly()?;\n    build(plan, Some(definitions), catalog)\n}\n\nfn build(plan: semio_s_plugin_stdio::AssemblyPlan, definitions: Option<Vec<semio_plugin::ArtifactDefinition>>, catalog: semio_framework::TopicContribution) -> Result<Plugin<${apps}>, PluginAssemblyError> {\n    let mut builder = semio_plugin::PluginBuilder::<semio_plugin::NeedsLabel, ${apps}>::new(${JSON.stringify(owner.id)}).label(semio_plugin::LocalizedLabel::native(${JSON.stringify(owner.label.en)}, ${JSON.stringify(owner.label.de)})).version(env!("CARGO_PKG_VERSION")).package_id(semio_hub_stdio_catalog_definition::component_package_id()?).schema_documents("stdio", semio_s_artifact_stdio_contract::STDIO_REGISTRY_SCHEMA_DOCUMENTS).schema_documents("stdio", semio_hub_stdio_catalog_definition::CATALOG_SCHEMA_DOCUMENTS);\n    builder = match definitions { Some(definitions) => plan.apply_prepared(builder, definitions)?, None => plan.apply(builder) };\n${registrations}\n${activations}\n    builder = builder.execution(ExecutionMode::Isolated).requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist contributed editor operations to the open document".into(), optional: false });\n    let mut plugin = builder.contributes_topic(catalog).try_build()?;\n    plugin.manifest.tags = vec![${owner.tags.map(tag => `${JSON.stringify(tag)}.into()`).join(", ")}];\n    Ok(plugin)\n}\n\n#[cfg(test)]\n#[path = "../🧪️tests/🧩️prepared-assembly/🦀️.rs"]\nmod tests;\n`;
+  }
+  const assembly = owner.main ? `    let registry = semio_hub_stdio_catalog::selected_registry()?;\n    let plan = semio_s_plugin_stdio::AssemblyPlan::new(&registry, semio_s_plugin_stdio::AssemblyOwner { plugin_id: ${JSON.stringify(owner.id)}, package_id: semio_hub_stdio_catalog::component_package_id()?, package_version: env!("CARGO_PKG_VERSION") })?;\n    let catalog = semio_hub_stdio_catalog::artifact_catalog_contribution(plan.assemblies())?;\n    builder = plan.apply(builder);` : hosted.map((row) => `    builder = builder.${row.runtimeHost === owner.id ? `runtime_host_artifact(${(row.catalogPackage ?? row.package).replaceAll("-", "_")}::assembly()?.into_runtime()?)` : `host_artifact(${(row.catalogPackage ?? row.package).replaceAll("-", "_")}::declaration(${crate(row)}::definition()?).map_err(PluginAssemblyError::definition)?)`};`).join("\n") + (nativeKinds ? `\n${nativeKinds}` : "") + hostedCatalogSource(owner, hosted);
+  return `/// ${doc}\npub fn plugin() -> Result<Plugin<${apps}>, PluginAssemblyError> {\n    let mut builder = semio_plugin::PluginBuilder::<semio_plugin::NeedsLabel, ${apps}>::new(${JSON.stringify(owner.id)}).label(semio_plugin::LocalizedLabel::native(${JSON.stringify(owner.label.en)}, ${JSON.stringify(owner.label.de)})).version(env!("CARGO_PKG_VERSION")).package_id(${owner.main ? "semio_hub_stdio_catalog::component_package_id()?" : JSON.stringify(`semio:${owner.id}`)}).schema_documents("stdio", semio_s_artifact_stdio_contract::STDIO_REGISTRY_SCHEMA_DOCUMENTS)${owner.main ? '.schema_documents("stdio", semio_hub_stdio_catalog::CATALOG_SCHEMA_DOCUMENTS)' : '.depends_on("stdio", semio_framework::tree_pin!())'};\n${assembly}\n${registrations}\n${activations}\n    builder = builder.execution(ExecutionMode::Isolated).requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist contributed editor operations to the open document".into(), optional: false });\n    let mut plugin = ${owner.main ? "builder.contributes_topic(catalog)" : "builder"}.try_build()?;\n    plugin.manifest.tags = vec![${owner.tags.map(tag => `${JSON.stringify(tag)}.into()`).join(", ")}];\n    Ok(plugin)\n}\n`;
 }
 
 /** 🧩️ A shard's component registrations: the component the shard's crate names, then its apps. */
@@ -267,25 +287,36 @@ function selectedRows(inputs: InputV1[]) {
   return selectCompositionContributionsV1(inputs.map(input => input.contribution), "full").map(row => ({ ...row, nativeReceipts: inputs.find(input => input.contribution.package === row.package)!.nativeReceipts }));
 }
 
-function receiptProjection(receipts: CompositionNativeReceiptV1[]) {
-  return { schema: "semio.stdio.native-openable-catalog-provider/v1", provider_id: "stdio/native-codecs/v1", plugin_id: "stdio", package_id: "semio:stdio", receipts };
+function selectedReceipts(rows: ReturnType<typeof selectedRows>): CompositionOwnedNativeReceiptV1[] {
+  return rows.flatMap(row => row.nativeReceipts).sort((a, b) => Buffer.compare(Buffer.from(a.receipt.factory_id), Buffer.from(b.receipt.factory_id)));
 }
 
-function selectedReceipts(rows: ReturnType<typeof selectedRows>): CompositionNativeReceiptV1[] {
-  return rows.flatMap(row => row.nativeReceipts).sort((a, b) => Buffer.compare(Buffer.from(a.factory_id), Buffer.from(b.factory_id)));
+function validateSelectedNativeOwnership(rows: ReturnType<typeof selectedRows>): void {
+  const selected = selectedReceipts(rows);
+  const receipt = (row: CompositionOwnedNativeReceiptV1) => ({ factory: row.receipt.factory_id, artifact: row.receipt.artifact, schema: row.receipt.artifact_schema, hash: row.receipt.pack_schema_hash, descriptor: row.receipt.descriptor_codec_id, capability: row.receipt.runtime_capability_id, extension: row.receipt.extension, protocol: row.receipt.protocol_source_sha256 });
+  const codecs = rows.flatMap(row => row.nativeFactories.map(factory => {
+    const matches = selected.filter(entry => entry.receipt.factory_id === factory.factoryId && entry.owner === factory.owner);
+    if (matches.length !== 1) throw Error(`Native factory ${factory.factoryId} has no exact authored owner receipt`);
+    return { owner: factory.owner, ...receipt(matches[0]!) };
+  }));
+  const providers = [...new Set(selected.map(entry => entry.owner))].map(owner => ({ owner, receipts: selected.filter(entry => entry.owner === owner).map(receipt) }));
+  validateNativeOwnership({ localOwner: "stdio", codecs, providers });
 }
 
 /** 📇️ Renders the exact selected catalog source. */
 function catalogRustV1(rows: readonly CompositionContributionV1[]): string {
   const catalogCrate = (row: CompositionContributionV1) => row.runtimeHost === undefined ? row.catalogPackage ?? row.package : row.package;
   const runtimeHosts = rows.filter(row => row.runtimeHost !== undefined);
+  const nativeOwners = [...new Set(rows.flatMap(row => row.nativeFactories.map(factory => factory.owner)))].sort();
+  const nativeProjections = nativeOwners.map(owner => `${JSON.stringify(owner)} => Some(include_str!(${JSON.stringify(`../../🔌️plugin/📇️catalog/📜️native-codec-factories${owner === "stdio" ? "" : `-${owner.replace(/^stdio-/u, "")}`}.json`)})),`).join(" ");
   const hostedContribution = (row: CompositionContributionV1) => { const crate = row.package.replaceAll("-", "_"); return `ArtifactContribution { definition_constraint: None, identity: ${JSON.stringify(row.artifact)}, schema: ${crate}::ARTIFACT_DEFINITION_SCHEMA, definition: ${crate}::definition, assembly: || semio_s_artifact_stdio_contract::definition_only_assembly(${JSON.stringify(row.artifact)}, ${crate}::definition()?), formats: ${crate}::formats, native_codecs: || Vec::new() }`; };
-  return `fn selected_contributions() -> Vec<ArtifactContribution> { vec![${rows.map((row) => row.runtimeHost === undefined ? `${catalogCrate(row).replaceAll("-", "_")}::contribution()` : hostedContribution(row)).join(", ")}] }\n\nfn selected_runtime_hosts() -> &'static [(&'static str, &'static str)] { &[${runtimeHosts.map((row) => `(${JSON.stringify(row.artifact)}, ${JSON.stringify(row.runtimeHost)})`).join(", ")}] }\n\n#[cfg(not(target_arch = "wasm32"))]\nfn selected_runtime_contributions() -> Vec<ArtifactContribution> { vec![${rows.map((row) => `${(row.catalogPackage ?? row.package).replaceAll("-", "_")}::contribution()`).join(", ")}] }\n`;
+  return `fn selected_contributions() -> Vec<ArtifactContribution> { vec![${rows.map((row) => row.runtimeHost === undefined ? `${catalogCrate(row).replaceAll("-", "_")}::contribution()` : hostedContribution(row)).join(", ")}] }\n\nfn selected_runtime_hosts() -> &'static [(&'static str, &'static str)] { &[${runtimeHosts.map((row) => `(${JSON.stringify(row.artifact)}, ${JSON.stringify(row.runtimeHost)})`).join(", ")}] }\n\nfn selected_native_factory_owners() -> &'static [(&'static str, &'static str)] { &[${rows.flatMap(row => row.nativeFactories).map(factory => `(${JSON.stringify(factory.factoryId)}, ${JSON.stringify(factory.owner)})`).join(", ")}] }\n\nfn selected_native_contributions() -> Vec<ArtifactContribution> { vec![${rows.filter(row => row.nativeFactories.length > 0).map(row => `${(row.catalogPackage ?? row.package).replaceAll("-", "_")}::contribution()`).join(", ")}] }\n\nfn selected_native_projection(owner: &str) -> Option<&'static str> { match owner { ${nativeProjections} _ => None } }\n\n#[cfg(not(target_arch = "wasm32"))]\nfn selected_runtime_contributions() -> Vec<ArtifactContribution> { vec![${rows.map((row) => `${(row.catalogPackage ?? row.package).replaceAll("-", "_")}::contribution()`).join(", ")}] }\n`;
 }
 /** 📜️ Publishes the selected schema and receipt inputs used by catalog consumers. */
 export function prepareStdioCatalogDefinition(repoRoot: string, hubRoot: string, options: { validateComposition?: boolean } = {}): { definitions: number; receipts: number; bytes: number } {
-  observeCargoPreparationSourceV1(fileURLToPath(import.meta.url),fileURLToPath(new URL("./📋️contract/🟦️.ts",import.meta.url)));
+  observeCargoPreparationSourceV1(fileURLToPath(import.meta.url),fileURLToPath(new URL("./📋️contract/🟦️.ts",import.meta.url)),fileURLToPath(new URL("./📋️contract/🏠️native-ownership/🟦️.ts",import.meta.url)));
   const inputs = readStdioCompositionInputs(repoRoot, hubRoot), rows = selectedRows(inputs);
+  validateSelectedNativeOwnership(rows);
   if (options.validateComposition && read(hubRoot, "🤖️generated/🧩️composition/🦀️.rs") !== catalogRustV1(rows)) throw new Error("Stdio catalog Rust is stale; run composition prepare");
   const path = resolve(hubRoot, "🤖️generated/📜️catalog/🗜️.bin"), directory = dirname(path);
   const definitions = rows.map(row => {
@@ -295,10 +326,13 @@ export function prepareStdioCatalogDefinition(repoRoot: string, hubRoot: string,
     const digest = createHash("sha256").update(source).digest("hex");
     if (owner.observed.has(path) && owner.observed.get(path) !== digest) throw new Error("Catalog definition changed during preparation");
     owner.observed.set(path, digest);
-    return { artifact: row.artifact, definition: source };
+    return { artifact: row.artifact, definition: source, owners: row.nativeFactories.map(factory => ({ factory_id: factory.factoryId, owner: factory.owner })) };
   });
-  const receipts = selectedReceipts(rows);
-  const source = Buffer.from(JSON.stringify({ schema: "semio.stdio.catalog-input/v1", definitions, provider: receiptProjection(receipts) }));
+  const selected = selectedReceipts(rows);
+  const ownerIds = [...new Set(["stdio", ...selected.map(row => row.owner)])].sort();
+  const providers = ownerIds.map(owner => projectCompositionNativeProviderV1(owner, selected));
+  const receipts = selected.map(row => row.receipt);
+  const source = Buffer.from(JSON.stringify({ schema: "semio.stdio.catalog-input/v2", definitions, providers }));
   if (source.length > 1024 * 1024) throw new Error("Catalog definition projection exceeds 1 MiB");
   const bytes = deflateRawSync(source);
   if (bytes.length > 128 * 1024) throw new Error("Compressed catalog definition projection exceeds 128 KiB");
@@ -317,10 +351,12 @@ const LAW_CRATE_EDITORS = 10;
 
 /** 🛂️ Refreshes only this composition's authored output regions and source projections. */
 export function prepareStdioComposition(repoRoot: string, hubRoot: string, selectedOwner?: string, excludedOwner?: string): { contributions: number; apps: number; receipts: number } {
-  observeCargoPreparationSourceV1(fileURLToPath(import.meta.url),fileURLToPath(new URL("./📋️contract/🟦️.ts",import.meta.url)));
+  observeCargoPreparationSourceV1(fileURLToPath(import.meta.url),fileURLToPath(new URL("./📋️contract/🟦️.ts",import.meta.url)),fileURLToPath(new URL("./📋️contract/🏠️native-ownership/🟦️.ts",import.meta.url)));
   const inputs = readStdioCompositionInputs(repoRoot, hubRoot), rows = selectedRows(inputs);
   const ownerSource = read(hubRoot, "🧩️composition/🔣️.json"), config = owners(JSON.parse(ownerSource)), ids = new Set(config.map((owner) => owner.id));
   if (rows.some((row) => row.apps.some((app) => !ids.has(app.owner)) || row.playgrounds.some((entry) => !ids.has(entry.owner)))) throw new Error("Artifact app contribution targets an undeclared composition owner");
+  if (rows.some(row => row.nativeFactories.some(factory => !ids.has(factory.owner)))) throw new Error("Artifact native factory targets an undeclared composition owner");
+  if (rows.some(row => row.nativeFactories.some(factory => factory.owner !== "stdio" && !factory.owner.startsWith("stdio-")))) throw new Error("Native codec owner must use the stdio namespace");
   if (rows.some((row) => row.runtimeHost !== undefined && !config.some((owner) => owner.id === row.runtimeHost && !owner.main))) throw new Error("Artifact runtime host is not a declared deployable composition owner");
   const selected = selectedOwner === undefined ? undefined : config.find(owner => owner.id === selectedOwner);
   if (selectedOwner !== undefined && !selected) throw Error("Unknown Stdio composition owner");
@@ -379,7 +415,7 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string, selec
       });
       publish(shardManifest(shard), region(read(hubRoot, shardManifest(shard)), "Composition Dependencies", [...dependenciesFor(shard), ...additions].join("\n")));
     }
-    const direct = unique([...(owner.main ? ["semio-hub-stdio-catalog"] : []), ...(hosted.some((row) => row.runtimeHost === owner.id) ? ["semio-hub-stdio-catalog-projection"] : []), ...hosted.flatMap(hostedPackages)]);
+    const direct = unique([...(owner.main ? ["semio-hub-stdio-catalog-definition", ...rows.filter(row => row.runtimeHost === undefined).map(row => row.catalogPackage ?? row.package)] : []), ...(hosted.some((row) => row.runtimeHost === owner.id) ? ["semio-hub-stdio-catalog-projection"] : []), ...hosted.flatMap(hostedPackages)]);
     const shardDependencies = partitions.map((shard) => `${shardPackages.get(shard.root)} = { path = ${JSON.stringify(relative(dirname(resolve(hubRoot, path)), dirname(resolve(hubRoot, shardManifest(shard)))).split(sep).join("/"))} }`);
     const registrationDependencies = owner.appLibraries ? partitions.map((library) => `${registrationPackageNames.get(library.root)} = { path = ${JSON.stringify(relative(dirname(resolve(hubRoot, path)), dirname(resolve(hubRoot, registrationManifest(library)))).split(sep).join("/"))} }`) : [];
     const dependencies = [...direct.map((name) => `${name} = { workspace = true }`), ...shardDependencies, ...registrationDependencies].join("\n");
@@ -397,7 +433,7 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string, selec
   const catalogCrate = (row: CompositionContributionV1) => row.runtimeHost === undefined ? row.catalogPackage ?? row.package : row.package;
   const runtimeHosts = rows.filter((row) => row.runtimeHost !== undefined);
   const catalogManifest = region(read(hubRoot, CATALOG_MANIFEST), "Composition Dependencies", unique(rows.map(catalogCrate)).map((name) => `${name} = { workspace = true }`).join("\n"));
-  publish(CATALOG_MANIFEST, region(catalogManifest, "Native Runtime Dependencies", unique(runtimeHosts.map((row) => row.catalogPackage!)).map((name) => `${name} = { workspace = true }`).join("\n")));
+  publish(CATALOG_MANIFEST, region(catalogManifest, "Native Runtime Dependencies", unique(runtimeHosts.map((row) => row.catalogPackage ?? row.package)).map((name) => `${name} = { workspace = true }`).join("\n")));
   publish("🤖️generated/🧩️composition/🦀️.rs", catalogRustV1(rows));
   const mutationDescriptors = rows.flatMap(row => row.mutationDescriptors);
   for (const row of rows) {
@@ -408,7 +444,7 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string, selec
       const source = inputs.find(input => input.contribution.package === row.package)!;
       const local = relative(source.directory, directory);
       if (local === ".." || local.startsWith(".." + sep)) throw new Error("Mutation coordinate escapes its actual artifact owner");
-      if (!lstatSync(directory).isDirectory() || coordinate.artifact !== row.nativeReceipts[0]?.artifact_kind && coordinate.artifact !== `s.stdio.${row.artifact}`) throw new Error("Invalid artifact-owned mutation coordinate");
+      if (!lstatSync(directory).isDirectory() || coordinate.artifact !== row.nativeReceipts[0]?.receipt.artifact_kind && coordinate.artifact !== `s.stdio.${row.artifact}`) throw new Error("Invalid artifact-owned mutation coordinate");
     }
   }
   const descriptorPackages = unique(rows.flatMap((row) => row.mutationDescriptors.flatMap((entry) => [entry.snapshot, entry.mutation].map((path) => hostedPackages(row).find((name) => path.startsWith(name.replaceAll("-", "_") + "::"))!))));
@@ -420,26 +456,33 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string, selec
   publish("🤖️generated/🧪️editor-laws/🦀️.rs", `const EDITOR_COUNT: usize = ${editors.length};\n`);
   for (const entry of lawOwners) publish(`🤖️generated/🧪️editor-laws/${entry.folder}/🦀️.rs`, `//! ${entry.folder.match(/^[^a-z0-9]+/u)?.[0] ?? "✏️"} Editor catalog laws of the ${entry.owner.id} composition owner: only its editors and packages, so its test unit fits the local unit ceiling.\n\n#![recursion_limit = \"256\"]\n\n#[macro_use]\n#[path = "${"../".repeat(entry.folder.split("/").length + 2)}🧪️tests/✏️editor-catalog/⚖️laws/🦀️.rs"]\nmod laws;\n\neditor_catalog_laws! {\n    [${entry.crates.join(", ")}]\n${entry.editors.map(app => `    (${app.laws!.editing}, ${app.laws!.sqliteSnapshot}, ${app.type}, ${app.factory}),`).join("\n")}\n}\n`);
   publishingOwner = undefined;
-  const receipts = selectedReceipts(rows);
-  publish("🔌️plugin/📇️catalog/📜️native-codec-factories.json", JSON.stringify(receiptProjection(receipts), null, 2) + "\n");
-  const payload = JSON.parse(read(hubRoot, "📇️publication/📜️native-catalog.json"));
-  payload.nativeCodecs = receipts.map((row) => ({ artifactKind: row.artifact_kind, artifactSchema: row.artifact_schema, packSchemaHash: row.pack_schema_hash, factoryId: row.factory_id, extension: row.extension, protocolSourceSha256: row.protocol_source_sha256 }));
-  payload.openTargets = resolveCompositionOpenTargetsV1(rows, receipts);
-  publish("📇️publication/📜️native-catalog.json", JSON.stringify(payload, null, 2) + "\n");
+  validateSelectedNativeOwnership(rows);
+  const allReceipts = selectedReceipts(rows);
+  resolveCompositionOpenTargetsV1(rows, allReceipts.map(entry => entry.receipt));
+  const template = JSON.parse(read(hubRoot, "📇️publication/📜️native-catalog.json"));
   const declaration = JSON.parse(read(hubRoot, "📇️publication/🔣️.json"));
-  const publication = declaration.publications.find((row: { id: string }) => row.id === "stdio-native-codecs");
-  if (!publication) throw new Error("Stdio publication declaration is missing");
-  publication.integrity = receipts.map((row, index) => ({ pointer: `/nativeCodecs/${index}/protocolSourceSha256`, path: relative(resolve(hubRoot, "📇️publication"), resolve(repoRoot, row.protocol_path)).split(sep).join("/") }));
-  payload.openTargets.forEach((target: Record<string, string>, index: number) => {
-    const receipt = receipts.find((row) => row.factory_id === target.factoryId);
-    if (!receipt || target.protocolSourceSha256 !== receipt.protocol_source_sha256 || target.packSchemaHash !== receipt.pack_schema_hash) throw new Error("Stdio open target has no exact native receipt authority");
-    publication.integrity.push({ pointer: `/openTargets/${index}/protocolSourceSha256`, path: relative(resolve(hubRoot, "📇️publication"), resolve(repoRoot, receipt.protocol_path)).split(sep).join("/") });
-  });
+  declaration.publications = declaration.publications.filter((row: { id: string }) => !/^stdio(?:-[a-z0-9]+)*-native-codecs$/u.test(row.id));
+  for (const owner of [...new Set(rows.flatMap(row => row.nativeFactories.map(factory => factory.owner)))].sort()) {
+    const suffix = owner === "stdio" ? "" : `-${owner.slice("stdio-".length)}`;
+    const provider = projectCompositionNativeProviderV1(owner, allReceipts);
+    const receipts = provider.receipts;
+    const ids = new Set(receipts.map(row => row.factory_id));
+    const ownerRows = rows.map(row => ({ ...row, openTargets: row.openTargets.filter(target => ids.has(target.factoryId!)) }));
+    const payload = { ...template, componentAdmission: owner === "stdio" ? template.componentAdmission : { status: "absent", limitBytes: template.componentAdmission.limitBytes }, pluginId: owner, packageId: `semio:${owner}`, nativeCodecs: receipts.map(row => ({ artifactKind: row.artifact_kind, artifactSchema: row.artifact_schema, packSchemaHash: row.pack_schema_hash, factoryId: row.factory_id, extension: row.extension, protocolSourceSha256: row.protocol_source_sha256 })), openTargets: resolveCompositionOpenTargetsV1(ownerRows, receipts) };
+    const integrity = receipts.map((row, index) => ({ pointer: `/nativeCodecs/${index}/protocolSourceSha256`, path: relative(resolve(hubRoot, "📇️publication"), resolve(repoRoot, row.protocol_path)).split(sep).join("/") }));
+    payload.openTargets.forEach((target, index) => {
+      const receipt = receipts.find(row => row.factory_id === target.factoryId)!;
+      integrity.push({ pointer: `/openTargets/${index}/protocolSourceSha256`, path: relative(resolve(hubRoot, "📇️publication"), resolve(repoRoot, receipt.protocol_path)).split(sep).join("/") });
+    });
+    publish(`🔌️plugin/📇️catalog/📜️native-codec-factories${suffix}.json`, JSON.stringify(provider, null, 2) + "\n");
+    publish(`📇️publication/📜️native-catalog${suffix}.json`, JSON.stringify(payload, null, 2) + "\n");
+    declaration.publications.push({ id: `${owner}-native-codecs`, output: `trusted-stdio${suffix}-catalog.json`, source: `📜️native-catalog${suffix}.json`, payloadSchema: "🧬️schema/🧬️trusted-stdio-catalog/🔣️.json", payloadDefinition: owner === "stdio" ? "/$defs/TrustedStdioCatalogV1" : "/$defs/TrustedNativeCatalogV1", integrity, componentAdmissionPointer: "/componentAdmission" });
+  }
   publish("📇️publication/🔣️.json", JSON.stringify(declaration, null, 2) + "\n");
   if (read(hubRoot, "🧩️composition/🔣️.json") !== ownerSource) throw new Error("Composition owner authority changed during publication");
   for (const input of inputs) for (const [path, digest] of input.observed) if (createHash("sha256").update(readFileSync(physical(repoRoot, relative(repoRoot, path)))).digest("hex") !== digest) throw new Error(`Composition input changed during publication: ${path}`);
   for (const [path, output] of outputs) if ((existsSync(path) ? readFileSync(path, "utf8") : undefined) !== output.previous) throw new Error(`Composition output changed during publication: ${path}`);
   for (const [path, output] of outputs) if (output.previous !== output.next) { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, output.next); }
   for(const [path,output] of outputs)observeCargoPreparationOutputV1(path,output.next);
-  return { contributions: rows.length, apps: rows.reduce((sum, row) => sum + row.apps.length, 0), receipts: receipts.length };
+  return { contributions: rows.length, apps: rows.reduce((sum, row) => sum + row.apps.length, 0), receipts: allReceipts.length };
 }

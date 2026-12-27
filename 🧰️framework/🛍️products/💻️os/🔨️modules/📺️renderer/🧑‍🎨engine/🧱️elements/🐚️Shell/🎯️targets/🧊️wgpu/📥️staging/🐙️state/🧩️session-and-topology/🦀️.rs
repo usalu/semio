@@ -104,9 +104,22 @@ impl ShellState {
             },
             plugins: PluginState {
                 #[cfg(not(target_arch = "wasm32"))]
+                plugin_modules_root: semio_renderer_wgpu_shell_plugins::plugin_modules_root_of(&plugins),
+                #[cfg(target_arch = "wasm32")]
+                retained_plugin_groups: Default::default(),
+                #[cfg(not(target_arch = "wasm32"))]
+                retained_plugin_groups: {
+                    let root = semio_renderer_wgpu_shell_plugins::plugin_modules_root_of(&plugins);
+                    plugins.iter().filter(|entry| root.as_deref().is_some_and(|root| entry.wasm_artifact_path().and_then(|path| path.parent()).and_then(|dir| dir.parent()) == Some(root))).map(|entry| (entry.plugin_id.clone(), semio_renderer_wgpu_shell_plugins::PluginGroupMetadata::from_manifest(&entry.manifest))).collect()
+                },
+                #[cfg(not(target_arch = "wasm32"))]
                 gateway_transactions: Default::default(),
                 #[cfg(not(target_arch = "wasm32"))]
                 gateway_cleanup: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_known_plugins: { let root = semio_renderer_wgpu_shell_plugins::plugin_modules_root_of(&plugins); plugins.iter().filter(|entry| root.as_deref().is_some_and(|root| entry.wasm_artifact_path().is_some_and(|path| path.starts_with(root)))).map(|entry| entry.plugin_id.clone()).collect() },
+                #[cfg(not(target_arch = "wasm32"))]
+                native_channel_loss_reported: false,
                 plugins,
                 trusted_draw_roster_instances: std::array::from_fn(|_| None),
                 trusted_draw_roster_policy: None,
@@ -123,11 +136,34 @@ impl ShellState {
                 pending_extension_invocations: Vec::new(),
                 default_app_pins: HashMap::new(),
                 plugin_install: None,
+                #[cfg(target_arch = "wasm32")]
+                browser_reload: None,
+                #[cfg(target_arch = "wasm32")]
+                browser_hub_snapshot: None,
+                #[cfg(target_arch = "wasm32")]
+                browser_hub_refresh: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_reload: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_generation_load: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                pending_native_offer: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                pending_native_reload: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_catalog: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_deferred_gate: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                suppressed_native_plugins: Default::default(),
             },
             history: HistoryState {
                 history_cursor: 0,
                 history_entries: BTreeMap::new(),
                 history_current_checkpoint_id: None,
+                history_full_percent: 0,
+                history_peers_refused: false,
+                history_read_only: false,
                 history_time_travel: None,
                 history_reprojection: None,
                 time_travel_focus: None,

@@ -8,6 +8,15 @@
   "interactions": [
     {
       "kind": "ticket.open",
+      "date": "2026-12-24 02:00:29",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "142d9e7a8589a8c9ed08dea826652b18ef88ac7a",
+      "prompt": "`semio-os-infinite-world-model` (Cargo.toml) no longer compiles its tests check at revision tree-20261224T0000: E0425 cannot find function `world_instance_batch_runs` in this scope (🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🧪️tests/🔬️unit/🦀️.rs:685). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-test-typed-input-law -p semio-framework-test-original-snapshot-owners -p semio-framework-blob-port -p semio-framework-pets -p semio-framework-pets-kinematics -p semio-framework-pets-staging -p semio-framework-pets-character -p semio-framework-pets-contract -p semio-framework-pets-staging-draft -p semio-framework-pets-interaction -p semio-framework-pets-clearance -p semio-framework-pets-traversal -p semio-os-config -p semio-os-config-tests-1 -p semio-os-config-tests-2 -p semio-os-config-merge-policy -p semio-os-kernel -p semio-os-infinite-world-bridge -p semio-os-infinite-world-host -p semio-os-infinite-world-model -p semio-os-infinite-world-components -p semio-os-infinite-world-scene -p semio-os-infinite-world-cursors -p semio-os-infinite-world-handle-drag`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.open",
       "date": "2026-12-24 10:49:40",
       "author": "ueli",
       "system": "mac",

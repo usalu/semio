@@ -17,6 +17,8 @@ import { interpretUiNode } from "../../🧱️elements/🗣️Interpreter/🟦�
 import { type UiInterpreterContext } from "../../🧱️elements/🗣️Interpreter/🧷️interpreter-context/🟦️.ts";
 import { createAccessibilityMirror } from "@semio-tech/framework-renderer-wgpu/accessibility-mirror";
 import { uiAccessibilityProjectionNodeV1 } from "@semio-tech/ui-contract/presentation/accessibility";
+import { aria } from "aria-query";
+import { TextView } from "../../🧱️elements/🗣️Interpreter/🔤️display-views/🟦️.tsx";
 import { retainedToggleSemanticsFixtureUrl } from "@semio-tech/ui/testing/fixtures";
 
 type ToggleCase = {
@@ -139,4 +141,16 @@ describe("retained Toggle semantics", () => {
       cleanup();
     }
   });
+});
+
+
+it("exposes retained polite text as a stable live region", () => {
+  const node = { ...record(fixture.cases[0]!, 1), key: "trinity-rewriting.after.step-announcement", component: { type: "text", value: "", emphasize: null, dataAttributes: null }, accessibility: { label: null, description: null, live: "polite", shortcut: null, hidden: false } } as UiNodeRecord;
+  const view = render(createElement(TextView, { record: node }));
+  const region = view.container.querySelector("p")!;
+  expect(aria.get("aria-live")?.values).toContain(region.getAttribute("aria-live"));
+  expect(region.getAttribute("aria-live")).toBe("polite");
+  view.rerender(createElement(TextView, { record: { ...node, component: { ...node.component, value: "Step 0 of 1" } } as UiNodeRecord }));
+  expect(view.container.querySelector("p")).toBe(region);
+  expect(region.textContent).toBe("Step 0 of 1");
 });

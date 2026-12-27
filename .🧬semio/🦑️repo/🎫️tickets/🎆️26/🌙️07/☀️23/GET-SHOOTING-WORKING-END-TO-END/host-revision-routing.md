@@ -1,0 +1,7 @@
+# Host revision routing
+
+Read-only service status reported current host PID 88018 at implementation 2a66499d0f0e and endpoint host-0620f8385b1e, distinct from the host-4f2656e53d6e log naming the failed earlier generation. The graph client deliberately retains an answered settled generation during the edit quiet period and may defer another while the live-generation cap holds. A promoted host starts alongside old work and the old one drains; no service was stopped here.
+
+The service revision policy omitted the root build host-capacity module, even though the graph host dynamically imports its root reservation function. Its dynamic import was outside the declared revision roots; live hostServiceRevisionPathsV1 confirmed the file absent. The policy now explicitly includes it, with a neutral fixture and regression proving a change to that file moves the revision. The test failed before the policy change; afterward three focused tests passed with 70 assertions, including the independent Python revision digest and schema uniqueness. Since the policy schema itself was already in the old revision root, old hosts comparing sealed receipts can observe the policy change and arrange normal replacement.
+
+repo run --source=live executes the task against the changing worktree despite planning from a snapshot, so it is not equivalent to a fully immutable snapshot release. --snapshot=last reuses the recorded source snapshot but the actual chosen host implementation still needs verification in the run; no claim was made that it forces a particular tool seal.

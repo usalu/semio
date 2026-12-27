@@ -35,7 +35,7 @@ try{
 const{useProcessWideImplementationPinV1,withImplementationPinV1}=await import("../../../../📥️inputs/🔏️revision/🟨️.mjs");
 useProcessWideImplementationPinV1();
 const report=await import("../../../../🧠️memory/📋️slice-report/🟨️.mjs"),leaveBoot=report.openSliceReadStepV1("worker-boot");
-report.startSliceProgressV1({emit:(event:{phase:string;done:number;total:number})=>{report.noteSliceReportPhaseV1(event);parentPort!.postMessage({type:"progress",...event});},onInference:(inference:unknown)=>parentPort!.postMessage({type:"inference-status",inference})});
+report.startSliceProgressV1({emit:(event:{phase:string;done:number;total:number})=>{report.noteSliceReportPhaseV1(event);parentPort!.postMessage({type:"progress",...event});},onWork:()=>parentPort!.postMessage({type:"semantic-progress"}),onInference:(inference:unknown)=>parentPort!.postMessage({type:"inference-status",inference})});
 const{finishOnLoadedImplementationV1}=await import("../../../../👁️observation/🟨️.mjs");
 finishOnLoadedImplementationV1();
 const routing=await import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");

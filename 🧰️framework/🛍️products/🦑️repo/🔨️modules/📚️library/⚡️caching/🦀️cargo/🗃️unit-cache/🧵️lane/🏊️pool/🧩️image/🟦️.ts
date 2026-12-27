@@ -248,11 +248,28 @@ export async function retireIdleLaneImagesV1(root:string,ports:LaneImagePortsV1|
  return Object.freeze(retired);
 }
 
+/** 🧹️ What retiring a leaked lane needs: no home image, no capacity rule of a birth. */
+export type LaneImageReclaimPortsV1=Pick<LaneImagePortsV1,"directory"|"rule"|"now"|"lifecycle"|"lock"|"holders">;
+
+/** 🔎️ The ports of the leaked lanes of a workspace's Rust partition, with or without its home image. `undefined` outside macOS, without a shard ledger or while shards are disabled. */
+export async function laneImageReclaimPortsV1(workspace:string,signal?:AbortSignal):Promise<LaneImageReclaimPortsV1|undefined>{
+ const directory=join(workspace,".cache","b","r");if(process.platform!=="darwin"||!existsSync(join(directory,NATIVE_IMAGE_SHARD_V1.ledgerFile)))return undefined;
+ const{repositoryCacheBudgetV1}=await import("../../../../../💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),rule=repositoryCacheBudgetV1(workspace).partitions.rust.imageShards;if(rule===undefined||!rule.enabled)return undefined;
+ const run=createNativeImageExecRunnerV1({maxBuffer:8*1048576,timeout:NATIVE_IMAGE_SHARD_V1.commandMilliseconds,...signal===undefined?{}:{signal}});
+ return Object.freeze({directory,rule:rule as NativeImageShardRuleV1,now:Date.now,lifecycle:createNativeImageShardDarwinLifecycleV1({run}),lock:laneImageLockV1(join(directory,"m","u"),signal),holders:async(layout:NativeImageShardLayoutV1)=>(await createNativeImageDetachPortV1({cwd:directory,run,sleep:async()=>{}}).holders(layout.mountPoint)).length});
+}
+
+/** 🧺️ Retires the leaked lanes of a workspace whose Rust partition lost its home image, or only lists them with `dryRun`: without a home image no shard can ever be mounted again. A partition with a home image is left to its own repair. */
+export async function sweepLeakedLaneImagesV1(workspace:string,options:Readonly<{dryRun:boolean;signal?:AbortSignal}>):Promise<Readonly<{retired:readonly string[];removed:readonly string[]}>>{
+ const directory=join(workspace,".cache","b","r"),ports=existsSync(nativeImageShardHomeLayoutV1(directory).image)?undefined:await laneImageReclaimPortsV1(workspace,options.signal);
+ return reclaimLeakedLaneImagesV1(join(directory,"m","u"),ports,Date.now(),REAL_WORLD,options.dryRun);
+}
+
 /** 🧯️ Reclaims the lane images a cancelled or crashed birth leaked: a logged lane shard that is not mounted, whose lane nobody claims or holds, and a shard directory without any live ledger line are detached and removed (the logged ones are retired in the ledger). A mounted, claimed, held or reserved lane is never touched. Run it after `repairLaneImagesV1`, which mounts the shards of a reboot first. Returns the ids retired and removed. */
-export async function reclaimLeakedLaneImagesV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number,world:LaneImageWorldV1=REAL_WORLD):Promise<Readonly<{retired:readonly string[];removed:readonly string[]}>>{
+export async function reclaimLeakedLaneImagesV1(root:string,ports:LaneImageReclaimPortsV1|undefined,nowMs:number,world:LaneImageWorldV1=REAL_WORLD,dryRun:boolean=false):Promise<Readonly<{retired:readonly string[];removed:readonly string[]}>>{
  if(ports===undefined||!ports.rule.enabled)return Object.freeze({retired:Object.freeze([]),removed:Object.freeze([])});
  const locks=join(root,layout.locks);
- return reclaimLeakedNativeImageShardsV1({directory:ports.directory,now:ports.now,lifecycle:ports.lifecycle,lock:ports.lock,pathOf:laneImagePathV1,mounted:world.mounted,guard:async shard=>{
+ return reclaimLeakedNativeImageShardsV1({directory:ports.directory,now:ports.now,lifecycle:ports.lifecycle,lock:ports.lock,pathOf:laneImagePathV1,mounted:world.mounted,dryRun,guard:async shard=>{
   if(shard.key===null||UNIT_CACHE_POLICY_V1.pool.reserved.includes(shard.key))return undefined;
   const claim=tryClaimV1(locks,"lane-"+shard.key);if(!claim)return undefined;
   if(laneLiveV1(lanePathsV1(root,shard.key),nowMs)||ports.holders!==undefined&&await ports.holders(shard)>0){claim.release();return undefined;}

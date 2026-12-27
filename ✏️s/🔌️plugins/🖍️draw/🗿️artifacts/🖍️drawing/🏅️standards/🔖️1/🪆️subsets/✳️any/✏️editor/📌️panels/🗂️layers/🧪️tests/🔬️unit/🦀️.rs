@@ -44,6 +44,24 @@ fn nested_path(keys: &[&str]) -> String {
     keys.join(semio_plugin::TREE_WINDOW_PATH_SEPARATOR)
 }
 
+/// 👁️ Law: every layer row offers the eye and lock toggles by name in both languages, pressed when hidden or locked.
+#[test]
+fn layer_rows_offer_eye_and_lock_toggles() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let mut layer = shape_layer("a", "A");
+    semio_s_artifact_draw_drawing_model::layer_base_mut(&mut layer).visible = false;
+    let document = DrawingSnapshot { layers: vec![layer].into_iter().collect(), ..Default::default() };
+    for (locale, hidden, locked) in [(semio_ui_locale::Locale::En, "Hidden", "Locked"), (semio_ui_locale::Locale::De, "Ausgeblendet", "Gesperrt")] {
+        let view = ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+        let labels = if locale == semio_ui_locale::Locale::En { &DrawingPlayLabels::NATIVE_EN } else { &DrawingPlayLabels::NATIVE_DE };
+        let node = render(&document, labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_LAYERS), "").expect("render the drawing layer tree");
+        let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project the drawing layer tree");
+        for expected in [hidden, locked, "toggleLayerVisible", "toggleLayerLocked", "eye-off", "lock-open", "\"pressed\":true", "\"pressed\":false"] {
+            assert!(json.contains(expected), "{expected} is missing: {json}");
+        }
+    }
+}
+
 /// 🪟️ Law (a): the section AND the nested group stamp their FULL extent, materialise at most one
 /// viewport between them, and never grow a `+N` continuation row.
 #[test]
@@ -105,6 +123,15 @@ fn domain_bound_rows_carry_granularity_and_one_tree_binding() {
     assert_eq!(json.matches("interactionSelect").count(), 1, "exactly one tree-level pick binding exists: {json}");
     assert_eq!(json.matches("\"granularity\":\"stroke\"").count(), 5, "every layer row, nested ones included, is a pick target: {json}");
     assert!(!json.contains("addLayer"), "no row dispatches addLayer: {json}");
+}
+
+/// 🧲️ Every layer row can be reordered and only a group row also takes rows inside, whichever key sorts first.
+#[test]
+fn group_rows_carry_the_reorder_and_the_nest_mark() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let json = window_body(&oversized_document(3, 2), Vec::new());
+    assert_eq!(json.matches(semio_ui_contract::TREE_ROW_REORDER_MIME).count(), 5, "every row is a drag source: {json}");
+    assert_eq!(json.matches(semio_ui_contract::TREE_ROW_NEST_MIME).count(), 1, "only the group takes rows inside: {json}");
 }
 
 /// ↕️ Law (d2): the layer tree owns ONE `dropOnLayerTree` drop binding (never `moveLayer` itself) and every

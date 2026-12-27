@@ -494,6 +494,309 @@
           }
         ]
       }
+    },
+    {
+      "name": "renaming a keyed choice preserves the answer key",
+      "before": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": "a"
+        }
+      },
+      "option": "a",
+      "field": "value",
+      "value": "z",
+      "after": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "z",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": "z"
+        }
+      }
+    },
+    {
+      "name": "removing a keyed multi choice retains remaining keys",
+      "before": {
+        "id": "q",
+        "kind": "multi",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "option": "a",
+      "field": "remove",
+      "value": null,
+      "after": {
+        "id": "q",
+        "kind": "multi",
+        "label": "Q",
+        "options": [
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": [
+            "b"
+          ]
+        }
+      }
+    },
+    {
+      "name": "removing the final keyed choice clears the key",
+      "before": {
+        "id": "q",
+        "kind": "multi",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": [
+            "a"
+          ]
+        }
+      },
+      "option": "a",
+      "field": "remove",
+      "value": null,
+      "after": {
+        "id": "q",
+        "kind": "multi",
+        "label": "Q",
+        "options": [
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": null
+        }
+      }
+    },
+    {
+      "name": "removing a choice preserves a deliberately empty key",
+      "before": {
+        "id": "q",
+        "kind": "multi",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": []
+        }
+      },
+      "option": "a",
+      "field": "remove",
+      "value": null,
+      "after": {
+        "id": "q",
+        "kind": "multi",
+        "label": "Q",
+        "options": [
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": []
+        }
+      }
+    },
+    {
+      "name": "matrix choice rename updates answer associations",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "b"
+          }
+        }
+      },
+      "option": "a",
+      "field": "value",
+      "value": "z",
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "z",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "z",
+            "r2": "b"
+          }
+        }
+      }
+    },
+    {
+      "name": "matrix last answer association removal clears key",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a"
+          }
+        }
+      },
+      "option": "a",
+      "field": "remove",
+      "value": null,
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": null
+        }
+      }
     }
   ]
 }

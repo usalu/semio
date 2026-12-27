@@ -13,7 +13,7 @@ import type { MutationEnvelope } from "@semio-tech/framework-replication";
 import { decodeDocumentArchiveBytes, decodePackValue, encodeDocumentArchiveBytes, encodePackValue, localCommandRejectionV1, type PackValue } from "../../../../🟦️";
 import { persistFolderArchive } from "../📁️folder/✍️write/🟦️.ts";
 import { rejectLocally } from "../📮️hub-outbox/🟦️.ts";
-import { folderBinding } from "../🚦️document-status/🟦️.ts";
+import { archiveBinding } from "../🚦️document-status/🟦️.ts";
 
 //#region 🔖️ConfigLane
 /** 🎚️ Canonical `documentId`/`schema` for the OS-wide `os.config.opening` facet (contract freeze
@@ -164,7 +164,7 @@ export function seedConfigFacet(state: ArtifactState, archive: Uint8Array | null
 export function foldConfigFacet(state: ArtifactState, envelopes: readonly MutationEnvelope[]): void {
   const facet = CONFIG_FACETS.get(state.config.schema);
   if (facet === undefined) return;
-  const folder = folderBinding(state.config);
+  const folder = archiveBinding(state.config);
   if (folder !== null && !state.folderBootstrapped) {
     state.facetBacklog.push(...envelopes);
     return;

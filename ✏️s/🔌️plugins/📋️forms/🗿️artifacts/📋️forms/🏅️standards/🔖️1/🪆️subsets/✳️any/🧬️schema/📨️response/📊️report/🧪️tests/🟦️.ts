@@ -1,13 +1,28 @@
 import { describe, expect, test } from "bun:test";
 import { ascending, bin, count, descending, extent, mean, median, rollup } from "d3-array";
-import { countBy } from "lodash";
+import { countBy, find } from "lodash";
 import fixture from "./🧫️fixtures/🔣️.json";
 import resultsFixture from "../../../../✏️editor/🎭️modes/📨️responses/🪟️windows/📊️results/🧪️tests/🧫️fixtures/🔣️.json";
-import { isoTimestamp, readableTimestamp, reportSteps, responseReport, type ReportResponse } from "../🟦️.ts";
+import { definitionColumns, isoTimestamp, readableTimestamp, reportSteps, responseReport, type ReportResponse } from "../🟦️.ts";
 
 const responses = fixture.responses as ReportResponse[];
 
 describe("forms response report", () => {
+  test("piped column labels use the first matching question", () => {
+    expect(definitionColumns(fixture.previewColumns.definition).map(({ id, label }) => ({ id, label }))).toEqual(fixture.previewColumns.expected);
+  });
+
+  test("large piped forms inspect the question list once", () => {
+    const size = 1024;
+    const blocks = Array.from({ length: size }, (_, index) => ({ id: `q${index}`, kind: "text", label: `Question ${index} {{q${size - 1}}}` }));
+    const reference = find(blocks, question => question.id === `q${size - 1}`)!;
+    const expected = blocks.map(question => question.label.replace(`{{q${size - 1}}}`, `[${reference.label}]`));
+    let reads = 0;
+    const definition = { steps: [{ get blocks() { reads++; return blocks; } }] };
+    const columns = definitionColumns(definition);
+    expect(columns.map(column => column.label)).toEqual(expected);
+    expect(reads).toBe(1);
+  });
   test("wide integer ranges and histogram bins retain exact values", () => {
     const definition = { steps: [{ blocks: [{ id: "n", label: "N", kind: "number" }] }] };
     for (const item of fixture.wideIntegers) {

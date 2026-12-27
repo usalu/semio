@@ -1,11 +1,42 @@
 {
   "integerCases": [
-    { "name": "next integer exceeds maximum", "value": "9007199254740993", "max": 9007199254740992, "error": "range" },
-    { "name": "previous integer falls below minimum", "value": "-9007199254740993", "min": -9007199254740992, "error": "range" },
-    { "name": "wide integer at its maximum", "value": "9007199254740992", "max": 9007199254740992, "error": null },
-    { "name": "odd wide integer falls off the step", "value": "9007199254740993", "step": 2, "error": "step" },
-    { "name": "a shifted base accepts the odd integer", "value": "9007199254740993", "min": 1, "step": 2, "error": null },
-    { "name": "largest unsigned integer follows the step", "value": "18446744073709551615", "step": 3, "error": null }
+    {
+      "name": "next integer exceeds maximum",
+      "value": "9007199254740993",
+      "max": 9007199254740992,
+      "error": "range"
+    },
+    {
+      "name": "previous integer falls below minimum",
+      "value": "-9007199254740993",
+      "min": -9007199254740992,
+      "error": "range"
+    },
+    {
+      "name": "wide integer at its maximum",
+      "value": "9007199254740992",
+      "max": 9007199254740992,
+      "error": null
+    },
+    {
+      "name": "odd wide integer falls off the step",
+      "value": "9007199254740993",
+      "step": 2,
+      "error": "step"
+    },
+    {
+      "name": "a shifted base accepts the odd integer",
+      "value": "9007199254740993",
+      "min": 1,
+      "step": 2,
+      "error": null
+    },
+    {
+      "name": "largest unsigned integer follows the step",
+      "value": "18446744073709551615",
+      "step": 3,
+      "error": null
+    }
   ],
   "cases": [
     {
@@ -2930,6 +2961,146 @@
           }
         }
       }
+    }
+  ],
+  "urlPortCases": [
+    {
+      "url": "https://example.com:bad",
+      "valid": false
+    },
+    {
+      "url": "https://example.com:70000",
+      "valid": false
+    },
+    {
+      "url": "https://example.com:65535",
+      "valid": true
+    },
+    {
+      "url": "http://example.com:000080/path",
+      "valid": true
+    },
+    {
+      "url": "https://example.com:",
+      "valid": true
+    },
+    {
+      "url": "https://[::1]:8080",
+      "valid": true
+    },
+    {
+      "url": "https://[::1]:65536",
+      "valid": false
+    },
+    {
+      "url": "https://user:pass@example.com:443",
+      "valid": true
+    },
+    {
+      "url": "https://[::1]:",
+      "valid": true
+    },
+    {
+      "url": "http://example.com:00000065535",
+      "valid": true
+    },
+    {
+      "url": "https://example.com:-1",
+      "valid": false
+    },
+    {
+      "url": "https://example.com:12x",
+      "valid": false
+    }
+  ],
+  "urlHostCases": [
+    {
+      "url": "https://[broken]",
+      "valid": false
+    },
+    {
+      "url": "http://[:::1]",
+      "valid": false
+    },
+    {
+      "url": "http://[::1",
+      "valid": false
+    },
+    {
+      "url": "https://",
+      "valid": false
+    },
+    {
+      "url": "http://example.com:12:34",
+      "valid": false
+    },
+    {
+      "url": "http://exa|mple.com",
+      "valid": false
+    },
+    {
+      "url": "http://exa<mple.com",
+      "valid": false
+    },
+    {
+      "url": "http://exa%2fmple.com",
+      "valid": false
+    },
+    {
+      "url": "http://exa%zzmple.com",
+      "valid": false
+    },
+    {
+      "url": "https://[::1]:8080",
+      "valid": true
+    },
+    {
+      "url": "https://[2001:db8::1]",
+      "valid": true
+    },
+    {
+      "url": "https://[::ffff:192.0.2.1]",
+      "valid": true
+    },
+    {
+      "url": "https://bücher.de/path",
+      "valid": true
+    },
+    {
+      "url": "https://b%C3%BCcher.de",
+      "valid": true
+    },
+    {
+      "url": "https://xn--bcher-kva.de",
+      "valid": true
+    },
+    {
+      "url": "https://example%3acom",
+      "valid": false
+    },
+    {
+      "url": "http://example%00.com",
+      "valid": false
+    },
+    {
+      "url": "http://example%ff.com",
+      "valid": false
+    },
+    {
+      "url": "https://foo[bar",
+      "valid": false
+    },
+    {
+      "url": "https://2001:db8::1",
+      "valid": false
+    },
+    {
+      "url": "https://[::ffff:192.0.2.256]",
+      "valid": false
+    },
+    {
+      "url": "https://例え.テスト",
+      "valid": true
     }
   ]
 }

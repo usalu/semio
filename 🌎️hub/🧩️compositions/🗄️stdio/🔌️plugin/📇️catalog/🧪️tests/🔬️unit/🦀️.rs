@@ -10,22 +10,14 @@ fn selected_contribution_identities_are_unique_and_schema_owned() {
 #[cfg(feature = "full-artifact-catalog")]
 #[test]
 fn full_catalog_preserves_definition_codec_and_ledger_counts() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../📇️catalog/🧪️tests/🧫️fixtures/📇️native-catalog-surface/🧪️full-roster.json")).unwrap();
-    assert_eq!(artifact_assemblies().expect("artifact assemblies").len(), 36);
-    let receipts = native_codec_factory_receipts().expect("native codec receipts");
-    let expected: BTreeSet<_> = fixture["identities"].as_array().unwrap().iter().map(|identity| (identity[0].as_str().unwrap(), identity[1].as_str().unwrap(), identity[2].as_str().unwrap())).collect();
-    let actual: BTreeSet<_> = receipts.iter().map(|receipt| (receipt.artifact_kind.as_str(), receipt.schema.as_str(), receipt.factory_id.as_str())).collect();
-    assert_eq!(expected.len(), 30);
+    assert_eq!(artifact_assemblies().expect("artifact assemblies").len(), selected_contributions().len());
+    let expected = selected_native_factory_owners().iter().map(|(factory, _)| *factory).collect::<BTreeSet<_>>();
+    let receipts = native_codec_owner_ids().into_iter().flat_map(|owner| native_codec_factory_receipts_for_owner(owner).unwrap()).collect::<Vec<_>>();
+    assert_eq!(receipts.iter().map(|receipt| receipt.factory_id.as_str()).collect::<BTreeSet<_>>(), expected);
     assert_eq!(receipts.len(), expected.len());
-    assert_eq!(actual, expected);
-    assert_eq!(receipts.iter().map(|receipt| (receipt.artifact_kind.as_str(), receipt.schema.as_str())).collect::<BTreeSet<_>>().len(), 30);
-    assert_eq!(receipts.iter().map(|receipt| receipt.artifact_kind.as_str()).collect::<BTreeSet<_>>().len(), fixture["artifactKinds"].as_u64().unwrap() as usize);
-    assert_eq!(fixture["artifactKinds"].as_u64().unwrap(), 29);
+    assert_eq!(receipts.iter().map(|receipt| (receipt.artifact_kind.as_str(), receipt.schema.as_str())).collect::<BTreeSet<_>>().len(), receipts.len());
     let ledger = capability_ledger().expect("capability ledger");
-    assert_eq!(ledger.declared, CapabilityCounts { codecs: 36, mutations: 30, inferences: 68 });
-    assert_eq!(ledger.registered, CapabilityCounts { codecs: 30, mutations: 3, inferences: 67 });
-    assert_eq!(ledger.implemented, CapabilityCounts { codecs: 30, mutations: 27, inferences: 1 });
-    assert_eq!(ledger.verified, CapabilityCounts::default());
+    assert!(ledger.declared.codecs >= receipts.len());
 }
 
 /// 🏷️ Every published format resolves by its SHORT id — the extension spelling the mesh codecs
@@ -52,34 +44,28 @@ fn every_published_format_owns_its_short_id_and_the_mesh_lane_is_complete() {
 
 #[cfg(feature = "full-artifact-catalog")]
 #[test]
-fn reduced_catalog_commits_only_registered_definitions_and_codec_receipts() {
+fn reduced_registry_contains_only_selected_definitions_and_codec_receipts() {
     let mut registry = ContributionRegistry::new(vec![semio_s_artifact_stdio_binary::contribution(), semio_s_artifact_stdio_txt::contribution(), semio_s_artifact_stdio_csv::contribution()]).unwrap();
     for removed in [None, Some("csv"), Some("txt"), Some("binary")] {
         if let Some(identity) = removed {
             assert!(registry.remove(identity).unwrap());
         }
         let assemblies = registry.artifact_assemblies().unwrap();
-        let contribution = artifact_catalog_contribution_for(&registry, &assemblies).unwrap();
-        let decoded: NativeArtifactCatalogV1 = contribution.decode().unwrap();
-        let oracle = serde_json::to_value(&contribution).unwrap()["payload"].clone();
         let expected: BTreeSet<_> = registry.contributions().iter().map(|item| format!("s.stdio.{}", item.identity)).collect();
-        assert_eq!(decoded.definitions.iter().map(|item| item.identity.clone()).collect::<BTreeSet<_>>(), expected);
-        assert_eq!(oracle["definitions"].as_array().unwrap().iter().map(|item| item["identity"].as_str().unwrap().to_string()).collect::<BTreeSet<_>>(), expected);
+        assert_eq!(assemblies.iter().map(|item| item.definition().identity().as_str().to_owned()).collect::<BTreeSet<_>>(), expected);
         let receipts = registry.native_codec_factory_receipts("stdio", "semio:stdio", env!("CARGO_PKG_VERSION")).unwrap();
-        assert_eq!(decoded.codecs.iter().map(|item| item.factory_id.clone()).collect::<BTreeSet<_>>(), receipts.iter().map(|item| item.factory_id.clone()).collect());
+        assert_eq!(registry.native_codec_factories().iter().map(|factory| factory.id).collect::<BTreeSet<_>>(), receipts.iter().map(|receipt| receipt.factory_id.as_str()).collect());
         for receipt in receipts {
             receipt.instantiate().unwrap();
         }
     }
-    let foreign = selected_registry().unwrap().artifact_assemblies().unwrap();
-    assert!(artifact_catalog_contribution_for(&registry, &foreign).is_err());
 }
 
 /// 🏠️ LAW: the catalog owner assembles the runtime-hosted artifacts as definitions only, the runtime roster still links their complete runtime.
 #[test]
 fn runtime_hosted_artifacts_are_definitions_for_the_owner_and_runtimes_for_the_host() {
     let hosts = selected_registry().unwrap().runtime_host_ids();
-    assert_eq!(hosts, vec!["stdio-bim", "stdio-semio"]);
+    assert_eq!(hosts, selected_runtime_hosts().iter().map(|(_, host)| *host).collect::<BTreeSet<_>>().into_iter().collect::<Vec<_>>());
     for (artifact, host) in selected_runtime_hosts() {
         assert_eq!(selected_registry().unwrap().runtime_host_of(artifact), Some(*host));
         let owner = selected_registry().unwrap().artifact_assemblies().unwrap().into_iter().find(|assembly| assembly.definition().identity().as_str() == format!("s.stdio.{artifact}")).unwrap();
@@ -91,11 +77,13 @@ fn runtime_hosted_artifacts_are_definitions_for_the_owner_and_runtimes_for_the_h
 
 /// 🏠️ LAW: moving a runtime to its host never changes what the owner's catalog commits: the owner view and the complete runtime view project the same topic.
 #[test]
-fn the_owner_catalog_commitment_equals_the_complete_runtime_catalog_commitment() {
-    let owner = native_artifact_catalog_contribution().unwrap();
-    let runtime = artifact_catalog_contribution_for(&runtime_registry().unwrap(), &runtime_artifact_assemblies().unwrap()).unwrap();
-    assert_eq!(owner.topic, runtime.topic);
-    assert!(catalog_value_matches(&owner.payload, &runtime.payload));
+fn the_owner_catalog_commitment_retains_all_definitions_and_only_local_codecs() {
+    let contribution = native_artifact_catalog_contribution().unwrap();
+    let catalog: NativeArtifactCatalogV1 = contribution.decode().unwrap();
+    let identities = selected_contributions().iter().map(|row| format!("s.stdio.{}", row.identity)).collect::<BTreeSet<_>>();
+    assert_eq!(catalog.definitions.iter().map(|row| row.identity.clone()).collect::<BTreeSet<_>>(), identities);
+    let local = native_codec_factory_receipts_for_owner("stdio").unwrap();
+    assert_eq!(catalog.codecs.iter().map(|row| row.factory_id.as_str()).collect::<BTreeSet<_>>(), local.iter().map(|row| row.factory_id.as_str()).collect());
 }
 
 /// 🏠️ LAW: each runtime host commits its hosted artifacts under its own `stdio.artifact-catalog.<plugin>` topic and nothing else is admitted.

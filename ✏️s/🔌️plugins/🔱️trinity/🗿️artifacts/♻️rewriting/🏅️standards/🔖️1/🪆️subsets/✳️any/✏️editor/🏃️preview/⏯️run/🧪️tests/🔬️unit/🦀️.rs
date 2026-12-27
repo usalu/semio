@@ -83,3 +83,43 @@ fn a_start_the_host_lost_is_asked_again() {
     let again = (1..=LOST_AFTER_POLLS).map(|_| run_effects(&mut owner, None, None).len()).collect::<Vec<_>>();
     assert_eq!(again, [vec![0; usize::from(LOST_AFTER_POLLS) - 1], vec![1]].concat());
 }
+
+#[test]
+fn rendered_freshness_changes_before_the_next_poll() {
+    let mut owner = RewritingInstanceOwner::default();
+    let original = state();
+    let working = graph();
+    refresh_request(&mut owner, &original, &working);
+    settle(&mut owner);
+    assert!(owner.preview.view_current(&original, &working));
+    let mut edited = original.clone();
+    edited.rule.condition = Some("true".into());
+    assert!(!owner.preview.view_current(&edited, &working));
+    let mut moved = working.clone();
+    moved.nodes[0].label = "new".into();
+    assert!(!owner.preview.view_current(&original, &moved));
+    owner.preview.restart();
+    assert!(!owner.preview.view_current(&original, &working));
+}
+
+#[test]
+fn unchanged_preview_borrows_inputs_and_drafts_and_overrides_are_applied() {
+    use std::borrow::Cow;
+    use semio_framework_graph_manifest::PropertyValue;
+    let mut owner = RewritingInstanceOwner::default();
+    let state = state();
+    let graph = graph();
+    assert!(matches!(owner.preview.draft.preview_rule(&state.rule), Cow::Borrowed(_)));
+    assert!(matches!(owner.preview.effective_bindings(&state.parameter_bindings), Cow::Borrowed(_)));
+    assert!(refresh_request(&mut owner, &state, &graph));
+    assert!(!refresh_request(&mut owner, &state, &graph));
+    owner.preview.draft.type_text("true".into());
+    assert!(matches!(owner.preview.draft.preview_rule(&state.rule), Cow::Owned(_)));
+    assert_eq!(owner.preview.draft.preview_rule(&state.rule).condition.as_deref(), Some("true"));
+    owner.preview.overrides.insert("count".into(), PropertyValue::Number(3.0));
+    let bindings = owner.preview.effective_bindings(&state.parameter_bindings);
+    assert!(matches!(&bindings, Cow::Owned(_)));
+    assert_eq!(bindings.get("count"), Some(&PropertyValue::Number(3.0)));
+    assert!(refresh_request(&mut owner, &state, &graph));
+    assert!(!refresh_request(&mut owner, &state, &graph));
+}

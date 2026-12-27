@@ -139,7 +139,7 @@ test("the verify loop itself: a funded child is bound, a live child is tolerated
  const run=async(final:boolean,live:string[]=[rows.live.root],attachedRoots:string[]=[rows.funded.root,rows.live.root,rows.attached.root],only:(keyof typeof rows)[]=["funded","live","attached","detached"])=>{
   const events:string[]=[],changes:unknown[]=[],tolerated=new Set<string>(),observations=new Map<string,unknown>(),selected=only.map(key=>rows[key]);
   let reads=0;
-  await api.verifyChildRowsV1({before:selected,final,changes,tolerated,observations,texts:texts as never,isShard:()=>false,reap:async()=>undefined,write:line=>{events.push("write:"+line.split("\n")[0]!.slice(0,30));},isDescendant:async()=>false,
+  await api.verifyChildRowsV1({before:selected,final,changes,tolerated,observations,texts:texts as never,isShard:()=>false,staged:()=>false,reap:async()=>undefined,write:line=>{events.push("write:"+line.split("\n")[0]!.slice(0,30));},isDescendant:async()=>false,
    read:async target=>{reads++;if(target.root===rows.funded.root)return {root:rows.funded.root,image:rows.funded.image};throw refusal(target.root.includes("n-"+"b".repeat(40))?"b":target.root.includes("n-"+"c".repeat(40))?"c":"d");},
    attached:target=>attachedRoots.includes(target.root),live:target=>live.includes(target.root),retire:target=>{events.push("retire:"+target.root);return dirname(target.root);},bind:async(target,_observed,next)=>{events.push("bind:"+target.root);await next();},settled:async()=>selected});
   return {events:events.filter(event=>!event.startsWith("write:")),changes:changes.map(error=>(error as Error).message),tolerated:[...tolerated].sort(),reads};
@@ -157,4 +157,21 @@ test("the verify loop itself: a funded child is bound, a live child is tolerated
  expect(unattachedLive.events).toEqual([]);expect(unattachedLive.changes.length).toBe(1);
  const foreign=await run(true,[],[rows.attached.root],["attached"]);
  expect(foreign.events).toEqual(["retire:"+rows.attached.root]);
+});
+
+test("an authenticated staged child does not require the receipt it is still verifying",async()=>{
+ const api=await import("../🟦️.ts"),texts=(await import("../../📥️receiver/🧬️schema/🔣️.json")).default.definitions.Protocol.const,{Database}=await import("bun:sqlite"),{default:cases}=await import("./staged-child.json"),db=new Database(":memory:");
+ try{for(const row of cases){const child={root:"/p/child/m",image:"/p/child/fixed.dmg",device:"/dev/disk1"},changes:unknown[]=[],tolerated=new Set<string>(),events:string[]=[];await api.verifyChildRowsV1({before:[child],final:false,changes,tolerated,observations:new Map(),texts:texts as never,isShard:()=>false,staged:()=>row.staged,reap:async()=>{},write:()=>events.push("notice"),isDescendant:async()=>false,read:async()=>{events.push("read");throw Object.assign(Error("receipt missing"),{code:"ENOENT"});},attached:()=>true,live:()=>false,retire:()=>{throw Error("retire")},bind:async()=>{},settled:async()=>[child]});const oracle=db.query("select ?=1 as tolerated").get(Number(row.staged)) as {tolerated:number};expect(tolerated.has(child.root),row.id).toBe(Boolean(oracle.tolerated));expect(changes.length,row.id).toBe(row.staged?0:1);expect(events,row.id).toEqual(row.staged?[]:["read"]);}}
+ finally{db.close();}
+});
+
+test("only the exact live funded activation can be recognized during parent verification",async()=>{
+ const [{default:cases},{default:ts},{readFileSync},{Database}]=await Promise.all([import("./staged-child.json"),import("typescript"),import("node:fs"),import("bun:sqlite")]),source=ts.createSourceFile("command.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),node=source.statements.find(value=>ts.isFunctionDeclaration(value)&&value.name?.text==="isPersistentFundedActivationV1");expect(node).toBeDefined();const code=ts.transpileModule(node!.getText(source)+";return isPersistentFundedActivationV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");
+ try{for(const row of cases){const parent={},lease={},proof={},frame:any={receiver:parent,live:true},scope:any={parent:frame,options:{proof},directory:"/p/child",root:"/p/child/m",image:"/p/child/fixed.dmg",device:"/dev/disk1",mapping:"exact-active",mountedDevice:2,backing:{},claim:row.fault==="claim"?undefined:{},staged:row.fault==="receipt"?undefined:{}},child={creator:scope,guard:lease},birth={request:{directory:row.fault==="request"?"/p/other":scope.directory},proof,lease,mapping:{},stage:()=>{},verifyMounted:()=>{},child};frame.disposable=birth;const target={root:scope.root,image:scope.image,device:row.fault==="device"?"/dev/other":scope.device},ports={persistentChildContext:{getStore:()=>frame},requirePersistentChildParent:()=>{},check:()=>{if(row.fault==="writer")throw Error("writer");},requireNativeFundedStageReceiptUnchangedV1:()=>{},statSync:()=>({dev:row.fault==="detached"?1:2}),nativeImageAttachedV1:()=>true},run=new Function(...Object.keys(ports),code)(...Object.values(ports));let accepted=false;try{accepted=run(parent,target);}catch{}const oracle=db.query("select ?='none' as accepted").get(row.fault) as {accepted:number};expect(accepted,row.id).toBe(Boolean(oracle.accepted));expect(accepted,row.id).toBe(row.staged);}}
+ finally{db.close();}
+});
+
+test("the funded activation is rechecked after the complete roster",async()=>{
+ const api=await import("../🟦️.ts"),texts=(await import("../../📥️receiver/🧬️schema/🔣️.json")).default.definitions.Protocol.const,row={root:"/p/child/m",image:"/p/child/fixed.dmg",device:"/dev/disk1"};let checks=0;
+ await expect(api.verifyChildRowsV1({before:[row],final:false,changes:[],tolerated:new Set(),observations:new Map(),texts:texts as never,isShard:()=>false,staged:()=>++checks===1,reap:async()=>{},write:()=>{},isDescendant:async()=>false,read:async()=>{throw Error("read")},attached:()=>true,live:()=>false,retire:()=>{throw Error("retire")},bind:async()=>{},settled:async()=>[row]})).rejects.toThrow("Original funded activation changed");expect(checks).toBe(2);
 });

@@ -3,13 +3,14 @@ import { semioSchemaAjvV1 } from "@semio-tech/framework/schema/oracles/validator
 import { applyPatch } from "fast-json-patch";
 import fixture from "../../../../../🧪️tests/🧫️fixtures/🧬️mutations/📝️update-text/🔣️.json";
 import schema from "../../🧬️schema/🔣️.json";
+import artifactSchema from "../../../../../../✳️any/🧬️schema/🔣️.json";
 import { applyTextEdit, textEditPatch, type UpdateText } from "../../🦠️mutation/🟦️.ts";
 import { parseDrawingFontFamily } from "../../../../../../✳️any/🧬️schema/📝️text/🔤️family/🟦️.ts";
 
 const textFields = (fields: { readonly content: string; readonly size: number; readonly fontFamily: string }): Omit<UpdateText, "layerId"> => ({ ...fields, fontFamily: parseDrawingFontFamily(fields.fontFamily) });
 
 describe("semantic text editing", () => {
-  const valid = semioSchemaAjvV1({allErrors: true}).compile(schema);
+  const valid = semioSchemaAjvV1({allErrors: true}).addSchema(artifactSchema).compile(schema);
   for (const edit of fixture.edits) it(`roundtrips ${JSON.stringify(edit.content)}`, () => {
     const before = {layers: [{kind: "group", id: "group", children: [{kind: "text", id: "text", ...fixture.before}]}]};
     const mutation = {layerId: "text", ...edit};
@@ -36,7 +37,7 @@ describe("semantic text editing", () => {
     }
     expect(() => applyTextEdit(before, {layerId: "missing", ...textFields(fixture.before)})).toThrow();
     expect(() => applyTextEdit({layers: [{kind: "shape", id: "shape"}]}, {layerId: "shape", ...textFields(fixture.before)})).toThrow();
-    for(const fontFamily of fixture.invalidFamilies){expect(()=>applyTextEdit(before,{layerId:"text",content:"Family",size:24,fontFamily} as never)).toThrow(/family/);}
+    for(const fontFamily of fixture.invalidFamilies){expect(()=>applyTextEdit(before,{layerId:"text",content:"Family",size:24,fontFamily} as never)).toThrow("drawing.text.font");}
     expect(before.layers[0]).toMatchObject(fixture.before);
   });
 

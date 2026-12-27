@@ -6,10 +6,10 @@
     {"kind":"close"}
   ],
   "rows": [
-    {"id":"node.0","inputs":["node.0.anchor.x","node.0.anchor.y"]},
-    {"id":"node.1","inputs":["node.1.anchor.x","node.1.anchor.y"]},
+    {"id":"node.0.anchor","inputs":["node.0.anchor.x","node.0.anchor.y"]},
+    {"id":"node.1.anchor","inputs":["node.1.anchor.x","node.1.anchor.y"]},
     {"id":"node.1.control1","inputs":["node.1.control1.x","node.1.control1.y"]},
-    {"id":"node.2","inputs":["node.2.anchor.x","node.2.anchor.y"]},
+    {"id":"node.2.anchor","inputs":["node.2.anchor.x","node.2.anchor.y"]},
     {"id":"node.2.control1","inputs":["node.2.control1.x","node.2.control1.y"]},
     {"id":"node.2.control2","inputs":["node.2.control2.x","node.2.control2.y"]}
   ]

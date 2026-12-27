@@ -1,0 +1,8 @@
+{
+  "runId": "01234567-89ab-4cde-8abc-0123456789ab",
+  "text": "[\\\"Grüße 🪚️\\\\\\\"\\n漢字\\\"]",
+  "wireLimit": 49152,
+  "payloadLimit": 8388608,
+  "boundaryBytes": 24000,
+  "oversizeReason": "Contribution payload exceeds limit"
+}

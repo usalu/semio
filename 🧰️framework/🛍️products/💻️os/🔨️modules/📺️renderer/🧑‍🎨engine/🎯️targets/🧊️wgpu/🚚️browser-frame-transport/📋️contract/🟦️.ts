@@ -146,6 +146,8 @@ export type BrowserFrameWorkerBoot = {
   readonly catalog: PluginCatalogRowsV1;
   readonly nativeCatalog?: NativeCatalogV1;
   readonly plugins?: readonly WgpuPluginModule[];
+  readonly hubPluginGenerationAvailable?: boolean;
+  readonly hubPluginDiscoveryAvailable?: boolean;
   readonly pluginRegistrySelection?: WgpuPluginRegistrySelection;
   readonly kind: "boot";
   readonly lifecycle: number;
@@ -323,6 +325,7 @@ export type BrowserFrameWorkerMessage =
    * browser halves used to answer `None` and return silently — an export produced its bytes and handed
    * them to nobody, an import opened nothing (ticket 26/09/09/PROCEDURAL-3D-END-TO-END). */
   | { readonly kind: "host-io"; readonly lifecycle: number; readonly requestId: number; readonly request: string; readonly bytes: Uint8Array | null }
+  | { readonly kind: "host-io-cancel"; readonly lifecycle: number; readonly requestId: number }
   | { readonly kind: "image-decode"; readonly lifecycle: number; readonly requestId: number; readonly source: Uint8Array<ArrayBuffer>; readonly dimensions: ReferenceImageDimensions }
   | { readonly kind: "image-decode-cancel"; readonly lifecycle: number; readonly requestId: number }
   | InteractiveJobWorkerMessage;
@@ -372,7 +375,7 @@ export type BrowserFrameTransportOptions = {
    * `document`, so the shell's `<a download>` and `<input type="file">` live on this side of the wire.
    * Absent, a `host-io` request is refused with a named detail rather than silently ignored — a silent
    * ignore is exactly how both io journeys died on this renderer. */
-  readonly hostIo?: (requestJson: string, bytes: Uint8Array | null) => Promise<string>;
+  readonly hostIo?: (requestJson: string, bytes: Uint8Array | null, signal?: AbortSignal) => Promise<string>;
 };
 
 export type QueuedLossless = {

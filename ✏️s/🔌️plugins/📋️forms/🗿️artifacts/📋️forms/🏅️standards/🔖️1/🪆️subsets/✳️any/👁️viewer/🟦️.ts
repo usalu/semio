@@ -8,4 +8,4 @@ export const FORMS_VIEW_MODE_VIEW = "view" as const;
 
 export * as tryWindow from "./🎭️modes/👁️view/🪟️windows/▶️try/🟦️";
 
-export { describeCondition, moveViewer, questionOffsets, viewerScreens, type ViewerRequest, type ViewerScreen } from "./🚶️walkthrough/🟦️";
+export { describeCondition, moveViewer, questionChunks, viewerScreens, type QuestionChunk, type ViewerRequest, type ViewerScreen } from "./🚶️walkthrough/🟦️";

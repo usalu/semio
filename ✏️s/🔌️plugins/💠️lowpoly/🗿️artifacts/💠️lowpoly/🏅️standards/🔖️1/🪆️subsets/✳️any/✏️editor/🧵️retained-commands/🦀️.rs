@@ -406,8 +406,8 @@ struct LowpolyOpeningFill {
 
 /// 🔎️ Whether `command` computes a flood: a fill press or one-shot fill click. A move or release of an open fill computes nothing.
 fn lowpoly_opening_fill(command: &LowpolyCommand, snapshot: &LowpolySnapshot, config: &LowpolyConfig, context: &ArtifactOwnedToolJobContext<EditorApp<LowpolyPlayApp>>) -> Option<LowpolyOpeningFill> {
-    let utility = context.view_state.as_deref().and_then(|view| view.active_utility_id.as_deref());
-    if armed_config(config, utility).paint_utility != "fill" {
+    let tool = context.view_state.as_deref().and_then(|view| view.active_tool_id.as_deref());
+    if armed_config(config, tool).paint_utility != "fill" {
         return None;
     }
     let (phase, reason, object_id, points) = match command {
@@ -480,9 +480,9 @@ fn lowpoly_retained_reduce(
         LowpolyCommand::WorldPointerUp(payload) => world_pointer_up::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::CancelOperation(payload) => cancel_operation::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::UpdateOperation(payload) => {
-            let utility = context.view_state.as_deref().and_then(|view| view.active_utility_id.as_deref());
+            let tool = context.view_state.as_deref().and_then(|view| view.active_tool_id.as_deref());
             let operating = semio_s_artifact_lowpoly_lowpoly_kit::operation::LowpolyOperation::read(&semio_s_artifact_lowpoly_lowpoly_view::utility_params_value(config), semio_s_artifact_lowpoly_lowpoly_kit::operation::OPERATION_PARAM).is_some();
-            if let Some(mutation) = brush_size_steps(config, utility, payload.steps, operating) {
+            if let Some(mutation) = brush_size_steps(config, tool, payload.steps, operating) {
                 return Ok(ArtifactCommandWorkStep::Complete(Emit::config(vec![mutation])));
             }
             read_threaded!(|doc, cfg, ctx| update_operation::handle(payload, doc, cfg, ctx))
@@ -528,12 +528,12 @@ fn lowpoly_retained_reduce(
         LowpolyCommand::ScaleSelection(payload) => read_threaded!(|doc, cfg, ctx| scale_selection::handle(payload, doc, cfg, ctx)),
         LowpolyCommand::PaintStroke(payload) => return lowpoly_paint_step(payload.phase.as_deref(), payload.reason.as_deref(), payload.object_id.as_deref(), &payload.points(), true, true, snapshot, config, context, operation),
         LowpolyCommand::PaintAt(payload) => return lowpoly_paint_step(payload.phase.as_deref(), payload.reason.as_deref(), payload.object_id.as_deref(), &payload.points(), true, true, snapshot, config, context, operation),
-        LowpolyCommand::CanvasPointerDown(_) | LowpolyCommand::CanvasPointerMove(_) | LowpolyCommand::CanvasPointerUp(_) if context.view_state.as_deref().and_then(|view| view.active_utility_id.as_deref()).is_some_and(semio_s_artifact_lowpoly_lowpoly_commands::uv::is_uv_utility) => {
+        LowpolyCommand::CanvasPointerDown(_) | LowpolyCommand::CanvasPointerMove(_) | LowpolyCommand::CanvasPointerUp(_) if context.view_state.as_deref().is_some_and(|view| view.active_tool_id.is_none() && view.active_utility_id.as_deref().is_some_and(semio_s_artifact_lowpoly_lowpoly_commands::uv::is_uv_utility)) => {
             return lowpoly_uv_step(command, snapshot, config, interaction, context)?.ok_or_else(|| LowpolyFaultKind::Internal.fault("lowpoly-uv-pointer-unrouted"));
         }
         LowpolyCommand::CanvasPointerDown(payload) => {
-            let utility = context.view_state.as_deref().and_then(|view| view.active_utility_id.as_deref());
-            let points = payload.line_points(snapshot, &armed_config(config, utility));
+            let tool = context.view_state.as_deref().and_then(|view| view.active_tool_id.as_deref());
+            let points = payload.line_points(snapshot, &armed_config(config, tool));
             return lowpoly_paint_step(Some("stream"), None, payload.object_id.as_deref(), &points, true, false, snapshot, config, context, operation);
         }
         LowpolyCommand::CanvasPointerMove(payload) => return lowpoly_paint_step(Some("stream"), None, payload.object_id.as_deref(), &payload.points(), false, false, snapshot, config, context, operation),

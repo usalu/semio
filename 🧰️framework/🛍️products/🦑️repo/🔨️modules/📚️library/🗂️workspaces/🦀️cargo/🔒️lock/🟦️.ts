@@ -37,7 +37,7 @@ function repositoryCargoLockPortV1(request:Omit<CargoLockEnsureRequestV1,"force"
 /** 🔐️ Verifies the lockfile of one Cargo invocation against its manifest set through the repository's receipt; a lagging lock is refused with the lock command and rewritten only when the request is the explicit lock operation (`refresh`). */
 export function ensureRepositoryCargoLockV1(request:CargoLockEnsureRequestV1):Promise<CargoLockOutcomeV1>{
  const manifest=cargoInvocationManifestV1(request.args,request.cwd);
- return ensureCargoLockV1({workspaceRoot:request.workspaceRoot,manifest,receiptDirectory:repositoryCargoLockReceiptDirectoryV1(request.lockCustody?.receiptWorkspace??request.workspaceRoot),language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],request.environment).language,offline:request.environment.CARGO_NET_OFFLINE==="true",force:request.force,refresh:request.refresh===true},repositoryCargoLockPortV1(request,request.lockCustody?.leaseDirectory??repositoryLeaseDirectoryV1(request.workspaceRoot)));
+ return ensureCargoLockV1({workspaceRoot:request.workspaceRoot,manifest,receiptDirectory:repositoryCargoLockReceiptDirectoryV1(request.lockCustody?.receiptWorkspace??request.workspaceRoot),language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],request.environment).language,offline:request.environment.CARGO_NET_OFFLINE==="true",force:request.force,refresh:request.refresh===true,immutable:request.lockCustody?.immutable===true},repositoryCargoLockPortV1(request,request.lockCustody?.leaseDirectory??repositoryLeaseDirectoryV1(request.workspaceRoot)));
 }
 
 /** 🧭️ The workspaces whose lock depends on any edited manifest: the owner of a member, and every owner that reaches it as a member or through a path dependency, so one dependency edit names every lock it makes stale.

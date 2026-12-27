@@ -42,7 +42,7 @@ export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps
       for (const item of credits.filter((item) => item.placement === "trailing")) items.push(shellFooterNavbarItem(item, uiLocale, false));
       if (credits.some((item) => item.placement === "trailing")) items.push({ key: "footerTrailingSpacer", className: "w-huge", content: null });
     }
-    if (!site && !mobile && !(compactFooter && presencePeers.length === 0)) items.push({ key: "presenceBar", content: <PresenceBar id="s-presence-peers" peers={timeTravelPeers.peers} /> });
+    if (!site && !mobile && !(presencePeers.length === 0 && (compactFooter || hubSessionPresence === "none"))) items.push({ key: "presenceBar", content: <PresenceBar id="s-presence-peers" peers={timeTravelPeers.peers} /> });
     if (agentBridge.pendingApprovals.length > 0) items.push({ key: "agentApprovals", content: <AgentApprovalsNotice approvals={agentBridge.pendingApprovals} onReview={revealAgentApproval} /> });
     if (!site && (agentBridge.status === "unavailable" || agentBridge.status === "incompatible")) items.push({ key: "agentBridgeNotice", content: <AgentPresence status={agentBridge.status} presence={agentBridge.presence} versionMismatch={agentBridge.versionMismatch} /> });
     if (!site) items.push({ key: "hubConnection", content: <HubConnectionIndicator statuses={hubConnectionStatuses} session={hubSessionPresence} link={hubLink} onSignIn={openHubWorkspace} /> });

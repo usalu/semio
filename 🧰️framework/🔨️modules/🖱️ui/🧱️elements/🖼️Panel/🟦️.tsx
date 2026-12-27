@@ -24,7 +24,7 @@ import { useShellScopeOptional } from "../🐚️ShellScope/🟦️.tsx";
 import { WindowChrome } from "../🗂️WindowChrome/🟦️.tsx";
 import { useNativeDragArm, useUiDriverDragSurface } from "../🚗️UiDriver/🟦️.tsx";
 import { type UiStatus } from "@semio-tech/ui-styling";
-import { chromeHostedPanelTrailingClearStyle, publishShellChromePanelBox, safeAreaBoxFromRect, useShellNavbarTrailingEndWidthPx } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
+import { chromeHostedPanelLeadingClearStyle, chromeHostedPanelTrailingClearStyle, useShellNavbarLeadingEndPx, publishShellChromePanelBox, safeAreaBoxFromRect, useShellNavbarTrailingEndWidthPx } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { PANEL_TREE_UNIT_MIME, beginPanelTreeUnitDrag, endPanelTreeUnitDrag, readActivePanelTreeUnitDrag, usePanelDockContext, usePanelTreeUnitDragActive } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
 import { type Anchor, anchorHorizontal, anchorPositionStyle, chromeHostedOpenPanelPositionStyle, flowFromAnchor } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
 import { PanelGhostRoot } from "../👻️PanelGhost/🟦️.tsx";
@@ -410,6 +410,7 @@ const Panel: React.FC<PanelProps> = ({
   const dock = usePanelDockContext();
   const panelShellScope = useShellScopeOptional();
   const trailingEndWidthPx = useShellNavbarTrailingEndWidthPx(panelShellScope?.rootRef.current ?? undefined);
+  const leadingEndPx = useShellNavbarLeadingEndPx(panelShellScope?.rootRef.current ?? undefined);
   const panelRootRef = reactHostPort.useRef<HTMLDivElement>(null);
   const [surfaceActive, surfaceActiveProps] = useSurfaceActive(panelRootRef);
   const [hoveredSide, setHoveredSide] = reactHostPort.useState<"left" | "right" | null>(null);
@@ -484,7 +485,7 @@ const Panel: React.FC<PanelProps> = ({
     ...(zIndex !== undefined ? { zIndex } : {}),
   };
   const panelZClass = getLevelZClass("panel");
-  const trailingClearStyle = isChromeHosted && visible ? chromeHostedPanelTrailingClearStyle(anchor, trailingEndWidthPx) : undefined;
+  const trailingClearStyle = isChromeHosted && visible ? (chromeHostedPanelTrailingClearStyle(anchor, trailingEndWidthPx) ?? chromeHostedPanelLeadingClearStyle(anchor, leadingEndPx)) : undefined;
 
   if (tabs.length === 0) {
     if (isChromeHosted || !dock?.dragTabId) return null;
@@ -539,9 +540,10 @@ const Panel: React.FC<PanelProps> = ({
                 bodyClassName="flex min-h-0 flex-1 flex-col"
                 bodySlot="panel-content"
                 bodyRef={panelContentRef}
-                titleChips={<PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} showActiveColor={visible} wrap />}
+                titleChips={<PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} maxRows={isChromeHosted ? 1 : undefined} showActiveColor={visible} wrap={!isChromeHosted} />}
                 body={
                   <div data-slot="panel-body-stack" className={cn("relative flex min-h-0 min-w-0 w-full flex-1", isBottom ? "flex-col-reverse" : "flex-col")}>
+                    {isChromeHosted ? <div data-slot="panel-band-rows"><PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} startDepth={1} showActiveColor={visible} /></div> : null}
                     <Scrollable className="relative flex-1 min-h-0" viewportClassName={isBottom ? "flex min-h-full flex-col justify-end" : undefined}>
                       {activeTabTrees && bodyLeaf ? (
                         <PaneFaultBoundary key={bodyLeaf.id}><PanelTreeUnitsPane anchor={anchor} tabId={bodyLeaf.id} units={activeTabTrees} treeOpenStates={treeOpenStates} onTreeOpenStateChange={onTreeOpenStateChange} treeContentRevision={treeContentRevision} /></PaneFaultBoundary>

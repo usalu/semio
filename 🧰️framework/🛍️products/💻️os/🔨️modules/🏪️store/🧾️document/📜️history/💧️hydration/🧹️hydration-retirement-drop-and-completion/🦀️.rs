@@ -63,6 +63,7 @@ where
         original!(pack);
         original!(expected);
         original!(owner);
+        original!(archived_parent_id);
         if self.actor.0.has_owner() {
             let mut demand = semio_framework_value::retirement::controlled::controlled_retirement_birth_demand(&self.actor.0)?;
             demand.depth = demand.depth.checked_add(1).ok_or_else(|| ValueError::literal(ValueRefusalKind::DepthLimit, "hydration actor retirement depth overflow"))?;
@@ -193,6 +194,7 @@ fn next_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.close_dem
         original!(pack);
         original!(expected);
         original!(owner);
+        original!(archived_parent_id);
         if self.actor.0.has_owner() {
             let mut slot = Some(std::mem::take(&mut self.actor.0));
             match semio_framework_value::retirement::admit_owned_retirement(&mut slot, &mut effect.nested(child)).result {
@@ -270,6 +272,7 @@ where
         if self.fold.is_some() { return Some("fold"); }
         if self.expected.is_some() { return Some("expected"); }
         if self.owner.is_some() { return Some("owner"); }
+        if self.archived_parent_id.is_some() { return Some("archived_parent_id"); }
         if self.schema.is_some() { return Some("schema"); }
         if self.envelope.is_some() { return Some("envelope"); }
         if self.runtime.is_some() { return Some("runtime"); }

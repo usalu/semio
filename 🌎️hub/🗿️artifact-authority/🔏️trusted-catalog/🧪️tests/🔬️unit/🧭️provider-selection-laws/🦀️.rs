@@ -23,8 +23,8 @@ async fn selected_native_providers_are_descriptor_verified_dependency_first_and_
     assert_eq!(*source.calls.lock().expect("calls"), ["semio:fixture-base", "semio:fixture-editor"]);
     assert_eq!(catalog.packages().len(), 2);
     assert_eq!(catalog.codec_count(), 2);
-    assert!(document_codec(&pair.schema).await.expect("registry").is_some());
-    assert!(document_codec(&format!("{}.base", pair.schema)).await.expect("registry").is_some());
+    assert!(document_codec(&pair.schema).await.expect("registry").is_none());
+    assert!(document_codec(&format!("{}.base", pair.schema)).await.expect("registry").is_none());
 }
 
 #[tokio::test]
@@ -76,20 +76,29 @@ async fn gis_native_provider_selection_binds_literal_owner_version_and_cancellat
     }
 }
 
+#[tokio::test]
+async fn trusted_generation_does_not_replace_an_os_codec_owner() {
+    let fixture = prepared_fixture();
+    let prior = fixture_codec(&fixture.schema, [0x22; 32]);
+    os_store::codec_registry::register_document_codec(prior).expect("OS owner");
+    let source = FixtureProviderSource::new(vec![fixture.binding()]);
+    let catalog = TrustedCatalogLoader::load_fixture(&fixture.bundle_path, "fixture", &source, &TestControl::new().context()).await.expect("independent verified generation");
+    let selected = catalog.codecs.iter().find(|row| row.identity.artifact_schema == fixture.schema).expect("catalog-owned codec");
+    assert_ne!(selected.codec.as_ref().unwrap().pack_schema_hash, [0x22; 32]);
+    assert_eq!(document_codec(&fixture.schema).await.unwrap().unwrap().pack_schema_hash, [0x22; 32]);
+}
+
 /// 🧩️ A selected provider that fails, substitutes, conflicts or binds foreign rows publishes nothing; a provider that
 /// binds NOTHING for a declared row is no trust failure — the row waits for its component's own answer (the catalog
 /// verifies guest rows lazily) and is never served while its component does not give it.
 #[tokio::test]
 async fn selected_native_provider_failure_substitution_and_conflict_publish_no_partial_closure() {
-    for hostile in ["foreign", "missing", "duplicate", "zero", "hash", "extra", "provider-failure", "registry-conflict"] {
+    for hostile in ["foreign", "missing", "duplicate", "zero", "hash", "extra", "provider-failure" ] {
         let mut fixture = prepared_fixture();
         let mut source = FixtureProviderSource::new(fixture.make_two_codec_bindings());
         source.hostile = Some(hostile);
         if hostile == "provider-failure" {
             source.failure = Some("semio:fixture-editor");
-        }
-        if hostile == "registry-conflict" {
-            os_store::codec_registry::register_document_codec(fixture_codec(&fixture.schema, [0x22; 32])).expect("prior immutable owner");
         }
         if hostile == "missing" {
             let control = TestControl::new();
@@ -104,11 +113,7 @@ async fn selected_native_provider_failure_substitution_and_conflict_publish_no_p
         assert_eq!(*source.calls.lock().expect("calls"), ["semio:fixture-base", "semio:fixture-editor"], "{hostile}");
         assert!(document_codec(&format!("{}.base", fixture.schema)).await.expect("registry").is_none(), "{hostile} published first provider");
         let existing = document_codec(&fixture.schema).await.expect("registry");
-        if hostile == "registry-conflict" {
-            assert_eq!(existing.expect("prior owner retained").pack_schema_hash, [0x22; 32]);
-        } else {
-            assert!(existing.is_none(), "{hostile} published second provider");
-        }
+        assert!(existing.is_none(), "{hostile} published second provider");
     }
     {
         let fixture = prepared_fixture();

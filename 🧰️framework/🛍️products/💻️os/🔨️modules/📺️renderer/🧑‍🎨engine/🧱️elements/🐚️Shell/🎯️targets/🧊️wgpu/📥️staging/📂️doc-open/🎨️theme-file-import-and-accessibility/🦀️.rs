@@ -21,6 +21,8 @@ pub use native_file_open::{native_local_documents, NativeOpenedFile};
 #[path = "🗂️kept-open.rs"]
 mod kept_file_open;
 pub use kept_file_open::KeptFileRequest;
+#[cfg(not(target_arch = "wasm32"))]
+pub use kept_file_open::{KeptFileContinuation, NativeKeptArchive, kept_file_continuation_is_current};
 #[path = "🧭️natural-route.rs"]
 mod natural_route;
 pub use natural_route::{browser_natural_format, route_browser_file, BrowserCatalog, BrowserOpenRouting, BrowserPickedFile, RangeCache};

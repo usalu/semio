@@ -476,6 +476,10 @@ fn utility_pointer_dispatch_preserves_the_originating_pane() {
     let mut shell = split_pane_shell();
     shell.windows.active_window_id = Some(other.to_string());
     let session = shell.docs.session.clone().unwrap();
+    let active = shell.dock.derive_utility_nodes(&session, &shell.prefs, &shell.windows);
+    assert!(active.iter().any(|node| matches!(node, UtilityNode::Toggle { id, on_change, .. }
+        if id == utility && on_change.args.as_ref().and_then(|args| args.get("windowId")).and_then(|value| value.as_str()) == Some(other))));
+    assert!(shell.dock.derive_window_utility_nodes(&session, "removed", &shell.prefs, &shell.windows).is_empty());
     let nodes = shell.dock.derive_window_utility_nodes(&session, window, &shell.prefs, &shell.windows);
     let action = nodes.into_iter().find_map(|node| match node {
         UtilityNode::Toggle { id, on_change, .. } if id == utility => Some(on_change),

@@ -6,5 +6,9 @@
     "version": 1,
     "service": "local-hub",
     "defaultProfileId": "developer"
-  }
+  },
+  "engines": [
+    "surface",
+    "graph"
+  ]
 }

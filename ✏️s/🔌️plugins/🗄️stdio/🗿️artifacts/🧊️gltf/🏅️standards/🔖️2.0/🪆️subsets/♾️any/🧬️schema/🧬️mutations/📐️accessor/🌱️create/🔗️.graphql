@@ -8,5 +8,6 @@ input GltfCreateAccessorPayloadV1 {
   count: Int!
   type: GltfAccessorKindV1!
   accessor: GltfAccessorRecordV1
+  restoring: Boolean
 }
 type GltfCreateAccessorMutationV1 { id: ID!, version: Int!, touchedPaths: [String!]!, payload: GltfCreateAccessorPayloadV1! }

@@ -185,7 +185,7 @@ pub fn age(etime: &str) -> Option<u64> {
 /// 🧹️ Judges the daemons of one repo (`(pid, age in ms)` each, `None` when unreadable) with git's word whether a daemon runs: a group stays untouched while its newest daemon is younger than `settle_milliseconds` or an age is unreadable; when git says none runs every daemon is an orphan; otherwise the newest (the highest pid among equals) stays and every older one is superseded, and a single daemon stays.
 pub fn reap_plan(runs: Option<bool>, daemons: &[(u64, Option<u64>)], settle_milliseconds: u64) -> ReapPlan {
     let idle = |defer| ReapPlan { keep: None, reap: Vec::new(), defer: Some(defer) };
-    if daemons.iter().any(|daemon| daemon.1.is_none()) { return idle(Defer::Unverified); }
+    if runs.is_none() || daemons.iter().any(|daemon| daemon.1.is_none()) { return idle(Defer::Unverified); }
     let mut ordered: Vec<(u64, u64)> = daemons.iter().map(|daemon| (daemon.0, daemon.1.unwrap_or(0))).collect();
     ordered.sort_by(|left, right| left.1.cmp(&right.1).then(right.0.cmp(&left.0)));
     let Some(newest) = ordered.first().copied() else { return idle(Defer::Single) };

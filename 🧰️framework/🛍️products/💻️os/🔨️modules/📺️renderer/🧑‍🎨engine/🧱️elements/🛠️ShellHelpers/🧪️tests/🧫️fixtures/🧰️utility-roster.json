@@ -38,26 +38,19 @@
       "expected": [
         "pan",
         "select",
-        "shared",
-        "orphan-a",
-        "orphan-b"
+        "shared"
       ]
     },
     {
       "windowKindId": "inspector",
       "expected": [
         "orbit",
-        "shared",
-        "orphan-a",
-        "orphan-b"
+        "shared"
       ]
     },
     {
       "windowKindId": "empty",
-      "expected": [
-        "orphan-a",
-        "orphan-b"
-      ]
+      "expected": []
     }
   ]
 }

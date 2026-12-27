@@ -32,9 +32,9 @@ export function componentStagePlanV1(value:unknown,deployable:boolean):readonly 
 }
 
 /** 🌐️ Publishes browser support before owner preparation and compilation of a describe selection. */
-export async function runComponentDescribeV1<T>(value:unknown,ports:Readonly<{support:()=>Promise<void>;prepare:()=>Promise<void>;build:()=>Promise<T>}>):Promise<T>{
+export async function runComponentDescribeV1<T>(value:unknown,ports:Readonly<{support:()=>Promise<void>;prepare?:()=>Promise<void>;build:()=>Promise<T>}>):Promise<T>{
  if(validateJsonSchemaSubset(schema,value).length)throw Error("Closed model/browser stage facet required");
  if((value as {facet:ComponentStageFacetV1}).facet==="browser")await ports.support();
- await ports.prepare();
+ if(ports.prepare)await ports.prepare();
  return ports.build();
 }

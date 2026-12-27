@@ -88,6 +88,37 @@ mod panel_kit_tests {
         Label::try_from("Rows").expect("bounded fixture")
     }
 
+    fn expensive_row(entry: &usize) -> UiAssemblyResult<BuiltNode> {
+        let mut row = ui::tree_item(Label::try_from("Wide").expect("bounded fixture")).try_id(format!("ns.wide.{entry}")).map_err(|_| ui_assembly_error("fixture.row"))?;
+        for child in 0..20 {
+            row = row.try_child(tree_item(format!("ns.wide.{entry}.{child}"), format!("Control {child}"))?).map_err(|_| ui_assembly_error("fixture.child"))?;
+        }
+        row.try_build().map_err(|_| ui_assembly_error("fixture.row"))
+    }
+
+    /// 🧱️ With more sections than room, one very expensive row and a request far down the last list, every declared section still shows a row and the request is served from its offset.
+    #[semio_framework_async_macros::async_test]
+    async fn declared_sections_keep_their_first_row_when_the_body_has_no_room_for_all() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+        let entries = window_entries(63);
+        let keys = ["ns.s0", "ns.s1", "ns.wide", "ns.s3", "ns.s4", "ns.far"];
+        let view = ViewModel {
+            tree_windows: vec![TreeWindowRequest { body_key: "body".to_string(), node_key: "ns.far".to_string(), open: Some(true), offset: 50, rows: 5 }],
+            ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+        };
+        let windows = TreeWindows::for_body(&view, "body");
+        windows.hold_first_rows(&keys.map(|key| (key, if key == "ns.wide" { 21 } else { 1 })));
+        for key in keys {
+            let section = if key == "ns.wide" { tree_window_section(&windows, key, window_label(), true, &entries, expensive_row) } else { tree_window_section(&windows, key, window_label(), true, &entries, window_row) }.expect("bounded fixture");
+            assert!(!section.children.is_empty(), "section {key} shows no row");
+            assert_eq!(section_window(&section).map(|window| window.total), Some(63), "the unshown rows of {key} stay announced");
+            if key == "ns.far" {
+                assert_eq!(section_window(&section).map(|window| window.offset), Some(50));
+                assert_eq!(section.children.len(), 5);
+            }
+        }
+    }
+
     /// 🧾️ The body as the host reads it — `BuiltChildren` refuses a direct serde walk (it is retained
     /// page transport), so the tree is projected node by node.
     fn panel_body_json(node: &BuiltNode) -> serde_json::Value {
@@ -321,6 +352,33 @@ mod panel_kit_tests {
         assert_eq!(row(&build(vec![entry(1, ActionKind::Mutation, "translateSelection")], Locale::En, false).await), (false, None), "an applied edit awaits its checkpoint");
         assert!(row(&build(vec![entry(2, ActionKind::History, "commitCheckpoint"), entry(1, ActionKind::Mutation, "translateSelection")], Locale::En, false).await).0, "a landed commit leaves nothing to commit");
         assert_eq!(row(&build(Vec::new(), Locale::En, true).await), (true, None), "a viewer is refused for being a viewer, not for a missing edit");
+    }
+
+    /// 🚧️ LAW: Undo and Redo are disabled exactly when this actor has no step, and each disabled row names why in English and German; the cases are the shared `🧫️history-availability` fixture.
+    #[semio_framework_async_macros::async_test]
+    async fn history_panel_disables_undo_and_redo_without_an_own_step_and_says_why() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️history-availability/🔣️.json")).expect("the history availability fixture is JSON");
+        let row = |panel: &BuiltNode, key: &str| {
+            let item = panel.children[0].children.iter().find(|item| item.key.as_str() == key).expect("the Actions section lists the history row");
+            let Component::TreeItem(props) = &item.component else { panic!("expected a TreeItem") };
+            (item.disabled, props.description.as_ref().map(|text| text.to_string()))
+        };
+        for case in fixture["cases"].as_array().expect("cases") {
+            let commands = case["rows"].as_array().expect("rows").iter().enumerate().map(|(index, entry)| CommandView {
+                seq: index as u64 + 1, action_id: "addLayer".into(), label: LocalizedLabel::data(format!("row {index}")), kind: ActionKind::Mutation, timestamp: "0".into(),
+                edit_id: Some(format!("edit-{index}")), child_edit_ids: Vec::new(), transition_id: None, author: entry["author"].as_str().map(str::to_string), op_lines: Vec::new(), op_count: 0,
+                applied: entry["applied"].as_bool().expect("applied"), revertible: entry["revertible"].as_bool().expect("revertible"), count: 1, inverse: None, transaction: None, mutations: Vec::new(),
+            }).collect();
+            let history = HistoryView { columns: Vec::new(), can_undo: case["canUndo"].as_bool().expect("canUndo"), can_redo: case["canRedo"].as_bool().expect("canRedo"), active_alternative_id: None, alternatives: Vec::new(), current_checkpoint_id: None, commands, command_filter: HistoryCommandFilter::All };
+            for (locale, language) in [(Locale::En, 0), (Locale::De, 1)] {
+                let panel = ui_history_panel(&history, None, None, &Default::default(), "ctrl", locale, false, false, &ViewModel::new(locale, semio_ui_locale::Terminology::Native)).await.expect("history panel assembles");
+                for (verb, key) in [("undo", "framework.history.undo"), ("redo", "framework.history.redo")] {
+                    let reason = case[verb].as_str().map(|code| { let (en, de) = semio_framework::kernel::history_notice(code).expect("a catalogued notice"); [en, de][language].to_string() });
+                    assert_eq!(row(&panel, key), (reason.is_some(), reason), "{} {verb} {locale:?}", case["name"]);
+                }
+            }
+        }
     }
 
     /// ⌨️ The History panel's Undo and Redo buttons announce the chords that reach the same verbs (`aria-keyshortcuts`), so the keyboard route is discoverable; the other action buttons announce none.

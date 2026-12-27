@@ -395,7 +395,7 @@ async fn assert_mutation_inverse_sum_law_for(mutation: &DrawingMutation, base: &
 #[test]
 fn image_size_fields_restore_the_asset_size_and_proportions() {
     let mut document = default_drawing_document("image-size", None);
-    document.assets.insert("key", semio_s_artifact_draw_drawing_model::DrawingImageAsset { width: 4, height: 2, samples: vec![[0; 4]; 8].into() });
+    document.assets.insert("key", semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(4,2,vec![[0; 4]; 8]).unwrap());
     document.layers.push(semio_s_artifact_draw_drawing_model::create_drawing_image_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit("Image".to_string().into()).expect("nonempty authored identity"), "Image", "key"));
     let id = semio_s_artifact_draw_drawing_model::layer_id(&document.layers[1]).to_string_owner();
     for (field, expected) in [("imageReset", [4.0, 2.0]), ("imageProportions", [256.0, 128.0])] {
@@ -409,7 +409,7 @@ fn image_size_fields_restore_the_asset_size_and_proportions() {
 #[test]
 fn image_crop_fields_keep_the_pixel_scale_and_fill_keeps_the_frame() {
     let mut document = default_drawing_document("image-crop", None);
-    document.assets.insert("key", semio_s_artifact_draw_drawing_model::DrawingImageAsset { width: 4, height: 2, samples: vec![[0; 4]; 8].into() });
+    document.assets.insert("key", semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(4,2,vec![[0; 4]; 8]).unwrap());
     document.layers.push(semio_s_artifact_draw_drawing_model::create_drawing_image_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit("Image".to_string().into()).expect("nonempty authored identity"), "Image", "key"));
     let id = semio_s_artifact_draw_drawing_model::layer_id(&document.layers[1]).to_string_owner();
     for (field, value, size, crop) in [("imageCropWidth", "2", [128.0, 256.0], [0.0, 0.0, 2.0, 2.0]), ("imageFill", "true", [256.0, 256.0], [1.0, 0.0, 2.0, 2.0])] {

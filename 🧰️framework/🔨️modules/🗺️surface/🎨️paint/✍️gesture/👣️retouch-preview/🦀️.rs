@@ -1,6 +1,6 @@
 //! 👣️ A retouch stroke in flight: the released kernels run on a copy of the layer's pixels, and that copy stands in the
 //! layer's image buffer, so the compositor draws it with every blend mode, mask and group of the stack.
-use super::super::{LayerNode,RasterHost};
+use super::super::{layer_pixel_buffer_key,LayerNode,RasterHost};
 use super::held_previews::patch::{Patch,PatchBlend,PatchPixels};
 use super::EditParams;
 use semio_framework_pixels::RasterImage as PixelImage;
@@ -14,7 +14,7 @@ pub(crate) struct RetouchPreview{key:String,base:Arc<PixelImage>,live:LiveRetouc
 
 pub(crate) fn image_key(layers:&[LayerNode],id:&str)->Option<String>{
     layers.iter().find_map(|layer|match layer{
-        LayerNode::Pixel{id:layer_id,image_key,..} if layer_id==id=>Some(image_key.clone().unwrap_or_else(||RasterHost::layer_pixel_buffer_key(id))),
+        LayerNode::Pixel{id:layer_id,image_key,..} if layer_id==id=>Some(image_key.clone().unwrap_or_else(||layer_pixel_buffer_key(id))),
         LayerNode::Group{children,..}=>image_key(children,id),
         _=>None,
     })

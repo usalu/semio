@@ -6,7 +6,7 @@
     "Messages": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["incomplete", "part.fleet", "part.worker", "source.store", "source.reader", "cause.empty", "cause.unanswered", "deadline", "sources"],
+      "required": ["incomplete", "part.fleet", "part.worker", "source.store", "source.reader", "cause.empty", "cause.unanswered", "deadline", "unjudged", "sources"],
       "properties": {
         "incomplete": {"type": "string"},
         "part.fleet": {"type": "string"},
@@ -16,6 +16,7 @@
         "cause.empty": {"type": "string"},
         "cause.unanswered": {"type": "string"},
         "deadline": {"type":"string"},
+        "unjudged": {"type":"string"},
         "sources": {
           "type":"object","additionalProperties":false,
           "required":["store","records","reader","attestation","scheduler","divergence"],
@@ -29,8 +30,10 @@
   },
   "type": "object",
   "additionalProperties": false,
-  "required": ["messages", "retry"],
+  "required": ["messages", "retry", "responsive", "divergence"],
   "properties": {
+    "responsive": {"type": "object", "additionalProperties": false, "required": ["stepMilliseconds", "wallFactor"], "properties": {"stepMilliseconds": {"type": "integer", "minimum": 1}, "wallFactor": {"type": "integer", "minimum": 1}}},
+    "divergence": {"type": "object", "additionalProperties": false, "required": ["milliseconds", "staleMilliseconds"], "properties": {"milliseconds": {"type": "integer", "minimum": 1}, "staleMilliseconds": {"type": "integer", "minimum": 0}}},
     "retry": {"type": "object", "additionalProperties": false, "required": ["attempts", "pauseMilliseconds"], "properties": {"attempts": {"type": "integer", "minimum": 1}, "pauseMilliseconds": {"type": "integer", "minimum": 0}}},
     "messages": {
       "type": "object",
@@ -39,6 +42,8 @@
       "properties": {"en": {"$ref": "#/definitions/Messages"}, "de": {"$ref": "#/definitions/Messages"}}
     }
   },
+  "responsive": {"stepMilliseconds": 50, "wallFactor": 4},
+  "divergence": {"milliseconds": 5000, "staleMilliseconds": 120000},
   "retry": {"attempts": 3, "pauseMilliseconds": 400},
   "messages": {
     "en": {
@@ -50,6 +55,7 @@
       "cause.empty": "it holds no worker record",
       "cause.unanswered": "it ended without a complete answer",
       "deadline": "Fleet observation exceeded {milliseconds} ms waiting for {sources}",
+      "unjudged": "The replica divergence report ({path}) was not read within {milliseconds} ms and no recent judgement is held, so no worker is trusted",
       "sources": {"store":"fleet store access ({path})","records":"readiness records ({path})","reader":"readiness reader ({path})","attestation":"local replica attestation ({path})","scheduler":"scheduler polls","divergence":"replica divergence report ({path})"}
     },
     "de": {
@@ -61,6 +67,7 @@
       "cause.empty": "er enthält keinen Worker-Eintrag",
       "cause.unanswered": "er endete ohne vollständige Antwort",
       "deadline": "Flottenbeobachtung hat {milliseconds} ms beim Warten auf {sources} überschritten",
+      "unjudged": "Der Replikationsabweichungsbericht ({path}) wurde nicht innerhalb von {milliseconds} ms gelesen und es liegt kein neueres Urteil vor, daher wird keinem Worker vertraut",
       "sources": {"store":"Zugriff auf den Flottenspeicher ({path})","records":"Bereitschaftsdaten ({path})","reader":"Bereitschaftsleser ({path})","attestation":"lokale Replikationsbestätigung ({path})","scheduler":"Scheduler-Abfragen","divergence":"Replikationsabweichungsbericht ({path})"}
     }
   }

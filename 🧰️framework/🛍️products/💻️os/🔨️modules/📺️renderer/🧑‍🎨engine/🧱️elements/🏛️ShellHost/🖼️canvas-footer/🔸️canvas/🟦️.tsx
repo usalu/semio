@@ -18,6 +18,7 @@ import { withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/�
 import type { ShellCoreAfterPanelHosting } from "../../📋️panel-hosting/🟦️.tsx";
 import type { buildPluginFilterState } from "../🔶️plugin-filter/🟦️.tsx";
 import { LocalFilesV1 } from "../../🗂️local-catalog/📂️files/🟦️.tsx";
+import { ShellDocumentLibraryV1, ShellDocumentSwitchCoverV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import { useLastDocumentV1 } from "../../🗂️local-documents/🟦️.tsx";
 import { deriveSavedStateV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { windowFaultTextV1 } from "../../🩺️fault/🟦️.ts";
@@ -49,6 +50,7 @@ export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPlu
         <PluginRecoveryPanel
           pluginId={supervisorPluginId!}
           quarantined={supervisorState === "quarantined"}
+          started={initialExampleReady}
           onRestart={() => {
             if (pluginActorTraps.restart(supervisorPluginId!)) {
               dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId: supervisorPluginId!, value: "running" });
@@ -93,7 +95,9 @@ export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPlu
       </div>
     ) : null;
     const body = (
-      <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      <div className="relative flex h-full min-h-0 flex-col overflow-hidden">
+        <ShellDocumentLibraryV1 locale={uiLocale} />
+        <ShellDocumentSwitchCoverV1 locale={uiLocale} />
         {studioHomeBar}
         {focusedBar}
         {hostMode && <LocalFilesV1 documents={localCatalog.documents} locale={uiLocale} activeDocumentId={currentDocumentRuntimeKey === null ? null : openDocumentSessionsRef.current.get(currentDocumentRuntimeKey)?.documentId ?? null} persisted={new Set(Object.entries(statuses).filter(([, status]) => deriveSavedStateV1(status).kind === "saved").map(([id]) => openDocumentSessionsRef.current.get(id)?.documentId ?? id))} onOpen={openKeptFile} />}
@@ -114,6 +118,7 @@ export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPlu
               onActiveWindowChange={handleActiveWindowChange}
               onLayoutChange={handleModeLayoutChange}
               onTemplateDrop={mobile ? undefined : handleTemplateDrop}
+              keepLastWindow={!hostMode}
               onWindowClose={async (windowId) => {
                 const previousClose = closeOrderRef.current;
                 let release!: () => void;

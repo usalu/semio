@@ -47,7 +47,7 @@ fn canonical<T:Tree+pack::value::retirement::RetireOwned>(root:T)->Vec<u8>{
 fn mesh_data_canonical_tree_matches_serde_json_for_empty_and_fully_populated_payloads(){
  let empty=MeshData::default();
  assert_eq!(serde_json::from_slice::<serde_json::Value>(&canonical(empty.clone())).unwrap(),serde_json::to_value(&empty).unwrap());
- let mut full=MeshData{positions:vec![0.0,1.5,-2.25],normals:vec![0.0,0.0,1.0],colors:vec![1.0,0.5,0.25],indices:vec![0,1,2],uvs:vec![0.0,1.0],face_ids:vec![7],vertex_ids:vec![1,2,3],edge_positions:vec![0.5],edge_ids:vec![4,5],edge_uvs:vec![0.25],edge_is_seam:vec![0,1],paint_texture_base64:Some("AAEC/w==".into()),..Default::default()};
+ let mut full=MeshData{positions:vec![0.0,1.5,-2.25],normals:vec![0.0,0.0,1.0],colors:vec![1.0,0.5,0.25],indices:vec![0,1,2],uvs:vec![0.0,1.0],face_ids:vec![7],vertex_ids:vec![1,2,3],edge_positions:vec![0.5],edge_ids:vec![4,5],edge_vertex_ids:vec![1,2],edge_uvs:vec![0.25],edge_is_seam:vec![0,1],paint_texture_base64:Some("AAEC/w==".into()),..Default::default()};
  full.attributes=HistoryFoldIndex::from([("b".to_string(),MeshAttribute{domain:MeshAttributeDomain::Corner,semantic:MeshAttributeSemantic::Custom,interpolation:MeshAttributeInterpolation::Constant,values:vec![DslValue::Number(Number::Float(0.5)),DslValue::String("é".into())],indices:Some(vec![1,0])}),("a".to_string(),MeshAttribute{domain:MeshAttributeDomain::Vertex,semantic:MeshAttributeSemantic::Uv,interpolation:MeshAttributeInterpolation::Linear,values:vec![],indices:None})]);
  full.materials=HistoryFoldIndex::from([("m".to_string(),DslValue::Object(vec![("r".into(),DslValue::Number(Number::UInt(3)))]))]);
  full.textures=HistoryFoldIndex::from([("t".to_string(),MeshTexture{mime:"image/png".into(),bytes:vec![137,80,78,71]})]);

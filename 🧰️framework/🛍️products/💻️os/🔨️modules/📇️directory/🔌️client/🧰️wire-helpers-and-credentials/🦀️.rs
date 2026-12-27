@@ -199,6 +199,26 @@ impl Drop for WipeDslValue<'_> {
     }
 }
 
+/// 🪢️ Decodes the closed native dual-purpose envelope while wiping intermediate secrets.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn decode_native_protected_bootstrap(bytes: &[u8], expected_class: &str) -> Result<(LocalHubCredential, WipeBytes<'static>), DirectoryClientError> {
+    if bytes.is_empty() || bytes.len() > 4096 { return Err(DirectoryClientError::Unauthorized); }
+    let decoded = WipeDslValue { value: decode_json_bytes::<DslValue>(bytes)?, observer: None };
+    let DslValue::Object(entries) = &decoded.value else { return Err(DirectoryClientError::Unauthorized); };
+    if entries.len() != 3 || entries.iter().any(|(key, _)| !matches!(key.as_str(), "schema" | "credential" | "generation")) || decoded.value.get("schema").and_then(DslValue::as_str) != Some("semio.native.protected-bootstrap/v1") { return Err(DirectoryClientError::Unauthorized); }
+    let credential = decoded.value.get("credential").ok_or(DirectoryClientError::Unauthorized)?;
+    let generation = decoded.value.get("generation").ok_or(DirectoryClientError::Unauthorized)?;
+    let DslValue::Object(credential_fields) = credential else { return Err(DirectoryClientError::Unauthorized); };
+    if credential_fields.len() != 7 || credential_fields.iter().any(|(key, _)| !matches!(key.as_str(), "schema" | "clientClass" | "hubOrigin" | "sessionId" | "authorizationGeneration" | "expiresAtMs" | "capability"))
+        || credential.get("sessionId").and_then(DslValue::as_str).is_none_or(|value| value.is_empty() || value.chars().count() > 256)
+        || credential.get("authorizationGeneration").and_then(DslValue::as_u64).is_none_or(|value| value > 9_007_199_254_740_991)
+        || credential.get("expiresAtMs").and_then(DslValue::as_u64).is_none_or(|value| value == 0 || value > 9_007_199_254_740_991) { return Err(DirectoryClientError::Unauthorized); }
+    let credential_bytes = WipeBytes { bytes: serde_json::to_vec(credential).map_err(|_| DirectoryClientError::Unauthorized)?, observer: None };
+    let generation_bytes = WipeBytes { bytes: serde_json::to_vec(generation).map_err(|_| DirectoryClientError::Unauthorized)?, observer: None };
+    if generation_bytes.bytes.len() > 512 { return Err(DirectoryClientError::Unauthorized); }
+    Ok((decode_local_hub_credential(&credential_bytes.bytes, expected_class, None)?, generation_bytes))
+}
+
 #[doc(hidden)] pub fn decode_local_hub_credential(bytes: &[u8], expected_class: &str, observer: Option<&std::sync::atomic::AtomicUsize>) -> Result<LocalHubCredential, DirectoryClientError> {
     let mut decoded = WipeDslValue { value: decode_json_bytes::<DslValue>(bytes)?, observer };
     let field = |name: &str| decoded.value.get(name).and_then(|value| value.as_str()).ok_or(DirectoryClientError::Unauthorized);
@@ -254,24 +274,7 @@ impl LocalHubCredential {
 
     #[cfg(not(target_arch = "wasm32"))]
     pub fn read_inherited(expected_class: &str) -> Result<Self, DirectoryClientError> {
-        #[cfg(unix)]
-        let mut pipe = {
-            use std::os::fd::FromRawFd;
-            unsafe extern "C" {
-                fn fcntl(fd: i32, command: i32, ...) -> i32;
-            }
-            const F_GETFD: i32 = 1;
-            const F_SETFD: i32 = 2;
-            const FD_CLOEXEC: i32 = 1;
-            let flags = unsafe { fcntl(3, F_GETFD) };
-            if flags < 0 || unsafe { fcntl(3, F_SETFD, flags | FD_CLOEXEC) } < 0 {
-                return Err(DirectoryClientError::Unauthorized);
-            }
-            unsafe { std::fs::File::from_raw_fd(3) }
-        };
-        #[cfg(windows)]
-        let mut pipe = inherited_windows_file()?;
-        let bytes = read_local_hub_credential_frame(&mut pipe, None)?;
+        let bytes = take_inherited_private_frame()?;
         decode_local_hub_credential(&bytes.bytes, expected_class, None)
     }
 
@@ -318,6 +321,63 @@ impl LocalHubCredential {
 fn valid_session_capability(value: &str) -> bool {
     let bytes = value.as_bytes();
     bytes.len() == 108 && bytes.get(..11) == Some(b"session.v1.".as_slice()) && bytes.get(11..43).is_some_and(lower_hex) && bytes.get(43) == Some(&b'.') && bytes.get(44..108).is_some_and(lower_hex)
+}
+
+/// 🪢️ Claims the inherited private pipe and prevents inheritance by children.
+#[cfg(not(target_arch = "wasm32"))]
+fn take_inherited_private_pipe() -> Result<std::fs::File, DirectoryClientError> {
+        #[cfg(unix)]
+        let pipe = {
+            use std::os::fd::FromRawFd;
+            unsafe extern "C" {
+                fn fcntl(fd: i32, command: i32, ...) -> i32;
+            }
+            const F_GETFD: i32 = 1;
+            const F_SETFD: i32 = 2;
+            const FD_CLOEXEC: i32 = 1;
+            let flags = unsafe { fcntl(3, F_GETFD) };
+            if flags < 0 || unsafe { fcntl(3, F_SETFD, flags | FD_CLOEXEC) } < 0 {
+                return Err(DirectoryClientError::Unauthorized);
+            }
+            unsafe { std::fs::File::from_raw_fd(3) }
+        };
+        #[cfg(windows)]
+        let pipe = inherited_windows_file()?;
+        Ok(pipe)
+}
+
+/// 🪢️ Claims and closes the inherited length-prefixed credential frame.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn take_inherited_private_frame() -> Result<WipeBytes<'static>, DirectoryClientError> {
+    let mut pipe = take_inherited_private_pipe()?;
+    read_local_hub_credential_frame(&mut pipe, None)
+}
+
+/// 📬️ Claims bounded EOF-terminated private bootstrap text and wipes its bytes on drop.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn take_inherited_private_text(maximum: usize) -> Result<WipeBytes<'static>, DirectoryClientError> {
+    read_private_text(take_inherited_private_pipe()?, maximum)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn read_private_text(pipe: impl std::io::Read, maximum: usize) -> Result<WipeBytes<'static>, DirectoryClientError> {
+    use std::io::Read;
+    if maximum == 0 || maximum > 16 * 1024 { return Err(DirectoryClientError::Unauthorized); }
+    let mut bytes = WipeBytes { bytes: Vec::new(), observer: None };
+    pipe.take((maximum + 1) as u64).read_to_end(&mut bytes.bytes).map_err(|_| DirectoryClientError::Unauthorized)?;
+    if bytes.bytes.is_empty() || bytes.bytes.len() > maximum || std::str::from_utf8(&bytes.bytes).is_err() { return Err(DirectoryClientError::Unauthorized); }
+    Ok(bytes)
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod private_bootstrap_text_tests {
+    #[test]
+    fn bounded_eof_text_rejects_empty_oversize_and_invalid_utf8() {
+        assert_eq!(super::read_private_text(&b"ok"[..], 2).unwrap().bytes.as_slice(), b"ok");
+        assert!(super::read_private_text(&b""[..], 2).is_err());
+        assert!(super::read_private_text(&b"too long"[..], 2).is_err());
+        assert!(super::read_private_text(&[0xff][..], 2).is_err());
+    }
 }
 
 #[cfg(windows)]

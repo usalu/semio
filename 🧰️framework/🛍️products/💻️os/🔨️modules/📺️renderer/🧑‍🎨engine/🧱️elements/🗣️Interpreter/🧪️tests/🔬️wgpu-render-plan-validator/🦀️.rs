@@ -42,6 +42,7 @@ fn validate_component_scene_rejects_oversized_mesh_count() {
             presentation_json: None,
             chunking_json: None,
             environment_json: None,
+            rig_json: None,
             frame_json: None,
             fit_json: None,
             terrain_json: None,

@@ -1,7 +1,7 @@
 //! 🎯️ Which nodes a preview shows and which surface their shapes need: the selected nodes, otherwise every node with preview on.
 
 use crate::{preview_shape_items_for_widget, PreviewChannelItem, PreviewInlineGeometry};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 /// 🪟️ The surface the shown shapes need: a mix of drawings and geometry needs the 3D one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -45,11 +45,15 @@ impl PreviewShape<'_, '_> {
 
 /// 👁️ The nodes a preview shows, in widget order: the selected ones whatever their toggle, otherwise every node with preview on.
 pub fn preview_shown_widgets<'widget>(widgets: &[&'widget str], preview_off: &[String], selected: &[String]) -> Vec<&'widget str> {
-    let chosen: Vec<_> = widgets.iter().copied().filter(|widget| selected.iter().any(|id| id == widget)).collect();
-    if !chosen.is_empty() {
-        return chosen;
+    if !selected.is_empty() {
+        let selected: HashSet<_> = selected.iter().map(String::as_str).collect();
+        let chosen: Vec<_> = widgets.iter().copied().filter(|widget| selected.contains(*widget)).collect();
+        if !chosen.is_empty() {
+            return chosen;
+        }
     }
-    widgets.iter().copied().filter(|widget| !preview_off.iter().any(|id| id == widget)).collect()
+    let preview_off: HashSet<_> = preview_off.iter().map(String::as_str).collect();
+    widgets.iter().copied().filter(|widget| !preview_off.contains(*widget)).collect()
 }
 
 /// 🖼️ The shapes of the `shown` nodes item by item, each kernel or drawing object once, and the surface they need.

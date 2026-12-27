@@ -106,6 +106,10 @@ pub struct AppDefinition {
     #[serde(default)]
     #[value(default)]
     pub terminology_breadcrumbs: std::collections::BTreeMap<String, Vec<LocalizedLabel>>,
+    /// 🧰️ The localized name of every utility group this app declares.
+    #[serde(default)]
+    #[value(default)]
+    pub utility_groups: std::collections::BTreeMap<String, LocalizedLabel>,
     /// 🎓️ This app's first-run walkthrough, if it declares one — see `IntroductionDefinition`.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[value(skip_serializing_if = "Option::is_none")]

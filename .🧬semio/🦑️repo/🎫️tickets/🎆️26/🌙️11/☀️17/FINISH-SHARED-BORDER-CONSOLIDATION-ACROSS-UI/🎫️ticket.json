@@ -1,9 +1,12 @@
 {
   "title": "Finish Shared Border Consolidation Across UI",
   "emoji": "🧱",
-  "status": "closed",
+  "status": "open",
   "description": "Finish the migration from individual element borders to the consolidated shared border design system end to end (continues 26/11/05/CONSOLIDATE-NEIGHBORING-UI-BORDERS). Remove all remaining duplicated borders on both sides of a seam: navbar toggles bottom border shared with navbar bottom border; questions, steps, challenge choices and task lists in the Architecture and Technology course; and every other gap across products.",
   "summary": "Consolidated app navbar controls, removed duplicate role and mode indicators, joined shared borders, verified Staffage scrolling and hot reload, and passed React and native renderer checks.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2875"
+  },
   "goal": "runningframework",
   "sessions": [
     "5a8e47cd-522a-4f77-8006-0f96c38024dc",
@@ -1111,6 +1114,15 @@
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/🧭️default-dock/🔣️.json"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 03:10:22",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Streamline monorepo editor UI, shared borders, scrolling and folding, app-wide tools and commands, window-local utilities and actions."
     }
   ]
 }

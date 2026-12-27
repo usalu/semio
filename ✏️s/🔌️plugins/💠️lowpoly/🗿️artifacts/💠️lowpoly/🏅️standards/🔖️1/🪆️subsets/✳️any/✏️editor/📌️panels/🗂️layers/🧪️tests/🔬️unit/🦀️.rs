@@ -49,6 +49,7 @@ fn oversized(layers: usize) -> (LowpolySnapshot, LowpolyConfig) {
 
 /// 🪟️ The panel body exactly as the host reads it, for the host-known windows in `requests`.
 fn window_body(snapshot: &LowpolySnapshot, config: &LowpolyConfig, requests: Vec<TreeWindowRequest>) -> String {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view_state = ViewModel { tree_windows: requests, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
     let labels = lowpoly_play_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     let node = render(LowpolyView { snapshot, config }, labels, &TreeWindows::for_body(&view_state, LOWPOLY_PLAY_BODY_LAYERS)).expect("lowpoly layers tree assembly");
@@ -129,7 +130,19 @@ fn the_colour_section_offers_the_picker_the_palette_and_the_document_colours() {
     let (mut snapshot, config) = oversized(1);
     snapshot.objects[0].texture_size = Some(16);
     let bare = window_body(&snapshot, &config, Vec::new());
-    assert!(bare.contains("lowpoly-paint-color") && bare.contains("lowpoly-palette.9") && bare.contains("paintColor"));
+    assert!(bare.contains("lowpoly-paint-color") && bare.contains("lowpoly-palette.9"));
+    let tree: serde_json::Value = serde_json::from_str(&bare).expect("projected colour panel");
+    let mut nodes = vec![&tree];
+    let hex = loop {
+        let node = nodes.pop().expect("hex input is present");
+        if node["key"] == "hex" {
+            break node;
+        }
+        nodes.extend(node["children"].as_array().into_iter().flatten());
+    };
+    assert!(hex["bindings"].as_array().into_iter().flatten().any(|binding| {
+        binding["trigger"] == "commit" && binding["action"]["name"] == "paintColor"
+    }), "the hex input applies a committed value: {hex}");
     assert!(!bare.contains("lowpoly-used"), "an unpainted document adds no colour");
     snapshot.objects[0].paint_layers[0].pixels = [18, 52, 86, 255].repeat(256);
     assert!(window_body(&snapshot, &config, Vec::new()).contains("#123456"));

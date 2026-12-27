@@ -19,7 +19,7 @@ pub mod decoration;
 #[path = "📋️prepare/🧵️jobs/🦀️.rs"]
 pub mod preparation;
 pub use semio_s_artifact_draw_drawing_scene_core::{identity, keys, retirement, text};
-pub use semio_s_artifact_draw_drawing_scene_support::raster;
+pub use semio_s_artifact_draw_drawing_scene_support::{picture,raster};
 #[cfg(test)]
 #[allow(dead_code)]
 #[path = "🧱️paged-nodes/🦀️.rs"]

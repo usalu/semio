@@ -4,10 +4,18 @@ type Pending = { owner: BrowserDocumentQueryOwner; finish: (value: BrowserDocume
 
 /** 📮️ Bounded, cancellable replies tied to the exact browser document lifetime. */
 export class BrowserDocumentQueryMailbox {
+  private readonly send: (request: BrowserDocumentQueryRequest | BrowserDocumentQueryCancel) => void;
+  private readonly capacity: number;
+  private readonly timeoutMs: number;
   private sequence = 0;
   private closed = false;
   private readonly pending = new Map<number, Pending>();
-  constructor(private readonly send: (request: BrowserDocumentQueryRequest | BrowserDocumentQueryCancel) => void, private readonly capacity = 16, private readonly timeoutMs = 30_000) {}
+
+  constructor(send: (request: BrowserDocumentQueryRequest | BrowserDocumentQueryCancel) => void, capacity = 16, timeoutMs = 30_000) {
+    this.send = send;
+    this.capacity = capacity;
+    this.timeoutMs = timeoutMs;
+  }
 
   query(owner: BrowserDocumentQueryOwner, capability: string, payload: string, signal: AbortSignal): Promise<BrowserDocumentQueryResult | undefined> {
     if (this.closed || signal.aborted || this.pending.size >= this.capacity || this.sequence >= Number.MAX_SAFE_INTEGER) return Promise.resolve(undefined);

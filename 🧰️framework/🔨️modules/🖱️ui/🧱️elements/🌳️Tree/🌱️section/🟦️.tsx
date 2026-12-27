@@ -10,7 +10,7 @@ import { cn } from "../../../🔨️modules/🏷️class-name-composition/🟦�
 import { dragSourceAttributes, dropPlaceAttributes, useNativeDropOver } from "../../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
 import { DragHandle } from "../../🧱️DragHandle/🟦️.tsx";
 import { CollapsibleTrigger, CollapsibleContent, Collapsible } from "../../↕️Collapsible/🟦️.tsx";
-import { renderTreeRowIcon, treeFoldChevronIcon, treePresentationLabelStyle, treeRowChromeContentFillClasses, treeRowChromeShellClasses, treeRowShellClassName, treeSectionChevronClassName, treeSectionContentPaddingTopPx, treeSectionLabelSlotClassName, treeSemanticHoverStaySelector } from "../🎨️chrome/🟦️.tsx";
+import { renderTreeRowIcon, treeFoldChevronIcon, treeLabelText, treePresentationLabelStyle, treeRowChromeContentFillClasses, treeRowChromeShellClasses, treeRowShellClassName, treeSectionChevronClassName, treeSectionContentPaddingTopPx, treeSectionLabelSlotClassName, treeSemanticHoverStaySelector } from "../🎨️chrome/🟦️.tsx";
 import { type TreeSectionProps, getTreeSectionStateId } from "../🧩️props/🟦️.ts";
 import { type TreeComponentMarker, assertNoNestedTreeSections, hasNonEmptyChildren, treeSectionDoubleClickDelayMs, treeSectionElementMarker, useTreeOpenState } from "../🌿️state/🟦️.tsx";
 import { renderTreeHeaderActions } from "../⚡️actions/🟦️.tsx";
@@ -193,7 +193,7 @@ export const TreeSection: React.FC<TreeSectionProps> = ({
             <div className={treeHeaderMainClassName}>
               {renderTreeRowIcon(icon, "folder", isDropReady)}
               <span data-slot="tree-label" title={controlHint} className={cn(treeSectionLabelSlotClassName, isDropReady && "text-emphasized")} style={treePresentationLabelStyle}>
-                {displayLabel}
+                {treeLabelText(displayLabel, controlHint)}
               </span>
             </div>
             {actions.length > 0 ? renderTreeHeaderActions(actions) : null}
@@ -214,7 +214,8 @@ export const TreeSection: React.FC<TreeSectionProps> = ({
         data-tree-row-kind="section"
         id={id}
         className={rowClassName}
-        role="button"
+        role={isTree ? "treeitem" : "button"}
+        aria-level={isTree ? level + 1 : undefined}
         draggable={effectiveDraggable}
         onClick={handleExpandableSectionClick}
         onPointerEnter={onSectionPointerEnter}
@@ -250,7 +251,7 @@ export const TreeSection: React.FC<TreeSectionProps> = ({
             <div className={treeHeaderMainClassName}>
               {renderTreeRowIcon(icon, "folder", isDropReady)}
               <span data-slot="tree-label" title={controlHint} className={cn(treeSectionLabelSlotClassName, isDropReady && "text-emphasized")} style={treePresentationLabelStyle}>
-                {displayLabel}
+                {treeLabelText(displayLabel, controlHint)}
               </span>
             </div>
             {actions.length > 0 ? renderTreeHeaderActions(actions) : null}

@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use replication::StoredReference;
+use replication::{ByteReference, StoredReference};
 use semio_framework_mesh_engine::face_triangulation::{triangulate_face, TriangulationRefusal};
 use semio_framework_pack_json::{json, parse, to_string, JsonMemberPolicy, Value};
 use semio_framework_value::bytes::{decode_base64, encode_base64};
@@ -65,6 +65,21 @@ fn stated_fault(statement: &str) -> ModelFault {
 
 fn names_byte_file(url: &str) -> bool {
     url.strip_prefix("semio-blob:").and_then(StoredReference::parse).is_some_and(|references| matches!(references.as_slice(), [StoredReference::Bytes(_)]))
+}
+
+/// 🗂️ The exact byte files named by the held Shooting snapshot, ordered and deduplicated.
+pub fn snapshot_byte_references(snapshot: &crate::ShootingSnapshot) -> Result<Vec<ByteReference>, ModelFault> {
+    let mut references = Vec::new();
+    for asset in &snapshot.assets {
+        let Some(line) = asset.url.strip_prefix("semio-blob:") else { continue };
+        match StoredReference::parse(line).as_deref() {
+            Some([StoredReference::Bytes(reference)]) => references.push(*reference),
+            _ => return Err(DAMAGED),
+        }
+    }
+    references.sort_unstable();
+    references.dedup();
+    Ok(references)
 }
 
 /// 📥️ Reads `payload`, a `data:` URL of a file called `name`. A GLB is checked and kept as it is, every other format is converted to

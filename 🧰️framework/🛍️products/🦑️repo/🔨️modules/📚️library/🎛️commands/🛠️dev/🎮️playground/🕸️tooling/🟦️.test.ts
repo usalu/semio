@@ -5,6 +5,7 @@ import {join, relative, resolve} from "node:path";
 import ts from "typescript";
 import rows from "./🔣️.json" with {type:"json"};
 import {browserWasmToolingRequiredV1, prepareBrowserWasmToolingV1} from "./🟦️.ts";
+import {selectRendererDeliveriesV1} from "../🧱️stages/🕸️renderer/🟦️.ts";
 
 test("engine demand selects the declared browser WASM prerequisite", async () => {
   using db = new Database(":memory:");
@@ -44,8 +45,8 @@ test("the playground owner passes the exact original control to native preparati
       constructor(root: string, repo: string, invocation: unknown) { expect([root, repo, invocation]).toEqual(["/workspace", "/workspace", original]); }
       async runWithControl(args: string[], received: unknown) { calls.push([args, received]); }
     }, withRepositoryToolingStoreV1: async (root: unknown, invocation: unknown, received: unknown, body: (store: unknown) => Promise<void>) => { expect([root, invocation, received]).toEqual(["/workspace", original, control]); await body("store"); }, prepareBinaryen: async (root: unknown, store: unknown) => { calls.push(["binaryen", root, store]); }});
-    const run = new Function("playgroundCatalog", "refuseDevV1", "frameworkOsEngineBindingsV1", "relative", "resolve", "missingFilesV1", "join", "playgroundPhysicalKindV1", "repositoryCachePartitionRootDataV1", "frameworkOsEngineDeliveriesV1", "publicationMissing", "browserWasmToolingRequiredV1", "load", "scriptCompilerAdmissionControlV1", "prepareBrowserWasmToolingV1", code)(
-      () => [{variant:"fixture",engines:Array(row.missingSources).fill("/workspace/engine")}], () => Error("catalog"), () => ({directory:"engine",files:["file"]}), relative, resolve, () => ["file"], join, () => "file", () => "/products", () => row.missingRenderer.map(id => ({id,root:id,files:[]})), () => true, browserWasmToolingRequiredV1, load, () => control, prepareBrowserWasmToolingV1);
+    const run = new Function("playgroundCatalog", "refuseDevV1", "frameworkOsEngineBindingsV1", "relative", "resolve", "missingFilesV1", "join", "playgroundPhysicalKindV1", "repositoryCachePartitionRootDataV1", "frameworkOsEngineDeliveriesV1", "selectRendererDeliveriesV1", "rendererEngineMissingV1", "browserWasmToolingRequiredV1", "load", "scriptCompilerAdmissionControlV1", "prepareBrowserWasmToolingV1", code)(
+      () => [{variant:"fixture",engines:Array(row.missingSources).fill("/workspace/engine")}], () => Error("catalog"), () => ({directory:"engine",files:["file"]}), relative, resolve, () => ["file"], join, () => "file", () => "/products", () => row.missingRenderer.map(id => ({id,root:id,files:[]})), selectRendererDeliveriesV1, () => true, browserWasmToolingRequiredV1, load, () => control, prepareBrowserWasmToolingV1);
     await run("/workspace", original, "fixture", "prototype", "play");
     expect(calls, row.name).toEqual(row.required ? [[["browser-wasm"], control], ["binaryen", "/workspace", "store"]] : []);
   }

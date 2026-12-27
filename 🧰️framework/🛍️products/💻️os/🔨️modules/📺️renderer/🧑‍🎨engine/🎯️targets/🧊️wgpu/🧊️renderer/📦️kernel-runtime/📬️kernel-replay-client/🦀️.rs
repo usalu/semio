@@ -99,38 +99,69 @@ impl KernelClient {
         self.queue.try_push(KernelRequest::AcknowledgeJobProgress { token }, Arc::new(ResponseSlot::default()), None).is_ok()
     }
 
+    /// 🔍️ Checks a digest-pinned native component without creating an app.
+    pub async fn preflight_component(&self, wasm_path: &std::path::Path, plugin_id: &str, digest: &str, expected_bytes: Option<u64>, generation: Option<Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>) -> Result<(), ProgramFault> {
+        let component_sha256 = parse_component_sha256(digest).ok_or("kernel: malformed native component digest")?;
+        if generation.as_ref().is_some_and(|lease| !lease.is_usable_for(plugin_id, wasm_path, &component_sha256)) { return Err("kernel: native generation authority unavailable".into()); }
+        let owner = open_create_app_source(CreateAppBorrowed { path: wasm_path, plugin: plugin_id, app: "", schema: "" }).await.map_err(ProgramFault::from)?;
+        match self.submit(KernelRequest::PreflightComponent { owner, component_sha256, expected_bytes, generation }).await {
+            KernelOutcome::Preflighted(result) => result,
+            _ => Err("kernel: unexpected response for component preflight".into()),
+        }
+    }
+
     /// 🐣️ Compiles `wasm_path` (once per content hash), activates `app_id` on it and opens its first
     /// instance. `artifact_schema` is the document schema the app edits, empty for an app that edits
     /// none: the mounted component becomes that kind's codec in this process
     /// ([`semio_os_kernel::os_store::codec_registry::register_component_document_codec`]).
-    pub async fn create_app(&self, wasm_path: &std::path::Path, plugin_id: &str, app_id: &str, artifact_schema: &str) -> Result<u32, ProgramFault> {
-        self.create_app_with_purpose(wasm_path, plugin_id, app_id, artifact_schema,
+    pub async fn create_app(&self, wasm_path: &std::path::Path, plugin_id: &str, app_id: &str, artifact_schema: &str, component_sha256: Option<&str>) -> Result<u32, ProgramFault> {
+        self.create_app_with_purpose(wasm_path, plugin_id, app_id, artifact_schema, component_sha256,
             semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary).await
     }
 
     /// 🎟️ Carries one publication purpose through native instance admission.
     pub async fn create_app_with_purpose(
         &self, wasm_path: &std::path::Path, plugin_id: &str, app_id: &str, artifact_schema: &str,
-        purpose: semio_framework::kernel::ActorInstanceOpenPurpose,
+        component_sha256: Option<&str>, purpose: semio_framework::kernel::ActorInstanceOpenPurpose,
+    ) -> Result<u32, ProgramFault> {
+        self.create_app_with_purpose_and_generation(wasm_path, plugin_id, app_id, artifact_schema, component_sha256, purpose, None).await
+    }
+
+    /// 🔒️ Carries an optional producer lease through the native activation boundary.
+    pub async fn create_app_with_purpose_and_generation(
+        &self, wasm_path: &std::path::Path, plugin_id: &str, app_id: &str, artifact_schema: &str,
+        component_sha256: Option<&str>, purpose: semio_framework::kernel::ActorInstanceOpenPurpose,
+        generation: Option<Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>,
     ) -> Result<u32, ProgramFault> {
         if !semio_renderer_wgpu_kernel_protocol::valid_instance_open_purpose(&purpose) {
             return Err("kernel: invalid instance open purpose".into());
         }
+        let component_sha256 = component_sha256.map(|pin| parse_component_sha256(pin).ok_or("kernel: malformed native component digest")).transpose()?;
+        if generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(plugin_id, wasm_path, &digest))) { return Err("kernel: native generation authority unavailable".into()); }
         let owner=open_create_app_source(CreateAppBorrowed{path:wasm_path,plugin:plugin_id,app:app_id,schema:artifact_schema}).await.map_err(ProgramFault::from)?;
-        match self.submit(KernelRequest::CreateApp { owner, purpose }).await {
+        match self.submit(KernelRequest::CreateApp { owner, purpose, component_sha256, generation }).await {
             KernelOutcome::Created(result) => result,
             KernelOutcome::Exchanged(_) => Err("kernel: unexpected Exchanged response for create_app".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for create_app".into()),
+            KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
         }
     }
 
     /// 🧩️ Activates a runtime-installed extension beside the live parent instance (`activation.parent_instance`) without re-creating the parent, answering the extension's own instance id: its surfaces are addressed to that instance, and [`Self::begin_destroy_app`] of it retires it.
     pub async fn activate_extension(&self, wasm_path: &std::path::Path, activation: semio_renderer_wgpu_kernel_protocol::ExtensionActivation) -> Result<u32, ProgramFault> {
+        self.activate_extension_with_generation(wasm_path, activation, None, None).await
+    }
+
+    /// 🔒️ Activates an extension only while its exact leased generation remains live.
+    pub async fn activate_extension_with_generation(&self, wasm_path: &std::path::Path, activation: semio_renderer_wgpu_kernel_protocol::ExtensionActivation, component_sha256: Option<&str>, generation: Option<Arc<semio_renderer_wgpu_host_base::native_generation_channel::NativeModelLease>>) -> Result<u32, ProgramFault> {
+        let component_sha256 = component_sha256.map(|pin| parse_component_sha256(pin).ok_or("kernel: malformed native component digest")).transpose()?;
+        if generation.as_ref().is_some_and(|lease| component_sha256.is_none_or(|digest| !lease.is_active_for(&activation.extension.extension_id, wasm_path, &digest))) { return Err("kernel: native generation authority unavailable".into()); }
         let owner = open_create_app_source(CreateAppBorrowed { path: wasm_path, plugin: &activation.extension.extension_id, app: "", schema: "" }).await.map_err(ProgramFault::from)?;
-        match self.submit(KernelRequest::ActivateExtension { owner, activation }).await {
+        match self.submit(KernelRequest::ActivateExtension { owner, activation, component_sha256, generation }).await {
             KernelOutcome::Created(result) => result,
             KernelOutcome::Exchanged(_) => Err("kernel: unexpected Exchanged response for activate_extension".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for activate_extension".into()),
+            KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
         }
     }
 
@@ -208,6 +239,7 @@ impl KernelClient {
             KernelOutcome::Exchanged(result) => result,
             KernelOutcome::Created(_) => Err("kernel: unexpected Created response for command exchange".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for command exchange".into()),
+            KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
         }
     }
 
@@ -223,6 +255,7 @@ impl KernelClient {
             KernelOutcome::Exchanged(result) => result,
             KernelOutcome::Created(_) => Err("kernel: unexpected Created response for exchange".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for exchange".into()),
+            KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
         }
     }
 
@@ -246,13 +279,14 @@ impl KernelClient {
             KernelOutcome::Exchanged(result) => result,
             KernelOutcome::Created(_) => Err("kernel: unexpected Created response for retained advance".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for retained advance".into()),
+            KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
         }
     }
 
     pub async fn mount_product_replay(&self, owner: MountedProductReplayRequest) -> Result<(), MountedProductReplayRequest> {
         match self.submit(KernelRequest::MountProductReplay { owner }).await {
             KernelOutcome::ProductReplayMounted(result) => result,
-            KernelOutcome::Created(_) | KernelOutcome::Exchanged(_) => unreachable!("mounted product replay request has one response class"),
+            KernelOutcome::Created(_) | KernelOutcome::Preflighted(_) | KernelOutcome::Exchanged(_) => unreachable!("mounted product replay request has one response class"),
         }
     }
 
@@ -265,7 +299,7 @@ impl KernelClient {
         match self.submit(KernelRequest::RetireProductReplay { owner }).await {
             KernelOutcome::ProductReplayMounted(Ok(())) => {}
             KernelOutcome::ProductReplayMounted(Err(owner)) => owner.retire(),
-            KernelOutcome::Created(_) | KernelOutcome::Exchanged(_) => unreachable!("product replay retirement has one response class"),
+            KernelOutcome::Created(_) | KernelOutcome::Preflighted(_) | KernelOutcome::Exchanged(_) => unreachable!("product replay retirement has one response class"),
         }
     }
 
@@ -273,7 +307,7 @@ impl KernelClient {
         match self.submit(KernelRequest::RetireProductReplayRefusal { owner }).await {
             KernelOutcome::ProductReplayMounted(Ok(())) => {}
             KernelOutcome::ProductReplayMounted(Err(_)) => unreachable!("typed product refusal has no raw request response"),
-            KernelOutcome::Created(_) | KernelOutcome::Exchanged(_) => unreachable!("product replay refusal retirement has one response class"),
+            KernelOutcome::Created(_) | KernelOutcome::Preflighted(_) | KernelOutcome::Exchanged(_) => unreachable!("product replay refusal retirement has one response class"),
         }
     }
 
@@ -282,8 +316,33 @@ impl KernelClient {
             KernelOutcome::Exchanged(result) => result.map(|_| ()),
             KernelOutcome::Created(_) => Err("kernel: unexpected Created response for product replay advance".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected mount response for product replay advance".into()),
+            KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
         }
     }
 }
 //#endregion
 //#endregion 🎠️KernelRuntime
+
+fn parse_component_sha256(pin: &str) -> Option<[u8; 32]> {
+    if pin.len() != 64 || !pin.bytes().all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f')) {
+        return None;
+    }
+    let mut digest = [0; 32];
+    for (byte, pair) in digest.iter_mut().zip(pin.as_bytes().chunks_exact(2)) {
+        *byte = u8::from_str_radix(std::str::from_utf8(pair).ok()?, 16).ok()?;
+    }
+    Some(digest)
+}
+
+#[cfg(test)]
+mod component_pin_tests {
+    #[test]
+    fn component_pin_matches_only_the_admitted_generation() {
+        let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("🧪️component-pin.json")).unwrap();
+        for case in cases {
+            let bytes = case["bytes"].as_str().unwrap().as_bytes();
+            let pin = super::parse_component_sha256(case["sha256"].as_str().unwrap());
+            assert_eq!(pin.is_some_and(|expected| semio_framework_hash::Sha256::digest(bytes) == expected), case["accepted"].as_bool().unwrap(), "{}", case["name"]);
+        }
+    }
+}

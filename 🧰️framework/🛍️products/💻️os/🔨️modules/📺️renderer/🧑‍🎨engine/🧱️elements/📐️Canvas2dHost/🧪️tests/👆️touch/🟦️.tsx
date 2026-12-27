@@ -42,3 +42,29 @@ for (const row of fixture) it(row.id, async () => {
   detach();
   expect(calls).toEqual(row.calls);
 });
+
+it("ends a mouse gesture once, where the button went up, also over a panel, and ignores what no press on the canvas started", async () => {
+  const calls: string[] = [];
+  const at = (name: string) => (x: number, y: number) => void calls.push(`${name} ${x},${y}`);
+  const session: WasmCanvasSession = { attachCanvas: async () => {}, setSize: () => {}, renderFrame: () => {}, pointerDown: at("down"), pointerMove: at("move"), pointerUp: at("up"), pointerCancel: () => void calls.push("cancel") };
+  const factory = () => session;
+  const { container } = render(<WasmCanvas sessionFactory={factory} />);
+  await act(async () => {});
+  const canvas = container.querySelector("canvas")!;
+  const panel = document.body.appendChild(document.createElement("aside"));
+  const fire = (target: Element, type: string, buttons: number, clientX: number) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY: 20, buttons });
+    Object.defineProperties(event, { pointerId: { value: 1 }, pointerType: { value: "mouse" } });
+    act(() => void target.dispatchEvent(event));
+  };
+  fire(canvas, "pointerup", 0, 10);
+  fire(canvas, "pointermove", 1, 11);
+  fire(canvas, "pointerdown", 1, 40);
+  fire(canvas, "pointerleave", 1, 390);
+  fire(panel, "pointerup", 0, 500);
+  fire(panel, "pointerdown", 1, 510);
+  fire(panel, "pointerup", 0, 520);
+  fire(canvas, "pointerup", 0, 50);
+  expect(calls).toEqual(["down 40,20", "up 500,20"]);
+  panel.remove();
+});

@@ -1,5 +1,15 @@
 {
   "schemaVersion": 1,
+  "videoOwner": {
+    "owner": "stdio-video",
+    "artifact": "video-fixture",
+    "kind": "s.stdio.video-fixture",
+    "schema": "stdio.video-fixture",
+    "factoryId": "stdio.native.video-fixture.v1",
+    "extension": "fixture",
+    "protocol": "fixture-native-codec",
+    "packSchemaHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
   "expectedPublication": "committed",
   "expectedHubBundle": "withheld",
   "hostile": {
@@ -40,5 +50,19 @@
       ],
       "expectedOpenTargetCount": 0
     }
-  ]
+  ],
+  "nativeOwners": {
+    "stdio": 1,
+    "stdio-bim": 1,
+    "stdio-binary": 2,
+    "stdio-cad": 3,
+    "stdio-documents": 3,
+    "stdio-image": 7,
+    "stdio-media": 2,
+    "stdio-mesh": 5,
+    "stdio-office": 3,
+    "stdio-pdf": 2,
+    "stdio-text": 4,
+    "stdio-video": 2
+  }
 }

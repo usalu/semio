@@ -47,10 +47,11 @@ async fn zip_round_trips_every_example_as_a_real_archive() {
 #[semio_framework_async_macros::async_test]
 async fn io_declaration_registers_both_directions_of_all_three_formats() {
     let declaration = crate::io();
-    assert_eq!(declaration.entries.len(), 6, "three formats x two directions");
+    let entries: Vec<_> = declaration.entries.iter().filter(|entry| entry.from.artifact_kind != "s.stdio.semio" && entry.into.artifact_kind != "s.stdio.semio" && !["s.stdio.gltf", "s.stdio.obj", "s.stdio.stl", "s.stdio.ply"].contains(&entry.from.artifact_kind)).collect();
+    assert_eq!(entries.len(), 6, "three document formats x two directions");
     let own = "s.block.block3d";
     let mut foreign: Vec<&str> = Vec::new();
-    for entry in declaration.entries {
+    for entry in entries {
         assert!(entry.from.artifact_kind == own || entry.into.artifact_kind == own, "every entry must touch this subset's own dialect");
         foreign.push(if entry.from.artifact_kind == own { entry.into.artifact_kind } else { entry.from.artifact_kind });
     }
@@ -205,3 +206,15 @@ async fn a_kind_without_mesh_content_is_refused_by_the_mesh_hop() {
     assert!(hop(NATIVE, &hub("mesh"), empty).await.is_err());
 }
 //#endregion 🔖️Hubs
+
+#[semio_framework_async_macros::async_test]
+async fn mesh_formats_are_advertised_and_have_direct_import_routes() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/🧫️fixtures/🕸️mesh-import/🔣️.json")).unwrap();
+    let expected: Vec<&str> = fixture["kinds"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect();
+    let kind = semio_s_artifact_block_3d_model::artifact_kind();
+    assert_eq!(kind.import_stdio_kinds.iter().map(String::as_str).collect::<Vec<_>>(), expected);
+    for value in fixture["dialects"].as_array().unwrap() {
+        let source = value.as_str().unwrap();
+        assert!(super::io().entries.iter().any(|entry| entry.from.to_coordinate() == source && entry.into.to_coordinate() == NATIVE), "missing {source}");
+    }
+}

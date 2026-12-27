@@ -1,9 +1,10 @@
 /** 🧩️ Admits owner-authored Stdio composition contributions without a concrete roster. */
 export type CompositionAppV1 = { owner: string; order: number; variant: string; role: "editor" | "viewer"; type: string; factory: string; mutationRoster: boolean; laws: { editing: string; sqliteSnapshot: string } | null };
 export type CompositionPlaygroundV1 = { owner: string; variant: string; app: string; aliases: string[]; ports: { react: number; wgpu: number }; devContribution?: string };
-export type CompositionContributionV1 = { schema: "semio.stdio.composition-contribution/v1"; artifact: string; package: string; order: number; selections: string[]; apps: CompositionAppV1[]; nativeFactories: { factoryId: string; definitionPath: string; protocolPath: string }[]; openTargets: Record<string, string>[]; catalogPackage: string | null; runtimeHost?: string; symbolPackages: string[]; playgrounds: CompositionPlaygroundV1[]; mutationDescriptors: { name: string; snapshot: string; mutation: string }[]; mutationCoordinates: { artifact: string; standard: string; subset: string; surface: string; owner: string; prefix: string }[] };
+export type CompositionContributionV1 = { schema: "semio.stdio.composition-contribution/v1"; artifact: string; package: string; order: number; selections: string[]; apps: CompositionAppV1[]; nativeFactories: { owner: string; factoryId: string; definitionPath: string; protocolPath: string }[]; openTargets: Record<string, string>[]; catalogPackage: string | null; runtimeHost?: string; symbolPackages: string[]; playgrounds: CompositionPlaygroundV1[]; mutationDescriptors: { name: string; snapshot: string; mutation: string }[]; mutationCoordinates: { artifact: string; standard: string; subset: string; surface: string; owner: string; prefix: string }[] };
 
 const atom = /^[a-z][a-z0-9-]*$/;
+const pluginId = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const rust = /^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*$/;
 const variant = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -43,7 +44,8 @@ export function admitCompositionContributionV1(value: unknown): CompositionContr
     return { owner: text(app.owner, atom), order: order(app.order), variant: text(app.variant, variant), role: app.role, type: text(app.type, rust), factory: text(app.factory, rust), mutationRoster: app.mutationRoster, laws };
   });
   const nativeFactories = array(row.nativeFactories).map((value) => {
-    const factory = object(value, ["factoryId", "definitionPath", "protocolPath"]);
+    const factory = object(value, ["owner", "factoryId", "definitionPath", "protocolPath"]);
+    text(factory.owner, pluginId);
     for (const field of Object.values(factory)) if (typeof field !== "string" || !field.length) throw new Error("Invalid native factory export selection");
     return factory as CompositionContributionV1["nativeFactories"][number];
   });
@@ -57,7 +59,7 @@ export function admitCompositionContributionV1(value: unknown): CompositionContr
   const runtimeHost = row.runtimeHost === undefined ? undefined : text(row.runtimeHost, atom);
   const symbolPackages = array(row.symbolPackages).map((value) => text(value, atom));
   if (new Set([packageName, ...symbolPackages, ...(catalogPackage === null ? [] : [catalogPackage])]).size !== symbolPackages.length + 1 + (catalogPackage === null ? 0 : 1)) throw new Error("Composition contribution repeats a package");
-  if (runtimeHost !== undefined && (catalogPackage === null || nativeFactories.length > 0 || apps.some((app) => app.owner !== runtimeHost))) throw new Error("A runtime-hosted contribution needs a catalog package, no native factory and every app owned by its runtime host");
+  if (runtimeHost !== undefined && (nativeFactories.some((factory) => factory.owner !== runtimeHost) || apps.some((app) => app.owner !== runtimeHost))) throw new Error("A runtime-hosted contribution requires its apps and native factories to belong to its runtime host");
   const playgrounds = array(row.playgrounds).map((value): CompositionPlaygroundV1 => {
     const playground = object(value, ["owner", "variant", "app", "aliases", "ports", "devContribution"], ["devContribution"]);
     const ports = object(playground.ports, ["react", "wgpu"]);
@@ -101,18 +103,26 @@ export function selectCompositionContributionsV1(values: readonly unknown[], sel
 }
 
 export type CompositionNativeReceiptV1 = { artifact: string; factory_id: string; descriptor_codec_id: string; runtime_capability_id: string; artifact_kind: string; artifact_schema: string; extension: string; pack_schema_hash: string; protocol_source_sha256: string; protocol_path: string; definition_path: string };
+export type CompositionOwnedNativeReceiptV1 = { owner: string; receipt: CompositionNativeReceiptV1 };
 export type CompositionNativeExportV1 = { descriptorCodecId: string; factory: { factory_id: string; runtime_capability_id: string; artifact_kind: string; artifact_schema: string; extension: string; pack_schema_hash: string } };
 
 /** 🪪️ Resolves selected owner exports and independent source proof without copying opaque identity facts. */
-export function resolveCompositionNativeFactoriesV1(contribution: CompositionContributionV1, readExport: (definition: string, factory: string) => CompositionNativeExportV1, sourceProof: (protocol: string) => string): CompositionNativeReceiptV1[] {
+export function resolveCompositionNativeFactoriesV1(contribution: CompositionContributionV1, readExport: (definition: string, factory: string) => CompositionNativeExportV1, sourceProof: (protocol: string) => string): CompositionOwnedNativeReceiptV1[] {
   return contribution.nativeFactories.map(selection => {
     const exported = object(readExport(selection.definitionPath, selection.factoryId), ["descriptorCodecId", "factory"]);
     const factory = object(exported.factory, ["factory_id", "runtime_capability_id", "artifact_kind", "artifact_schema", "extension", "pack_schema_hash"]);
     if (factory.factory_id !== selection.factoryId || Object.values(factory).some(value => typeof value !== "string" || !value.length) || typeof exported.descriptorCodecId !== "string" || !exported.descriptorCodecId.length) throw new Error("Invalid owned native factory export");
     const source = sourceProof(selection.protocolPath);
     if (!/^[0-9a-f]{64}$/.test(source)) throw new Error("Invalid independent native protocol proof");
-    return { artifact: contribution.artifact, ...factory as CompositionNativeExportV1["factory"], descriptor_codec_id: exported.descriptorCodecId, protocol_source_sha256: source, protocol_path: selection.protocolPath, definition_path: selection.definitionPath };
+    const receipt = { artifact: contribution.artifact, ...factory as CompositionNativeExportV1["factory"], descriptor_codec_id: exported.descriptorCodecId, protocol_source_sha256: source, protocol_path: selection.protocolPath, definition_path: selection.definitionPath };
+    return { owner: selection.owner, receipt };
   });
+}
+
+/** 🏭️ Projects the exact native receipt roster of one deployable composition owner. */
+export function projectCompositionNativeProviderV1(owner: string, receipts: readonly CompositionOwnedNativeReceiptV1[]) {
+  const id = text(owner, pluginId);
+  return { schema: "semio.stdio.native-openable-catalog-provider/v1", provider_id: `${id}/native-codecs/v1`, plugin_id: id, package_id: `semio:${id}`, receipts: receipts.filter(entry => entry.owner === id).map(entry => entry.receipt) };
 }
 
 /** 🚪️ Resolves explicit open targets through their exact selected native factory authority. */

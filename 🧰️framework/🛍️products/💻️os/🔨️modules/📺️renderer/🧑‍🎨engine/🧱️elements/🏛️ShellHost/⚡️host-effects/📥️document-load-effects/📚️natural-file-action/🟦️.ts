@@ -9,7 +9,7 @@ import type { DocumentTransferDetailV1 } from "../../../../🛠️ShellHelpers/�
 
 /** 📚️ What an import action declares about the file it takes; declaring it is the capability for the paged route. */
 /** 🧺️ With `maximumCount` one operation takes several files: `maximumBytes` then bounds their total. */
-export type NaturalFileActionV1 = Readonly<{ accept: readonly string[]; mediaType: string; maximumBytes: number; maximumCount?: number }>;
+export type NaturalFileActionV1 = Readonly<{ accept: readonly string[]; mediaType: string; maximumBytes: number; maximumCount?: number; named?: true }>;
 /** 🧾️ One file of a several-file operation, in the order its bytes follow each other. */
 export type NaturalFileEntryV1 = Readonly<{ name: string; mediaType: string; byteLength: number }>;
 
@@ -25,7 +25,7 @@ export function naturalFileEntryV1(app: AppDefinition, fileName: string): Readon
   return declaredVerbs(app).find((verb) => naturalFileActionV1(app, verb.id)?.accept.includes(extension)) ?? null;
 }
 
-/** 📚️ Reads an action's file declaration from its argument defaults `fileAccept`, `fileMediaType`, `fileMaximumBytes` and `fileMaximumCount`. */
+/** 📚️ Reads an action's file declaration from its argument defaults `fileAccept`, `fileMediaType`, `fileMaximumBytes` and `fileMaximumCount`; an action that declares `fileName` is told each file's name and the shell's language. */
 export function naturalFileActionV1(app: AppDefinition, actionId: string): NaturalFileActionV1 | null {
   const defaults = new Map((declaredVerbs(app).find((candidate) => candidate.id === actionId)?.args ?? []).map((argument) => [argument.id, argument.default]));
   const accept = defaults.get("fileAccept");
@@ -34,7 +34,7 @@ export function naturalFileActionV1(app: AppDefinition, actionId: string): Natur
   if (typeof accept !== "string" || typeof mediaType !== "string" || typeof maximumBytes !== "number" || maximumBytes < 1) return null;
   const extensions = accept.split(",").map((entry) => entry.trim().toLowerCase()).filter((entry) => /^\.[a-z0-9]+$/u.test(entry));
   const maximumCount = defaults.get("fileMaximumCount");
-  return extensions.length === 0 ? null : { accept: extensions, mediaType, maximumBytes, ...(typeof maximumCount === "number" && maximumCount > 1 ? { maximumCount } : {}) };
+  return extensions.length === 0 ? null : { accept: extensions, mediaType, maximumBytes, ...(typeof maximumCount === "number" && maximumCount > 1 ? { maximumCount } : {}), ...(defaults.has("fileName") ? { named: true as const } : {}) };
 }
 
 export type NaturalFileActionTaskV1 = Readonly<{ signal: AbortSignal; progress: (completed: number, total: number | null) => void; finish: () => void }>;
@@ -75,10 +75,11 @@ function failureNotice(error: unknown): NaturalFileActionNoticeV1 {
 
 /** 📚️ Sends the files one after the other, or all as one operation when the action declares `maximumCount`: their bytes joined,
  * listed by `batchArgs`. A file the declaration refuses is left out and named. */
-export async function sendNaturalFilesToActionV1({ spec, actionId, args, batchArgs, instanceId, send, files, track, notify, word, show, current }: Readonly<{
+export async function sendNaturalFilesToActionV1({ spec, actionId, args, namedArgs, batchArgs, instanceId, send, files, track, notify, word, show, current }: Readonly<{
   spec: NaturalFileActionV1;
   actionId: string;
   args: Uint8Array;
+  namedArgs?: (name: string) => Uint8Array;
   batchArgs?: (files: readonly NaturalFileEntryV1[]) => Uint8Array;
   instanceId: number;
   send: NonNullable<PluginWasmHandle["sendNaturalSourceAction"]>;
@@ -104,7 +105,7 @@ export async function sendNaturalFilesToActionV1({ spec, actionId, args, batchAr
     total += file.size;
     admitted.push({ file, name: file.name, extension, size: file.size, mediaType: file.type ?? "" });
   }
-  const operations = !batch ? admitted.map((entry) => ({ ...entry, args })) : admitted.length === 0 ? [] : [{
+  const operations = !batch ? admitted.map((entry) => ({ ...entry, args: spec.named && namedArgs !== undefined ? namedArgs(entry.name) : args })) : admitted.length === 0 ? [] : [{
     file: new Blob(admitted.map((entry) => entry.file as Blob)),
     name: admitted.map((entry) => entry.name).join(", "),
     extension: admitted[0]!.extension,

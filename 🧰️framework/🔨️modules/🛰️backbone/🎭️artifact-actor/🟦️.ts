@@ -31,7 +31,7 @@ export type ArtifactActorConfig = {
 export type ArtifactActorMsg =
   | { readonly kind: "localMutations"; readonly envelopes: readonly MutationEnvelope[] }
   | { readonly kind: "documentBackbone"; readonly message: Uint8Array }
-  | { readonly kind: "localDocumentArchive"; readonly archive: Uint8Array; readonly references?: string }
+  | { readonly kind: "localDocumentArchive"; readonly archive: Uint8Array; readonly references?: readonly string[] }
   | { readonly kind: "blobUploadPaused"; readonly paused: boolean }
   | { readonly kind: "localDocumentArchiveCapture" }
   | { readonly kind: "discardUnsaved" }
@@ -139,9 +139,9 @@ export function parseArtifactActorMsg(message: Record<string, unknown>): Artifac
     return { kind: "localMutations", envelopes: decodeCausalEnvelopeBatch(message.envelopes as readonly number[], replicationPackCodec) };
   }
   if (message.kind === "localDocumentArchive") {
-    if (!["archive,kind", "archive,kind,references"].includes(Object.keys(message).sort().join(",")) || (message.references !== undefined && (typeof message.references !== "string" || parseStoredReferenceLine(message.references) === null)) || !(message.archive instanceof Uint8Array) || message.archive.length === 0 || message.archive.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("backbone worker request: invalid document archive");
+    if (!["archive,kind", "archive,kind,references"].includes(Object.keys(message).sort().join(",")) || (message.references !== undefined && (!Array.isArray(message.references) || !message.references.every((line) => typeof line === "string" && parseStoredReferenceLine(line) !== null))) || !(message.archive instanceof Uint8Array) || message.archive.length === 0 || message.archive.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("backbone worker request: invalid document archive");
     decodeDocumentArchiveBytes(message.archive);
-    return { kind: "localDocumentArchive", archive: message.archive, ...(message.references === undefined ? {} : { references: message.references as string }) };
+    return { kind: "localDocumentArchive", archive: message.archive, ...(message.references === undefined ? {} : { references: message.references as readonly string[] }) };
   }
   return message as ArtifactActorMsg;
 }

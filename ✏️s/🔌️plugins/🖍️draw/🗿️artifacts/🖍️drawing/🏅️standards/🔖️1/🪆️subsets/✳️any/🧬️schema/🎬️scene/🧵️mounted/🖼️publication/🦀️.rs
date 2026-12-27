@@ -104,7 +104,7 @@ mod tests {
   let image=paged_raster_fixture(RasterImage{width:image_width,height:image_height,pixels:serde_json::from_value(raster["original"].clone()).unwrap()});
   let node=DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"test-image".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Image{asset:asset.into(),width:f64::from(image_width),height:f64::from(image_height),crop:None}};
   let identity=SceneIdentity{instance:1,base:2,generation:3,revision:[4;32]};
-  let scene=PreparedScene{plan:DocumentScenePlan{assets:vec![RasterSceneAsset{id:asset.into(),image}],nodes:vec![node]},geometry:Vec::new(),flatness:CANVAS_FLATNESS,counts:PreparedSceneCounts::default()};
+  let scene=PreparedScene{plan:DocumentScenePlan{assets:vec![RasterSceneAsset{picture:None,id:asset.into(),image}],nodes:vec![node]},geometry:Vec::new(),flatness:CANVAS_FLATNESS,counts:PreparedSceneCounts::default()};
   let document=DrawingSnapshot{artboard:Some(DrawingArtboard{width,height}),..Default::default()};let mut publication=Publication::new(identity,9,&scene.plan,&document);
   let stock=RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:4096};
   let mut caller=OriginalJobFixtureCaller::admit(OperationId(735),Generation(1),stock,||Some(1),u64::MAX,1_000_000);

@@ -1,7 +1,8 @@
 /** 🧪️ Runs the language-agnostic route fixture against `IoEntryGraph`, with graphlib as the independent oracle. */
 
 import graphlib from "graphlib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { descriptorIoEntries, fetchDescriptorManifest } from "../../🛂️descriptor-admission/🟦️.ts";
 import { dialectCoordinate, parseDialectCoordinate, type IoEntryDescriptor, type IoFidelity } from "../../../🚪️io/🧬️schema/📦️packages/🟦️typescript/🟦️.ts";
 import fixture from "../../../🚪️io/🧭️route/🧫️fixtures/🔣️.json" with { type: "json" };
 import { IO_ROUTE_MAX_HOPS, IoEntryGraph } from "../🟦️.ts";
@@ -48,6 +49,20 @@ function oracle(edges: readonly (readonly string[])[], from: string, into: strin
 }
 
 describe("shared io route fixture", () => {
+
+  it("keeps descriptor IO entries on the admitted manifest identity", async () => {
+    const row = fixture.cases[0]!;
+    const entries = row.edges.map(([from, into, fidelity]) => ({from:parseDialectCoordinate(from!),into:parseDialectCoordinate(into!),fidelity,sniffs:false}));
+    const descriptor = {manifest:{pluginId:"fixture",apps:[],examples:[]},contributions:{ioEntries:entries}};
+    const fetch = vi.spyOn(globalThis,"fetch").mockResolvedValue(new Response(JSON.stringify(descriptor),{headers:{"content-type":"application/json"}}));
+    try {
+      const manifest = await fetchDescriptorManifest("fixture","https://example.test/fixture/bridge.js");
+      const rendererManifest: Pick<typeof manifest, "pluginId"> = manifest;
+      expect(descriptorIoEntries(rendererManifest)).toEqual(entries);
+      expect(descriptorIoEntries({pluginId:rendererManifest.pluginId})).toEqual([]);
+    } finally { fetch.mockRestore(); }
+  });
+
   it("states the route limit of the router", () => expect(fixture.maxHops).toBe(IO_ROUTE_MAX_HOPS));
 
   for (const testCase of fixture.cases) {

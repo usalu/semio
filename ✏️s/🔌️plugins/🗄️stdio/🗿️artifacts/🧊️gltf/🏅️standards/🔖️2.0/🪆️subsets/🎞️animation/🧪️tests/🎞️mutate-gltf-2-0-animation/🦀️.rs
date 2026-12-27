@@ -143,7 +143,7 @@ use semio_s_artifact_stdio_gltf::standards::v2_0::subsets::any::gltf_inverse_res
     /// established.
     fn apply_kind(before: &GltfSnapshot, kind: &str, params: &Json) -> Result<GltfSnapshot, String> {
         match kind {
-            "create-animation" => apply_gltf_mutation(before, &create_animation::mutation(create_animation::GltfCreateAnimationPayload { position: num(params, "position")?, animation: None })),
+            "create-animation" => apply_gltf_mutation(before, &create_animation::mutation(create_animation::GltfCreateAnimationPayload { restoring: false, position: num(params, "position")?, animation: None })),
             "delete-animation" => apply_gltf_mutation(before, &delete_animation::mutation(delete_animation::GltfDeleteAnimationPayload { index: num(params, "index")? })),
             "move-animation" => apply_gltf_mutation(before, &move_animation::mutation(move_animation::GltfMoveAnimationPayload { index: num(params, "index")?, position: num(params, "position")? })),
             "reorder-animations" => apply_gltf_mutation(before, &reorder_animations::mutation(reorder_animations::GltfReorderAnimationsPayload { order: order(params, "order")? })),

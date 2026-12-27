@@ -59,11 +59,7 @@ export type UndeclaredActionDiagnostic = {
   readonly message: string;
 };
 
-/** 🚨️ Decides whether one dispatch is an undeclared-action drop, and describes it. Returns `null` when the
- * action is declared on ANY window kind of the app (the gate is app-wide on purpose: a context menu, a
- * palette entry or a keybinding may dispatch a window-owned action from anywhere) or when it is one of the
- * framework's own reserved verbs. Pure, so the message is testable without a session
- * (ticket 26/09/09/PROCEDURAL-3D-END-TO-END). */
+/** 🪟️ An addressed verb must belong to its target. An unaddressed catalogue lookup can discover any owner. */
 export function undeclaredActionDiagnostic(
   appId: string,
   action: string,
@@ -72,8 +68,9 @@ export function undeclaredActionDiagnostic(
   appActions: readonly { readonly id: string }[] = [],
 ): UndeclaredActionDiagnostic | null {
   if (FRAMEWORK_RESERVED_ACTION_IDS.has(action)) return null;
-  if (windowKinds.some((kind) => (kind.actions ?? []).some((entry) => entry.id === action))) return null;
-  if (appActions.some((entry) => entry.id === action)) return null;
+  const owners = windowKinds.filter(kind => kind.actions?.some(entry => entry.id === action));
+  if (owners.length ? windowKindId == null || owners.some(kind => kind.id === windowKindId) : appActions.some(entry => entry.id === action)) return null;
+  const reason = owners.length ? `owned by ${owners.map(kind => kind.id).join(", ")}` : "no window kind declares it";
   const windowKindIds = windowKinds.map((kind) => kind.id);
   const from = windowKindId ? ` dispatched from window kind "${windowKindId}"` : "";
   return {
@@ -81,7 +78,7 @@ export function undeclaredActionDiagnostic(
     action,
     windowKindId: windowKindId ?? null,
     windowKindIds,
-    message: `semio: app "${appId}" dropped action "${action}"${from}: no window kind declares it (window kinds: ${windowKindIds.join(", ") || "none"}). Declare it with .window_kind_actions()/.window_kind_action_refs() on the window that dispatches it.`,
+    message: `semio: app "${appId}" dropped action "${action}"${from}: ${reason} (window kinds: ${windowKindIds.join(", ") || "none"}). Declare it with .window_kind_actions()/.window_kind_action_refs() on the window that dispatches it.`,
   };
 }
 

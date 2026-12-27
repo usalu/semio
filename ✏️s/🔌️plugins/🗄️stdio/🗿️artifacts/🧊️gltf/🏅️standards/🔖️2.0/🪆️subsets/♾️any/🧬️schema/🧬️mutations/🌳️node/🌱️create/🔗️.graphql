@@ -5,5 +5,6 @@ scalar GltfNodeRecordV1
 input GltfCreateNodePayloadV1 {
   position: Int!
   node: GltfNodeRecordV1
+  restoring: Boolean
 }
 type GltfCreateNodeMutationV1 { id: ID!, version: Int!, touchedPaths: [String!]!, payload: GltfCreateNodePayloadV1! }

@@ -1,12 +1,23 @@
 use super::*;
 use semio_framework_test_fixtures::fixture_text;
+const _: &[u8] = include_bytes!("🧫️fixtures/🔣️.json");
 
 fn fixture() -> serde_json::Value {
-    serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap()
+    serde_json::from_str(fixture_text!("../../../📨️response/📊️report/🧪️tests/🧫️fixtures/🔣️.json")).unwrap()
 }
 
 fn decode<T: semio_framework_value::FromValue>(value: &serde_json::Value) -> T {
     semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()
+}
+
+#[test]
+fn shared_piped_column_labels_preserve_first_match() {
+    let fixture = fixture();
+    let case = &fixture["previewColumns"];
+    let definition: FormsDefinition = decode(&case["definition"]);
+    let columns = definition_columns(&definition);
+    let actual: Vec<_> = columns.iter().map(|column| serde_json::json!({ "id": column.id.as_str(), "label": column.label.as_str() })).collect();
+    assert_eq!(actual, case["expected"].as_array().unwrap().clone());
 }
 
 /// 🧮️ The shared report fixture, also run by the TypeScript twin, holds step by step and at once.

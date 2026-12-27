@@ -7,6 +7,9 @@
 
 #![allow(async_fn_in_trait)]
 
+#[cfg(feature = "brep")]
+#[path = "🧊️brep/🦀️.rs"]
+pub mod brep;
 #[path = "🖊️drawing/🦀️.rs"]
 pub mod drawing;
 #[cfg(feature = "mesh")]

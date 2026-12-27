@@ -1,5 +1,7 @@
 {
   "schema": "semio.ui.tree-roving/v1",
+  "renderedLevels": [1, 2, 2],
+  "renderedSectionLevels": [1, 2],
   "tree": [
     { "id": "fruit", "label": "Fruit", "expanded": true, "items": [{ "id": "apple", "label": "Apple" }, { "id": "banana", "label": "Banana" }] },
     { "id": "veg", "label": "Vegetables", "expanded": false, "items": [{ "id": "carrot", "label": "Carrot" }] },

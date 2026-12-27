@@ -68,7 +68,12 @@ export function productionBrowserSources(workspace: string, input: unknown): rea
   return sources;
 }
 
+/** 🗜️ Selects core compression for a static-local release while preserving explicit static builds. */
+export function gzipSiteCoresV1(profile: BuildMode, site: Readonly<{ staticLocalStorage?: boolean }> | undefined, staticSite: boolean): boolean {
+  return staticSite || (profile === "release" && site?.staticLocalStorage === true);
+}
+
 /** 🚚️ Copies declared runtime files only when Vite writes its production bundle. */
-export function productionBrowserArtifactsVitePlugin(workspace: string, plan: ProductionBrowserComponents) {
-  return { ...browserArtifactVitePlugin(productionBrowserSources(workspace, plan), { gzipComponentCores: process.env.SEMIO_STATIC_SITE === "1" }), name: "semio-production-browser-artifacts" };
+export function productionBrowserArtifactsVitePlugin(workspace: string, plan: ProductionBrowserComponents, site?: Readonly<{ staticLocalStorage?: boolean }>) {
+  return { ...browserArtifactVitePlugin(productionBrowserSources(workspace, plan), { gzipComponentCores: gzipSiteCoresV1(plan.profile, site, process.env.SEMIO_STATIC_SITE === "1") }), name: "semio-production-browser-artifacts" };
 }

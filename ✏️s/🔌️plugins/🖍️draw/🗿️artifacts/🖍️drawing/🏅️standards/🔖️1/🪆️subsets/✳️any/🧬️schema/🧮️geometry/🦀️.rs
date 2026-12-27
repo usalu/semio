@@ -181,6 +181,11 @@ mod tests;
 #[path = "↔️translation/🦀️.rs"]
 pub mod translation;
 
+/// 🔀️ Whether a selected layer takes part in a boolean: a path or shape without any segment is left out and stays as it is.
+pub fn boolean_operand(layer: &DrawingLayerNode) -> bool {
+    !matches!(layer, DrawingLayerNode::Path(_) | DrawingLayerNode::Shape(_)) || !layer_to_path_segments(layer).is_empty()
+}
+
 pub fn layer_to_path_segments(layer: &DrawingLayerNode) -> Vec<PathSegment> {
     match layer {
         DrawingLayerNode::Path(path) => path.segments.iter().cloned().collect(),

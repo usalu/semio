@@ -169,10 +169,10 @@ export function bootProgressRuntime(config: BootProgressConfig, scope: any, spea
     render();
   };
   render();
-  const resources = new scope.PerformanceObserver((list: any) => {
+  const resources = typeof scope.PerformanceObserver === "function" ? new scope.PerformanceObserver((list: any) => {
     for (const entry of list.getEntries()) if (entry.initiatorType !== "fetch") count(entry.name, null);
-  });
-  resources.observe({ type: "resource", buffered: true });
+  }) : undefined;
+  resources?.observe({ type: "resource", buffered: true });
   const port = typeof scope.BroadcastChannel === "function" ? new scope.BroadcastChannel(config.channel) : null;
   const fail = () => {
     overlay.setAttribute("role", "alert");
@@ -185,15 +185,16 @@ export function bootProgressRuntime(config: BootProgressConfig, scope: any, spea
     reload.onclick = () => scope.location.reload();
     stop();
   };
-  const failedScript = (event: any) => {
-    if (event.target?.tagName === "SCRIPT") fail();
+  const failedAsset = (event: any) => {
+    const target = event.target;
+    if (target?.tagName === "SCRIPT" || (target?.tagName === "LINK" && target.relList.contains("stylesheet"))) fail();
   };
   if (port)
     port.onmessage = (event: any) => {
       if (event.data.failed) fail();
       else count(event.data.url, event.data.loaded);
     };
-  scope.addEventListener("error", failedScript, true);
+  scope.addEventListener("error", failedAsset, true);
   const watch = new scope.MutationObserver(() => {
     if (page.querySelector(config.ready)) {
       stop();
@@ -203,9 +204,9 @@ export function bootProgressRuntime(config: BootProgressConfig, scope: any, spea
   watch.observe(page.documentElement, { subtree: true, childList: true });
   function stop() {
     watch.disconnect();
-    resources.disconnect();
+    resources?.disconnect();
     port?.close();
-    scope.removeEventListener("error", failedScript, true);
+    scope.removeEventListener("error", failedAsset, true);
   }
 }
 

@@ -18,6 +18,7 @@ type BimTextEdit {
 type BimPreview {
   marks: [BimMark!]!
   running: Boolean!
+  surface: Boolean
   edit: BimTextEdit
 }
 type BimGestureStage {

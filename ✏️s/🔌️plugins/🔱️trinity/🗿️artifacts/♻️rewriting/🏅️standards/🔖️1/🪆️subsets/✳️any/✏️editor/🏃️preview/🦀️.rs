@@ -1,6 +1,8 @@
 //! 🏃️ The live preview: what it was asked for, the budgeted session that answers it and the result render and commands read.
 //! Local to one editor instance, never persisted and never part of history.
 
+use std::borrow::Cow;
+use std::fmt;
 use std::sync::Arc;
 use std::task::Poll;
 
@@ -31,15 +33,37 @@ pub struct PreviewRequest {
     pub digest: u64,
 }
 
+struct Fingerprint(u64);
+
+impl Fingerprint {
+    fn new() -> Self {
+        Self(0xcbf2_9ce4_8422_2325)
+    }
+
+    fn of(args: fmt::Arguments<'_>) -> u64 {
+        let mut digest = Self::new();
+        fmt::write(&mut digest, args).expect("preview fingerprint writer cannot fail");
+        digest.0
+    }
+}
+
+impl fmt::Write for Fingerprint {
+    fn write_str(&mut self, text: &str) -> fmt::Result {
+        for byte in text.bytes() {
+            self.0 = (self.0 ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        Ok(())
+    }
+}
+
 /// 🔑️ A fingerprint of a request's inputs; `graph_identity` changes whenever the working graph does.
 pub fn request_digest(rule: &Rule, bindings: &Properties, selected: Option<&Match>, graph_identity: owner::GraphIdentity, epoch: u32) -> u64 {
-    let text = format!("{rule:?}|{bindings:?}|{selected:?}|{graph_identity:?}|{epoch}");
-    text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3))
+    Fingerprint::of(format_args!("{rule:?}|{bindings:?}|{selected:?}|{graph_identity:?}|{epoch}"))
 }
 
 /// 🗺️ A fingerprint of where the rule draws its nodes, which decides where created nodes land.
 pub fn layout_digest(layout: &RuleLayout) -> u64 {
-    format!("{layout:?}").bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3))
+    Fingerprint::of(format_args!("{layout:?}"))
 }
 
 /// 📊️ What a finished or running preview has found; render, the inspector and apply read only this.
@@ -229,6 +253,7 @@ pub struct PreviewStore {
     shown: Option<PreviewResult>,
     pub selected: Option<usize>,
     pub step: Option<usize>,
+    pub scrub_announcement: Option<(usize, usize)>,
     pub epoch: u32,
     pub overrides: Properties,
     pub draft: crate::editor::rewriting::expression_editor::Draft,
@@ -236,6 +261,7 @@ pub struct PreviewStore {
     inputs: u64,
     cancel_requested: bool,
     read_failed: bool,
+    requested_epoch: u32,
 }
 
 impl PreviewStore {
@@ -271,6 +297,7 @@ impl PreviewStore {
         self.shown = None;
         self.selected = None;
         self.step = None;
+        self.scrub_announcement = None;
         self.cancel_requested = false;
         self.read_failed = true;
     }
@@ -283,6 +310,26 @@ impl PreviewStore {
     /// 🕸️ Whether the displayed request was computed from this graph.
     pub fn matches_graph(&self, graph: &SemioGraphSnapshot) -> bool {
         !self.outdated() && self.wanted.as_ref().is_some_and(|wanted| wanted.graph.as_ref() == graph)
+    }
+
+    /// 👁️ Whether the shown result belongs to the inputs currently rendered.
+    pub fn view_current(&self, state: &crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot, graph: &SemioGraphSnapshot) -> bool {
+        let Some(wanted) = self.wanted.as_ref() else { return false };
+        self.shown.is_some() && self.requested_epoch == self.epoch && self.matches_graph(graph)
+            && &wanted.rule == self.draft.preview_rule(&state.rule).as_ref() && wanted.layout == state.rule_layout
+            && &wanted.bindings == self.effective_bindings(&state.parameter_bindings).as_ref()
+            && wanted.selected.as_ref() == self.selected_match()
+    }
+
+    fn effective_bindings<'a>(&self, configured: &'a Properties) -> Cow<'a, Properties> {
+        if self.overrides.is_empty() {
+            return Cow::Borrowed(configured);
+        }
+        let mut bindings = configured.clone();
+        for (name, value) in &self.overrides {
+            bindings.insert(name.clone(), value.clone());
+        }
+        Cow::Owned(bindings)
     }
 
     /// 🕰️ Whether the shown result belongs to older inputs.
@@ -306,6 +353,7 @@ impl PreviewStore {
         if std::mem::replace(&mut self.inputs, inputs) != inputs {
             self.selected = None;
             self.step = None;
+            self.scrub_announcement = None;
             self.overrides = Properties::new();
             let target = &self.draft.target;
             if !self.drafted_over.as_ref().is_some_and(|before| target.committed(before) == target.committed(rule) && before.nodes == rule.nodes && before.edges == rule.edges) {
@@ -323,7 +371,9 @@ impl PreviewStore {
         }
         self.session = None;
         self.step = None;
+        self.scrub_announcement = None;
         self.cancel_requested = false;
+        self.requested_epoch = self.epoch;
         self.wanted = Some(request);
         true
     }

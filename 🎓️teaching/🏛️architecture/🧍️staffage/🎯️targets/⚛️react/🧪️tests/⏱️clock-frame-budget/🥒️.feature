@@ -35,3 +35,9 @@ Feature: a running clock costs no React render per frame
     Then the first in-progress frame is shown and the second figure gets its turn
     And the worker computes only the latest pending frame of the first figure
     And releasing either figure prevents its later result from painting
+
+  Scenario: A busy planar scene keeps moving while drawing is budgeted
+    Given a playground with many placements following routes
+    When the timeline plays under a drawing budget
+    Then route positions continue to follow the clock without replacing placement controls
+    And visible animated figures receive drawing turns fairly

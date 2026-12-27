@@ -79,13 +79,15 @@ pub struct Preview {
     pub marks: Vec<Mark>,
     #[value(default)]
     pub running: bool,
+    #[value(default)]
+    pub surface: bool,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub edit: Option<TextEdit>,
 }
 
 impl Preview {
     pub fn of(marks: Vec<Mark>) -> Self {
-        Self { marks, running: false, edit: None }
+        Self { marks, running: false, surface: false, edit: None }
     }
 
     pub fn is_empty(&self) -> bool {

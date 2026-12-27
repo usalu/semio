@@ -57,7 +57,7 @@ test("a slow client has bounded progress writes and receives reliable replies in
   expect(socket.listenerCount("close")).toBe(0);
  }finally{oracle.close();}
 });
-const fixture=async(name:string,behave:(plan:{n:number;socket:Socket;id:number},connection:{hello:number})=>void,options:{answerHello?:(count:number)=>boolean;pid?:number}={})=>{
+const fixture=async(name:string,behave:(plan:{n:number;socket:Socket;id:number;frame:any},connection:{hello:number})=>void,options:{answerHello?:(count:number)=>boolean;pid?:number}={})=>{
  const dir=join(base,name);mkdirSync(dir,{recursive:true});
  const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,implementation=createHash("sha256").update("quiet-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
  mkdirSync(runtime.directory,{recursive:true,mode:0o700});chmodSync(runtime.directory,0o700);writeFileSync(runtime.key,Buffer.alloc(32,7),{mode:0o600});
@@ -66,7 +66,7 @@ const fixture=async(name:string,behave:(plan:{n:number;socket:Socket;id:number},
   sockets.add(socket);
   const decoder=createFrameDecoderV1({maximumFrameBytes:HOST_POLICY_V1.maximumFrameBytes,onError:()=>undefined,onFrame:(frame:any)=>{
    if(frame.t==="hello"){hellos++;if(options.answerHello?.(hellos)!==false)socket.write(encodeFrameV1({t:"welcome",v:1,features:["plan","host-status"],service:{pid:options.pid??process.pid}}));}
-   if(frame.t==="plan"){plans++;behave({n:plans,socket,id:frame.id},{hello:hellos});}
+   if(frame.t==="plan"){plans++;behave({n:plans,socket,id:frame.id,frame},{hello:hellos});}
   }});
   socket.on("data",chunk=>decoder.push(chunk));socket.on("error",()=>undefined);
  });
@@ -274,3 +274,36 @@ test("a client that was itself stalled does not count its own sleep as the silen
   expect(answer.reply.t).toBe("plan-reply");expect(f.counts().plans).toBe(1);
  }finally{await f.close();}
 },30000);
+
+
+test("a single automatic planning cut retries once while batched plans retain their cut",async()=>{
+ const seen:string[]=[],fields={importer:"owner/a.ts",missing:"owner/b.ts"};
+ const f=await fixture("stale-cut",({socket,id,n,frame})=>{
+  seen.push(frame.snapshot?.digest ?? "none");
+  if(n===1)socket.write(encodeFrameV1({t:"refused",id,code:"snapshot-stale",message:renderBothV1("host-slice-snapshot-stale",fields),fields,retry:"later"}));
+  else socket.write(encodeFrameV1({...REPLY,id}));
+ });
+ const cut=join(base,"stale-cut-lane"),receipt=join(base,"stale-cut-lane.receipt.json"),first="sha256:"+"a".repeat(64),next="sha256:"+"b".repeat(64);
+ mkdirSync(cut,{recursive:true});
+ writeFileSync(receipt,JSON.stringify({version:1,digest:first,files:1,copied:1,removed:0,rounds:1,consistent:true,seconds:0,liveRoot:f.root,snapshotRoot:cut,mode:"digest"}));
+ const environment={...process.env,XDG_RUNTIME_DIR:join(base,"stale-cut"),TMPDIR:join(base,"stale-cut"),LOCALAPPDATA:join(base,"stale-cut"),SEMIO_SOURCE_SNAPSHOT:first,SEMIO_SOURCE_SNAPSHOT_RECEIPT:receipt};
+ let refreshes=0;
+ try{
+  const result=await f.ask({environment,refreshSnapshot:async()=>{refreshes++;return{digest:next,root:cut};},snapshotRefresh:{maximum:3,settleMilliseconds:1}});
+  expect(result.reply.t).toBe("plan-reply");expect(seen).toEqual([first,next]);expect(refreshes).toBe(1);
+ }finally{await f.close();}
+ const g=await fixture("stale-batch",({socket,id})=>socket.write(encodeFrameV1({t:"refused",id,code:"snapshot-stale",message:renderBothV1("host-slice-snapshot-stale",fields),fields,retry:"later"})));
+ writeFileSync(receipt,JSON.stringify({version:1,digest:first,files:1,copied:1,removed:0,rounds:1,consistent:true,seconds:0,liveRoot:g.root,snapshotRoot:cut,mode:"digest"}));
+ const batchEnvironment={...environment,XDG_RUNTIME_DIR:join(base,"stale-batch"),TMPDIR:join(base,"stale-batch"),LOCALAPPDATA:join(base,"stale-batch")};
+ try{
+  const error=await g.ask({environment:batchEnvironment,batch:"abcdefgh",refreshSnapshot:async()=>{refreshes++;return{digest:next,root:cut};},snapshotRefresh:{maximum:3,settleMilliseconds:1}}).then(()=>undefined,error=>error);
+  expect(error.code).toBe("snapshot-stale");expect(g.counts().plans).toBe(1);expect(refreshes).toBe(1);
+ }finally{await g.close();}
+ const h=await fixture("stale-again",({socket,id})=>socket.write(encodeFrameV1({t:"refused",id,code:"snapshot-stale",message:renderBothV1("host-slice-snapshot-stale",fields),fields,retry:"later"})));
+ writeFileSync(receipt,JSON.stringify({version:1,digest:first,files:1,copied:1,removed:0,rounds:1,consistent:true,seconds:0,liveRoot:h.root,snapshotRoot:cut,mode:"digest"}));
+ const repeatEnvironment={...environment,XDG_RUNTIME_DIR:join(base,"stale-again"),TMPDIR:join(base,"stale-again"),LOCALAPPDATA:join(base,"stale-again")};
+ try{
+  const error=await h.ask({environment:repeatEnvironment,refreshSnapshot:async()=>{refreshes++;return{digest:next,root:cut};},snapshotRefresh:{maximum:3,settleMilliseconds:1}}).then(()=>undefined,error=>error);
+  expect(error.code).toBe("snapshot-stale");expect(h.counts().plans).toBe(2);expect(refreshes).toBe(2);
+ }finally{await h.close();}
+});

@@ -19,6 +19,8 @@ export type ScenePlanNode=Omit<DocumentSceneNode,"sourcePath"|"groups"|"content"
 export interface ScenePlanRead{readonly assets:Sequence<RasterSceneAsset>;readonly nodes:Sequence<ScenePlanNode>}
 type Resource=({readonly buffer:RetainedWorkBuffer<unknown>}|{readonly bytes:RetainedWorkBytes})&{rowOwners:number;finalOwners:number};
 const emptyDemand=():RetainedWorkDemand=>({copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1});
+/** 🖼️ One plan asset. The imported file rides beside the pixels as a handle: it is shared by reference and is no part of the asset's serialized form. */
+function sceneAsset(id:string,image:RasterSceneAsset["image"],picture:RasterSceneAsset["picture"]):RasterSceneAsset{return Object.freeze(picture?Object.defineProperty({id,image},"picture",{value:picture}):{id,image});}
 function row<T>(source:Sequence<T>,at:number):T{const value=source.at(at);if(value===undefined)throw Error("Missing scene source row");return value;}
 function matrix(source:Matrix):Matrix{return Object.freeze([source[0],source[1],source[2],source[3],source[4],source[5]]);}
 function color(source:Color):Color{return Object.freeze([source[0],source[1],source[2],source[3]]);}
@@ -187,7 +189,7 @@ export class ScenePlanCopyJob{
  }
 }
 
-export type ScenePlanAssetSamples={readonly id:string;readonly width:number;readonly height:number;readonly samples:Sequence<readonly[number,number,number,number]>};
+export type ScenePlanAssetSamples={readonly id:string;readonly width:number;readonly height:number;readonly samples:Sequence<readonly[number,number,number,number]>;readonly picture?:RasterSceneAsset["picture"]};
 /** 🏗️ Authored producers append borrowed records into one genuine private scene body. */
 export class ScenePlanBuildJob{
  #body=new PlanStorage();#runtime=new RetainedWorkProducerRuntime();#phase="waiting";#work=0;#assets=0;#nodes=0;#pixel=0;#sourceBytes=0;#sealed=false;#ready=false;#cancelled=false;#moved=false;#failed=false;#failure:unknown;#quote=emptyDemand();
@@ -207,11 +209,11 @@ export class ScenePlanBuildJob{
  advance(items:number,work:RetainedWorkLedger){return this.#runtime.advance(items,work,{maximumWork:this.maximumWork,workLimitMessage:"Scene builder work limit",validate:()=>{if(this.#moved)throw Error("Scene builder transferred");if(this.#cancelled)throw new DOMException("Scene builder cancelled","AbortError");if(this.#failed)throw this.#failure;if(!this.#ready&&!work.admitsAbsolute(this.#quote))work.requireAbsolute(this.#quote);},stopped:()=>this.#ready||this.waiting(),semanticWork:()=>this.#work,recordSemanticWork:units=>{this.#work+=units;},settlementPending:()=>this.settlementPending(),failurePending:()=>this.failurePending(),step:c=>{try{this.#step(c);}catch(error){this.#failed=true;this.#failure=error;throw error;}finally{this.#quote=work.nextDemand;}},progress:()=>this.progress()});}
  #step(c:RetainedWorkProducerStep):void{
   switch(this.#phase){
-   case"assetSource":{const source=this.#asset!;if(typeof source.id!=="string"||source.id.length===0||!Number.isSafeInteger(source.width)||!Number.isSafeInteger(source.height)||source.width<1||source.height<1||!Number.isSafeInteger(source.width*source.height)||source.samples.length!==source.width*source.height)throw Error("Invalid produced scene asset");this.#pixel=0;this.#phase="assetOwner";c.commitSemanticWork();return;}
+   case"assetSource":{const source=this.#asset!;if(typeof source.id!=="string"||source.id.length===0||!Number.isSafeInteger(source.width)||!Number.isSafeInteger(source.height)||!source.picture&&(source.width<1||source.height<1)||!Number.isSafeInteger(source.width*source.height)||source.samples.length!==source.width*source.height)throw Error("Invalid produced scene asset");this.#pixel=0;this.#phase="assetOwner";c.commitSemanticWork();return;}
    case"assetOwner":if(!c.slot(this.#body.resources))return;this.#bytes=new RetainedWorkBytes();c.push(this.#body.resources,{bytes:this.#bytes,rowOwners:0,finalOwners:0});this.#phase="assetCapacity";return;
    case"assetCapacity":if(!this.#bytes!.admit(this.#asset!.width*this.#asset!.height*4,c.work,c.retainedTurn))return;this.#phase="assetPixels";return;
    case"assetPixels":{const source=this.#asset!;if(this.#pixel===source.width*source.height*4){this.#phase="assetPublication";c.commitControlWork();return;}c.requireSemanticWork();const sample=row(source.samples,Math.floor(this.#pixel/4)),value=sample[this.#pixel%4];if(value===undefined||!Number.isInteger(value)||value<0||value>255)throw Error("Invalid produced scene RGBA sample");if(!this.#bytes!.set(this.#pixel,value,c.work,c.retainedTurn))return;this.#pixel++;if(this.#pixel%4===0){this.#sourceBytes+=4;c.postSemanticWork();}return;}
-   case"assetPublication":if(!c.slot(this.#body.assets))return;c.push(this.#body.assets,Object.freeze({id:this.#asset!.id,image:Object.freeze({width:this.#asset!.width,height:this.#asset!.height,pixels:this.#bytes!.bytes})}));this.#asset=null;this.#bytes=null;this.#assets++;this.#phase="waiting";return;
+   case"assetPublication":if(!c.slot(this.#body.assets))return;c.push(this.#body.assets,sceneAsset(this.#asset!.id,Object.freeze({width:this.#asset!.width,height:this.#asset!.height,pixels:this.#bytes!.bytes}),this.#asset!.picture));this.#asset=null;this.#bytes=null;this.#assets++;this.#phase="waiting";return;
    case"node":if(!this.#child){this.#child=new SceneNodeAppend(this.#body,this.#node!,this.maximumWork);c.commitControlWork();return;}if(!this.#child.resultReady()){c.advanceChild(this.#child);return;}this.#child=null;this.#node=null;this.#nodes++;this.#phase="waiting";c.commitControlWork();return;
    case"waiting":if(!this.#sealed)throw Error("Scene builder input absent");this.#ready=true;c.commitControlWork();return;
    default:throw Error("Unknown scene builder phase");

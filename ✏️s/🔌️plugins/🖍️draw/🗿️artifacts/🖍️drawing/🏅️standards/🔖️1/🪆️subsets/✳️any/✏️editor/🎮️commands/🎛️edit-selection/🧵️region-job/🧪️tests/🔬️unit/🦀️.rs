@@ -182,3 +182,47 @@ fn erasing_over_text_measures_its_glyph_layout_and_leaves_the_text_alone() {
     assert_eq!(after.layers[0], snapshot.layers[0]);
     assert!(matches!(after.layers[1], DrawingLayerNode::Path(_)), "the rectangle under the trail is cut as a path");
 }
+
+/// ⏱️ Runs one command on turns as the mounted worker lends them: ample grants, the registered work quantum as the only fuel; answers the turns it took.
+fn quanta(snapshot: &DrawingSnapshot, command: &DrawingCommand, tool: &'static str) -> usize {
+    let (config, history, interaction, hover) = (NoConfig {}, semio_plugin::HistoryView::empty(), protocol::InteractionState::default(), semio_plugin::app::InteractionHoverState::new());
+    let operation = semio_s_artifact_draw_drawing_editor::identity_test::operation();
+    let input = ArtifactCommandInputs::<App> { command, snapshot, snapshot_owner: None, snapshot_read: semio_plugin::retained_command::ArtifactCommandSnapshotRead::unavailable(&operation), config: &config, history: &history, interaction: &interaction, hover: &hover, context: None, operation: &operation };
+    let ample = RetainedCloneGrant { maximum_items: 1 << 24, maximum_copy_bytes: 1 << 29, ..TURN };
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(operation.operation_id), Generation(operation.generation), RetainedCloneGrant { maximum_copy_bytes: 1 << 31, ..ample }, || Some(0), u64::MAX, 1 << 30);
+    let mut work = Work::new(tool);
+    for turn in 1..=256 {
+        let mut completed = false;
+        caller.turn(ample, |cx| cx.with_original_work_loan(semio_s_artifact_draw_drawing_editor::region_job::CONTRACT.max_work_units_per_step, u64::MAX, |cx| { completed = matches!(work.step(&input, cx)?, ArtifactCommandWorkStep::Complete(_)); Ok(()) })).unwrap();
+        if completed {
+            close(&mut work, caller);
+            return turn;
+        }
+    }
+    panic!("{tool} still runs after 256 work quanta");
+}
+
+/// ⭕️ A closed polygon of `nodes` corners on a circle of `radius` around `(centre, 0)`, styled as the first shared case.
+fn ring(id: &str, centre: f64, radius: f64, nodes: usize) -> DrawingLayerNode {
+    let point = |at: usize| { let angle = at as f64 / nodes as f64 * std::f64::consts::TAU; [centre + radius * angle.cos(), radius * angle.sin()] };
+    let segments: Vec<serde_json::Value> = (0..nodes).map(|at| serde_json::json!({ "kind": if at == 0 { "move" } else { "line" }, "to": point(at) })).chain(std::iter::once(serde_json::json!({ "kind": "close" }))).collect();
+    let cases: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🎮️commands/🎛️edit-selection/🧵️region-job/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let mut layer = cases[0]["layers"][0].clone();
+    (layer["id"], layer["segments"]) = (id.into(), segments.into());
+    serde_json::from_value(layer).unwrap()
+}
+
+#[test]
+fn uniting_two_paths_of_a_thousand_nodes_takes_few_work_quanta() {
+    let snapshot = DrawingSnapshot { layers: vec![ring("a", 0.0, 200.0, 1000), ring("b", 150.0, 200.0, 1000)].into(), ..Default::default() };
+    let turns = quanta(&snapshot, &DrawingCommand::FlattenBoolean(flatten_boolean::FlattenBoolean { ids: vec!["a".into(), "b".into()] }), "flattenBoolean");
+    assert!(turns <= 32, "{turns} work quanta");
+}
+
+#[test]
+fn erasing_across_two_hundred_shapes_takes_few_work_quanta() {
+    let layers: Vec<DrawingLayerNode> = (0..200).map(|at| ring(&format!("s{at}"), f64::from(at) * 500.0, 200.0, 4)).collect();
+    let snapshot = DrawingSnapshot { layers: layers.into(), ..Default::default() };
+    let turns = quanta(&snapshot, &DrawingCommand::ErasePaths(erase_paths::ErasePaths { trail: vec![[0.0, 0.0], [99_500.0, 0.0]], radius: 4.0, ids: Vec::new() }), "erasePaths");
+    assert!(turns <= 32, "{turns} work quanta");
+}

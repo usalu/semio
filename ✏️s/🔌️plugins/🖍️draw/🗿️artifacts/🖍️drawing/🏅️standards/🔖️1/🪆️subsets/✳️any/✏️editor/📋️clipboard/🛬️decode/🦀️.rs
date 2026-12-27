@@ -93,10 +93,8 @@ impl ClipboardHydration{
             Kind::Samples(id) if id.is_empty()=>{
                 let DslValue::Object(entries)=&mut task.source else{return Err(invalid());};if entries.len()>1024{return Err(invalid());}
                 if task.at==entries.len(){self.at+=1;return Ok(false);}let (id,value)=&mut entries[task.at];if id.is_empty()||id.len()>4096{return Err(invalid());}
-                let DslValue::Object(fields)=value else{return Err(invalid());};if fields.len()!=3||fields.iter().any(|(key,_)|!matches!(key.as_str(),"width"|"height"|"samples"))||!fields.iter().any(|(key,_)|key=="samples"){return Err(invalid());}
-                let sample_id=control.copy_text(id)?;let samples=take(fields,"samples").ok_or_else(invalid)?;if let Some((_,value))=fields.iter_mut().find(|(key,_)|key=="samples"){*value=DslValue::Array(Vec::new());}
-                let asset=if bounded(value,&mut 16){DrawingImageAsset::from_value_controlled(value,control)}else{Err(invalid())};
-                let id=std::mem::take(id);task.at+=1;match asset{Ok(asset)=>{self.pending_asset=Some((id,asset));self.queue(&[],Kind::Samples(sample_id),samples,control)?;},Err(error)=>{self.rejected_error=Some(error);self.retired_key=Some(id);self.queue(&[],Kind::Samples(sample_id),samples,control)?;return Err(self.refusal());}}
+                let id=std::mem::take(id);task.at+=1;
+                match DrawingImageAsset::from_value_controlled(value,control){Ok(asset)=>self.pending_asset=Some((id,asset)),Err(error)=>{self.rejected_error=Some(error);self.retired_key=Some(id);return Err(self.refusal());}}
             },
             Kind::Text(field)=>{
                 let DslValue::String(source)=&task.source else{return Err(invalid());};if *field!="content"&&*field!="name"&&source.len()>MAX_ID_BYTES{return Err(invalid());}let mut end=(task.at+1024).min(source.len());while !source.is_char_boundary(end){end-=1;}
@@ -115,7 +113,6 @@ impl ClipboardHydration{
             _=>{
                 let DslValue::Array(values)=&mut task.source else{return Err(invalid());};if values.len()>262144||matches!(&task.kind,Kind::References)&&values.len()>MAX_NODES{return Err(invalid());}
                 if task.at==values.len(){self.at+=1;return Ok(false);}let value=&values[task.at];if matches!(&task.kind,Kind::References){if value.as_str().is_none_or(|id|id.is_empty()||id.len()>MAX_ID_BYTES){return Err(invalid());}}else if !bounded(value,&mut 32){return Err(invalid());}task.at+=1;
-                if let Kind::Samples(id)=&task.kind{append(&mut self.packet.assets.get_mut(id).ok_or_else(invalid)?.samples,value,control)?;return Ok(false);}
                 let node=node_mut(&mut self.packet,&task.path[..task.depth])?;
                 match &task.kind{
                     Kind::Segments=>{let DrawingLayerNode::Path(path)=node else{return Err(invalid());};append(&mut path.segments,value,control)?;},

@@ -75,9 +75,9 @@ export function watchDocumentPositionV1(port: Readonly<{ position: () => string;
   });
 }
 
-/** 🤫️ Calls `ended` once no file transfer is running any more. A document is attached only then: attaching under a running
- * import changes the document beneath it, and the program refuses the files that are still to come. */
-export function whenTransfersEndV1(running: Readonly<{ current: Readonly<{ size: number }> }>, listeners: Readonly<{ current: Set<() => void> }>, ended: () => void): () => void {
+/** 🤫️ Defers attachment while a transfer is active, then calls `ended` after the last transfer settles. */
+export function whenTransfersEndV1(running: Readonly<{ current: Readonly<{ size: number }> }>, listeners: Readonly<{ current: Set<() => void> }>, ended: () => void): (() => void) | undefined {
+  if (running.current.size === 0) return undefined;
   const listener = (): void => {
     if (running.current.size > 0) return;
     listeners.current.delete(listener);

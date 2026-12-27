@@ -96,6 +96,10 @@ export function encodeAppCommand(cmd: AppCommandValue): Uint8Array {
     out.push(APP_COMMAND_TAGS.LoadDocumentArchive);
     writeVarintU64(out, cmd.LoadDocumentArchive.seq);
     writeDocumentArchive(out, cmd.LoadDocumentArchive.archive);
+  } else if ("CopyDocumentArchive" in cmd) {
+    out.push(APP_COMMAND_TAGS.CopyDocumentArchive);
+    writeVarintU64(out, cmd.CopyDocumentArchive.seq);
+    writeDocumentArchive(out, cmd.CopyDocumentArchive.archive);
   } else if ("MergeDocumentArchive" in cmd) {
     out.push(APP_COMMAND_TAGS.MergeDocumentArchive);
     writeVarintU64(out, cmd.MergeDocumentArchive.seq);
@@ -289,6 +293,8 @@ export function decodeAppCommand(bytes: Uint8Array): AppCommandValue {
       return { ReadWindowConfigs: { seq: readVarintU64(bytes, pos) } };
     case APP_COMMAND_TAGS.LoadDocumentArchive:
       return { LoadDocumentArchive: { seq: readVarintU64(bytes, pos), archive: readDocumentArchive(bytes, pos) } };
+    case APP_COMMAND_TAGS.CopyDocumentArchive:
+      return { CopyDocumentArchive: { seq: readVarintU64(bytes, pos), archive: readDocumentArchive(bytes, pos) } };
     case APP_COMMAND_TAGS.MergeDocumentArchive:
       return { MergeDocumentArchive: { seq: readVarintU64(bytes, pos), archive: readDocumentArchive(bytes, pos) } };
     case APP_COMMAND_TAGS.ReadDocumentArchive:

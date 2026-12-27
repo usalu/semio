@@ -81,9 +81,7 @@ export function ownerPublicationManifestPath(text: string): string | undefined {
   return result;
 }
 
-/** 🔏️ Projects caller-selected first-party publications with schema and protocol commitments. */
-export function renderOwnerPublications(repoRoot: string, packages: readonly DiscoveredPackage[], view?: RegistryCatalogInputView, components: Readonly<Record<string, PublicationComponentAdmission>> = {}): OwnerCatalogPublicationProjection {
-  const workspace = resolve(repoRoot), files: Record<string, string> = {}, inputs = new Set<string>(), ids = new Set<string>();
+function publicationInputReaderV1(workspace: string, view: RegistryCatalogInputView | undefined, inputs: Set<string>) {
   const inside = (root: string, path: string): boolean => { const rel = relative(root, path); return rel !== ".." && !rel.startsWith("..") && !rel.startsWith("..\\") && !isAbsolute(rel); };
   const admitted = (base: string, name: string, authority: string, limit: number): { path: string; bytes: Uint8Array } => {
     if (isAbsolute(name) || name.includes("\\") || name.includes("\0")) throw new Error(`Invalid publication input path: ${name}`);
@@ -109,21 +107,34 @@ export function renderOwnerPublications(repoRoot: string, packages: readonly Dis
       return document;
     } catch { throw new Error(`Publication input is invalid JSON: ${path}`); }
   };
+  return {admitted, decode};
+}
+
+/** 📋️ Admits and validates one owner publication manifest before planning its inputs. */
+export function readOwnerPublicationManifestV1(repoRoot: string, pkg: DiscoveredPackage, view?: RegistryCatalogInputView, inputs = new Set<string>()): Readonly<{owner:string; path:string; publications:readonly OwnerCatalogPublicationV1[]}> | undefined {
+  const workspace=resolve(repoRoot),owner=resolve(workspace,pkg.ownerRel),{admitted,decode}=publicationInputReaderV1(workspace,view,inputs);
+  const cargo=admitted(workspace,pkg.manifestPath,owner,MAX_CONTRACT_BYTES);
+  const declaration=ownerPublicationManifestPath(new TextDecoder("utf-8",{fatal:true}).decode(cargo.bytes));
+  if(!declaration)return undefined;
+  const source=admitted(dirname(cargo.path),declaration,owner,MAX_CONTRACT_BYTES),manifest=decode(source.path,source.bytes);
+  const errors=validateJsonSchemaSubset(manifestSchema,manifest);
+  if(errors.length)throw new Error(`Invalid owner publication manifest: ${errors.join("; ")}`);
+  return {owner,path:source.path,publications:(manifest as {publications:OwnerCatalogPublicationV1[]}).publications};
+}
+
+/** 🔏️ Projects caller-selected first-party publications with schema and protocol commitments. */
+export function renderOwnerPublications(repoRoot: string, packages: readonly DiscoveredPackage[], view?: RegistryCatalogInputView, components: Readonly<Record<string, PublicationComponentAdmission>> = {}): OwnerCatalogPublicationProjection {
+  const workspace = resolve(repoRoot), files: Record<string, string> = {}, inputs = new Set<string>(), ids = new Set<string>();
+  const {admitted,decode}=publicationInputReaderV1(workspace,view,inputs);
   for (const pkg of packages.filter((value) => value.lang === "🦀️rust").sort((a, b) => a.manifestPath.localeCompare(b.manifestPath))) {
-    const owner = resolve(workspace, pkg.ownerRel);
-    const cargo = admitted(workspace, pkg.manifestPath, owner, MAX_CONTRACT_BYTES);
-    const declaration = ownerPublicationManifestPath(new TextDecoder("utf-8", { fatal: true }).decode(cargo.bytes));
-    if (!declaration) continue;
-    const source = admitted(dirname(cargo.path), declaration, owner, MAX_CONTRACT_BYTES);
-    const manifest = decode(source.path, source.bytes);
-    const errors = validateJsonSchemaSubset(manifestSchema, manifest);
-    if (errors.length) throw new Error(`Invalid owner publication manifest: ${errors.join("; ")}`);
-    const publications = (manifest as { publications: OwnerCatalogPublicationV1[] }).publications;
+    const manifest=readOwnerPublicationManifestV1(workspace,pkg,view,inputs);
+    if(!manifest)continue;
+    const {owner,publications}=manifest;
     for (const publication of publications) {
       if (ids.has(publication.id) || Object.hasOwn(files, publication.output)) throw new Error(`Duplicate owner publication: ${publication.id}/${publication.output}`);
       ids.add(publication.id);
-      const data = admitted(dirname(source.path), publication.source, owner, MAX_PUBLICATION_BYTES);
-      const contract = admitted(dirname(source.path), publication.payloadSchema, owner, MAX_CONTRACT_BYTES);
+      const data = admitted(dirname(manifest.path), publication.source, owner, MAX_PUBLICATION_BYTES);
+      const contract = admitted(dirname(manifest.path), publication.payloadSchema, owner, MAX_CONTRACT_BYTES);
       const payload = decode(data.path, data.bytes), schema = decode(contract.path, contract.bytes);
       const definition = publication.payloadDefinition ? publicationPointer(schema, publication.payloadDefinition) : schema;
       const payloadErrors = validateJsonSchemaSubset(definition, payload, schema);
@@ -134,7 +145,7 @@ export function renderOwnerPublications(repoRoot: string, packages: readonly Dis
         bindings.add(binding.pointer);
         const expected = publicationPointer(payload, binding.pointer);
         if (typeof expected !== "string" || !/^[0-9a-f]{64}$/u.test(expected) || /^0{64}$/u.test(expected)) throw new Error(`Invalid publication digest: ${binding.pointer}`);
-        const input = admitted(dirname(source.path), binding.path, workspace, MAX_PUBLICATION_BYTES);
+        const input = admitted(dirname(manifest.path), binding.path, workspace, MAX_PUBLICATION_BYTES);
         const actual = createHash("sha256").update(input.bytes).digest("hex");
         if (expected !== actual) throw new Error(`Publication protocol digest mismatch: ${binding.pointer}`);
       }

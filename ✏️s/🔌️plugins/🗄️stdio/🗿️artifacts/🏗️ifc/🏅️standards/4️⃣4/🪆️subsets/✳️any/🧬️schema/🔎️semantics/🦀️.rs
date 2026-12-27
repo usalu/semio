@@ -43,8 +43,11 @@ fn catalog() -> &'static [SemanticDescriptor] {
     }).collect())
 }
 pub fn descriptors(entity: &IfcEntity) -> Vec<&'static SemanticDescriptor> {
+    descriptors_with_subtype(entity, ifc4_is_subtype)
+}
+fn descriptors_with_subtype(entity: &IfcEntity, is_subtype: fn(&str, &str) -> bool) -> Vec<&'static SemanticDescriptor> {
     if !entity.complex.is_empty() { return Vec::new(); }
-    catalog().iter().filter(|row|definition()["families"][row.family.as_str()].as_array().is_some_and(|bases|bases.iter().any(|base|ifc4_is_subtype(&entity.name,base.as_str().unwrap())))).collect()
+    catalog().iter().filter(|row|definition()["families"][row.family.as_str()].as_array().is_some_and(|bases|bases.iter().any(|base|is_subtype(&entity.name,base.as_str().unwrap())))).collect()
 }
 pub fn semantic_identity(id: u64) -> String { format!("ifc-{id}") }
 pub fn parse_semantic_identity(value: &str) -> Option<u64> {
@@ -74,11 +77,15 @@ fn references(entity: &IfcEntity, tick: &mut dyn FnMut() -> Result<(), String>) 
 }
 /// 🧭️ Project supported attributes and both reference directions under original caller control.
 pub fn project_semantics(snapshot: &IfcSnapshot, id: u64, tick: &mut dyn FnMut() -> Result<(), String>) -> Result<SemanticProjection, String> {
+    project_semantics_with_subtype(snapshot, id, ifc4_is_subtype, tick)
+}
+/// 🧭️ Project read-only attributes using the source dialect subtype hierarchy.
+pub fn project_semantics_with_subtype(snapshot: &IfcSnapshot, id: u64, is_subtype: fn(&str, &str) -> bool, tick: &mut dyn FnMut() -> Result<(), String>) -> Result<SemanticProjection, String> {
     let mut entities = BTreeMap::new();
     for entity in &snapshot.entities { tick()?; if entities.insert(entity.id, entity).is_some() { return Err("semantic-duplicate-entity".into()); } }
     let entity = entities.get(&id).ok_or("semantic-entity-missing")?;
     let mut fields = Vec::new();
-    for descriptor in descriptors(entity) {
+    for descriptor in descriptors_with_subtype(entity, is_subtype) {
         tick()?;
         let (value, state, reference) = match entity.args.get(descriptor.index) {
             Some(IfcValue::Unset) if descriptor.optional => (None, SemanticFieldState::Unset, None),

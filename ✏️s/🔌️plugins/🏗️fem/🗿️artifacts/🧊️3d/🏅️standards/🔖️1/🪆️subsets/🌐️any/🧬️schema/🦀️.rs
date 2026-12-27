@@ -35,6 +35,10 @@ pub struct Fem3dArtifact {
     pub combinations: Vec<FemCombination>,
     #[state(artifact)]
     pub analysis: FemAnalysisSettings,
+    #[dsl(block)]
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub mesh: Option<FemMeshSettings>,
 }
 //#endregion 🔖️Artifact
 
@@ -53,6 +57,7 @@ impl Fem3dArtifact {
             load_cases: self.load_cases.clone(),
             combinations: self.combinations.clone(),
             analysis: self.analysis.clone(),
+            mesh: self.mesh.clone(),
         }
     }
 
@@ -68,6 +73,7 @@ impl Fem3dArtifact {
             load_cases: snapshot.load_cases,
             combinations: snapshot.combinations,
             analysis: snapshot.analysis,
+            mesh: snapshot.mesh,
         }
     }
 
@@ -82,6 +88,7 @@ impl Fem3dArtifact {
         self.load_cases = snapshot.load_cases;
         self.combinations = snapshot.combinations;
         self.analysis = snapshot.analysis;
+        self.mesh = snapshot.mesh;
     }
 }
 //#endregion 🔖️Conversions
@@ -111,9 +118,14 @@ pub use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::stru
 pub use crate::standards::v1::subsets::any::schema::structure::FemCombination;
 pub use crate::standards::v1::subsets::any::schema::structure::FemElement;
 pub use crate::standards::v1::subsets::any::schema::structure::FemLoadCase;
+pub use crate::standards::v1::subsets::any::schema::structure::FemMeshSettings;
 pub use semio_s_fem_material::volumetric::FemMaterialValue;
 pub use semio_s_fem_node::volumetric::FemNodeValue;
 pub use crate::standards::v1::subsets::any::schema::structure::FemSection;
 pub use crate::standards::v1::subsets::any::schema::structure::FemSolid;
 pub use crate::standards::v1::subsets::any::schema::structure::FemSupport;
 //#endregion 🔁️Re-exports
+
+#[cfg(test)]
+#[path = "🧪️tests/🕸️mesh-state/🦀️.rs"]
+mod mesh_state_tests;

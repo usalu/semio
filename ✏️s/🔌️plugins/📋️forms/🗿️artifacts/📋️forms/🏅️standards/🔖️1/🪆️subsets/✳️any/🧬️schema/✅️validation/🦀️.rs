@@ -132,6 +132,26 @@ fn valid_email(value: &str) -> bool {
     !local.is_empty() && !domain.contains('@') && domain.contains('.') && domain.split('.').all(|label| !label.is_empty())
 }
 
+fn valid_url_host(host: &str) -> bool {
+    let input = host.as_bytes();
+    let mut decoded = Vec::with_capacity(input.len());
+    let mut index = 0;
+    while index < input.len() {
+        if input[index] == b'%' {
+            let Some(hex) = input.get(index + 1..index + 3) else { return false };
+            let Some(high) = (hex[0] as char).to_digit(16) else { return false };
+            let Some(low) = (hex[1] as char).to_digit(16) else { return false };
+            decoded.push((high * 16 + low) as u8);
+            index += 3;
+        } else {
+            decoded.push(input[index]);
+            index += 1;
+        }
+    }
+    let Ok(decoded) = std::str::from_utf8(&decoded) else { return false };
+    !decoded.is_empty() && decoded.chars().all(|c| c > ' ' && c != '\u{7f}' && !"#%/:<>?@[\\]^|".contains(c))
+}
+
 fn valid_url(value: &str) -> bool {
     let lower = value.to_ascii_lowercase();
     let Some(rest) = lower.strip_prefix("http://").or_else(|| lower.strip_prefix("https://")) else { return false };
@@ -140,7 +160,22 @@ fn valid_url(value: &str) -> bool {
     }
     let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
     let host = authority.rsplit('@').next().unwrap_or("");
-    !host.is_empty() && !host.starts_with(':')
+    if host.is_empty() || host.starts_with(':') { return false; }
+    let port = if host.starts_with('[') {
+        let Some((address, suffix)) = host[1..].split_once(']') else { return false };
+        if address.parse::<std::net::Ipv6Addr>().is_err() { return false; }
+        if suffix.is_empty() { return true; }
+        let Some(port) = suffix.strip_prefix(':') else { return false };
+        port
+    } else {
+        let (name, port) = host.rsplit_once(':').map_or((host, None), |(name, port)| (name, Some(port)));
+        if !valid_url_host(name) { return false; }
+        let Some(port) = port else { return true };
+        port
+    };
+    if !port.bytes().all(|byte| byte.is_ascii_digit()) { return false; }
+    let significant = port.trim_start_matches('0');
+    significant.is_empty() || significant.len() <= 5 && significant.parse::<u32>().is_ok_and(|number| number <= 65_535)
 }
 
 fn valid_phone(value: &str) -> bool {

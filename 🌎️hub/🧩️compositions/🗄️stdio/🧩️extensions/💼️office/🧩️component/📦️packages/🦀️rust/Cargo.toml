@@ -23,40 +23,10 @@ depends-on = ["stdio"]
 # row, and `🗄️stdio/🧪️tests/🚢️shipped-fleet` asserts these rows ARE the shipped editors. Ports continue stdio's block.
 # 🧩️ Composition Playgrounds
 [[package.metadata.semio.playground]]
-variant = "stdio-docx"
-app = "s.stdio.docx@ecma-376/*#editor"
-aliases = ["stdio docx"]
-ports = { react = 6266, wgpu = 6366 }
-
-[[package.metadata.semio.playground]]
-variant = "stdio-docx-strict"
-app = "s.stdio.docx@ecma-376/strict#editor"
-aliases = ["stdio docx strict"]
-ports = { react = 6267, wgpu = 6367 }
-
-[[package.metadata.semio.playground]]
-variant = "stdio-docx-transitional"
-app = "s.stdio.docx@ecma-376/transitional#editor"
-aliases = ["stdio docx transitional"]
-ports = { react = 6268, wgpu = 6368 }
-
-[[package.metadata.semio.playground]]
-variant = "stdio-pptx"
-app = "s.stdio.pptx@ecma-376/*#editor"
-aliases = ["stdio pptx"]
-ports = { react = 6269, wgpu = 6369 }
-
-[[package.metadata.semio.playground]]
-variant = "stdio-pptx-strict"
-app = "s.stdio.pptx@ecma-376/strict#editor"
-aliases = ["stdio pptx strict"]
-ports = { react = 6270, wgpu = 6370 }
-
-[[package.metadata.semio.playground]]
-variant = "stdio-pptx-transitional"
-app = "s.stdio.pptx@ecma-376/transitional#editor"
-aliases = ["stdio pptx transitional"]
-ports = { react = 6271, wgpu = 6371 }
+variant = "stdio-csv"
+app = "s.stdio.csv@rfc4180/*#editor"
+aliases = ["stdio csv"]
+ports = { react = 6212, wgpu = 6312 }
 
 [[package.metadata.semio.playground]]
 variant = "stdio-xlsx"
@@ -80,10 +50,10 @@ ports = { react = 6275, wgpu = 6375 }
 devContribution = "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🧬️schema/🔣️.json"
 
 [[package.metadata.semio.playground]]
-variant = "stdio-idml"
-app = "s.stdio.idml@8.0/*#editor"
-aliases = ["stdio idml"]
-ports = { react = 6277, wgpu = 6377 }
+variant = "stdio-tsv"
+app = "s.stdio.tsv@iana/*#editor"
+aliases = ["stdio tsv"]
+ports = { react = 6213, wgpu = 6313 }
 # /🧩️ Composition Playgrounds
 
 [package.metadata.semio.sources]

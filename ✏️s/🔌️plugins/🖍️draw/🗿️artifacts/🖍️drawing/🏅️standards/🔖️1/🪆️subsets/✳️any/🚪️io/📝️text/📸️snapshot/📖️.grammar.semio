@@ -39,7 +39,7 @@ shape-layer = "shape" layer-base "shape-kind=" text opt-rect opt-ellipse opt-cir
 path-layer = "path" layer-base "segments" "{" path-segment* "}"
 text-layer = "text" layer-base "x=" number SP "y=" number SP "content=" text SP "size=" number opt-typography opt-text-path
 opt-text-path = ("path" "{" "layer-id=" text SP "start-offset=" number SP "side=" ("left" / "right") "}")?
-opt-typography = ("typography" "{" (SP "align=" text)? (SP "box-width=" number)? (SP "line-height=" number)? (SP "letter-spacing=" number)? (SP "italic=" ("true" / "false"))? "}")?
+opt-typography = ("typography" "{" (SP "align=" text)? (SP "box-width=" number)? (SP "line-height=" number)? (SP "letter-spacing=" number)? (SP "italic=" ("true" / "false"))? (SP "weight=" number)? "}")?
 image-layer = "image" layer-base "image-key=" text SP "width=" number SP "height=" number opt-crop
 opt-crop = ("crop" "{" "x=" number SP "y=" number SP "width=" number SP "height=" number "}")?
 group-layer = "group" "isolation" "=" bool layer-base "children" "{" layer* "}"

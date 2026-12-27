@@ -16,6 +16,7 @@ import {compilerLeftoverHoldersV1} from "../🫳️holders.ts";
 import {attachCompilerImageV1,compilerImageMountedV1} from "../🩻️image.ts";
 import {selectDarwinCompilerChildAllocationV1} from "./🧾️allocation.ts";
 import {compilerChildRebirthRoomV1,type CompilerChildRebirthPortsV1} from "./🟦️.ts";
+import {requireNoCompilerRestartHoldsV1} from "./restart-holds.ts";
 
 type PlacementV1=ReturnType<typeof repositoryFundedDarwinCompilerPlacementV1>;
 
@@ -53,7 +54,7 @@ export function createDarwinCompilerChildRebirthPortsV1(input:Readonly<{workspac
    try{
     const id=selectDarwinCompilerChildAllocationV1({directory:child.directory,pinned:child,parentIdentity:parent.storage.backing.identity,state:await observeNativeStorageStateV1(options)});
     if(!id)throw Error("Exact funded compiler child allocation required to retire it");
-    await retireRepositoryCacheStoreFundedChildStorageV1(parent,await recoverNativeStorageReservationV1({...options,id}),control,control,"recoverable");
+    await retireRepositoryCacheStoreFundedChildStorageV1(parent,await recoverNativeStorageReservationV1({...options,id}),control,control,"recoverable",requireNoCompilerRestartHoldsV1);
    }finally{writer.release();}
   },
   birth:async()=>{const fresh=current();if(!fresh)throw Error("Quoted compiler child placement required");await fund(fresh);},

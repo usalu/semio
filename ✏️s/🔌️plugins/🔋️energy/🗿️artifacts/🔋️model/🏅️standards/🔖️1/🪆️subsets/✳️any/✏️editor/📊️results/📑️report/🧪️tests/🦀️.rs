@@ -294,3 +294,15 @@ fn primary_energy_and_emissions_appear_only_with_set_factors_and_name_their_sour
     assert_eq!(switched.get(FactorKind::PrimaryEnergy, Carrier::Electricity).map(|factor| factor.value), Some(3.167));
     assert_eq!(switched.get(FactorKind::PrimaryEnergy, Carrier::IdealHeating).map(|factor| factor.value), Some(1.2), "entered factors stay");
 }
+#[test]
+fn duration_axis_ranks_every_hour_including_ties() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("duration-rank.json")).unwrap();
+    let samples: Vec<(u32,u32,f64)> = serde_json::from_value(law["samples"].clone()).unwrap();
+    let values = duration_values(&samples);
+    assert_eq!(serde_json::json!(values), law["values"]);
+    for (locale,key) in [(Locale::En,"en"),(Locale::De,"de")] {
+        let chart = duration_chart(&values,"Load [kW]",locale);
+        assert_eq!(chart.x_title, law["titles"][key].as_str().unwrap());
+        assert_eq!(serde_json::json!(chart.x_ticks), law["ticks"]);
+    }
+}

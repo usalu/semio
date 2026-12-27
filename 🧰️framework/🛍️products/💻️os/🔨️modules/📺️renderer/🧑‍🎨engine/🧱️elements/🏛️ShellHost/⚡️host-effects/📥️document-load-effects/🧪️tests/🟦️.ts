@@ -119,7 +119,7 @@ test("a dropped file is read under the port's limit and imported without opening
   Object.assign(effectOwner, { plugin: handle, session });
   mocks.response = {} as never;
   const core = { sessionWorkRef: { current: createSessionWorkLedgerV1() }, openDocumentSessionsRef: { current: new Map() }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress: vi.fn(), finish }), notifyDocumentTransfer: vi.fn() } } };
-  const effect = droppedFileImportEffectV1({ action: "importModel", accept: [".glb"], maximumBytes: 1024 }, file);
+  const effect = droppedFileImportEffectV1({ action: "importModel", accept: [".glb"], maximumBytes: 1024 }, [file]);
   await applyRequestFileOpenEffect({ loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner } as never);
   expect(mocks.selection).not.toHaveBeenCalled();
   expect(mocks.read).toHaveBeenCalledWith([file], "dataUrl", 1024, expect.anything());

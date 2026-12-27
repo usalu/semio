@@ -1,10 +1,43 @@
 //! 🔬️ Operation laws over the language-neutral fixture: topology, measures, faults, untouched base and preserved channels.
 
-use super::*;
+use semio_framework_3d_mesh_document::{EdgeId, FaceId, HalfedgeMesh, VertexId};
+use semio_framework_3d_mesh_operations::*;
 use semio_framework_value::DslValue;
 
+mod polygon {
+    pub fn key(a: usize, b: usize) -> (usize, usize) {
+        (a.min(b), a.max(b))
+    }
+
+    pub fn widen(a: [f32; 3]) -> [f64; 3] {
+        a.map(f64::from)
+    }
+
+    pub fn narrow(a: [f64; 3]) -> [f32; 3] {
+        a.map(|v| v as f32)
+    }
+
+    pub fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+        a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    }
+
+    pub fn length(a: [f64; 3]) -> f64 {
+        dot(a, a).sqrt()
+    }
+
+    pub fn newell(points: impl Iterator<Item = [f64; 3]> + Clone) -> [f64; 3] {
+        let mut normal = [0.0; 3];
+        for (a, b) in points.clone().zip(points.clone().skip(1).chain(points.take(1))) {
+            normal[0] += (a[1] - b[1]) * (a[2] + b[2]);
+            normal[1] += (a[2] - b[2]) * (a[0] + b[0]);
+            normal[2] += (a[0] - b[0]) * (a[1] + b[1]);
+        }
+        normal
+    }
+}
+
 fn fixture() -> serde_json::Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../🥽️mesh/🎛️operations/🧪️tests/🧫️fixtures/operations.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../🧪️tests/🧫️fixtures/operations.json");
     serde_json::from_str(&std::fs::read_to_string(path).expect("operation fixture")).expect("operation fixture json")
 }
 

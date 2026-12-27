@@ -38,17 +38,30 @@ async fn drawing_default_demo_png_progresses_under_mounted_grant() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn drawing_cad_title_copies_unicode_across_funded_turns() {
- let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🖼️demo-default/🔣️.json")).unwrap();let title=law["unicodeTitle"].as_str().unwrap();
- let mut document=semio_s_artifact_draw_drawing_model::io::text::snapshot::parse_dsl(semio_s_artifact_draw_drawing_examples::demo::PRIMARY_TEXT).unwrap();document.title=Some(title.to_owned().into());
- let envelope=store::os_store::document_materialize::create_document_envelope::<DrawingSnapshot,semio_s_artifact_draw_drawing_mutations::DrawingMutation>("drawing.drawing","unicode-title",document,None,&::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+async fn drawing_cad_layer_names_arrive_character_for_character_over_single_unit_turns() {
+ let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🖼️demo-default/🔣️.json")).unwrap();let growth:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🖼️canvas-growth/🔣️.json")).unwrap();
+ let names=law["layerNames"].as_array().unwrap().iter().map(|name|name.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+ let layers=names.iter().enumerate().map(|(index,name)|{let identity=semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(format!("named-{index}").into()).expect("nonempty authored identity");let mut layer=serde_json::to_value(semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(identity,name.as_str())).unwrap();layer["rect"]=growth["rect"].clone();serde_json::from_value(layer).unwrap()}).collect::<Vec<_>>();
+ let document=DrawingSnapshot{layers:layers.into(),..Default::default()};
+ let envelope=store::os_store::document_materialize::create_document_envelope::<DrawingSnapshot,semio_s_artifact_draw_drawing_mutations::DrawingMutation>("drawing.drawing","cad-layer-names",document,None,&::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).unwrap();
  let mut issuer=Store::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(envelope,protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.unwrap();issuer.install_document_store_owners_exact(::semio_os_kernel::os_store::document_store_owners::funded_bounded_artifact_store_owners().unwrap());
- let generation=issuer.generation();let revision=issuer.content_revision_now();let metadata=ControlledRetirement::new(SerializerMetadata{route:(semio_s_artifact_draw_drawing_model::DRAWING_DIALECT.into(),target("dxf")),options:DslValue::Null,failure:None}).unwrap_or_else(|_|unreachable!());
- let mut job=Box::new(DrawingOwnedSerializerJob{producer:ExportProducer::new(issuer.snapshot_read().unwrap(),ExportOptions{format:"dxf",width:None,height:None,transparent:true,scale:None,selection:Vec::new()}),metadata,generation,revision,finished:false,closing:false,cancelled:false,failed:false,outcomes:DrawingJobOutcomes::new()});
- let mut grant=semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation;grant.maximum_copy_bytes=law["titleTurnBytes"].as_u64().unwrap() as usize;let mut caller=serializer_caller(34,generation);let mut turns=0;
- while job.producer.phase=="prepare"{let (step,_,spent)=advance_observed(&mut *job,&mut caller,1,grant);assert_eq!(step,OwnedSerializerStep::Pending);assert_eq!(spent,1);turns+=1;assert!(turns<32,"Unicode CAD title did not progress");}
- assert!(turns>2);assert_eq!(job.producer.output.original().unwrap().title.as_deref(),Some(title));caller.cancel().cancel().await;close_job(job,&mut issuer,&mut caller);caller.retire_exact();
- for _ in 0..1_000_000{if issuer.close_owned_terminal_is_empty(){break}let demand=issuer.close_owned_demands(4096).unwrap();effect_turn(retirement_grant(demand),|effect|progress(issuer.close_owned_step(effect)));}assert!(issuer.close_owned_terminal_is_empty());
+ let generation=issuer.generation();let revision=issuer.content_revision_now();let grant=semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation;
+ for format in law["cadFormats"].as_array().unwrap().iter().map(|value|value.as_str().unwrap()){
+  let format:&'static str=if format=="dxf"{"dxf"}else{"dwg"};let mut outputs=Vec::new();
+  for (operation,fuel) in [(36,1),(37,1<<16)]{
+   let metadata=ControlledRetirement::new(SerializerMetadata{route:(semio_s_artifact_draw_drawing_model::DRAWING_DIALECT.into(),target(format)),options:DslValue::Null,failure:None}).unwrap_or_else(|_|unreachable!());
+   let mut job=Box::new(DrawingOwnedSerializerJob{producer:ExportProducer::new(issuer.snapshot_read().unwrap(),ExportOptions{format,width:None,height:None,transparent:true,scale:None,selection:Vec::new()}),metadata,generation,revision,finished:false,closing:false,cancelled:false,failed:false,outcomes:DrawingJobOutcomes::new()});
+   let mut caller=serializer_caller(operation,generation);let mut turns=0u64;
+   loop{match advance_observed(&mut *job,&mut caller,fuel,grant).0{OwnedSerializerStep::Pending=>{turns+=1;assert!(turns<law["maximumTurns"].as_u64().unwrap(),"{format} export did not finish")},OwnedSerializerStep::Complete=>break,other=>panic!("{format} export failed: {other:?}")}}
+   if fuel==1{assert!(turns>16,"{format} export was not split into small turns");}
+   let output=job.output().unwrap();outputs.push((0..output.page_count()).flat_map(|index|output.page(index).unwrap().iter().copied()).collect::<Vec<_>>());
+   close_job(job,&mut issuer,&mut caller);caller.retire_exact();
+  }
+  assert_eq!(outputs[0],outputs[1],"{format} bytes depend on the turn size");
+  if format=="dxf"{assert!(outputs[0].is_ascii(),"an R12 DXF is ASCII: characters outside it are escaped");let text=std::str::from_utf8(&outputs[0]).unwrap();
+   for name in &names{let escaped=name.chars().map(|character|if character.is_ascii(){character.to_string()}else{character.encode_utf16(&mut [0;2]).iter().map(|unit|format!("\\U+{unit:04X}")).collect()}).collect::<String>();assert!(text.lines().any(|line|line==escaped),"DXF lost a character of layer name {name}");}}
+ }
+ for _ in 0..1_000_000{if issuer.close_owned_terminal_is_empty(){break}let demand=issuer.close_owned_demands(4096).unwrap();effect_turn(retirement_grant(demand),|effect|progress(issuer.close_owned_step(effect)));}assert!(issuer.close_owned_terminal_is_empty())
 }
 
 #[semio_framework_async_macros::async_test]

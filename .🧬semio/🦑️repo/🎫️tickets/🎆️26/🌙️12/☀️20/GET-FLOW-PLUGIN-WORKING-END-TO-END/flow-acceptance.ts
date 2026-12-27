@@ -13,7 +13,10 @@ import { join, resolve } from "node:path";
 import type { BrowserContext, Locator, Page } from "playwright";
 import { contentHostsDe, contentHostsEn } from "../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts";
 import fixture from "../../../../../../../🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/🧫️fixtures/🌊️flow/🔣️.json" with { type: "json" };
+import localDocuments from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗂️local-documents/🧫️fixtures/🔣️.json" with { type: "json" };
+import newDocument from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🆕️new-document/🧫️fixtures/🔣️.json" with { type: "json" };
 import { serveFlowSiteV1 } from "./site/serve.ts";
+import { admitCandidateComponents } from "./candidate-components.ts";
 
 const repository = resolve(import.meta.dir, "../../../../../../..");
 const flags = new Map<string, string>(process.argv.slice(2).filter((entry) => entry.startsWith("--")).map((entry) => {
@@ -34,6 +37,8 @@ type Names = Record<string, { name: Record<Language, string>; channels: Record<s
 type Widget = { id: string; kind: string; neuronKind?: string };
 type Snapshot = { widgets: Widget[]; synapses: { from: string; to: string; toPort: string }[] };
 type QuantityNode = keyof typeof fixture.quantity.operators;
+type ExchangeNode = { id: { value: string }; position: { x: number; y: number } };
+type GraphExchange = { graph: { nodes: ExchangeNode[]; edges: unknown[] } };
 
 const operators: Names = {};
 for (const extension of ["🧠️logic", "🧮️math", "📃️list", "📝️text", "🖍️draw", "📐️brep", "🔤️primitive", "🏗️bim", "📖️dictionary"]) Object.assign(operators, JSON.parse(await readFile(join(flow, "🧩️extensions", extension, "🌐️translations/🔣️.json"), "utf8")));
@@ -49,6 +54,9 @@ function texts(language: Language) {
     channel: (operator: string, channel: string) => operators[operator]!.channels[channel]![language],
     labels: fixture.locales[de ? "de-DE" : "en-US"],
     preview: fixture.preview.labels[de ? "de-DE" : "en-US"],
+    previewLater: de ? "Weiter" : "Later",
+    exportGraph: de ? "Graph exportieren" : "Export Graph",
+    importGraph: de ? "Graph importieren" : "Import Graph",
     slider: de ? "Schieberegler" : "Slider",
     each: de ? "Je Element" : "Each item",
     once: de ? "Einmal" : "Once",
@@ -69,9 +77,12 @@ function texts(language: Language) {
 }
 type Texts = ReturnType<typeof texts>;
 
+const flowBrowserContextOptions = (language: Language) => ({ locale: language === "de" ? "de-DE" : "en-US", viewport: { width: 1600, height: 1000 }, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] });
+
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const template = (text: string) => new RegExp(`^${escaped(text).replace("\\{\\{name\\}\\}", ".*")}`);
 const numbers = (rows: readonly string[]) => rows.flatMap((row) => row.replace(/(\d),(\d)/g, "$1.$2").match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+const previewNodeTarget = (id: string) => `${fixture.preview.nodeTargetPrefix}${id}`;
 
 /** 🕹️ One Flow window, driven the way a person drives it. */
 class Flow {
@@ -79,10 +90,10 @@ class Flow {
   constructor(readonly page: Page, readonly text: Texts) {
     this.graph = page.locator(`[data-surface-id="${fixture.surface}"][data-host-snapshot-json]`);
   }
-  async open(origin: URL): Promise<void> {
+  async open(origin: URL, waitForWidgets = true): Promise<void> {
     await this.page.goto(origin.href, { waitUntil: "domcontentloaded", timeout: 90_000 });
     await expect(this.graph).toBeVisible({ timeout: 90_000 });
-    await expect.poll(async () => (await this.snapshot()).widgets.length).toBeGreaterThan(0);
+    if (waitForWidgets) await expect.poll(async () => (await this.snapshot()).widgets.length).toBeGreaterThan(0);
   }
   async snapshot(): Promise<Snapshot> {
     return JSON.parse((await this.graph.getAttribute("data-host-snapshot-json"))!) as Snapshot;
@@ -249,6 +260,18 @@ async function build(flow: Flow) {
   return { a, b, total, condition, cluster, written };
 }
 
+/** 🌳️ Clones the typed definition from a public graph export to exercise a full 50-row page. */
+function largePreviewGraph(exchange: GraphExchange, id: string, count: number) {
+  const seed = exchange.graph.nodes.find((node) => node.id.value === id);
+  if (!seed) throw new Error("The graph export omitted the drawing node");
+  const nodes = Array.from({ length: count }, (_, index) => ({
+    ...seed,
+    id: { value: `preview-${String(index + 1).padStart(3, "0")}` },
+    position: { x: (index % 12) * 240, y: Math.floor(index / 12) * 120 },
+  }));
+  return { ...exchange, graph: { ...exchange.graph, nodes, edges: [] } };
+}
+
 /** 🪆️ Groups `operator`, fed by `left` and `right`, into a cluster of its own; answers the cluster, the operator and the two input ports. */
 async function cluster(flow: Flow, operator: string, left: [string, string], right: [string, string]) {
   const inner = await flow.insert(operator);
@@ -317,7 +340,13 @@ async function loops(flow: Flow) {
   await flow.shows(summed, 10);
 }
 
-type Case = (flow: Flow, origin: URL, note: (key: string, value: unknown) => void) => Promise<void>;
+type Case = (flow: Flow, origin: URL, note: (key: string, value: unknown) => void, release?: string) => Promise<void>;
+
+/** 🔌️ Switches the disposable browser profile's network and waits for the page to observe it. */
+async function setFlowNetwork(page: Page, online: boolean): Promise<void> {
+  await page.context().setOffline(!online);
+  await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(online);
+}
 
 /** ⏱️ Measures opening through the first editable graph and the browser-reported same-origin transfer. */
 async function openingMetrics(page: Page) {
@@ -334,7 +363,21 @@ async function openingMetrics(page: Page) {
   });
 }
 
+/** 🛬️ Resolves the entry URL for a case before its fresh profile loads. */
+function acceptanceEntry(origin: URL, id: string): URL {
+  if (id !== fixture.firstVisit.case) return origin;
+  const entry = new URL(origin);
+  entry.searchParams.delete("example");
+  return entry;
+}
+
 const cases: Record<string, Case> = {
+  async [fixture.firstVisit.case](flow) {
+    const { operator, input, value } = fixture.firstVisit;
+    const number = await flow.insert(operator);
+    await flow.set(number, flow.text.channel(operator, input), value);
+    await flow.shows(number, value);
+  },
   async "warm-open"(flow, origin, note) {
     await flow.open(origin);
     note("warmOpening", await openingMetrics(flow.page));
@@ -375,12 +418,55 @@ const cases: Record<string, Case> = {
     await expect(mixedOutline).toHaveAttribute("aria-activedescendant", (await mixedRows.last().getAttribute("id"))!);
     await mixedOutline.press("Escape");
     await expect(mixed).toBeFocused();
-    await flow.select([drawing]);
+    const drawingOption = mixedOutline.locator(`[data-outline-target=${JSON.stringify(previewNodeTarget(drawing))}]`);
+    const drawingOptionId = (await drawingOption.getAttribute("id"))!;
+    await mixedOutline.press("Home");
+    if (await mixedOutline.getAttribute("aria-activedescendant") !== drawingOptionId) await mixedOutline.press("ArrowDown");
+    await expect(mixedOutline).toHaveAttribute("aria-activedescendant", drawingOptionId);
+    await mixedOutline.press("Enter");
     const drawingSurface = await flow.preview("drawing");
+    await expect(drawingSurface).toBeFocused();
     const outline = drawingSurface.getByRole("listbox", { name: flow.text.preview.outline, exact: true });
     await expect(outline.getByRole("option", { selected: true })).toHaveCount(1);
     await outline.press("Space");
-    await flow.preview("geometry");
+    const allGeometry = await flow.preview("geometry");
+    await expect.poll(() => allGeometry.evaluate((surface) => surface.contains(document.activeElement))).toBe(true);
+  },
+  async "large-preview-outline"(flow) {
+    await flow.command(newDocument.label[flow.text.language], newDocument.commandId);
+    await expect.poll(async () => (await flow.snapshot()).widgets.length).toBe(0);
+    const seed = await flow.insert(fixture.preview.drawing);
+    const download = flow.page.waitForEvent("download", { timeout: 30_000 });
+    await flow.command(flow.text.exportGraph, "exportGraph");
+    await flow.page.locator('[id$=".exportGraph-execute"]').click();
+    const exported = JSON.parse(await readFile(await (await download).path(), "utf8")) as GraphExchange;
+    expect(exported.graph.edges).toEqual([]);
+    const graph = largePreviewGraph(exported, seed, 151);
+    const chooser = flow.page.waitForEvent("filechooser", { timeout: 20_000 });
+    await flow.command(flow.text.importGraph, "importGraphRequest");
+    await (await chooser).setFiles({ name: "large-preview.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(graph)) });
+    await expect.poll(async () => (await flow.snapshot()).widgets.length).toBe(graph.graph.nodes.length);
+    await flow.select([]);
+    const scene = await flow.preview("drawing");
+    const outline = scene.getByRole("listbox", { name: flow.text.preview.outline, exact: true });
+    const rows = outline.getByRole("option");
+    const selected = outline.getByRole("option", { selected: true });
+    await expect(rows).toHaveCount(100);
+    await expect(rows.first()).toHaveAttribute("aria-setsize", "151");
+    await expect(rows.first()).toHaveAttribute("aria-posinset", "1");
+    await expect(selected).toHaveCount(0);
+    await outline.press("PageDown");
+    await expect(rows.first()).toHaveAttribute("aria-posinset", "51");
+    await expect(outline).toBeFocused();
+    await expect(selected).toHaveCount(0);
+    await scene.getByRole("button", { name: flow.text.previewLater, exact: true }).click();
+    await expect(rows.first()).toHaveAttribute("aria-posinset", "52");
+    await expect(rows.last()).toHaveAttribute("aria-posinset", "151");
+    await expect(selected).toHaveCount(0);
+    await outline.press("PageUp");
+    await expect(rows.first()).toHaveAttribute("aria-posinset", "2");
+    await outline.press("PageUp");
+    await expect(rows.first()).toHaveAttribute("aria-posinset", "1");
   },
   a: async (flow) => {
     const program = await build(flow);
@@ -509,6 +595,33 @@ const cases: Record<string, Case> = {
     await leave();
     await flow.shows(program.total, 38);
   },
+  async "delete-connected-node"(flow) {
+    const program = await build(flow);
+    const before = await flow.snapshot();
+    const incident = before.synapses.filter((wire) => wire.from === program.condition || wire.to === program.condition);
+    expect(incident.length).toBe(2);
+    const canonical = (snapshot: Snapshot) => ({
+      widgets: snapshot.widgets.map(({ id, kind }) => id + ":" + kind).sort(),
+      synapses: snapshot.synapses.map((wire) => JSON.stringify(wire)).sort(),
+    });
+    const removed = {
+      widgets: before.widgets.filter(({ id }) => id !== program.condition),
+      synapses: before.synapses.filter((wire) => wire.from !== program.condition && wire.to !== program.condition),
+    };
+    await flow.select([program.condition]);
+    await flow.command(flow.text.language === "de" ? "Auswahl löschen" : "Delete Selection", "deleteSelection");
+    await expect.poll(async () => canonical(await flow.snapshot())).toEqual(canonical(removed));
+    await flow.shows(program.written, 5);
+    await flow.graph.focus();
+    await flow.graph.press(fixture.undo);
+    await expect.poll(async () => canonical(await flow.snapshot())).toEqual(canonical(before));
+    await flow.shows(program.total, 34);
+    await flow.shows(program.written, 34);
+    await flow.graph.focus();
+    await flow.graph.press(fixture.redo);
+    await expect.poll(async () => canonical(await flow.snapshot())).toEqual(canonical(removed));
+    await flow.shows(program.written, 5);
+  },
   f: async (flow, origin) => {
     const initial = await flow.snapshot();
     await build(flow);
@@ -525,22 +638,63 @@ const cases: Record<string, Case> = {
     const total = (await second.added(before)).find((widget) => widget.neuronKind === "math.sum")!.id;
     await second.shows(total, 34);
   },
-  g: async (flow, origin) => {
+  g: async (flow, origin, _, release) => {
+    const language = flow.text.language;
+    await flow.command(newDocument.label[language], newDocument.commandId);
+    await expect.poll(async () => (await flow.snapshot()).widgets.length).toBe(0);
     const program = await build(flow);
     const saved = await flow.snapshot();
     const download = flow.page.waitForEvent("download", { timeout: 30_000 });
     await flow.command(flow.text.labels.exportDocument, fixture.archive.exportCommand);
     const buffer = await readFile(await (await download).path());
-    await flow.open(origin);
-    const file = `flow${fixture.archive.extension}`;
-    const chooser = flow.page.waitForEvent("filechooser", { timeout: 20_000 });
-    await flow.command(flow.text.labels.importDocument, fixture.archive.importCommand);
-    await (await chooser).setFiles({ name: file, mimeType: "application/octet-stream", buffer });
-    await expect(flow.page.getByText(flow.text.labels.opened.replace("{file}", file), { exact: true })).toBeVisible({ timeout: 60_000 });
-    await expect.poll(async () => (await flow.snapshot()).widgets.map(({ id, kind }) => `${id}:${kind}`)).toEqual(saved.widgets.map(({ id, kind }) => `${id}:${kind}`));
-    expect((await flow.snapshot()).synapses).toEqual(saved.synapses);
-    await flow.shows(program.total, 34);
-    await flow.shows(program.written, 34);
+    const browser = flow.page.context().browser()!;
+    const recipient = await browser.newContext(flowBrowserContextOptions(flow.text.language));
+    try {
+      const imported = new Flow(await recipient.newPage(), flow.text);
+      const requestFailures = watchSiteRequests(imported.page, origin, release);
+      const errors = watchPageErrors(imported.page);
+      await imported.open(origin);
+      expect((await imported.snapshot()).widgets.some(({ id }) => id === program.total)).toBe(false);
+      const file = `flow${fixture.archive.extension}`;
+      const chooser = imported.page.waitForEvent("filechooser", { timeout: 20_000 });
+      await imported.command(flow.text.labels.importDocument, fixture.archive.importCommand);
+      await (await chooser).setFiles({ name: file, mimeType: "application/octet-stream", buffer });
+      await expect(imported.page.getByText(flow.text.labels.opened.replace("{file}", file), { exact: true })).toBeVisible({ timeout: 60_000 });
+      const checkArchive = async (total = 34) => {
+        await expect.poll(async () => (await imported.snapshot()).widgets.map(({ id, kind }) => `${id}:${kind}`)).toEqual(saved.widgets.map(({ id, kind }) => `${id}:${kind}`));
+        expect((await imported.snapshot()).synapses).toEqual(saved.synapses);
+        await imported.shows(program.total, total);
+        await imported.shows(program.written, total);
+      };
+      await checkArchive();
+      const { rename, recent } = localDocuments.commands;
+      const name = "Transferred Flow";
+      const documents = imported.page.getByRole("dialog", { name: localDocuments.texts.title[language], exact: true });
+      const kept = documents.getByRole("button", { name: new RegExp(`^${name}(?:\\s|$)`) });
+      await imported.command(rename.label[language], rename.id);
+      const nameField = documents.getByRole("textbox", { name: localDocuments.texts.newName[language], exact: true });
+      await nameField.fill(name);
+      await nameField.press("Enter");
+      await expect(kept).toBeVisible();
+      const documentId = await kept.getAttribute("data-document-open");
+      expect(documentId).toBeTruthy();
+      const local = new URL(imported.page.url());
+      local.searchParams.delete("example");
+      await imported.open(local, false);
+      await imported.command(recent.label[language], recent.id);
+      await expect(kept).toHaveAttribute("data-document-open", documentId!);
+      await kept.press("Enter");
+      await checkArchive();
+      try {
+        for (const edit of fixture.archive.connectionEdits) {
+          await setFlowNetwork(imported.page, edit.online);
+          await imported.slide(program.b, edit.value);
+          await checkArchive(edit.total);
+        }
+      } finally { await recipient.setOffline(false); }
+      expect(errors).toEqual([]);
+      expect(requestFailures).toEqual([]);
+    } finally { await recipient.close(); }
   },
   h: async (flow, _, note) => {
     const range = await flow.insert("list.range");
@@ -571,12 +725,13 @@ const cases: Record<string, Case> = {
 
 const GAPS: string[] = [];
 
-/** 🌐️ Records site requests that hit a server error or fail to complete outside of cancellation. */
-function watchSiteRequests(page: Page, origin: URL): string[] {
+/** 🌐️ Records failed requests and refused immutable assets of the pinned release. */
+function watchSiteRequests(page: Page, origin: URL, release?: string): string[] {
   const failures: string[] = [];
+  const immutable = release === undefined ? undefined : new URL("r/" + encodeURIComponent(release) + "/", origin).pathname;
   page.on("response", (response) => {
     const url = new URL(response.url());
-    if (url.origin === origin.origin && response.status() >= 500) failures.push(`${response.status()} ${url.pathname}`);
+    if (url.origin === origin.origin && (response.status() >= 500 || (immutable !== undefined && url.pathname.startsWith(immutable) && response.status() >= 400))) failures.push(`${response.status()} ${url.pathname}`);
   });
   page.on("requestfailed", (request) => {
     const url = new URL(request.url());
@@ -586,7 +741,15 @@ function watchSiteRequests(page: Page, origin: URL): string[] {
   return failures;
 }
 
-async function run(origin: URL, reportRoot = output): Promise<boolean> {
+/** 🧯️ Captures page faults and console errors for every independently opened profile. */
+function watchPageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => void (message.type() === "error" && errors.push(message.text())));
+  return errors;
+}
+
+async function run(origin: URL, reportRoot = output, release?: string): Promise<boolean> {
   const only = flags.get("only") ? flags.get("only")!.split(",") : Object.keys(cases);
   const languages = (flags.get("locale") ? flags.get("locale")!.split(",") : ["en", "de"]) as Language[];
   const report: Record<string, unknown>[] = [];
@@ -596,21 +759,18 @@ async function run(origin: URL, reportRoot = output): Promise<boolean> {
   try {
     for (const language of languages) {
       for (const id of only) {
-        const options = { locale: language === "de" ? "de-DE" : "en-US", viewport: { width: 1600, height: 1000 }, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] };
-        const context: BrowserContext = await browser.newContext(options);
+        const context: BrowserContext = await browser.newContext(flowBrowserContextOptions(language));
         await context.addInitScript(() => performance.setResourceTimingBufferSize(2000));
         const page = await context.newPage();
-        const requestFailures = watchSiteRequests(page, origin);
-        const errors: string[] = [];
-        page.on("pageerror", (error) => errors.push(error.message));
-        page.on("console", (message) => void (message.type() === "error" && errors.push(message.text())));
+        const requestFailures = watchSiteRequests(page, origin, release);
+        const errors = watchPageErrors(page);
         const entry: Record<string, unknown> = { case: id, language, errors, requestFailures };
         const started = Date.now();
         try {
           const flow = new Flow(page, texts(language));
-          await flow.open(origin);
+          await flow.open(acceptanceEntry(origin, id), id !== fixture.firstVisit.case);
           entry.opening = await openingMetrics(page);
-          await cases[id]!(flow, origin, (key, value) => (entry[key] = value));
+          await cases[id]!(flow, origin, (key, value) => (entry[key] = value), release);
           if (errors.length || requestFailures.length) throw new Error(`the page reported ${errors.length} application error(s) and ${requestFailures.length} site request failure(s)`);
           entry.status = "passed";
         } catch (error) {
@@ -647,12 +807,14 @@ async function acceptCandidate(folder: string): Promise<boolean> {
   const reportRoot = await mkdtemp(join(output, `release-${checked.release}-`));
   const acceptedFile = join(reportRoot, "accepted-candidate.json");
   const temporary = `${acceptedFile}.new`;
-  const server = await serveFlowSiteV1(candidate, 0, new Map(checked.files.map(({ path, sha256 }) => [path, sha256])));
+  const files = new Map(checked.files.map(({ path, sha256 }) => [path, sha256]));
+  const server = await serveFlowSiteV1(candidate, 0, files);
   try {
+    const componentDescriptors = await admitCandidateComponents(server.origin, checked.release, files);
     server.origin.searchParams.set("example", "demo");
-    if (!await run(server.origin, reportRoot)) return false;
+    if (!await run(server.origin, reportRoot, checked.release)) return false;
     if (await receiptHash() !== receiptSha256) throw new Error("The publication receipt changed during browser acceptance");
-    await writeFile(temporary, JSON.stringify({ candidate, release: checked.release, receiptSha256, languages: ["en", "de"], cases: Object.keys(cases) }, null, 2) + "\n");
+    await writeFile(temporary, JSON.stringify({ candidate, release: checked.release, receiptSha256, languages: ["en", "de"], componentDescriptors, cases: Object.keys(cases) }, null, 2) + "\n");
     await rename(temporary, acceptedFile);
     console.log(`Accepted release ${checked.release} with receipt ${receiptSha256} in ${acceptedFile}`);
     return true;
@@ -677,6 +839,16 @@ async function dryRun(): Promise<boolean> {
   for (const label of [fixture.preview.surface, ...Object.values(fixture.preview.labels).flatMap(Object.values)]) {
     if (!previewSources.includes(JSON.stringify(label))) failures.push(`preview label ${label}`);
   }
+  const assembly = await readFile(join(previewRoot, "../../../../🚀️app-assembly/🦀️.rs"), "utf8");
+  const vocabulary = await readFile(join(previewRoot, "../../../../🧱️editor-vocabulary/🦀️.rs"), "utf8");
+  if (!vocabulary.includes(`FLOW_GRAPH_NODE_TARGET_PREFIX: &str = ${JSON.stringify(fixture.preview.nodeTargetPrefix)}`)) failures.push("preview node target prefix");
+  for (const language of ["en", "de"] as const) {
+    const text = texts(language);
+    if (!previewSources.includes(JSON.stringify(text.previewLater))) failures.push(`pager label ${language}`);
+    for (const label of [text.exportGraph, text.importGraph]) if (!assembly.includes(JSON.stringify(label))) failures.push(`graph command ${label}`);
+  }
+  const large = largePreviewGraph({ graph: { nodes: [{ id: { value: "seed" }, position: { x: 0, y: 0 } }], edges: [] } }, "seed", 151);
+  expect(new Set(large.graph.nodes.map(({ id }) => id.value)).size).toBe(151);
   const own = await readFile(import.meta.path, "utf8");
   for (const [, operator] of own.matchAll(/insert\("((?:math|list|logic|text)\.\w+)"\)/g)) if (!operators[operator!]) failures.push(`operator ${operator}`);
   for (const [, operator, channel] of own.matchAll(/channel\("([\w.]+)", "(\w+)"\)/g)) if (!operators[operator!]?.channels[channel!]) failures.push(`channel ${operator}.${channel}`);
@@ -697,26 +869,44 @@ async function dryRun(): Promise<boolean> {
       <div data-surface-id="${fixture.preview.surface}" aria-label="${fixture.preview.labels["en-US"].drawing}"><canvas></canvas></div>
       <div data-surface-id="${fixture.preview.surface}" aria-label="${fixture.preview.labels["en-US"].geometry}"
         data-instances-json='[{"id":"drawing@output#0","meshId":"wire","selected":true},{"id":"box@output#0","meshId":"mesh","selected":true},{"id":"other@output#0","meshId":"mesh","selected":false},{"id":"pending@output#0","meshId":"pending","selected":true}]'
-        data-meshes-json='[{"id":"wire","data":{"edgePositions":[0,0,0,1,1,0]}},{"id":"mesh","data":{"positions":[0,0,0,1,0,0,0,1,0],"indices":[0,1,2]}},{"id":"pending","data":{}}]'><canvas></canvas></div>`);
+        data-meshes-json='[{"id":"wire","data":{"edgePositions":[0,0,0,1,1,0]}},{"id":"mesh","data":{"positions":[0,0,0,1,0,0,0,1,0],"indices":[0,1,2]}},{"id":"pending","data":{}}]'>
+        <canvas></canvas><ul role="listbox" aria-label="${fixture.preview.labels["en-US"].outline}">
+          <li role="option" data-outline-target="${fixture.preview.nodeTargetPrefix}drawing">Ellipse</li>
+          <li role="option" data-outline-target="${fixture.preview.nodeTargetPrefix}box">Box</li>
+        </ul></div>`);
     const flow = new Flow(page, texts("en"));
     await flow.shows("n", 34.5);
     expect((await flow.added({ widgets: [], synapses: [] })).map((widget) => widget.id)).toEqual(["n"]);
     expect(await flow.values("n")).not.toContain(2);
     await flow.preview("drawing");
-    expect(await flow.previewedNodes(await flow.preview("geometry"))).toEqual(["drawing", "box"]);
+    const geometry = await flow.preview("geometry");
+    expect(await flow.previewedNodes(geometry)).toEqual(["drawing", "box"]);
+    await expect(geometry.locator(`[data-outline-target=${JSON.stringify(previewNodeTarget("drawing"))}]`)).toHaveText("Ellipse");
+    for (const edit of fixture.archive.connectionEdits) await setFlowNetwork(page, edit.online);
+    const { case: firstVisit, operator, input } = fixture.firstVisit;
+    expect(cases[firstVisit]).toBeDefined();
+    expect(operators[operator]?.channels[input]).toBeDefined();
+    const example = new URL(fixture.firstVisit.exampleUrl);
+    expect(acceptanceEntry(example, fixture.firstVisit.case).href).toBe(fixture.firstVisit.publicUrl);
+    expect(acceptanceEntry(example, "warm-open").href).toBe(fixture.firstVisit.exampleUrl);
+    expect(example.href).toBe(fixture.firstVisit.exampleUrl);
     const site = new URL("https://flow.test");
-    const requests = watchSiteRequests(page, site);
+    const requests = watchSiteRequests(page, site, "fixture-release");
     await page.route(`${site.origin}/**`, async (route) => {
       switch (new URL(route.request().url()).pathname) {
         case "/offline": return route.abort("failed");
         case "/cancelled": return route.abort("aborted");
         case "/unavailable": return route.fulfill({ status: 503 });
+        case "/r/fixture-release/denied.wasm": return route.fulfill({ status: 403 });
+        case "/r/fixture-release/missing.js":
+        case "/r/other/missing.js":
+        case "/semio-backbone": return route.fulfill({ status: 404 });
         default: return route.fulfill({ body: "Flow" });
       }
     });
     await page.goto(site.href);
-    await page.evaluate(async () => { await Promise.allSettled(["/cancelled", "/offline", "/unavailable"].map((path) => fetch(path))); });
-    await expect.poll(() => requests.toSorted()).toEqual(["503 /unavailable", "net::ERR_FAILED /offline"]);
+    await page.evaluate(async () => { await Promise.allSettled(["/cancelled", "/offline", "/unavailable", "/r/fixture-release/missing.js", "/r/fixture-release/denied.wasm", "/r/other/missing.js", "/semio-backbone"].map((path) => fetch(path))); });
+    await expect.poll(() => requests.toSorted()).toEqual(["403 /r/fixture-release/denied.wasm", "404 /r/fixture-release/missing.js", "503 /unavailable", "net::ERR_FAILED /offline"]);
     const opening = await openingMetrics(page);
     expect(opening.navigationToGraphReadyMs).toBeGreaterThan(0);
     expect(opening.sameOriginRequests).toBeGreaterThan(0);

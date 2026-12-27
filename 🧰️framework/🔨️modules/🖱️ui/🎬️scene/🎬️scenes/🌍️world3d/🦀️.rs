@@ -114,6 +114,10 @@ pub struct World3dScene {
     pub chunking_json: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub environment_json: Option<String>,
+    /// 🎞️ The rig of the shown scene as JSON text: node hierarchy, skins, instance bindings, animation clips, lights and cameras,
+    /// sampled by the renderer at display rate. A renderer without playback ignores the lane and shows the rest pose the instances carry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rig_json: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frame_json: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -186,6 +190,7 @@ scene_pack_wire!(World3dScenePack, World3dScene {
     presentation_json: Option<String>,
     chunking_json: Option<String>,
     environment_json: Option<String>,
+    rig_json: Option<String>,
     frame_json: Option<String>,
     fit_json: Option<String>,
     terrain_json: Option<String>,
@@ -282,6 +287,7 @@ impl World3dScene {
             presentation_json: None,
             chunking_json: None,
             environment_json: None,
+            rig_json: None,
             frame_json: None,
             fit_json: None,
             terrain_json: None,
@@ -321,6 +327,7 @@ impl ToValue for World3dScene {
         value_push_option(&mut entries, "presentationJson", &self.presentation_json);
         value_push_option(&mut entries, "chunkingJson", &self.chunking_json);
         value_push_option(&mut entries, "environmentJson", &self.environment_json);
+        value_push_option(&mut entries, "rigJson", &self.rig_json);
         value_push_option(&mut entries, "frameJson", &self.frame_json);
         value_push_option(&mut entries, "fitJson", &self.fit_json);
         value_push_option(&mut entries, "terrainJson", &self.terrain_json);
@@ -361,6 +368,7 @@ impl FromValue for World3dScene {
             presentation_json: value_decode_option(&entries, "presentationJson")?,
             chunking_json: value_decode_option(&entries, "chunkingJson")?,
             environment_json: value_decode_option(&entries, "environmentJson")?,
+            rig_json: value_decode_option(&entries, "rigJson")?,
             frame_json: value_decode_option(&entries, "frameJson")?,
             fit_json: value_decode_option(&entries, "fitJson")?,
             terrain_json: value_decode_option(&entries, "terrainJson")?,
@@ -411,6 +419,7 @@ pub enum World3dSceneLane {
     Presentation,
     Chunking,
     Environment,
+    Rig,
     Frame,
     Fit,
     Terrain,
@@ -429,7 +438,7 @@ pub enum World3dSceneLane {
 pub const WORLD3D_SCENE_LANE_KEY_PREFIX: &str = "framework.scene.world3d.";
 
 /// 🔤️ Wire name of each [`World3dSceneLane`], in `World3dSceneLane::ALL` order.
-pub const WORLD3D_SCENE_LANE_NAMES: [&str; 27] = [
+pub const WORLD3D_SCENE_LANE_NAMES: [&str; 28] = [
     "meshes",
     "instances",
     "instancesDelta",
@@ -446,6 +455,7 @@ pub const WORLD3D_SCENE_LANE_NAMES: [&str; 27] = [
     "presentation",
     "chunking",
     "environment",
+    "rig",
     "frame",
     "fit",
     "terrain",
@@ -460,7 +470,7 @@ pub const WORLD3D_SCENE_LANE_NAMES: [&str; 27] = [
 ];
 
 /// 📋️ [`World3dScene`] field each lane carries, spelled as its serialized (camelCase) name.
-pub const WORLD3D_SCENE_LANE_FIELDS: [&str; 27] = [
+pub const WORLD3D_SCENE_LANE_FIELDS: [&str; 28] = [
     "meshesJson",
     "instancesJson",
     "instancesDeltaJson",
@@ -477,6 +487,7 @@ pub const WORLD3D_SCENE_LANE_FIELDS: [&str; 27] = [
     "presentationJson",
     "chunkingJson",
     "environmentJson",
+    "rigJson",
     "frameJson",
     "fitJson",
     "terrainJson",
@@ -492,7 +503,7 @@ pub const WORLD3D_SCENE_LANE_FIELDS: [&str; 27] = [
 
 /// 🗝️ Reserved carrier key of each lane — `WORLD3D_SCENE_LANE_KEY_PREFIX` + its name, spelled out
 /// so the constant is greppable and pinnable rather than assembled at runtime.
-pub const WORLD3D_SCENE_LANE_BODY_KEYS: [&str; 27] = [
+pub const WORLD3D_SCENE_LANE_BODY_KEYS: [&str; 28] = [
     "framework.scene.world3d.meshes",
     "framework.scene.world3d.instances",
     "framework.scene.world3d.instancesDelta",
@@ -509,6 +520,7 @@ pub const WORLD3D_SCENE_LANE_BODY_KEYS: [&str; 27] = [
     "framework.scene.world3d.presentation",
     "framework.scene.world3d.chunking",
     "framework.scene.world3d.environment",
+    "framework.scene.world3d.rig",
     "framework.scene.world3d.frame",
     "framework.scene.world3d.fit",
     "framework.scene.world3d.terrain",
@@ -525,13 +537,13 @@ pub const WORLD3D_SCENE_LANE_BODY_KEYS: [&str; 27] = [
 /// ❓️ Whether each lane's [`World3dScene`] field is an `Option<String>` (`true`) rather than a plain
 /// required `String` (`false`). A required lane always publishes — its empty payload is still a lane
 /// — while an absent optional lane publishes no carrier at all.
-pub const WORLD3D_SCENE_LANE_OPTIONAL: [bool; 27] = [false, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
+pub const WORLD3D_SCENE_LANE_OPTIONAL: [bool; 28] = [false, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
 
 /// 🫧️ Whether each lane is an OVERLAY lane (`true`): ephemeral local state with no spine manifest entry, carried as a self-describing [`semio_ui_scene_doc::scene_overlay_wire`] text. Only the selection is.
-pub const WORLD3D_SCENE_LANE_OVERLAY: [bool; 27] = [false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false];
+pub const WORLD3D_SCENE_LANE_OVERLAY: [bool; 28] = [false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false];
 
 impl World3dSceneLane {
-    pub const ALL: [Self; 27] = [
+    pub const ALL: [Self; 28] = [
         Self::Meshes,
         Self::Instances,
         Self::InstancesDelta,
@@ -548,6 +560,7 @@ impl World3dSceneLane {
         Self::Presentation,
         Self::Chunking,
         Self::Environment,
+        Self::Rig,
         Self::Frame,
         Self::Fit,
         Self::Terrain,
@@ -616,6 +629,7 @@ impl World3dSceneLane {
             Self::Presentation => scene.presentation_json.take(),
             Self::Chunking => scene.chunking_json.take(),
             Self::Environment => scene.environment_json.take(),
+            Self::Rig => scene.rig_json.take(),
             Self::Frame => scene.frame_json.take(),
             Self::Fit => scene.fit_json.take(),
             Self::Terrain => scene.terrain_json.take(),
@@ -651,6 +665,7 @@ impl World3dSceneLane {
             Self::Presentation => scene.presentation_json = Some(payload),
             Self::Chunking => scene.chunking_json = Some(payload),
             Self::Environment => scene.environment_json = Some(payload),
+            Self::Rig => scene.rig_json = Some(payload),
             Self::Frame => scene.frame_json = Some(payload),
             Self::Fit => scene.fit_json = Some(payload),
             Self::Terrain => scene.terrain_json = Some(payload),

@@ -60,14 +60,14 @@ export type TargetAskV1<F>=Readonly<{targets:readonly string[];batch?:string;sig
 
 /** 🎯️ Asks the graph service for a command's targets as separate plans of one batch (at most `maximumConcurrent` at once) and merges the answers into the combined plan; a plan that fails ends the others at once and its error (the one of the first failing target) is thrown unchanged, a cancellation reaches every plan, progress of the plans is passed on once per distinct line, and answers that disagree (a hand-over in between, an edit) are replaced by the combined request. A command that is not split is one combined ask.
  * @see ./🧪️tests/🟦️.ts */
-export async function requestPerTargetPlansV1<R extends PlanAnswerV1,F extends Readonly<{phase?:string;message?:Readonly<Record<string,string>>}>>(input:Readonly<{targets:readonly string[];ask:(request:TargetAskV1<F>)=>Promise<R>;signal?:AbortSignal;onProgress?:(frame:F)=>void;notice?:(line:string)=>void;maximumConcurrent?:number;batch?:string}>):Promise<R>{
+export async function requestPerTargetPlansV1<R extends PlanAnswerV1,F extends Readonly<{phase?:string;observed?:boolean;message?:Readonly<Record<string,string>>}>>(input:Readonly<{targets:readonly string[];ask:(request:TargetAskV1<F>)=>Promise<R>;signal?:AbortSignal;onProgress?:(frame:F)=>void;notice?:(line:string)=>void;maximumConcurrent?:number;batch?:string}>):Promise<R>{
  const split=splitTargetsV1(input.targets),onProgress=input.onProgress??(()=>undefined),notice=input.notice??(()=>undefined);
  const combined=(signal:AbortSignal):Promise<R>=>input.ask({targets:input.targets,signal,onProgress});
  if(split===undefined){const controller=new AbortController(),stop=():void=>controller.abort(input.signal?.reason);if(input.signal?.aborted)stop();input.signal?.addEventListener("abort",stop,{once:true});try{return await combined(controller.signal);}finally{input.signal?.removeEventListener("abort",stop);}}
  const batch=input.batch??newBatchTokenV1(),controller=new AbortController(),stop=():void=>controller.abort(input.signal?.reason);
  if(input.signal?.aborted)stop();else input.signal?.addEventListener("abort",stop,{once:true});
  const said=new Map<string,string>(),answers:(R|undefined)[]=split.map(()=>undefined),failures:{at:number;error:unknown}[]=[];
- const forward=(frame:F):void=>{const line=JSON.stringify(frame.message??null),phase=frame.phase??"";if(said.get(phase)===line)return;said.set(phase,line);onProgress(frame);};
+ const forward=(frame:F):void=>{const line=JSON.stringify(frame.message??null),phase=frame.phase??"";if(frame.observed!==true&&said.get(phase)===line)return;said.set(phase,line);onProgress(frame);};
  notice(perTargetTextV1("split",{targets:split.length}));
  let next=0;
  const worker=async():Promise<void>=>{

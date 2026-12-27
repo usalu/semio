@@ -196,6 +196,17 @@ impl ActionArgDef {
         vec![types, bytes]
     }
 
+    /// 🧺️ A [`ActionArgDef::file_drop`] port whose command takes all accepted files of one drop together, within a byte limit for the whole set.
+    /// `documents` names the accepted types of which it opens one per set.
+    pub fn file_drop_set(accept: &[&str], documents: &[&str], maximum_bytes: u32, maximum_set_bytes: u32) -> Vec<Self> {
+        let set = Self::with_schema("fileDropSet", LocalizedLabel::native("Dropped set byte limit", "Größengrenze eines abgelegten Dateisatzes"), ArgSchema::number(None, Some(f64::from(maximum_set_bytes)), None, true));
+        let options = documents.iter().map(|entry| ActionArgOption::new(*entry, LocalizedLabel::native(entry, entry))).collect();
+        let choice = Self::select("fileDropSetDocuments", LocalizedLabel::native("Dropped document type", "Typ eines abgelegten Dokuments"), options);
+        let mut args = Self::file_drop(accept, maximum_bytes);
+        args.extend([set.hidden(), choice.hidden()]);
+        args
+    }
+
     /// 📄️ A [`ActionArgDef::file_drop`] port whose command takes the text of the dropped file instead of a data URL.
     pub fn file_drop_text(accept: &[&str], maximum_bytes: u32) -> Vec<Self> {
         let mut text = Self::toggle("fileDropText", LocalizedLabel::native("Dropped file read as text", "Abgelegte Datei als Text lesen"));
@@ -377,5 +388,13 @@ mod media_clipboard_tests {
             assert_eq!(port.takes(file["name"].as_str().unwrap(), file["mime"].as_str().unwrap()), file["taken"].as_bool().unwrap(), "{file}");
         }
         assert_eq!(FileDropPort::declared("importModel", &args[..1]), None);
+        let maximum_set = u32::try_from(fixture["maximumSetBytes"].as_u64().expect("set limit")).expect("u32");
+        let set = ActionArgDef::file_drop_set(&accept, &accept[..1], maximum, maximum_set);
+        assert_eq!(set[..2], args[..]);
+        assert_eq!(set[2..].iter().map(|arg| arg.id.as_str()).collect::<Vec<_>>(), [fixture["setArg"].as_str().unwrap(), fixture["setDocumentsArg"].as_str().unwrap()]);
+        assert!(set.iter().all(|arg| !arg.required && arg.presentation == Some(ArgPresentation::Hidden)));
+        assert!(matches!(&set[3].schema, ArgSchema::String { options, .. } if options.iter().map(|option| option.value.as_str()).eq([accept[0]])));
+        assert!(matches!(set[2].schema, ArgSchema::Number { max: Some(limit), .. } if limit == f64::from(maximum_set)));
+        assert_eq!(FileDropPort::declared("importModel", &set), Some(port));
     }
 }

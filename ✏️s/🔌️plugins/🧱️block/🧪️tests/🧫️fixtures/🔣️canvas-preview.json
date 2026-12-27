@@ -1,0 +1,33 @@
+{
+  "name": "Beam",
+  "radius": 42,
+  "color": "#336699",
+  "camera": {
+    "x": 7,
+    "y": 0,
+    "zoom": 2
+  },
+  "handle": {
+    "id": "h1",
+    "kind": "k1",
+    "color": "#ff0000",
+    "angle": 3.141592653589793,
+    "radius": 2
+  },
+  "expected": {
+    "bodyWidth": 84,
+    "bodyColor": [
+      0.2,
+      0.4,
+      0.6,
+      1
+    ],
+    "handleX": -6,
+    "handleColor": [
+      1,
+      0,
+      0,
+      1
+    ]
+  }
+}

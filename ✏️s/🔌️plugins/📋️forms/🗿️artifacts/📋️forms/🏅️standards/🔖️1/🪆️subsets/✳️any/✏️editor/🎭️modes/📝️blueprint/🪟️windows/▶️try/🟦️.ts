@@ -9,6 +9,8 @@ export interface FormsTryViewModel {
   bodyKey: "forms.play.try";
   currentStepIndex: number;
   tryValues: Record<string, string[]>;
+  viewValues: Record<string, string[]>;
+  notice: { questionId: string; code: string; limit: string } | null;
 }
 
 export const FORMS_PLAY_TRY_WINDOW_KIND_ID = "forms-try" as const;

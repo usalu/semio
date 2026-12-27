@@ -102,3 +102,26 @@ fn verified_canvas_manifest_moves_raster_sources_and_refuses_overlays() {
         assert_eq!(source.as_deref(), Some(if accepted { prior } else { payload }));
     }
 }
+
+#[test]
+fn verified_world3d_layers_return_their_displaced_json() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️scene-handoff.json")).unwrap();
+    let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 2 * std::mem::size_of::<String>(), maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+    for row in fixture["world3d"].as_array().unwrap() {
+        let lane = ui_scene::World3dSceneLane::from_name(row["lane"].as_str().unwrap()).unwrap();
+        let prior = row["prior"].as_str().unwrap();
+        let payload = row["payload"].as_str().unwrap();
+        let mut node = node();
+        let scene = node.world_3d.as_mut().unwrap();
+        assert!(lane.put(scene, prior.into()));
+        let hash = ui_scene::scene_lane_hash(payload);
+        scene.lanes.push(ui_scene::SceneLaneRef { lane: lane.name().into(), bytes: payload.len() as u32, hash: hash.clone() });
+        let mut source = Some(payload.to_owned());
+        let original = source.as_ref().unwrap().as_ptr();
+        assert!(handoff_verified_world3d_lane_digest(&mut node, lane, payload.len(), u64::from_str_radix(&hash, 16).unwrap(), &mut source, grant).is_some());
+        assert_eq!(source.as_deref(), Some(prior));
+        let current = lane.take(node.world_3d.as_mut().unwrap()).unwrap();
+        assert_eq!(current.as_ptr(), original);
+        assert_eq!(current, payload);
+    }
+}

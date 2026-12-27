@@ -1,6 +1,6 @@
 import {appendFileSync,closeSync,existsSync,fsyncSync,mkdirSync,openSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {basename,dirname,join} from "node:path";
-import {setPlanV1,setVerdictV1,SET_POLICY_V1,type SetVerdictV1} from "../../🎣️tiers/🟦️.ts";
+import {openSetRecordV1,setPlanV1,setVerdictV1,SET_POLICY_V1,type OpenSetV1,type SetVerdictV1} from "../../🎣️tiers/🟦️.ts";
 import type {FleetEventV1} from "../../📒️journal/🟦️.ts";
 
 /** 🧳️ One member of a change set as the fold saw it: the path, the hlc of its event and the content it puts (`null` for a delete). */
@@ -107,4 +107,41 @@ export function markSetsV1(events:readonly FleetEventV1[],policy=SET_POLICY_V1):
  const mark=new Map<string,{id:string;size:number}>();
  for(const set of plan.sets){const id=by.get(set[0]!)!.hlc;for(const path of set)mark.set(path,{id,size:set.length});}
  return events.map(event=>mark.has(event.path)?{...event,set:mark.get(event.path)!}:event);
+}
+
+const openSetFile=(storeRoot:string,originId:string):string=>join(storeRoot,"v1","origins",originId,"open-set.json");
+
+/** 🧳️ The record of the set `originId` publishes in more than one batch, when one is there and readable. */
+export function readOpenSetV1(storeRoot:string,originId:string):OpenSetV1|undefined{
+ try{return JSON.parse(readFileSync(openSetFile(storeRoot,originId),"utf8")) as OpenSetV1;}catch{return undefined;}
+}
+
+function writeOpenSetV1(storeRoot:string,originId:string,record:OpenSetV1):void{
+ const file=openSetFile(storeRoot,originId),temporary=`${file}.${process.pid}.tmp`;
+ mkdirSync(dirname(file),{recursive:true});
+ writeFileSync(temporary,JSON.stringify(record));
+ renameSync(temporary,file);
+}
+
+/** 🧳️ Appends one batch under the record of its set: the record names the batch before `append` makes it visible, and is marked complete once nothing is left to look at. */
+export async function keepOpenSetV1<T>(storeRoot:string,originId:string,events:readonly FleetEventV1[],waiting:readonly string[],held:readonly string[],differs:(path:string)=>boolean,append:()=>Promise<T>):Promise<T|undefined>{
+ const record=openSetRecordV1(readOpenSetV1(storeRoot,originId),events.map(event=>[event.hlc,event.path] as const),waiting,held,differs);
+ if(record!==undefined)writeOpenSetV1(storeRoot,originId,record);
+ const appended=events.length>0?await append():undefined;
+ if(record!==undefined&&record.planned.length===0)writeOpenSetV1(storeRoot,originId,{...record,complete:true});
+ return appended;
+}
+
+const releasedFile=(worktree:string):string=>join(worktree,".cache","f","released-sets.jsonl");
+
+/** 🔓️ How many members of the set `id` of `originId` a person released by hand on this machine. */
+export function releasedOfSetV1(worktree:string,originId:string,id:string):number{
+ if(!existsSync(releasedFile(worktree)))return 0;
+ return readFileSync(releasedFile(worktree),"utf8").split("\n").filter(line=>line!=="").map(line=>JSON.parse(line) as {origin:string;id:string;count:number}).filter(row=>row.origin===originId&&row.id===id).reduce((most,row)=>Math.max(most,row.count),0);
+}
+
+/** 🔓️ Releases the first `count` members of an incomplete set on this machine. */
+export function releaseSetV1(worktree:string,originId:string,id:string,count:number,nowMs:number):void{
+ mkdirSync(dirname(releasedFile(worktree)),{recursive:true});
+ appendFileSync(releasedFile(worktree),`${JSON.stringify({version:1,origin:originId,id,count,atMs:nowMs})}\n`);
 }

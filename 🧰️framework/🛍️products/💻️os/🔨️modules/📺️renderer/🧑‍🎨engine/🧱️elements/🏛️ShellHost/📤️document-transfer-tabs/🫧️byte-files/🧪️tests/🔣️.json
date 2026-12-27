@@ -1,0 +1,19 @@
+{
+  "attachment": {
+    "root": "19301db3dd3ce2bc7539ca7d09df799ec4b8a793034c12cd39377ecf3909ff52",
+    "byteSize": 6,
+    "text": "bridge"
+  },
+  "differentAttachment": {
+    "root": "e8266a1e9a0cf600de7a25b4721f48a98c4cfce72253bf705f896cf5b9acd412",
+    "byteSize": 6,
+    "text": "forest"
+  },
+  "expectedProgress": [[6, 6]],
+  "failures": [
+    { "name": "missing", "attachment": "none", "reason": "archive-byte-files.roster-mismatch", "pins": 0, "releases": 0 },
+    { "name": "extra", "attachment": "extra", "reason": "archive-byte-files.roster-mismatch", "pins": 0, "releases": 0 },
+    { "name": "wrong size", "attachment": "short", "reason": "archive-byte-files.roster-mismatch", "pins": 0, "releases": 0 },
+    { "name": "corrupt", "attachment": "different", "reason": "archive-byte-files.digest-mismatch", "pins": 1, "releases": 1 }
+  ]
+}

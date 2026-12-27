@@ -153,6 +153,14 @@ pub mod standard_v1;
 //#endregion 🪢️TaxonomyMounts
 
 #[cfg(test)]
+#[path = "🧪️tests/🧊️first-release/🦀️.rs"]
+mod first_release_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🏋️history-length/🦀️.rs"]
+mod history_length_bench;
+
+#[cfg(test)]
 mod io_descriptor_tests {
     /// 🧪️ Native registration and both client oracles share one neutral descriptor fixture.
     #[test]

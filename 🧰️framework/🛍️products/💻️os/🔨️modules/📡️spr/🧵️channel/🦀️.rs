@@ -25,7 +25,7 @@ pub use reply_prefix::{AppFrameReplyPrefix,app_frame_reply_prefix};
 /// `AppFrame::Welcome` handshake entirely — lifecycle now arrives through the reactor ABI's
 /// `Event::InstanceOpen`/`InstanceClose`, so this constant is no longer carried on the wire by any
 /// frame; it exists purely as the drift guard the tests below assert against.
-pub const CHANNEL_VERSION: u32 = 27;
+pub const CHANNEL_VERSION: u32 = 28;
 //#endregion 🔖️Version
 
 //#region 🔖️ChannelHandshake

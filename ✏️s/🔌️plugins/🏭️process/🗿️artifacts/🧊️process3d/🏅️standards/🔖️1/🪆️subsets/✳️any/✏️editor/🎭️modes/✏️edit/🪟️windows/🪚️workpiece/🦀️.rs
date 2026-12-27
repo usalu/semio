@@ -920,7 +920,7 @@ pub fn engagement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active
         input: Some(WindowEngagementInput {
             id: Some("process3d-engagement".into()),
             value: Some(config.engagement_input.clone()),
-            placeholder: Some("back, forward, all".into()),
+            placeholder: Some(labels.engagement_hint.into()),
             disabled: None,
             on_change: Some(process3d_window_action("engagementInput", None)),
             on_submit: Some(process3d_window_action("engagementSubmit", None)),

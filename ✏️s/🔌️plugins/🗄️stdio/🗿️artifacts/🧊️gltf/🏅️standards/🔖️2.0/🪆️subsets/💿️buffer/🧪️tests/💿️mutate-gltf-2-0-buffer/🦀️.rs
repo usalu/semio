@@ -125,7 +125,7 @@ mod subject {
     fn apply_kind(before: &GltfSnapshot, kind: &str, params: &Json) -> Result<GltfSnapshot, String> {
         match kind {
             "create-buffer" => apply_gltf_mutation(before, &create_buffer::mutation(create_buffer::GltfCreateBufferPayload { position: num(params, "position")?, bytes: bytes(params, "bytes")?, buffer: None })),
-            "create-buffer-view" => apply_gltf_mutation(before, &create_buffer_view::mutation(create_buffer_view::GltfCreateBufferViewPayload { position: num(params, "position")?, buffer: num(params, "buffer")?, byte_offset: num(params, "byteOffset")?, byte_length: num(params, "byteLength")?, buffer_view: None })),
+            "create-buffer-view" => apply_gltf_mutation(before, &create_buffer_view::mutation(create_buffer_view::GltfCreateBufferViewPayload { restoring: false, position: num(params, "position")?, buffer: num(params, "buffer")?, byte_offset: num(params, "byteOffset")?, byte_length: num(params, "byteLength")?, buffer_view: None })),
             "delete-buffer" => apply_gltf_mutation(before, &delete_buffer::mutation(delete_buffer::GltfDeleteBufferPayload { index: num(params, "index")? })),
             "delete-buffer-view" => apply_gltf_mutation(before, &delete_buffer_view::mutation(delete_buffer_view::GltfDeleteBufferViewPayload { index: num(params, "index")? })),
             "move-buffer" => apply_gltf_mutation(before, &move_buffer::mutation(move_buffer::GltfMoveBufferPayload { index: num(params, "index")?, position: num(params, "position")? })),

@@ -83,6 +83,10 @@
           }
         }
       }
+    },
+    "staticLocalStorage": {
+      "type": "boolean",
+      "description": "Serve backbone and blob storage locally in the browser for a static site."
     }
   },
   "$defs": {
@@ -199,5 +203,19 @@
   "x-semio-host-limits": {
     "maxFileBytes": 100000000,
     "maxTotalBytes": 1000000000
+  },
+  "not": {
+    "properties": {
+      "staticLocalStorage": {
+        "const": true
+      },
+      "releaseAssets": {
+        "const": true
+      }
+    },
+    "required": [
+      "staticLocalStorage",
+      "releaseAssets"
+    ]
   }
 }

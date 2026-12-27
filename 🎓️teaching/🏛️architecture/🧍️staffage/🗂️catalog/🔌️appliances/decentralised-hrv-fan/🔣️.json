@@ -6311,7 +6311,7 @@
             "material": "abs-plastic",
             "role": "body",
             "tone": 0.6,
-            "size": [0.04, 0.164, 0.02],
+            "size": [0.075, 0.164, 0.075],
             "transform": {
               "translation": [0, 0, -0.055]
             }
@@ -6323,47 +6323,20 @@
             "material": "abs-plastic",
             "role": "body",
             "tone": 0.6,
-            "profile": [[-0.073, 0.0], [-0.073, 0.03], [-0.045, 0.03], [-0.045, 0.0]],
+            "profile": [[-0.09, 0], [-0.09, 0.0375], [-0.015, 0.0375], [-0.015, 0]],
             "axis": [0, 0, 1],
             "origin": [0.0, 0.0, 0.0]
           },
           {
             "id": "blade-1",
-            "kind": "loft",
             "bone": "rotor",
             "material": "abs-plastic",
             "role": "body",
             "tone": 0.82,
-            "sections": [
-              {
-                "at": [0.023383, 0.0135, -0.088],
-                "rx": 0.017,
-                "ry": 0.002,
-                "exponent": 2,
-                "rotation": [0.147685, 0.691512, 0.473655, 0.525025]
-              },
-              {
-                "at": [0.043301, 0.025, -0.088],
-                "rx": 0.025,
-                "ry": 0.0015,
-                "exponent": 2,
-                "rotation": [0.188399, 0.681547, 0.503932, 0.496037]
-              },
-              {
-                "at": [0.05889, 0.034, -0.088],
-                "rx": 0.03,
-                "ry": 0.0015,
-                "exponent": 2,
-                "rotation": [0.218508, 0.672499, 0.525483, 0.473147]
-              }
-            ],
-            "capStart": true,
-            "capEnd": true,
-            "repeat": {
-              "count": 3,
-              "rotationAxis": [0, 0, 1],
-              "rotationRad": 2.094395
-            }
+            "kind": "revolve",
+            "profile": [[-0.1255, 0], [-0.1255, 0.068], [-0.0505, 0.068], [-0.0505, 0]],
+            "axis": [0, 0, 1],
+            "origin": [0, 0, 0]
           },
           {
             "id": "hub",
@@ -6372,7 +6345,7 @@
             "material": "motor-housing",
             "role": "body",
             "tone": 0.55,
-            "profile": [[-0.103, 0.0], [-0.103, 0.02], [-0.095, 0.03], [-0.073, 0.03], [-0.073, 0.0]],
+            "profile": [[-0.148, 0], [-0.148, 0.025], [-0.128, 0.0375], [-0.073, 0.0375], [-0.073, 0]],
             "axis": [0, 0, 1],
             "origin": [0.0, 0.0, 0.0]
           }
@@ -6493,7 +6466,7 @@
             "material": "abs-plastic",
             "role": "detail",
             "tone": 0.25,
-            "profile": [[-0.078, 0.0], [-0.078, 0.02], [-0.068, 0.02], [-0.068, 0.0]],
+            "profile": [[-0.1105, 0], [-0.1105, 0.0375], [-0.0355, 0.0375], [-0.0355, 0]],
             "axis": [0, 0, 1],
             "origin": [0.0, 0.0, 0.0],
             "member": "rotor",
@@ -6506,7 +6479,7 @@
             "material": "abs-plastic",
             "role": "detail",
             "tone": 0.15,
-            "radii": [0.02, 0.02, 0.02],
+            "radii": [0.0375, 0.0375, 0.0375],
             "transform": {
               "translation": [0, 0, -0.009]
             },
@@ -6550,8 +6523,8 @@
             "de": "Eigenes 1:500-Modell für ein Merkmal von 75 mm, bei dem das ganze Gerät dreieinhalb Merkmale breit ist: eine scharfkantige quadratische Platte von 0,26 m, ein dickes Rohr von 196 mm außen und 160 mm innen für Gehäuse, Hülse und Mantel und die Keramik als Pfropfen von 160 mm mal 100 mm darin. Außen bleibt nichts, was kleiner ist als die Rohrwand."
           },
           {
-            "en": "The impeller is a 60 mm can with a conical nose and three broad blades of 34 to 60 mm chord that end 12 mm inside the bore, so the turning still reads; one bar of 40 mm and a 60 mm boss keep the load path from the can to the tube. Thermal: slab, tube, bar and boss are the casing, plug, blades and can their regions, the outlets are 5 mm patches on the faces of the plug. Structure: the same solids as members, the bearing joint between boss and can, one mass and the two wall screws drawn 40 mm thick.",
-            "de": "Das Laufrad ist ein Becher von 60 mm mit kegeliger Nase und drei breiten Flügeln mit 34 bis 60 mm Sehne, die 12 mm innerhalb der Bohrung enden, sodass die Drehung lesbar bleibt; ein Steg von 40 mm und ein Zapfen von 60 mm halten den Lastpfad vom Becher zum Rohr. Thermik: Platte, Rohr, Steg und Zapfen sind das Gehäuse, Pfropfen, Flügel und Becher ihre Regionen, die Auslässe sind Flächen von 5 mm auf den Stirnseiten des Pfropfens. Tragwerk: dieselben Körper als Stäbe, das Lagergelenk zwischen Zapfen und Becher, eine Masse und die zwei Wandschrauben 40 mm stark gezeichnet."
+            "en": "A 136 mm rotor disk fills the swept blade envelope. A broad bar and boss carry it to the sleeve. Thermal: slab, tube, bar and boss are the casing, plug, blades and can their regions, the outlets are 5 mm patches on the faces of the plug. Structure: the same solids as members, the bearing joint between boss and can, one mass and the two wall screws drawn 40 mm thick.",
+            "de": "Eine Rotorscheibe von 136 mm bildet die Hüllform der Flügel. Ein breiter Steg und Zapfen verbinden sie mit der Hülse. Thermik: Platte, Rohr, Steg und Zapfen sind das Gehäuse, Pfropfen, Flügel und Becher ihre Regionen, die Auslässe sind Flächen von 5 mm auf den Stirnseiten des Pfropfens. Tragwerk: dieselben Körper als Stäbe, das Lagergelenk zwischen Zapfen und Becher, eine Masse und die zwei Wandschrauben 40 mm stark gezeichnet."
           }
         ]
       }

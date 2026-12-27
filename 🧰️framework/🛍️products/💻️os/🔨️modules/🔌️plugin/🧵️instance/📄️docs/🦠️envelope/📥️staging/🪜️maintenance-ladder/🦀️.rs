@@ -4,7 +4,7 @@
 //! in which an empty stage never consumes the call. Every unit quotes its next demand on all axes and spends the caller's
 //! unchanged grant on exactly one owner; the same module drives the envelope-ingress, store-replacement and archive-load
 //! frontiers for both the live rotation and the close ladder.
-use semio_plugin_document_media::{STORE_REPLACEMENT_STAGES, ActiveArtifactStoreReplacementState, ActiveDocumentArchiveLoad, ActiveDocumentArchiveLoadPhase, ActiveDocumentArchiveLoadState, ArtifactEnvelopeDecodeOperationPoll, ArtifactStoreReplacementRefusal, PendingDocumentArchiveMember};
+use semio_plugin_document_media::{STORE_REPLACEMENT_STAGES, ArchiveCopyRoot, ArchiveLoadIntent, ActiveArtifactStoreReplacementState, ActiveDocumentArchiveLoad, ActiveDocumentArchiveLoadPhase, ActiveDocumentArchiveLoadState, ArtifactEnvelopeDecodeOperationPoll, ArtifactStoreReplacementRefusal, PendingDocumentArchiveMember};
 use semio_plugin_decl_app::{ArtifactApp, DOCUMENT_LOAD_FAILED_CODE, DOCUMENT_LOAD_HISTORY_INVALID_CODE, document_load_fault};
 use store::os_store::store_schema::ArtifactEnvelope;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
@@ -288,6 +288,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
         if active.replacement.is_none() && active.paged_parent.as_ref().is_some_and(|parent| !parent.is_command_backing() && !parent.folder_witness_matches((child_composition.document_incarnation, stores.store.generation_now()))) {
             return Err(missing("paged folder archive target changed during admission").into());
         }
+        if active.replacement.is_none() && active.copy_root.as_ref().is_some_and(|root| !root.matches_destination(&stores.store.envelope().id, stores.store.generation_now())) {
+            return Err(missing("archive copy target changed during admission").into());
+        }
         if active.state == ActiveDocumentArchiveLoadState::Pending {
             active.state = ActiveDocumentArchiveLoadState::Running;
             return Ok(PluginLifecycleStep::Progress(item));
@@ -318,12 +321,12 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                             return Err((missing("ready recursive document archive history decoder retained an untransferred owner")).into());
                         }
                         drop(decoder);
-                        active.phase = if active.merge { ActiveDocumentArchiveLoadPhase::MergeParent } else { ActiveDocumentArchiveLoadPhase::DecodeHead };
+                        active.phase = if active.is_merge() { ActiveDocumentArchiveLoadPhase::MergeParent } else { ActiveDocumentArchiveLoadPhase::DecodeHead };
                         Ok(PluginLifecycleStep::Progress(progress))
                     }
                     protocol::RetainedHistorySourceStep::Closed => Err((missing("recursive document archive history decoder closed before its log was ready")).into()),
                     protocol::RetainedHistorySourceStep::Progress | protocol::RetainedHistorySourceStep::Blocked => {
-                        let discovered = if active.merge { 0 } else { progress.copied_items as u64 };
+                        let discovered = if active.is_merge() { 0 } else { progress.copied_items as u64 };
                         active.decoded = active.decoded.saturating_add(progress.copied_items as u64);
                         active.completed = active.completed.saturating_add(discovered);
                         active.total = active.total.saturating_add(discovered);
@@ -334,6 +337,36 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
             ActiveDocumentArchiveLoadPhase::DecodeHead => {
                 if cx.should_yield() || grant.maximum_items == 0 {
                     return Ok(PluginLifecycleStep::Progress(empty));
+                }
+                if active.intent == ArchiveLoadIntent::Copy {
+                    let history = active.decoded_history.as_mut().ok_or_else(|| missing("copy source history is absent"))?;
+                    let target = stores.store.envelope();
+                    let dialect = A::DIALECT;
+                    let valid_source = history.composition.as_ref().is_some_and(|composition| {
+                        composition.owner.is_none() && composition.dialect.as_ref().is_some_and(|(kind, standard, subset)| {
+                            kind == dialect.artifact_kind && standard == dialect.standard.0 && subset == dialect.subset.0
+                        })
+                    });
+                    if !valid_source || target.owner.is_some() || history.schema != A::DOCUMENT_SCHEMA {
+                        return Err(missing("archive copy requires a root with the program's document schema and dialect").into());
+                    }
+                    let destination = target.id.as_str();
+                    let root = ArchiveCopyRoot::new(&history.doc_id, destination, stores.store.generation_now()).ok_or_else(|| missing("archive copy requires distinct bounded document identities"))?;
+                    let progress = RetainedCloneProgress {
+                        copied_items: 1,
+                        copied_bytes: std::mem::size_of::<ArchiveCopyRoot>() + destination.len(),
+                        retained_capacity_bytes: destination.len(),
+                        released_bytes: history.doc_id.capacity(),
+                    };
+                    if grant.maximum_copy_bytes < progress.copied_bytes || grant.maximum_capacity_bytes < progress.retained_capacity_bytes || grant.maximum_release_bytes < progress.released_bytes {
+                        return Ok(PluginLifecycleStep::Progress(empty));
+                    }
+                    cx.consume_retained(progress)?;
+                    cx.consume_fuel(1);
+                    history.doc_id = destination.to_owned();
+                    active.copy_root = Some(root);
+                    active.phase = ActiveDocumentArchiveLoadPhase::HydrateParent;
+                    return Ok(PluginLifecycleStep::Progress(progress));
                 }
                 active.head = verified_history_head::<A::Snapshot>(active.paged_parent.as_ref().and_then(|parent| parent.spr()), active.archive.as_ref().map(|archive| archive.parent_spr.as_slice()));
                 active.phase = ActiveDocumentArchiveLoadPhase::HydrateParent;
@@ -446,7 +479,8 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                             if semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(unit_before,cx.retained_progress())? == empty && work_before == cx.original_work_units_spent() && phase == owner.phase {
                                 return Ok(PluginLifecycleStep::Progress(if spent == empty { empty } else { item }));
                             }
-                            let moved=owner.progress_mark()!=mark;
+                            let carried=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(unit_before,cx.retained_progress())?;
+                            let moved=owner.progress_mark()!=mark||carried.copied_bytes!=0||carried.retained_capacity_bytes!=0||carried.released_bytes!=0;
                             let awaits_new_turn=owner.awaits_new_turn();
                             if cx.now_us().is_some_and(|now|active.idle.observe(owner.progress_mark(),now)) {
                                 return Err(document_load_fault(DOCUMENT_LOAD_FAILED_CODE, format!("document archive parent hydration stood still for 30 s in {:?} while its turns spent fuel: {}", owner.phase, owner.diagnostic())).with_retained_progress(spent).into());
@@ -591,7 +625,22 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
             }
             ActiveDocumentArchiveLoadPhase::AdmitMember => {
                 let handle = active.replacement.ok_or_else(|| missing("recursive document archive replacement handle is absent"))?;
-                let ingress = match active.member.as_mut().ok_or_else(|| missing("recursive document archive active member owner is absent"))?.take_ingress(handle, stores.store.local_actor_id().clone()) {
+                let member = active.member.as_mut().ok_or_else(|| missing("recursive document archive active member owner is absent"))?;
+                let parent = &member.entry.as_ref().ok_or_else(|| missing("recursive archive member entry is absent"))?.owner.parent;
+                let copy_parent = active.copy_root.as_ref().and_then(|root| root.destination_for(&parent.artifact_id));
+                if let Some(destination) = copy_parent {
+                    let dialect = A::DIALECT;
+                    if parent.artifact_kind != dialect.artifact_kind || parent.standard != dialect.standard.0 || parent.subset != dialect.subset.0 {
+                        return Err(missing("owned archive member names a different source root dialect").into());
+                    }
+                    let bytes = 2 * destination.len();
+                    if cx.should_yield() || grant.maximum_items == 0 || grant.maximum_copy_bytes < bytes || grant.maximum_capacity_bytes < bytes {
+                        return Ok(PluginLifecycleStep::Progress(empty));
+                    }
+                    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..empty })?;
+                    cx.consume_fuel(1);
+                }
+                let ingress = match member.take_ingress(handle, stores.store.local_actor_id().clone(), copy_parent) {
                     Ok(ingress) => ingress,
                     Err((fault, ingress)) => {
                         if !ingress.terminal_is_empty() {

@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { Box2, Line3, Vector2, Vector3 } from "three";
 import fixture from "../🧫️fixtures/🔣️.json";
-import { boxDistances, outlineDistance, type Box, type Point } from "../../🟦️";
+import { boxDistances, outlineDistance, type Box, type Point, span } from "../../🟦️";
 
 describe("measuring", () => {
   test("between boxes", () => {
@@ -28,4 +28,12 @@ describe("measuring", () => {
       if (segments.length) expect(line!.length).toBeCloseTo(Math.min(...segments.map((segment) => segment.closestPointToPoint(point, true, new Vector3()).distanceTo(point))), 9);
     }
   });
+});
+
+test("spans match the shared cases", () => {
+  for (const row of fixture.spans) {
+    const measured = span(row.from as [number, number], row.to as [number, number]);
+    const rounded = [measured.length, measured.angle, measured.width, measured.height].map((value) => Math.round(value * 100) / 100);
+    expect(rounded).toEqual([row.length, row.angle, row.width, row.height]);
+  }
 });

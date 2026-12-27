@@ -307,6 +307,7 @@ pub async fn describe_extension() -> Vec<u8> {
     let extension = crate::extension_runtime_lift::extension_manifest().await;
     let package_id = extension.package_id.clone();
     let manifest = PluginManifest {
+        tags: Vec::new(),
         child_slots: Vec::new(),
         plugin_id: extension.extension_id,
         label: extension.label,

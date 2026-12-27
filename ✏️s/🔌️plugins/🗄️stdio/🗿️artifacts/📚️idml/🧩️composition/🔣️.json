@@ -8,7 +8,7 @@
   ],
   "apps": [
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 18,
       "variant": "IdmlEditor",
       "role": "editor",
@@ -21,7 +21,7 @@
       }
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 19,
       "variant": "IdmlViewer",
       "role": "viewer",
@@ -39,7 +39,7 @@
   ],
   "playgrounds": [
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "variant": "stdio-idml",
       "app": "s.stdio.idml@8.0/*#editor",
       "aliases": [
@@ -68,8 +68,10 @@
       "prefix": ""
     }
   ],
+  "runtimeHost": "stdio-documents",
   "nativeFactories": [
     {
+      "owner": "stdio-documents",
       "factoryId": "stdio.native.idml.v1",
       "definitionPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/📜️artifact-definition.json",
       "protocolPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio"

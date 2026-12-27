@@ -2,6 +2,8 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { type AppDefinition, type AppRole, documentActivationLabel, examplesForApp, type LocalizedLabel, openExampleAfterActivation, resolveWindowActions } from "@semio-tech/framework";
 import { inputRefusalNoticeTextV1 } from "../../🎯️input-ledger/🟦️.ts";
+import { documentSwitchesV1 } from "../../🔀️document-switch/🟦️.ts";
+import { noticeWordsV1 } from "../../../🛠️ShellHelpers/🔤️notice-words/🟦️.ts";
 import { MODE_STEP_CONTROL_IDS, SURFACE_ROLE_CONTROL_IDS, SURFACE_ROLE_ORDER, roleButtonDisabledV1, surfaceRoleAppsV1 } from "../../🔀️surface-switch/🟦️.ts";
 import { programHistoryKeyV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { ButtonGroup, ButtonGroupItem, cn, ariaKeyshortcutsText, type IconName, interactiveActiveFillClass, NavbarExampleSelect } from "@semio-tech/ui-react";
@@ -58,6 +60,8 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
       if (!plugin) return;
       exampleActivationRef.current?.abort();
       const activation = exampleActivationRef.current = new AbortController();
+      const switching = documentSwitchesV1.begin(exampleOptionsRef.current.find((option) => option.id === exampleId)?.label ?? resolveManifestLabel(focusedApp.label, uiTerminology, uiLocale));
+      switching.signal.addEventListener("abort", () => activation.abort(switching.signal.reason), { once: true });
       return openExampleAfterActivation({
         examples: focusedPluginManifest?.examples ?? [], exampleId, activator: { request: activateOnDemand }, locale: uiLocale, signal: activation.signal,
         notify: (notice) => showTransientNotice(notice.text, notice.announcement.role === "alert" ? "error" : "info", `on-demand.example.${exampleId}`),
@@ -72,15 +76,15 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
             if (outcome.kind === "refused") failed(outcome.diagnostic === undefined ? inputRefusalNoticeTextV1(outcome.reason, uiLocale) : settledFaultNoticeV1(outcome.diagnostic, focusedApp, uiTerminology).text);
             return outcome;
           } catch (error) {
-            failed(error instanceof Error ? error.message : String(error));
+            failed(noticeWordsV1(error, uiLocale, uiTerminology));
             throw error;
           } finally {
             release?.();
           }
         },
-      });
+      }).finally(switching.end);
     },
-    [loadedPlugins, onAction, session, focusedApp, focusedProgram, focusedPluginManifest, activateOnDemand, uiLocale, showTransientNotice, holdTransientNotice, exampleOptionsRef],
+    [loadedPlugins, onAction, session, focusedApp, focusedProgram, focusedPluginManifest, activateOnDemand, uiLocale, uiTerminology, showTransientNotice, holdTransientNotice, exampleOptionsRef],
   );
 
   const committedExample = core.committedExamplesByProgramRef.current.get(programHistoryKeyV1(focusedProgram));
@@ -173,7 +177,7 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
               data-state={isActive ? "on" : undefined}
               data-role={role}
               data-app-id={isActive ? focusedApp.id : undefined}
-              aria-label={label}
+              {...(mobile ? { "aria-label": label } : {})}
               aria-pressed={isActive}
               disabled={roleButtonDisabledV1(isActive, surfaceSwitchBusy, roleRefused)}
               aria-description={roleRefused ? replayRefusalNoticeTextV1("view-only-access", uiLocale) : readOnlyNotice}

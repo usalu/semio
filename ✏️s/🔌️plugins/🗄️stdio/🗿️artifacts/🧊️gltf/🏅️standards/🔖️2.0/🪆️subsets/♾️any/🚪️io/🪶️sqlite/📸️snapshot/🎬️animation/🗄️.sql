@@ -31,7 +31,7 @@ CREATE TABLE gltf_animation_channel_target (
  id INTEGER PRIMARY KEY REFERENCES gltf_animation_channel(id),
  node_index_high INTEGER CHECK(node_index_high BETWEEN 0 AND 4294967295),
  node_index_low INTEGER CHECK(node_index_low BETWEEN 0 AND 4294967295),
- path TEXT NOT NULL CHECK(path IN ('translation','rotation','scale','weights')),
+ path TEXT NOT NULL CHECK(path IN ('translation','rotation','scale','weights','pointer')),
  extensions_id INTEGER REFERENCES gltf_json_value(id),
  extras_id INTEGER REFERENCES gltf_json_value(id),
  CHECK((node_index_high IS NULL)=(node_index_low IS NULL))

@@ -7,7 +7,7 @@ import texts from "../🔣️.json" with { type: "json" };
 import { browserSupportV1, UNSUPPORTED_BROWSER_TEXTS_V1, unsupportedBrowserScriptV1 } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts";
 import { SITE_ELEMENT_ID, siteEditorAddressV1, type EmbeddedSiteV1, type SiteTextsV1 } from "../🟦️.ts";
 
-export type PlaygroundSiteV1 = Readonly<{ version: 1; title: SiteTextsV1; purpose: SiteTextsV1; icon: string; budgetBytes: number; releaseAssets?: boolean; engines?: readonly string[]; editors: readonly Readonly<{ variant: string; name: SiteTextsV1; purpose: SiteTextsV1; picture: string; example?: string }>[] }>;
+export type PlaygroundSiteV1 = Readonly<{ version: 1; title: SiteTextsV1; purpose: SiteTextsV1; icon: string; budgetBytes: number; releaseAssets?: boolean; staticLocalStorage?: boolean; engines?: readonly string[]; editors: readonly Readonly<{ variant: string; name: SiteTextsV1; purpose: SiteTextsV1; picture: string; example?: string }>[] }>;
 export type SiteLocaleV1 = keyof SiteTextsV1;
 
 const LOCALES = texts.locales.map((locale) => locale.id) as SiteLocaleV1[];
@@ -77,11 +77,23 @@ for(var i=0;i<buttons.length;i++)buttons[i].addEventListener("click",function(ev
 show(stored()||platform());
 })();`;
 
-/** ⏳️ Puts an editor page's own loading text into the reader's language before the shell takes over. */
+/** ⏳️ Localizes startup and offers recovery if the editor bundle fails before it takes over. */
 const SITE_EDITOR_SCRIPT = `(function(){
 ${SITE_LANGUAGE_SCRIPT}
 var page=JSON.parse(document.getElementById("semio-site-page").textContent),locale=stored()||platform();
 apply(locale);if(locale){document.title=page.title[locale];document.querySelector('meta[name="description"]').content=page.description[locale]}
+function stopped(){
+  var loading=document.querySelector("#root [data-site-loading]"),failure=document.querySelector("#root [data-site-startup-failure]");
+  if(!loading||!failure||!failure.hidden||document.getElementById("semio-loader"))return;
+  loading.hidden=true;
+  failure.hidden=false;
+}
+window.addEventListener("unhandledrejection",stopped);
+window.addEventListener("error",function(event){
+  var source=event.target;
+  if(source===window||source instanceof HTMLScriptElement&&(source.getAttribute("src")==="/semio-boot.js"||source.type==="module"&&source.src))stopped();
+},true);
+document.querySelector("[data-site-startup-failure] button").addEventListener("click",function(){location.reload()});
 })();`;
 
 const sized = (text: SiteTextsV1, bytes: number): string => {
@@ -142,8 +154,10 @@ function relocateShellAssets(shell: string, base: string): string {
   return shell.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>|<link\b[^>]*>/giu, (tag) => {
     const end = tag.indexOf(">"), opening = tag.slice(0, end);
     return opening.replace(/\b(src|href)=(["'])(.*?)\2/giu, (match, attribute: string, quote: string, value: string) => {
-      if (!/^(?:\/(?!\/)|\.\/)/u.test(value)) return match;
-      return attribute + "=" + quote + base + value.replace(/^(?:\.\/|\/)/u, "") + quote;
+      if (value.includes("\\") || /^(?:\/\/|[a-z][a-z0-9+.-]*:|#|\?)/iu.test(value)) return match;
+      const relative = value.replace(/^(?:\.\/|\/)/u, "");
+      const path = relative.startsWith("../") ? new URL(relative, "https://site.invalid/").pathname.slice(1) : relative;
+      return attribute + "=" + quote + base + path + quote;
     }) + tag.slice(end);
   });
 }
@@ -158,11 +172,12 @@ export function renderEditorPageV1(shellHtml: string, site: PlaygroundSiteV1, va
   if (!mount.test(shellHtml)) throw new Error("Built shell page lacks an empty mount point");
   const embedded: EmbeddedSiteV1 = { version: 1, current: variant, title: site.title, home: texts.home, switcher: texts.editors, recovery: { title: texts.stoppedTitle, message: texts.stopped, reload: texts.reload, back: texts.back }, editors: site.editors.map(({ variant, name, purpose, example }) => ({ variant, name, purpose, ...(example === undefined ? {} : { example }) })) };
   const single = site.editors.length === 1, title = single ? site.title : editorTitle(editor.name, site.title), size = sized(texts.firstVisit, options.firstOpeningBytes ?? 0);
-  const loading = `<div id="root"><style>html:not([data-semio-styled]) body{visibility:visible}[data-site-loading]{display:flex;flex-direction:column;gap:.75rem;align-items:center;justify-content:center;box-sizing:border-box;min-height:100%;padding:1rem;text-align:center;font-family:system-ui,sans-serif}[data-site-loading] img{display:block;width:min(22rem,65vw,42vh);height:auto}[data-site-loading] p{margin:0}[data-site-loading] a{color:inherit;padding:.5rem}[data-site-loading] span[lang]{display:block}${LANGUAGE_STYLE}</style><main data-site-loading><img src="/${sitePicturePath(variant)}" alt="" width="128" height="96" decoding="async"><h1>${spans(editor.name)}</h1><p role="status">${spans(texts.loading)}</p><noscript><style>[data-site-loading] [role=status]{display:none}</style><p>${spans(texts.noScript)}</p></noscript>${size ? `<p>${size}</p>` : ""}${single ? "" : `<p><a href="/">${spans(texts.home)}</a></p>`}</main></div>`;
+  const recovery = `<main data-site-startup-failure hidden><h1>${spans(texts.stoppedTitle)}</h1><p role="alert">${spans(texts.stopped)}</p><button type="button">${spans(texts.reload)}</button>${single ? "" : `<a href="/">${spans(texts.back)}</a>`}</main>`;
+  const loading = `<div id="root"><style>html:not([data-semio-styled]) body{visibility:visible}#root>main:not([hidden]){display:flex;flex-direction:column;gap:.75rem;align-items:center;justify-content:center;box-sizing:border-box;min-height:100%;padding:1rem;text-align:center;font-family:system-ui,sans-serif}[data-site-loading] img{display:block;width:min(22rem,65vw,42vh);height:auto}#root>main p{margin:0}#root>main a,#root>main button{color:inherit;font:inherit;padding:.5rem}:where(#root>main) span[lang]{display:block}${LANGUAGE_STYLE}</style><main data-site-loading><img src="/${sitePicturePath(variant)}" alt="" width="128" height="96" decoding="async"><h1>${spans(editor.name)}</h1><p role="status">${spans(texts.loading)}</p><noscript><style>[data-site-loading] [role=status]{display:none}</style><p>${spans(texts.noScript)}</p></noscript>${size ? `<p>${size}</p>` : ""}${single ? "" : `<p><a href="/">${spans(texts.home)}</a></p>`}</main>${recovery}</div>`;
   const script = `<script type="application/json" id="semio-site-page">${data({ title, description: editor.purpose })}</script>\n<script>${SITE_EDITOR_SCRIPT}</script>`;
   const base = options.assetBase ?? "/";
   const routes = options.assetRoutes ? `\n<meta name="${RUNTIME_ASSET_ROUTES_META}" content="${escape(data(options.assetRoutes))}">` : "";
-  return (options.assetBase ? relocateShellAssets(shellHtml, base) : shellHtml)
+  return relocateShellAssets(shellHtml, base)
     .replace(mount, () => `${loading}\n${script}`)
     .replace(/(<html\b[^>]*?)\s+lang="[^"]*"/u, "$1")
     .replace(/[ \t]*<link\b[^>]*\brel="(?:alternate )?icon"[^>]*>\n?/gu, "")

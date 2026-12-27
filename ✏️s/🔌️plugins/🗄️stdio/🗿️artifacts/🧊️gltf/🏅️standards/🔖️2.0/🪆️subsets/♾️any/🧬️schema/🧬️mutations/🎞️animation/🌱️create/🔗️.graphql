@@ -5,5 +5,6 @@ scalar GltfAnimationRecordV1
 input GltfCreateAnimationPayloadV1 {
   position: Int!
   animation: GltfAnimationRecordV1
+  restoring: Boolean
 }
 type GltfCreateAnimationMutationV1 { id: ID!, version: Int!, touchedPaths: [String!]!, payload: GltfCreateAnimationPayloadV1! }

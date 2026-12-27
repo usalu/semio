@@ -54,7 +54,7 @@ export function tidyFlowSelection(core: Pick<FlowCoreAfterFlowPickAndSpotlight, 
 }
 
 /** 🌐️ Keeps the session's language and motion current, moves the view when floating controls cover a new selection, and offers the selection layout to the context menu. */
-export function useFlowViewTools(core: FlowCoreAfterFlowPickAndSpotlight, language: string, tidyLabel: string) {
+export function useFlowViewTools(core: FlowCoreAfterFlowPickAndSpotlight, language: string, tidyLabel: ContextMenuItem["label"]) {
   const { sessionRef, sessionReady, renderFlow, paintOverlays } = core;
   const [reducedMotion, setReducedMotion] = useState(() => globalThis.matchMedia?.(REDUCED_MOTION).matches ?? false);
   const locale = language.split("-")[0]!;

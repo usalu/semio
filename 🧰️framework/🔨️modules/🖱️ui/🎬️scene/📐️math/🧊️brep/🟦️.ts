@@ -33,12 +33,18 @@ export function evaluate(curve: TrimmedCurve, t: number): Point3 | undefined {
 
 export type SampleStep = { kind: "pending" } | { kind: "segment"; segment: [Point3, Point3] } | { kind: "done" } | { kind: "fault"; reason: string };
 export class Sampler {
+  private curve: TrimmedCurve;
+  private transform: (point: import("./🧮️hull.ts").HPoint) => import("./🧮️hull.ts").HPoint;
+  private viewport: Point2;
+  private tolerance: number;
+  private budget: number;
   private stack: import("./🧮️hull.ts").HPoint[][] = [];
   private visits = 0;
   private fault?: string;
   private initialized = false;
   private preparation?: Generator<import("./🧮️hull.ts").HPoint[] | null>;
-  constructor(private curve: TrimmedCurve, private transform: (point: import("./🧮️hull.ts").HPoint) => import("./🧮️hull.ts").HPoint, private viewport: Point2, private tolerance: number, private budget: number) {
+  constructor(curve: TrimmedCurve, transform: (point: import("./🧮️hull.ts").HPoint) => import("./🧮️hull.ts").HPoint, viewport: Point2, tolerance: number, budget: number) {
+    this.curve = curve; this.transform = transform; this.viewport = viewport; this.tolerance = tolerance; this.budget = budget;
     if (!(tolerance > 0 && Number.isFinite(tolerance)) || !viewport.every(x => Number.isFinite(x) && x > 0) || !Number.isSafeInteger(budget) || budget < 1) this.fault = "invalid sampling budget or tolerance";
   }
   step(): SampleStep {

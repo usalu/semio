@@ -268,6 +268,7 @@ pub fn cad_app() -> AppDefinition {
 
 pub fn cad_descriptor() -> PackageDescriptor {
     wrap_descriptor("semio:cad", manifest::PluginManifest {
+        tags: Vec::new(),
         child_slots: Vec::new(),
         plugin_id: "cad".to_string(),
         label: LocalizedLabel::native("CAD", "CAD"),
@@ -388,6 +389,7 @@ pub fn note_app() -> AppDefinition {
 
 pub fn note_descriptor() -> PackageDescriptor {
     wrap_descriptor("semio:note", manifest::PluginManifest {
+        tags: Vec::new(),
         child_slots: Vec::new(),
         plugin_id: "note".to_string(),
         label: LocalizedLabel::native("Note", "Notiz"),
@@ -467,6 +469,7 @@ fn colliding_app(controller_id: &str) -> AppDefinition {
 
 pub fn colliding_action_id_source() -> CatalogSource {
     let a = wrap_descriptor("semio:plugin-a", manifest::PluginManifest {
+        tags: Vec::new(),
         child_slots: Vec::new(),
         plugin_id: "plugin-a".to_string(),
         label: LocalizedLabel::native("Plugin A", "Plugin A"),
@@ -482,6 +485,7 @@ pub fn colliding_action_id_source() -> CatalogSource {
         contributions: Vec::new(),
     });
     let b = wrap_descriptor("semio:plugin-b", manifest::PluginManifest {
+        tags: Vec::new(),
         child_slots: Vec::new(),
         plugin_id: "plugin-b".to_string(),
         label: LocalizedLabel::native("Plugin B", "Plugin B"),
@@ -620,6 +624,7 @@ pub fn draw_app() -> AppDefinition {
 
 pub fn draw_descriptor() -> PackageDescriptor {
     wrap_descriptor("semio:draw", manifest::PluginManifest {
+        tags: Vec::new(),
         child_slots: Vec::new(),
         plugin_id: "draw".to_string(),
         label: LocalizedLabel::native("Draw", "Zeichnen"),

@@ -39,9 +39,13 @@ pub struct ActionSet {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[value(rename_all = "camelCase", deny_unknown_fields)]
+#[value(rename_all = "camelCase", deny_unknown_fields, validate = "PluginManifest::validate_tags", validate_controlled = "PluginManifest::validate_tags_controlled")]
 pub struct PluginManifest {
     pub plugin_id: String,
+    /// 🏷️ Unlocalized group identifiers used to manage related plugins together.
+    #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "deserialize_plugin_tags")]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
     /// 🏷️ The plugin name in every terminology and locale — no default language.
     pub label: LocalizedLabel,
     pub version: String,
@@ -90,6 +94,40 @@ pub struct PluginManifest {
     pub child_slots: Vec<ChildSlotDeclaration>,
 }
 
+fn check_plugin_tags(tags: &[String], mut step: impl FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<(), semio_framework_value::ValueError> {
+    let invalid = || semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "invalid plugin tags");
+    if tags.len() > 256 { return Err(invalid()); }
+    for (index, tag) in tags.iter().enumerate() {
+        step()?;
+        if tag.is_empty() || tag.len() > 256 || !tag.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric) || !tag.as_bytes().last().is_some_and(u8::is_ascii_alphanumeric) {
+            return Err(invalid());
+        }
+        let mut hyphen = false;
+        for &byte in tag.as_bytes() {
+            step()?;
+            if byte == b'-' {
+                if hyphen { return Err(invalid()); }
+                hyphen = true;
+            } else if byte.is_ascii_lowercase() || byte.is_ascii_digit() {
+                hyphen = false;
+            } else {
+                return Err(invalid());
+            }
+        }
+        for previous in &tags[..index] {
+            step()?;
+            if previous == tag { return Err(invalid()); }
+        }
+    }
+    Ok(())
+}
+
+fn deserialize_plugin_tags<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
+    let tags = Vec::<String>::deserialize(deserializer)?;
+    check_plugin_tags(&tags, || Ok(())).map_err(serde::de::Error::custom)?;
+    Ok(tags)
+}
+
 /// 🧒️ One child slot of one parent document as one app declares it: the slot's address inside the parent (`owner` is the member
 /// path, empty for the parent itself) and the one child kind, schema and dialect it admits.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
@@ -107,6 +145,27 @@ pub struct ChildSlotDeclaration {
 }
 
 impl PluginManifest {
+    /// 🧷️ Checks authored group identifiers before plugin assembly commits.
+    pub fn check_tags(tags: &[String]) -> Result<(), semio_framework_value::ValueError> {
+        check_plugin_tags(tags, || Ok(()))
+    }
+
+    fn validate_tags(&self) -> Result<(), semio_framework_value::ValueError> {
+        Self::check_tags(&self.tags)
+    }
+
+    fn validate_tags_controlled(&self, control: &mut semio_framework_value::native_decoding::NativeDecodeControl<'_>) -> Result<(), semio_framework_value::ValueError> {
+        check_plugin_tags(&self.tags, || control.step())
+    }
+
+    /// 🔎️ Selects the plugin IDs in an exact tag group in stable order.
+    pub fn plugin_ids_for_tag(manifests: &[Self], tag: &str) -> Vec<String> {
+        let mut ids: Vec<_> = manifests.iter().filter(|manifest| manifest.tags.iter().any(|entry| entry == tag)).map(|manifest| manifest.plugin_id.clone()).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        ids
+    }
+
     /// 🤝️ Declares the action set `id` for the apps `member` accepts: the rows every member declares identically move out of each member's own roster into one table that names them all. Members keep every row that differs between them. Refused when the id exists, fewer than two apps are members, or the members share no row.
     pub fn share_actions(&mut self, id: &str, member: impl Fn(&AppDefinition) -> bool) -> Result<(), String> {
         if self.action_sets.iter().any(|set| set.id == id) {
@@ -820,6 +879,10 @@ mod child_slot_tests;
 #[cfg(test)]
 #[path = "../🧪️tests/🔬️action-sets/🦀️.rs"]
 mod action_sets_tests;
+
+#[cfg(test)]
+#[path = "../🧪️tests/🏷️plugin-tags/🦀️.rs"]
+mod plugin_tags_tests;
 
 //#region 🔖️AgentContributions
 #[cfg(test)]

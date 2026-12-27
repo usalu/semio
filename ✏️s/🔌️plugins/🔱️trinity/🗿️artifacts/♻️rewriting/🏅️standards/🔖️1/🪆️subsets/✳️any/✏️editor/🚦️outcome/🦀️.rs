@@ -63,6 +63,9 @@ pub fn outcome_words(result: &PreviewResult, outcome: &Outcome, limits: (u32, u3
 
 /// 🗣️ The line above the result.
 pub fn status_words(preview: &PreviewStore, locale: Locale) -> String {
+    if preview.read_failed() {
+        return Message::GraphReadFailed.text(locale).to_owned();
+    }
     let limits = preview.limits();
     let words = preview.shown().map(|shown| {
         if let Some(diagnostic) = shown.diagnostics.first() {
@@ -86,6 +89,9 @@ pub fn status_words(preview: &PreviewStore, locale: Locale) -> String {
 
 /// 🔢️ The match count, and the position of the selected one.
 pub fn match_words(preview: &PreviewStore, locale: Locale) -> String {
+    if preview.read_failed() {
+        return Message::GraphReadFailed.text(locale).to_owned();
+    }
     let Some(shown) = preview.shown() else { return Message::Searching.text(locale).to_owned() };
     let count = shown.matches.len();
     match preview.selected.filter(|index| *index < count) {

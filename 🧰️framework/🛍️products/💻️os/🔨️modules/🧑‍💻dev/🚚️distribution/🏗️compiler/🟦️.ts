@@ -100,7 +100,7 @@ async function renderDistributionBundle(workspace: string, productsRoot:string,a
     const target = runtimeCatalogBuildInventoryV1().playgrounds.find((row) => row.variant === defaultVariant);
     if (!target) throw new Error("Missing default host build contribution");
     const contribution = loadDevContribution(workspace, target);
-    const configPath = contribution ? resolveDevContributionFile(workspace, contribution.viteConfig, contribution.ownerRoot) : fileURLToPath(new URL("../../🏗️builder/🌐️vite/🟦️.ts", import.meta.url));
+    const configPath = contribution ? resolveDevContributionFile(workspace, contribution.releaseViteConfig ?? contribution.viteConfig, contribution.ownerRoot) : fileURLToPath(new URL("../../🏗️builder/🌐️vite/📦️release.ts", import.meta.url));
     const { build } = await import("vite"), { default: createConfig } = await import(pathToFileURL(configPath).href);
     const config = buildToolConfig(await createConfig({ command: "build", mode, isSsrBuild: false, isPreview: false }));
     distributionProgress("actual production configuration loaded");

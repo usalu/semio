@@ -25,6 +25,14 @@ pub fn process3d_cursor_moves(snapshot: &Process3dSnapshot, config: &Process3dCo
     vec![Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value: next })]
 }
 
+/// ⏭️ Step within the timeline without changing follow-all when the cursor cannot move.
+pub fn process3d_cursor_step(snapshot: &Process3dSnapshot, config: &Process3dConfig, delta: i64) -> Vec<Process3dConfigMutation> {
+    let current = process3d_cursor(snapshot, config);
+    let distance = usize::try_from(delta.unsigned_abs()).unwrap_or(usize::MAX);
+    let next = if delta < 0 { current.saturating_sub(distance) } else { current.saturating_add(distance).min(snapshot.step_payloads.len()) };
+    if next == current { Vec::new() } else { process3d_cursor_moves(snapshot, config, Some(next)) }
+}
+
 /// ⏩️ The view emit of one cursor move: one config edit, nothing on the document.
 fn cursor_emit(doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, next: Option<usize>) -> Emit<Process3dMutation, Process3dConfigMutation> {
     Emit::config(process3d_cursor_moves(doc.snapshot, cfg.snapshot, next))
@@ -57,8 +65,7 @@ pub mod step_cursor {
     }
 
     pub fn handle(payload: &StepCursor, doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, _ctx: &mut semio_s_artifact_process_process3d_kit::Process3dDispatchCtx) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
-        let current = process3d_cursor(doc.snapshot, cfg.snapshot) as i64;
-        Ok(cursor_emit(doc, cfg, Some(current.saturating_add(payload.delta).max(0) as usize)))
+        Ok(Emit::config(process3d_cursor_step(doc.snapshot, cfg.snapshot, payload.delta)))
     }
 }
 //#endregion 🔖️StepCursor
@@ -77,7 +84,7 @@ pub mod step_cursor_back {
         cfg: &ConfigView<'_, Process3dConfig>,
         _ctx: &mut semio_s_artifact_process_process3d_kit::Process3dDispatchCtx,
     ) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
-        Ok(cursor_emit(doc, cfg, Some(process3d_cursor(doc.snapshot, cfg.snapshot).saturating_sub(1))))
+        Ok(Emit::config(process3d_cursor_step(doc.snapshot, cfg.snapshot, -1)))
     }
 }
 //#endregion 🔖️StepCursorBack
@@ -96,7 +103,7 @@ pub mod step_cursor_forward {
         cfg: &ConfigView<'_, Process3dConfig>,
         _ctx: &mut semio_s_artifact_process_process3d_kit::Process3dDispatchCtx,
     ) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
-        Ok(cursor_emit(doc, cfg, Some(process3d_cursor(doc.snapshot, cfg.snapshot) + 1)))
+        Ok(Emit::config(process3d_cursor_step(doc.snapshot, cfg.snapshot, 1)))
     }
 }
 //#endregion 🔖️StepCursorForward

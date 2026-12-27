@@ -127,7 +127,8 @@ export class ActivationRegistry {
   private readonly resident = new Map<string, ActivationResidentEntry>();
   private readonly residencyOrder: string[] = [];
   private readonly checkpoints = new Map<string, Uint8Array>();
-  private readonly actorPlugin = new Map<string, string>();
+  private readonly actorManifest = new Map<string, ActivationManifestEntry>();
+  private readonly openingActors = new Map<string, { cancelled: boolean }>();
   private readonly actorComponent = new Map<string, string | null>();
   /** 🧬️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (web-activation): see `QueuedTurnPayload`'s own doc —
    * this registry's mirror of the native `RuntimeActorId.generation` field, out of band since this
@@ -156,7 +157,7 @@ export class ActivationRegistry {
   private readonly fetchAssets: (moduleUrl: string) => Promise<readonly ShardAsset[]>;
   private assetsPromise: Promise<readonly ShardAsset[]> | null = null;
   private readonly fetchPackageAssets: (declared: readonly PackageAssetDeclaration[]) => Promise<readonly ShardAsset[]>;
-  private readonly packageAssets = new Map<string, Promise<readonly ShardAsset[]>>();
+  private readonly packageAssets = new WeakMap<ActivationManifestEntry, Promise<readonly ShardAsset[]>>();
   private readonly now: () => number;
   private lastRuntimeMetricsPublishMs: number | null = null;
   private readonly turnScheduler: TurnScheduler<QueuedTurnPayload, ShardBudget>;
@@ -200,24 +201,39 @@ export class ActivationRegistry {
     return guestMemoryGrantBytesV1(this.manifests.get(pluginId)?.memory ?? { wantedBytes: GUEST_MEMORY_GRANT_V1.deviceCeilingBytes[device] }, device);
   }
 
-  registerManifest(entry: ActivationManifestEntry): void {
-    this.manifests.set(entry.pluginId, entry);
+  /** 🏷️ Registers one activation manifest and returns its identity-scoped release. */
+  registerManifest(entry: ActivationManifestEntry): () => void {
+    return this.replaceManifests([{ entry, expected: this.manifests.get(entry.pluginId) }])[0]!;
   }
 
-  /** 📖️ Seeds every plugin + extension row from a `PluginCatalog` (build-time descriptors) — no
-   * worker/module is touched until `activate()` for one of these ids actually runs. Also indexes
-   * every extension by its parent (`extensionsByParent`) so `activate()`'s cascade has something to
-   * walk — descriptor-driven, zero special-casing per target. */
-  registerCatalog(catalog: PluginCatalog): void {
-    for (const target of catalog.plugins) this.registerManifest({ pluginId: target.pluginId, moduleUrl: catalog.moduleUrl(target.pluginId), caps: [], ...(target.assets ? { assets: target.assets } : {}) });
-    for (const target of catalog.extensions) {
-      this.registerManifest({ pluginId: target.pluginId, moduleUrl: catalog.extensionModuleUrl(target.pluginId), caps: [], ...(target.assets ? { assets: target.assets } : {}) });
-      const parentId = target.dependsOn?.[0];
-      if (!parentId) continue;
-      const siblings = this.extensionsByParent.get(parentId) ?? [];
-      siblings.push(target.pluginId);
-      this.extensionsByParent.set(parentId, siblings);
+  /** 🔁️ Replaces each manifest only if the entire batch owns the exact current predecessors. */
+  replaceManifests(changes: readonly Readonly<{ entry: ActivationManifestEntry; expected: ActivationManifestEntry | undefined }>[]): readonly (() => void)[] {
+    const candidates = new Map<string, { entry: ActivationManifestEntry; expected: ActivationManifestEntry | undefined }>();
+    for (const { entry, expected } of changes) {
+      const id = entry.pluginId;
+      if (candidates.has(id)) throw new Error(`activation manifest repeated: ${id}`);
+      candidates.set(id, { entry, expected });
     }
+    for (const [id, { expected }] of candidates) {
+      if (this.manifests.get(id) !== expected) throw new Error(`activation manifest changed: ${id}`);
+    }
+    const releases = [...candidates].map(([id, { entry }]) => () => {
+      this.packageAssets.delete(entry);
+      if (this.manifests.get(id) === entry) this.manifests.delete(id);
+    });
+    for (const [id, { entry }] of candidates) this.manifests.set(id, entry);
+    return releases;
+  }
+
+  /** 📖️ Publishes a complete build-time catalog and indexes its extensions for later activation. */
+  registerCatalog(catalog: PluginCatalog): void {
+    const extensions = catalog.extensions.map(target => ({ target, parentId: target.dependsOn?.[0] }));
+    const entries = [
+      ...catalog.plugins.map(target => ({ pluginId: target.pluginId, moduleUrl: catalog.moduleUrl(target.pluginId), caps: [], ...(target.assets ? { assets: target.assets } : {}) })),
+      ...extensions.map(({ target }) => ({ pluginId: target.pluginId, moduleUrl: catalog.extensionModuleUrl(target.pluginId), caps: [], ...(target.assets ? { assets: target.assets } : {}) })),
+    ];
+    this.replaceManifests(entries.map(entry => ({ entry, expected: this.manifests.get(entry.pluginId) })));
+    for (const { target, parentId } of extensions) if (parentId) this.registerExtension(parentId, target.pluginId);
   }
 
   /** 🗂️ Indexes one extension program under its parent program — the web mirror of one catalog extension row, for
@@ -253,27 +269,67 @@ export class ActivationRegistry {
     return this.assetsPromise;
   }
 
-  /** 📋️ The declared package assets of `manifest`'s plugin, fetched and verified once per plugin. A failed fetch or a size/hash
+  /** 📋️ The declared assets, fetched and verified once per admitted manifest. A failed fetch or a size/hash
    * mismatch delivers none of them (the plugin still activates, as it would on a host that delivers nothing) and is reported. */
   private loadPackageAssets(manifest: ActivationManifestEntry): Promise<readonly ShardAsset[]> {
     const declared = manifest.assets;
     if (declared === undefined || declared.length === 0) return Promise.resolve([]);
-    let pending = this.packageAssets.get(manifest.pluginId);
+    let pending = this.packageAssets.get(manifest);
     if (pending === undefined) {
       pending = this.fetchPackageAssets(declared);
-      this.packageAssets.set(manifest.pluginId, pending);
+      this.packageAssets.set(manifest, pending);
     }
     return pending.catch((error: unknown) => {
-      this.packageAssets.delete(manifest.pluginId);
+      if (this.packageAssets.get(manifest) === pending) this.packageAssets.delete(manifest);
       console.error(`[package-assets] ${manifest.pluginId} activates without its package assets: ${error instanceof Error ? error.message : String(error)}`);
       return [];
     });
   }
 
-  private markResident(actorId: string, pluginId: string): void {
-    this.resident.set(actorId, { actorId, pluginId });
-    this.actorPlugin.set(actorId, pluginId);
-    this.touch(actorId);
+  private hasCurrentManifest(actorId: string, manifest: ActivationManifestEntry): boolean {
+    return this.actorManifest.get(actorId) === manifest && this.manifests.get(manifest.pluginId) === manifest;
+  }
+
+  private async openManifestActor(actorId: string, manifest: ActivationManifestEntry, component: string | null, options: {
+    readonly evict: boolean;
+    readonly parent?: Readonly<{ actorId: string; manifest: ActivationManifestEntry }>;
+    readonly checkpoint?: Uint8Array;
+  }): Promise<void> {
+    if (this.openingActors.has(actorId)) throw new Error("actor activation already in progress: " + actorId);
+    const opening = { cancelled: false };
+    const { parent } = options;
+    const pluginId = manifest.pluginId;
+    const requireCurrent = () => {
+      if (opening.cancelled) throw new Error("actor activation cancelled: " + actorId);
+      if (this.manifests.get(pluginId) !== manifest || parent && !this.hasCurrentManifest(parent.actorId, parent.manifest)) {
+        throw new Error("activation manifest changed: " + pluginId);
+      }
+    };
+    this.openingActors.set(actorId, opening);
+    try {
+      requireCurrent();
+      if (options.evict) await this.evictForMemoryPressure();
+      requireCurrent();
+      const sharedAssets = await this.loadAssets(manifest.moduleUrl);
+      requireCurrent();
+      const assets = [...sharedAssets, ...(await this.loadPackageAssets(manifest))];
+      requireCurrent();
+      await this.shardClient.activate(actorId, manifest.moduleUrl, this.grantsFor(pluginId), this.defaultBudget, assets, component, this.memoryGrantFor(pluginId));
+      try {
+        requireCurrent();
+        if (options.checkpoint) {
+          await this.shardClient.restore(actorId, options.checkpoint);
+          requireCurrent();
+        }
+      } catch (error) {
+        this.shardClient.dispose(actorId);
+        throw error;
+      }
+      this.actorComponent.set(actorId, component);
+      this.resident.set(actorId, { actorId, pluginId });
+      this.actorManifest.set(actorId, manifest);
+      this.touch(actorId);
+    } finally { this.openingActors.delete(actorId); }
   }
 
   /** 📍️ Refreshes `actorId`'s LRU position — call on every turn, not just activation, or a
@@ -301,14 +357,11 @@ export class ActivationRegistry {
     const manifest = this.manifests.get(pluginId);
     if (!manifest) throw new Error(`ActivationRegistry.activate: no manifest for plugin ${pluginId}`);
     const component = packageComponentForApp(manifest.components ?? null, appId);
-    await this.evictForMemoryPressure();
-    const assets = [...(await this.loadAssets(manifest.moduleUrl)), ...(await this.loadPackageAssets(manifest))];
-    await this.shardClient.activate(actorId, manifest.moduleUrl, this.grantsFor(pluginId), this.defaultBudget, assets, component, this.memoryGrantFor(pluginId));
-    this.actorComponent.set(actorId, component);
-    this.markResident(actorId, pluginId);
+    await this.openManifestActor(actorId, manifest, component, { evict: true });
+    if (!this.hasCurrentManifest(actorId, manifest)) return;
     const activation = activationEventEnvelope(reason);
     if (activation) this.enqueueTurn(actorId, "Maintenance", [activation]);
-    await this.activateExtensionsOf(pluginId, actorId);
+    await this.activateExtensionsOf(manifest, actorId);
   }
 
   /** ⚙️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (terra-extension-activation): the cascade half of
@@ -328,29 +381,29 @@ export class ActivationRegistry {
    * overload is open against `🎭️actor/📮️shard-client/🟦️.ts` (out of this
    * packet's `path_scope`); see this ticket's report. The cascade LINK (`extensionChildren`), and
    * therefore zero-orphan teardown via `suspend`/`cancel`, is unaffected by this gap. */
-  private async activateExtensionsOf(pluginId: string, parentActorId: string): Promise<void> {
-    const extensionIds = this.extensionsByParent.get(pluginId);
-    if (!extensionIds || extensionIds.length === 0) return;
+  private async activateExtensionsOf(parent: ActivationManifestEntry, parentActorId: string): Promise<void> {
+    const extensionIds = [...(this.extensionsByParent.get(parent.pluginId) ?? [])];
+    if (extensionIds.length === 0) return;
     const children: string[] = [];
+    this.extensionChildren.set(parentActorId, children);
     for (const extensionId of extensionIds) {
+      if (!this.hasCurrentManifest(parentActorId, parent)) break;
       const manifest = this.manifests.get(extensionId);
-      if (!manifest) {
-        continue;
-      }
-      const childActorId = `${parentActorId}::${extensionId}`;
+      if (!manifest) continue;
+      const childActorId = parentActorId + "::" + extensionId;
       try {
         const component = packageComponentForApp(manifest.components ?? null, null);
-        const assets = [...(await this.loadAssets(manifest.moduleUrl)), ...(await this.loadPackageAssets(manifest))];
-        await this.shardClient.activate(childActorId, manifest.moduleUrl, this.grantsFor(extensionId), this.defaultBudget, assets, component, this.memoryGrantFor(extensionId));
-        this.actorComponent.set(childActorId, component);
-        this.markResident(childActorId, extensionId);
-        const activation = activationEventEnvelope(`${ON_EXTENSION_REQUEST_ACTIVATION_PREFIX}${this.manifests.get(pluginId)?.manifestPluginId ?? pluginId}`);
-        if (activation) this.enqueueTurn(childActorId, "Maintenance", [activation]);
+        await this.openManifestActor(childActorId, manifest, component, { evict: false, parent: { actorId: parentActorId, manifest: parent } });
+        if (!this.hasCurrentManifest(parentActorId, parent) || !this.hasCurrentManifest(childActorId, manifest)) {
+          this.cancel(childActorId);
+          continue;
+        }
         children.push(childActorId);
-      } catch (error) {
-      }
+        const activation = activationEventEnvelope(ON_EXTENSION_REQUEST_ACTIVATION_PREFIX + (parent.manifestPluginId ?? parent.pluginId));
+        if (activation) this.enqueueTurn(childActorId, "Maintenance", [activation]);
+      } catch { }
     }
-    if (children.length > 0) this.extensionChildren.set(parentActorId, children);
+    if (children.length === 0 && this.extensionChildren.get(parentActorId) === children) this.extensionChildren.delete(parentActorId);
   }
 
   /** 🪣️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (web-activation): routes one turn through the
@@ -421,17 +474,15 @@ export class ActivationRegistry {
   /** 🔚️ Re-activates a suspended actorId and restores its last checkpoint — a plain cold `activate()`
    * (no `restore()` call) if it was never checkpointed. */
   async resume(actorId: string): Promise<void> {
-    const pluginId = this.actorPlugin.get(actorId);
-    if (!pluginId) throw new Error(`ActivationRegistry.resume: unknown actor ${actorId} (never activated)`);
-    const manifest = this.manifests.get(pluginId);
-    if (!manifest) throw new Error(`ActivationRegistry.resume: no manifest for plugin ${pluginId}`);
-    await this.evictForMemoryPressure();
-    const assets = [...(await this.loadAssets(manifest.moduleUrl)), ...(await this.loadPackageAssets(manifest))];
-    await this.shardClient.activate(actorId, manifest.moduleUrl, this.grantsFor(pluginId), this.defaultBudget, assets, this.actorComponent.get(actorId) ?? packageComponentForApp(manifest.components ?? null, null), this.memoryGrantFor(pluginId));
-    const checkpoint = this.checkpoints.get(actorId);
-    if (checkpoint) await this.shardClient.restore(actorId, checkpoint);
-    this.markResident(actorId, pluginId);
-    await this.resumeExtensionsOf(actorId);
+    await this.resumeOwnedActor(actorId);
+  }
+
+  private async resumeOwnedActor(actorId: string, parent?: Readonly<{ actorId: string; manifest: ActivationManifestEntry }>): Promise<void> {
+    const manifest = this.actorManifest.get(actorId);
+    if (!manifest) throw new Error("ActivationRegistry.resume: unknown actor " + actorId + " (never activated)");
+    const component = this.actorComponent.get(actorId) ?? packageComponentForApp(manifest.components ?? null, null);
+    await this.openManifestActor(actorId, manifest, component, { evict: true, parent, checkpoint: this.checkpoints.get(actorId) });
+    if (this.hasCurrentManifest(actorId, manifest)) await this.resumeExtensionsOf(actorId, manifest);
   }
 
   /** 🔁️ terra-extension-activation: cascade half of `resume` — every tracked child that was
@@ -439,11 +490,12 @@ export class ActivationRegistry {
    * suspended at all (e.g. it failed to activate in the first place, per `activateExtensionsOf`'s
    * best-effort policy) has no checkpoint and is correctly skipped rather than cold-activated here —
    * `activate()` is the only entry point that MINTS a fresh extension cascade. */
-  private async resumeExtensionsOf(parentActorId: string): Promise<void> {
+  private async resumeExtensionsOf(parentActorId: string, manifest: ActivationManifestEntry): Promise<void> {
     const children = this.extensionChildren.get(parentActorId);
     if (!children) return;
     for (const child of children) {
-      if (this.checkpoints.has(child) && !this.resident.has(child)) await this.resume(child);
+      if (!this.hasCurrentManifest(parentActorId, manifest)) break;
+      if (this.checkpoints.has(child) && !this.resident.has(child)) await this.resumeOwnedActor(child, { actorId: parentActorId, manifest });
     }
   }
 
@@ -458,8 +510,7 @@ export class ActivationRegistry {
    * `cancel()`ed — the shard's own bookkeeping and this registry's can disagree briefly across a
    * teardown race, and only actors this registry still recognizes are ours to restore. */
   private async restoreActor(actorId: string): Promise<void> {
-    const pluginId = this.actorPlugin.get(actorId);
-    if (!pluginId) return;
+    if (!this.actorManifest.has(actorId)) return;
     this.actorGeneration.set(actorId, (this.actorGeneration.get(actorId) ?? 0) + 1);
     this.turnScheduler.cancelQueued(actorId);
     this.resident.delete(actorId);
@@ -490,7 +541,7 @@ export class ActivationRegistry {
    * REAL dispatch path): the web mirror of `Payload::Cancel`'s now-landed native semantics
    * (`🧵️shard/🦀️.rs`'s `ShardLoop::pump`, K1 — "cancels the actor's running jobs +
    * unregisters the instance"). Unlike `suspend()`, this is NOT resumable: no checkpoint is taken,
-   * and every bookkeeping entry (including `actorPlugin`) is dropped, so a later `resume(actorId)`
+   * and every bookkeeping entry (including `actorManifest`) is dropped, so a later `resume(actorId)`
    * correctly throws "unknown actor" rather than silently reviving it. A no-op for an actorId this
    * registry has never heard of.
    *
@@ -501,7 +552,9 @@ export class ActivationRegistry {
    * worker-side instance (which implicitly ends any in-flight job), not via an explicit per-job
    * cancel message. See `📓️terra-T1-report.md` `## honest gaps`. */
   cancel(actorId: string): void {
-    if (!this.actorPlugin.has(actorId)) return;
+    const opening = this.openingActors.get(actorId);
+    if (opening) opening.cancelled = true;
+    if (!this.actorManifest.has(actorId)) return;
     const children = this.extensionChildren.get(actorId);
     if (children) {
       for (const child of children) this.cancel(child);
@@ -512,7 +565,7 @@ export class ActivationRegistry {
     this.shardClient.dispose(actorId);
     this.resident.delete(actorId);
     this.checkpoints.delete(actorId);
-    this.actorPlugin.delete(actorId);
+    this.actorManifest.delete(actorId);
     this.actorComponent.delete(actorId);
     const index = this.residencyOrder.indexOf(actorId);
     if (index !== -1) this.residencyOrder.splice(index, 1);
@@ -531,14 +584,14 @@ export class ActivationRegistry {
   }
 
   /** 📊️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (T1): one row per actor this registry has ever
-   * activated (`actorPlugin` — populated on `markResident`, never cleared on `suspend`, so a
+   * activated (`actorManifest` — populated when an actor becomes resident, never cleared on `suspend`, so a
    * suspended-but-not-forgotten actor still gets a row with `resident: false`). Field-compatible
    * with the Rust `ActorMetricsSample` the native host publishes, minus the fields only a live
    * `Kernel`/guest turn can produce (`turns`/`traps`/`wallUsP95`/…) — this registry never held a
    * `Kernel` (it delegates straight to `ShardClient`, see this file's own header doc), so those are
    * an honest gap here, not a silent zero-fill. */
   runtimeMetricsActorRows(): readonly RuntimeMetricsActorRow[] {
-    return [...this.actorPlugin.entries()].map(([actorId, pluginId]) => ({ actorId, pluginId, resident: this.resident.has(actorId), shard: this.shardClient.shardIndexFor(actorId) ?? null }));
+    return [...this.actorManifest.entries()].map(([actorId, manifest]) => ({ actorId, pluginId: manifest.pluginId, resident: this.resident.has(actorId), shard: this.shardClient.shardIndexFor(actorId) ?? null }));
   }
 
   /** 📸️ The `os.runtime.metrics` payload this side of the boundary can build: per-actor residency

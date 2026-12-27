@@ -80,6 +80,7 @@ fn text_typography(mut typography: semio_s_artifact_draw_drawing_model::typograp
         "textLineHeight" => typography.line_height = Some(number()?),
         "textLetterSpacing" => typography.letter_spacing = Some(number()?),
         "textItalic" => typography.italic = Some(value.as_bool()?),
+        "textWeight" => typography.weight = Some(u16::try_from(value.as_f64().filter(|number| number.fract() == 0.0 && (1.0..=1000.0).contains(number))? as i64).ok()?),
         _ => return None,
     }
     Some(typography)
@@ -109,7 +110,8 @@ pub fn drawing_op_for_layer_field(doc: &DrawingSnapshot, layer_id: &(impl semio_
         "fontFamily" => {if !matches!(layer,DrawingLayerNode::Text(_)){return None;}semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::parse(value.as_str()?).ok()?;}
         "textSize" => { if !matches!(layer, DrawingLayerNode::Text(_)) || finite()? <= 0.0 { return None; } }
         "textAlign" => { if !matches!(layer, DrawingLayerNode::Text(_)) { return None; } semio_s_artifact_draw_drawing_model::typography::TextAlignment::parse(value.as_str()?).ok()?; }
-        "textItalic" => { let DrawingLayerNode::Text(text) = layer else { return None; }; if value.as_bool()? && !text.font_family.has_italic() { return None; } }
+        "textItalic" => { let DrawingLayerNode::Text(text) = layer else { return None; }; if value.as_bool()? && !text.font_family.has_face(text.typography.unwrap_or_default().weight_or_default(), true) { return None; } }
+        "textWeight" => { let DrawingLayerNode::Text(text) = layer else { return None; }; let weight = text_typography(Default::default(), field, value)?.weight_or_default(); if !text.font_family.has_face(weight, text.typography.unwrap_or_default().italic_or_default()) { return None; } }
         "textPathStartOffset" | "textPathSide" => { let DrawingLayerNode::Text(text) = layer else { return None; }; text.path.as_ref()?; if field == "textPathSide" { semio_s_artifact_draw_drawing_model::text_path::DrawingTextPathSide::parse(value.as_str()?).ok()?; } else if finite()?.abs() > 1e9 { return None; } }
         "textBoxWidth" | "textLineHeight" | "textLetterSpacing" => { if !matches!(layer, DrawingLayerNode::Text(_)) || !text_typography(Default::default(), field, value)?.valid() { return None; } }
         "visible" | "locked" | "fillEnabled" | "strokeEnabled" => { value.as_bool()?; }
@@ -139,9 +141,9 @@ pub fn drawing_op_for_layer_field(doc: &DrawingSnapshot, layer_id: &(impl semio_
     }
     let operation = match field {
         "name" => rename_layer(layer_id.clone(), value.as_str().unwrap_or("").into()),
-        "textContent" | "textSize" | "fontFamily" | "textAlign" | "textBoxWidth" | "textLineHeight" | "textLetterSpacing" | "textItalic" => {
+        "textContent" | "textSize" | "fontFamily" | "textAlign" | "textBoxWidth" | "textLineHeight" | "textLetterSpacing" | "textItalic" | "textWeight" => {
             let DrawingLayerNode::Text(text) = layer else { return None; };
-            update_text(layer_id.clone(), if field == "textContent" { value.as_str()?.into() } else { text.content.clone() }, if field == "textSize" { finite()? } else { text.size },if field=="fontFamily"{semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::parse(value.as_str()?).ok()?}else{text.font_family},if field=="fontFamily"&&!semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::parse(value.as_str()?).ok()?.has_italic(){text.typography.and_then(|typography|semio_s_artifact_draw_drawing_model::typography::DrawingTextTypography{italic:None,..typography}.canonical())}else if field.starts_with("text")&&!matches!(field,"textContent"|"textSize"){text_typography(text.typography.unwrap_or_default(),field,value)?.canonical()}else{text.typography})
+            update_text(layer_id.clone(), if field == "textContent" { value.as_str()?.into() } else { text.content.clone() }, if field == "textSize" { finite()? } else { text.size },if field=="fontFamily"{semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::parse(value.as_str()?).ok()?}else{text.font_family},if field=="fontFamily"{let family=semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::parse(value.as_str()?).ok()?;text.typography.and_then(|typography|semio_s_artifact_draw_drawing_model::typography::DrawingTextTypography{italic:typography.italic.filter(|_|family.has_italic()),weight:typography.weight.filter(|weight|family.has_face(*weight,false)),..typography}.canonical())}else if field.starts_with("text")&&!matches!(field,"textContent"|"textSize"){text_typography(text.typography.unwrap_or_default(),field,value)?.canonical()}else{text.typography})
         }
         "textPathStartOffset" | "textPathSide" => {
             let DrawingLayerNode::Text(text) = layer else { return None; };
@@ -366,6 +368,29 @@ pub const KINDS: &[&str] = &[
     "replace-text-path",
 ];
 //#endregion 🔖️Kinds
+
+//#region 🚧️Limits
+/// 🚧️ Refuses, before anything is published, a new change whose `mutations` together grow `document` past a drawing limit, in
+/// words with the count and the limit. Only the result counts, so a replacement that does not grow passes. Never called for
+/// replay, remote edits or loads.
+pub fn admit_growth(document: &DrawingSnapshot, mutations: &[DrawingMutation]) -> Result<(), semio_plugin::Fault> {
+    use semio_s_artifact_draw_drawing_model::limits::DrawingSize;
+    if !mutations.iter().any(|mutation| matches!(mutation, DrawingMutation::CreateLayer(_) | DrawingMutation::DuplicateLayer(_) | DrawingMutation::ImportImageAsset(_) | DrawingMutation::UpdatePathGeometry(_))) {
+        return Ok(());
+    }
+    let mut after = document.clone();
+    for mutation in mutations {
+        let outcome = <DrawingMutation as protocol::ColdMutation<DrawingSnapshot>>::diff(mutation, &after);
+        let Ok(next) = protocol::apply_diff_cold(outcome.diff(), &after) else { return Ok(()) };
+        after = next;
+    }
+    DrawingSize::of(document).admit(DrawingSize::of(&after))
+}
+//#endregion 🚧️Limits
+
+#[cfg(test)]
+#[path = "🧪️tests/🚧️limits/🦀️.rs"]
+mod limit_tests;
 
 //#region 🧪️KindsCatalog
 #[cfg(test)]

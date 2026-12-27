@@ -29,7 +29,7 @@ test("a component crate replays from one store receipt over its exact inputs, on
       if (row.expect === "refused") { await expect(api.componentBuildTargets(row.root, root), row.id).rejects.toThrow("cdylib-only component crate"); continue; }
       const targets = await api.componentBuildTargets(row.root, root);
       if (row.expect === null) { expect(targets, row.id).toEqual({}); continue; }
-      expect(Object.keys(targets), row.id).toEqual([corpus.target]);
+      expect(Object.keys(targets).sort(), row.id).toEqual([corpus.target,...corpus.additionalTargets].sort());
       const target = targets[corpus.target];
       expect(target.cache, row.id).toBe(true);
       expect(target.parallelism, row.id).toBe(false);

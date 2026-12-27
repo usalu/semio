@@ -231,9 +231,13 @@ export type DocumentTransferNoticeV1 =
   | "no-document"
   | "import-unreadable"
   | "import-failed"
+  | "export-beyond-reader"
   | "file-chooser-blocked"
   | "import-cancelled"
   | "import-size-limit"
+  | "import-command-limit"
+  | "stroke-lost"
+  | "paste-command-limit"
   | "import-storage-full"
   | "import-original-not-kept"
   | "import-files-too-large"
@@ -269,8 +273,12 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },
   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
+  "export-beyond-reader": { en: "This drawing cannot be exported as a document after a step that changed more than 65,536 things. Export it as SVG or JSON.", de: "Diese Zeichnung lässt sich nach einem Schritt, der mehr als 65.536 Dinge geändert hat, nicht als Dokument exportieren. Exportiere sie als SVG oder JSON." },
   "file-chooser-blocked": { en: "The browser did not open the file chooser. Select “Try again” to pick a file.", de: "Der Browser hat die Dateiauswahl nicht geöffnet. Wähle „Erneut versuchen“, um eine Datei auszuwählen." },
   "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
+  "stroke-lost": { en: "The last stroke could not be drawn.", de: "Der letzte Strich konnte nicht gezeichnet werden." },
+  "import-command-limit": { en: "“{file}” is too large for this preview (limit about 48 KB). Nothing was imported.", de: "„{file}“ ist für diese Vorschau zu groß (Grenze etwa 48 KB). Nichts wurde importiert." },
+  "paste-command-limit": { en: "The pasted content is too large for this preview (limit about 48 KB). Nothing was pasted.", de: "Der eingefügte Inhalt ist für diese Vorschau zu groß (Grenze etwa 48 KB). Nichts wurde eingefügt." },
   "import-original-not-kept": { en: "“{file}” was placed as a preview. This browser could not keep the full picture because its storage is full or refused.", de: "„{file}“ wurde als Vorschau eingefügt. Dieser Browser konnte das volle Bild nicht behalten, weil sein Speicher voll ist oder verweigert wurde." },
   "import-storage-full": { en: "This browser has not enough storage left to keep “{file}”.", de: "Dieser Browser hat nicht genug Speicherplatz, um „{file}“ zu behalten." },
   "import-files-too-large": { en: "Not imported, larger than {limit} per file: {file}", de: "Nicht importiert, größer als {limit} je Datei: {file}" },
@@ -550,20 +558,23 @@ const SYNC_STATUS_PERSISTED_LABEL: FrozenLabel = { en: "Persisted", de: "Gespeic
 const SYNC_STATUS_UNSAVED_LABEL: FrozenLabel = { en: "Unsaved", de: "Nicht gespeichert" };
 const SYNC_STATUS_PENDING_LABEL: FrozenLabel = { en: "Pending", de: "Ausstehend" };
 const SYNC_STATUS_REMOTE_LABEL: FrozenLabel = { en: "Remote", de: "Remote" };
-const SYNC_STATUS_REMOTE_STATE_LABEL: Readonly<Record<"connected" | "connecting" | "backoff" | "detached", FrozenLabel>> = {
+const SYNC_STATUS_NOT_CONNECTED_LABEL: FrozenLabel = { en: "Not connected", de: "Nicht verbunden" };
+const SYNC_STATUS_NO_HUB_LABEL: FrozenLabel = { en: "File or folder", de: "Datei oder Ordner" };
+const SYNC_STATUS_REMOTE_STATE_LABEL: Readonly<Record<"connected" | "connecting" | "backoff", FrozenLabel>> = {
   connected: { en: "connected", de: "verbunden" },
   connecting: { en: "connecting", de: "verbindet" },
   backoff: { en: "backoff", de: "erneuter Versuch" },
-  detached: { en: "detached", de: "getrennt" },
 };
 
 /** 🚦️ Localized pill text for `#s-sync-status` — matches contract §C5's own vocabulary (`persisted |
  * pending(n) | remote(connected|connecting|backoff|detached)`) closely enough that a state can be
- * read back off the rendered string in either locale, not just English. */
-export function syncPillText(state: SyncPillState, locale: string): string {
+ * read back off the rendered string in either locale, not just English. A page without a hub (`hub: false`) has nothing
+ * remote to speak of, so a detached document is named by what it can still be attached to. */
+export function syncPillText(state: SyncPillState, locale: string, hub = true): string {
   if (state.kind === "persisted") return frozenLabelText(SYNC_STATUS_PERSISTED_LABEL, locale);
   if (state.kind === "unsaved") return state.failure === null ? frozenLabelText(SYNC_STATUS_UNSAVED_LABEL, locale) : `${frozenLabelText(SYNC_STATUS_UNSAVED_LABEL, locale)}: ${saveFailureTextV1(state.failure, locale)}`;
   if (state.kind === "pending") return `${frozenLabelText(SYNC_STATUS_PENDING_LABEL, locale)} (${state.count})`;
+  if (state.remote === "detached") return frozenLabelText(hub ? SYNC_STATUS_NOT_CONNECTED_LABEL : SYNC_STATUS_NO_HUB_LABEL, locale);
   return `${frozenLabelText(SYNC_STATUS_REMOTE_LABEL, locale)}: ${frozenLabelText(SYNC_STATUS_REMOTE_STATE_LABEL[state.remote], locale)}`;
 }
 //#endregion 🔖️CheckInAndSyncStatus

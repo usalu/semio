@@ -238,9 +238,9 @@ async fn replay_progress_rides_the_unsolicited_ui_frame_with_the_session_status(
 }
 
 /// ⚖️ LAW: a noted shell command keeps its label in every locale (an `{en, de}` pair), plain text stays data, a
-/// detail is appended in every locale; undo is enabled wherever its chord is, even with nothing local to undo.
+/// detail is appended in every locale; Undo is disabled while this actor has nothing to undo and says so.
 #[semio_framework_async_macros::async_test]
-async fn noted_shell_commands_keep_every_locale_and_undo_matches_its_chord() {
+async fn noted_shell_commands_keep_every_locale_and_undo_is_disabled_without_an_own_step() {
     let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original external fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
 
     let (mounted_policy,maximum_identity_bytes)=original_time_travel_fixture_caller();
@@ -250,7 +250,7 @@ async fn noted_shell_commands_keep_every_locale_and_undo_matches_its_chord() {
     let mut app = artifact_app_laws::new_registered_app::<ToyHistoryApp, _>(toy_manifest(), protocol::ActorId(text(&fixture["actor"]).into()), mounted_policy, &mut identity).await;
     let history = render_history(&mut app, Locale::En,cx).await;
     let undo = find_node(&history, "framework.history.undo").expect("undo row");
-    assert_ne!(undo["disabled"], Value::Bool(true), "undo is enabled like its chord: the host routes a remote undo this guest cannot see");
+    assert_eq!(undo["disabled"], Value::Bool(true), "a fresh document holds no step of this actor");
     let args = DslValue::object([
         ("commandId".to_string(), DslValue::String("shell.export".into())),
         ("detail".to_string(), DslValue::String("a.png".into())),

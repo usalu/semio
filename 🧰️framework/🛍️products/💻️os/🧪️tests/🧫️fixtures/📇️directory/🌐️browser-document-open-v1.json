@@ -30,7 +30,7 @@
       "componentSha256": "2222222222222222222222222222222222222222222222222222222222222222",
       "componentBlake3": "4444444444444444444444444444444444444444444444444444444444444444",
       "descriptorByteSha256": "5555555555555555555555555555555555555555555555555555555555555555",
-      "executionProtocol": { "appChannelVersion": 27 },
+      "executionProtocol": { "appChannelVersion": 28 },
       "componentReceipt": {
         "schema": "semio.plugin.component-receipt/v1",
         "pluginId": "gis",
@@ -150,7 +150,7 @@
       "componentSha256": "2222222222222222222222222222222222222222222222222222222222222222",
       "componentBlake3": "4444444444444444444444444444444444444444444444444444444444444444",
       "descriptorByteSha256": "5555555555555555555555555555555555555555555555555555555555555555",
-      "executionProtocol": { "appChannelVersion": 27 },
+      "executionProtocol": { "appChannelVersion": 28 },
       "componentReceipt": {
         "schema": "semio.plugin.component-receipt/v1",
         "pluginId": "gis",

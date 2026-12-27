@@ -15,6 +15,10 @@ workspace = true
 [lib]
 path = "🦀️.rs"
 
+[[test]]
+name = "editor-laws"
+path = "../../🧪️tests/🔬️integration/🦀️.rs"
+
 [dependencies]
 semio-s-artifact-forms-forms-viewer = { path = "../../../👁️viewer/📦️packages/🦀️rust" }
 semio-ui-contract.workspace = true

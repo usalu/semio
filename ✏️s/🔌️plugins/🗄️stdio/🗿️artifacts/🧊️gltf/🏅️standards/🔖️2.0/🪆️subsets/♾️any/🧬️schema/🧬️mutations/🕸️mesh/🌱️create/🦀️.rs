@@ -13,6 +13,8 @@ pub struct GltfCreateMeshPayload {
     pub position: usize,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub mesh: Option<Box<GltfMesh>>,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfCreateMeshPayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
@@ -20,7 +22,7 @@ pub fn validate(payload: &GltfCreateMeshPayload, base: &GltfSnapshot) -> Result<
         return Err(reject("gltf.mutation.insert-out-of-range", "document/meshes", "position must be within the collection"));
     }
     let lengths = GltfLengths::after_insert(base, GltfTopLevelFamily::Meshes);
-    if let Some(record) = &payload.mesh {
+    if let Some(record) = payload.mesh.as_ref().filter(|_| !payload.restoring) {
         check_mesh(record, &lengths)?;
     }
     Ok(())

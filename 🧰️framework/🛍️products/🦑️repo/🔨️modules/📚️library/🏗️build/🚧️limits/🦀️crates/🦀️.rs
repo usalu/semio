@@ -156,7 +156,7 @@ impl<'a> Crates<'a>{
 
 fn strings(value:&Json)->impl Iterator<Item=&str> {value.as_array().into_iter().flatten().filter_map(Json::as_str)}
 
-/// 🧭️ Visits the closure of every selected entry under the cfg sets it is measured under (library, binaries and build script under the host and wasm32, every test-like entry under the host with cfg `test`), the order and sets of the TypeScript `limitsMeasureCrateV1`.
+/// 🧭️ Visits the closure of every selected entry under the cfg sets it is measured under (library, binaries and build script under the host, wasm32 and browser, every test-like entry under the host with cfg `test`), the order and sets of the TypeScript `limitsMeasureCrateV1`.
 pub(super) fn walk(root:&Path,value:&Crate,kinds:Option<&[&str]>,defer_compiler_generated:bool,cancelled:&dyn Fn()->bool,visit:&mut dyn FnMut(&str,&str,&'static str,&HashMap<String,rust_closure::Row>))->Option<()>{
     walk_entries(root,value,kinds,defer_compiler_generated,cancelled,&mut |entry,set,files|visit(entry.kind,&entry.path,set,files))
 }
@@ -169,12 +169,13 @@ fn walk_entries(root:&Path,value:&Crate,kinds:Option<&[&str]>,defer_compiler_gen
     let host:Vec<_>=strings(&settings["common"]).chain(strings(&settings["platforms"][platform]))
         .chain(strings(&settings["architectures"][architecture])).chain(features.iter().map(String::as_str)).collect();
     let wasm:Vec<_>=strings(&settings["wasm"]).chain(features.iter().map(String::as_str)).collect();
+    let browser:Vec<_>=strings(&settings["browser"]).chain(features.iter().map(String::as_str)).collect();
     let test:Vec<_>=host.iter().copied().chain(std::iter::once("test")).collect();
     let max_bytes=policy()["limits"]["maximumFileBytes"].as_u64()?;
     let physical=|path:&str|inventory::read_file(root,path,max_bytes);
     let reader=rust_closure::Reader{read:&physical,cancelled,manifest:parent(&value.manifest),maximum_files:16384,maximum_bytes:128*1024*1024,defer_compiler_generated};
     for entry in value.entries.iter().filter(|entry|kinds.is_none_or(|kinds|kinds.contains(&entry.kind))).take(rules()["maximumEntries"].as_u64()? as usize){
-        let normal=[("host",host.as_slice()),("wasm32",wasm.as_slice())];let tests=[("host",test.as_slice())];
+        let normal=[("host",host.as_slice()),("wasm32",wasm.as_slice()),("browser",browser.as_slice())];let tests=[("host",test.as_slice())];
         let sets:&[_]=if matches!(entry.kind,"lib"|"bin"|"build"){&normal}else{&tests};
         for &(set,cfg) in sets{
             if cancelled(){return None;}

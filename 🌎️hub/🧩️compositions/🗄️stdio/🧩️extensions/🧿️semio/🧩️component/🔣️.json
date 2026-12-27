@@ -4,6 +4,7 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-semio",
+    "tags": ["stdio","semio-artifacts"],
     "label": {
       "native": {
         "en": "Stdio Semio",

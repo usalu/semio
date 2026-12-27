@@ -9,10 +9,16 @@ use semio_plugin::{PluginAssemblyError, UiAssemblyResult};
 use semio_ui_contract as ui;
 use ui::{Buildable, HasBase, HasChildren};
 
-/// 🔢️ Choices one control shows; longer lists are searched.
+/// 🔢️ Maximum choices one control shows at a time.
 pub const SHOWN_CHOICES: usize = 30;
+/// 📐️ Matrix columns per page, leaving room for a selected off-page item.
+pub const MATRIX_COLUMN_PAGE: usize = SHOWN_CHOICES - 1;
 /// 🔢️ Ranking items or matrix rows one window shows; longer lists are stepped through.
 pub const SHOWN_ROWS: usize = 16;
+/// 📏️ Available question nodes on one Try page.
+pub const CHOICE_PAGE_NODES: usize = 82;
+/// 📷️ Reserves toolbar and control nodes and room for one off-page selection beside a choice.
+const MAX_IMAGE_CARRIER_NODES: usize = (CHOICE_PAGE_NODES - 14 - 2 * 3) / 2;
 const TEXT_BYTES: usize = 512;
 
 pub type Bind<'a> = dyn Fn(&str, Vec<(&'static str, ui::UiValue)>) -> UiAssemblyResult<(semio_plugin::ActionId, Option<ui::UiValue>)> + 'a;
@@ -30,17 +36,19 @@ pub struct Form<'a> {
     pub german: bool,
     pub bind: Option<&'a Bind<'a>>,
     pub text_route: Option<TextRoute<'a>>,
+    pub resources: Option<semio_plugin::WindowResourceRequests<'a>>,
     pub contributions: &'a [ProgramContributionEntry],
     pub extension: ExtensionSurface<'a>,
     pub controller_id: &'a str,
 }
 
-/// 🧾️ What one question currently holds: its value, its error text, the choice search and the first shown row.
+/// 🧾️ A question's value, error text, choice search, and row and column page offsets.
 pub struct Answer<'a> {
     pub value: &'a Value,
     pub error: Option<&'a str>,
     pub filter: &'a str,
     pub offset: usize,
+    pub column_offset: usize,
 }
 
 //#region 🔖️Texts
@@ -238,41 +246,55 @@ struct Choice<'a> {
     src: Option<&'a str>,
 }
 
-/// 🔎️ The offered choices: everything when short, otherwise the selected ones plus the first matches of the search.
-fn choices<'a>(question: &'a FormQuestion, selected: &dyn Fn(&str) -> bool, filter: &str, read_only_offset: Option<usize>) -> Vec<Choice<'a>> {
+/// 🔎️ Caps the choices shown and retains the selected single choice while searching.
+fn choices<'a>(question: &'a FormQuestion, selected: &dyn Fn(&str) -> bool, filter: &str, read_only_offset: Option<usize>, range: std::ops::Range<usize>, size: usize) -> Vec<Choice<'a>> {
     let all = question.options.as_deref().unwrap_or(&[]);
     let choice = |option: &'a crate::FormQuestionOption| Choice { value: &option.value, label: &option.label, src: option.src.as_deref() };
-    if all.len() <= SHOWN_CHOICES { return all.iter().map(choice).collect(); }
-    if let Some(offset) = read_only_offset { return all.iter().skip(offset).take(SHOWN_CHOICES).map(choice).collect(); }
+    if all.len() <= size { return all.iter().map(choice).collect(); }
+    if let Some(offset) = read_only_offset { return all.iter().skip(offset).take(size).map(choice).collect(); }
     let needle = filter.to_lowercase();
-    let mut shown: Vec<Choice<'a>> = all.iter().filter(|option| selected(&option.value)).take(SHOWN_CHOICES).map(choice).collect();
-    let room = SHOWN_CHOICES - shown.len();
-    shown.extend(all.iter().filter(|option| !selected(&option.value) && option.label.to_lowercase().contains(&needle)).take(room).map(choice));
+    let mut shown: Vec<Choice<'a>> = all.iter().filter(|option| needle.is_empty() || option.label.to_lowercase().contains(&needle)).skip(range.start).take(range.len()).map(choice).collect();
+    if question.kind == "single" {
+        if let Some(option) = all.iter().find(|option| selected(&option.value) && !shown.iter().any(|item| item.value == option.value)) { shown.insert(0, choice(option)); }
+    }
     shown
 }
 
-fn search(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>, shown: usize) -> UiAssemblyResult<Vec<ui::BuiltNode>> {
+fn search(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>, shown: usize, matching: usize, size: usize) -> UiAssemblyResult<Vec<ui::BuiltNode>> {
     let total = question.options.as_ref().map_or(0, Vec::len);
-    if total <= SHOWN_CHOICES { return Ok(Vec::new()); }
+    if total <= size { return Ok(Vec::new()); }
     let id = format!("{}.{}", form.prefix, question.id);
     if form.bind.is_none() {
         return Ok(vec![text_node(&format!("{id}.shown"), &format!("{}–{} / {total}", answer.offset + 1, answer.offset + shown), false)?]);
     }
     let input = ui::input(ui::InputKind::Text).value(ui_text(answer.filter)?).placeholder(label(say(form, "Search choices", "Auswahl durchsuchen"))?);
-    let note = if form.german { format!("{shown} von {total} werden angezeigt. Tippen Sie, um die Auswahl einzugrenzen.") } else { format!("Showing {shown} of {total}. Type to narrow the choices.") };
+    let note = if form.german { format!("{matching} von {total} Auswahlmöglichkeiten stimmen überein.") } else { format!("{matching} of {total} choices match.") };
     Ok(vec![
-        change(form, input, &format!("{id}.filter"), say(form, "Search choices", "Auswahl durchsuchen"), vec![("key", value_text(&format!("{}#filter", question.id))?)])?,
+        change(form, input, &format!("{id}.filter"), say(form, "Search choices", "Auswahl durchsuchen"), vec![("key", value_text(&question.id)?), ("facet", value_text("filter")?)])?,
         text_node(&format!("{id}.shown"), &note, false)?,
     ])
 }
 
-fn image_source(source: &str) -> String {
-    if source.starts_with("data:") || source.starts_with("http") || source.starts_with('/') || source.ends_with(".svg") { source.to_string() } else { format!("data:image/png;base64,{source}") }
+fn image_source_is_uri(source: &str) -> bool {
+    source.starts_with("data:") || source.starts_with("http") || source.starts_with('/') || source.ends_with(".svg")
 }
 
-fn picture(key: &str, source: &str, alt: &str) -> UiAssemblyResult<ui::BuiltNode> {
+fn image_source(source: &str) -> std::borrow::Cow<'_, str> {
+    if image_source_is_uri(source) { source.into() } else { format!("data:image/png;base64,{source}").into() }
+}
+
+fn picture(form: &Form<'_>, key: &str, source: &str, alt: &str) -> UiAssemblyResult<ui::BuiltNode> {
     if source.trim().is_empty() { return text_node(key, alt, false); }
-    admit(admit(ui::image(ui_text(&image_source(source))?).alt(label(alt)?).try_id(key))?.try_build())
+    let source = image_source(source);
+    let inline_nodes = semio_plugin::WindowResourceRequests::image_page_nodes();
+    if image_display_cost(&source, form.resources.is_some()).is_none() {
+        let notice = say(form, "Image is too large to display.", "Das Bild ist zu groß für die Anzeige.");
+        return text_node(key, &format!("{notice} {alt}"), false);
+    }
+    match &form.resources {
+        Some(resources) => resources.image_up_to(key, &source, label(alt)?, inline_nodes),
+        None => semio_plugin::image_with_source(key, &source, label(alt)?),
+    }
 }
 
 /// 🔘️ Single and multiple choice in their four appearances.
@@ -283,11 +305,20 @@ fn choice_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>)
     let chosen_other = if multi { items.iter().find(|item| is_other(item)) } else { Some(answer.value).filter(|value| is_other(value)) };
     let selected = |value: &str| if multi { items.iter().any(|item| item.as_str() == Some(value)) } else { answer.value.as_str() == Some(value) };
     let read_only_offset = form.bind.is_none().then_some(answer.offset);
-    let shown = choices(question, &selected, answer.filter, read_only_offset);
+    let total = question.options.as_ref().map_or(0, Vec::len);
+    let maximum = choice_page_size_for(question, form.resources.is_some(), form.bind.is_some());
+    let matching = if total > maximum && form.bind.is_some() {
+        let needle = answer.filter.to_lowercase();
+        if needle.is_empty() { total } else { question.options.iter().flatten().filter(|option| option.label.to_lowercase().contains(&needle)).count() }
+    } else { total };
+    let size = if total > SHOWN_CHOICES { maximum.min(SHOWN_ROWS) } else { maximum };
+    let (range, pager) = if total > maximum && form.bind.is_some() { window_sized(form, question, matching, answer.offset, false, size, size)? } else { (0..matching, None) };
+    let shown = choices(question, &selected, answer.filter, read_only_offset, range, maximum);
     let appearance = question.appearance.as_deref().unwrap_or(if multi { "list" } else { "menu" });
     let other_label = say(form, "Other", "Sonstiges");
-    let allow_other = question.allow_other == Some(true) && read_only_offset.is_none_or(|offset| offset + SHOWN_CHOICES >= question.options.as_ref().map_or(0, Vec::len));
-    let mut children = search(form, question, answer, shown.len())?;
+    let allow_other = question.allow_other == Some(true) && read_only_offset.is_none_or(|offset| offset + maximum >= question.options.as_ref().map_or(0, Vec::len));
+    let mut children = search(form, question, answer, shown.len(), matching, maximum)?;
+    children.extend(pager);
     let toggle = |value: &str, text: &str, on: bool| -> UiAssemblyResult<ui::BuiltNode> {
         let mut builder = ui::toggle(on).icon(ui_text(if multi { "check" } else { "circle-dot" })?).text(label(text)?);
         if appearance == "list" { builder = builder.appearance(ui::ToggleAppearance::Checkbox); }
@@ -310,7 +341,7 @@ fn choice_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>)
             let control = toggle(choice.value, choice.label, selected(choice.value))?;
             if appearance == "images" {
                 let mut tile = Vec::new();
-                if let Some(source) = choice.src { tile.push(picture(&format!("{id}.{}.image", choice.value), source, choice.label)?); }
+                if let Some(source) = choice.src { tile.push(picture(form, &format!("{id}.{}.image", choice.value), source, choice.label)?); }
                 tile.push(control);
                 toggles.push(stack(&format!("{id}.{}.tile", choice.value), ui::Axis::Vertical, tile)?);
             } else {
@@ -411,17 +442,29 @@ fn file_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -
 }
 
 /// 🪟️ The visible slice of a long list and the buttons that move it.
-fn window(form: &Form<'_>, question: &FormQuestion, total: usize, offset: usize) -> UiAssemblyResult<(std::ops::Range<usize>, Option<ui::BuiltNode>)> {
-    if total <= SHOWN_ROWS { return Ok((0..total, None)); }
-    let start = offset.min((total - 1) / SHOWN_ROWS * SHOWN_ROWS);
-    let end = (start + SHOWN_ROWS).min(total);
-    let id = format!("{}.{}", form.prefix, question.id);
-    let key = format!("{}#offset", question.id);
-    let step = |name: &str, text: &str, to: usize| -> UiAssemblyResult<ui::BuiltNode> { button(form, &format!("{id}.{name}"), text, "list", "setTryValue", vec![("key", value_text(&key)?), ("operation", value_text("offset")?), ("optionValue", value_text(&to.to_string())?)]) };
-    let mut children = vec![text_node(&format!("{id}.range"), &format!("{}–{} / {total}", start + 1, end), false)?];
-    if form.bind.is_some() && start > 0 { children.push(step("earlier", say(form, "Show earlier", "Vorherige anzeigen"), start - SHOWN_ROWS)?); }
-    if form.bind.is_some() && end < total { children.push(step("later", say(form, "Show more", "Weitere anzeigen"), end)?); }
-    Ok((start..end, Some(stack(&format!("{id}.window"), ui::Axis::Horizontal, children)?)))
+fn window(form: &Form<'_>, question: &FormQuestion, total: usize, offset: usize, columns: bool) -> UiAssemblyResult<(std::ops::Range<usize>, Option<ui::BuiltNode>)> {
+    let limit = if columns { SHOWN_CHOICES } else { SHOWN_ROWS };
+    let size = if columns { MATRIX_COLUMN_PAGE } else { SHOWN_ROWS };
+    window_sized(form, question, total, offset, columns, limit, size)
+}
+
+fn window_sized(form: &Form<'_>, question: &FormQuestion, total: usize, offset: usize, columns: bool, limit: usize, size: usize) -> UiAssemblyResult<(std::ops::Range<usize>, Option<ui::BuiltNode>)> {
+    if total <= limit { return Ok((0..total, None)); }
+    let start = (offset.min(total - 1) / size) * size;
+    let end = (start + size).min(total);
+    let id = format!("{}.{}{}", form.prefix, question.id, if columns { ".columns" } else { "" });
+    let facet = if columns { "columnOffset" } else { "offset" };
+    let step = |name: &str, text: &str, to: usize| -> UiAssemblyResult<ui::BuiltNode> { button(form, &format!("{id}.{name}"), text, "list", "setTryValue", vec![("key", value_text(&question.id)?), ("facet", value_text(facet)?), ("operation", value_text("offset")?), ("optionValue", value_text(&to.to_string())?)]) };
+    let (heading, previous, next) = if columns {
+        (say(form, "Columns ", "Spalten "), say(form, "Previous columns", "Vorherige Spalten"), say(form, "Next columns", "Nächste Spalten"))
+    } else {
+        ("", say(form, "Show earlier", "Vorherige anzeigen"), say(form, "Show more", "Weitere anzeigen"))
+    };
+    let mut children = vec![text_node(&format!("{id}.range"), &format!("{heading}{}–{} / {total}", start + 1, end), false)?];
+    if form.bind.is_some() && start > 0 { children.push(step("earlier", previous, start - size)?); }
+    if form.bind.is_some() && end < total { children.push(step("later", next, end)?); }
+    let axis = if columns { ui::Axis::Vertical } else { ui::Axis::Horizontal };
+    Ok((start..end, Some(stack(&format!("{id}.window"), axis, children)?)))
 }
 
 fn ranking_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
@@ -432,7 +475,7 @@ fn ranking_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>
         Some(items) => items.iter().filter_map(|item| options.iter().find(|option| item.as_str() == Some(option.value.as_str()))).collect(),
         None => options.iter().collect(),
     };
-    let (range, pager) = window(form, question, order.len(), answer.offset)?;
+    let (range, pager) = window(form, question, order.len(), answer.offset, false)?;
     let mut children = Vec::new();
     if form.bind.is_some() && ranked.is_none() { children.push(text_node(&format!("{id}.unranked"), say(form, "Not ranked yet. Move an item to rank.", "Noch nicht geordnet. Verschieben Sie einen Eintrag."), false)?); }
     for index in range {
@@ -456,18 +499,29 @@ fn matrix_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>)
     let id = format!("{}.{}", form.prefix, question.id);
     let rows = question.rows.as_deref().unwrap_or(&[]);
     let columns = question.options.as_deref().unwrap_or(&[]);
-    let (range, pager) = window(form, question, rows.len(), answer.offset)?;
-    let mut children = Vec::new();
+    let (range, pager) = window(form, question, rows.len(), answer.offset, false)?;
+    let (column_range, column_pager) = window(form, question, columns.len(), answer.column_offset, true)?;
+    let shown = &columns[column_range];
+    let mut children: Vec<_> = column_pager.into_iter().collect();
     for row in &rows[range] {
-        let chosen = answer.value.as_object().and_then(|cells| cells.get(row.value.as_str())).and_then(Value::as_str).unwrap_or("");
-        let mut select = ui::select(ui_text(chosen)?);
+        let row_id = format!("{id}.{}", row.value);
+        let chosen = answer.value.as_object().and_then(|cells| cells.get(row.value.as_str())).and_then(Value::as_str);
+        let mut select = ui::select(ui_text(chosen.unwrap_or_default())?);
         if columns.len() <= 7 { select = select.appearance(ui::SelectAppearance::Segmented); }
-        for column in columns.iter().take(SHOWN_CHOICES) {
+        let retained = chosen.filter(|value| !shown.iter().any(|column| column.value == *value)).and_then(|value| columns.iter().find(|column| column.value == value));
+        for column in shown.iter().chain(retained) {
             select = admit(select.try_item(ui_text(&column.value)?, label(&column.label)?))?;
         }
-        let control = change(form, select, &format!("{id}.{}.select", row.value), &row.label, vec![key_args(question)?, ("paramKey", value_text(&row.value)?)])?;
-        let field = admit(ui::field(label(&row.label)?).try_id(format!("{id}.{}", row.value)))?;
-        children.push(admit(admit(field.try_child(control))?.try_build())?);
+        let control = change(form, select, &format!("{row_id}.select"), &row.label, vec![key_args(question)?, ("paramKey", value_text(&row.value)?)])?;
+        let field = admit(ui::field(label(&row.label)?).try_id(row_id.as_str()))?;
+        let field = admit(admit(field.try_child(control))?.try_build())?;
+        if form.bind.is_some() && chosen.is_some() && question.required != Some(true) {
+            let label = if form.german { format!("Antwort für {} löschen", row.label) } else { format!("Clear answer for {}", row.label) };
+            let clear = button(form, &format!("{row_id}.clear"), &label, "x", "setTryValue", vec![key_args(question)?, ("paramKey", value_text(&row.value)?), ("operation", value_text("clearRow")?)])?;
+            children.push(with(&format!("{row_id}.controls"), field, vec![clear])?);
+        } else {
+            children.push(field);
+        }
     }
     children.extend(pager);
     stack(&format!("{id}.control"), ui::Axis::Vertical, children)
@@ -520,20 +574,84 @@ fn vector_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>)
 //#endregion 🔖️Controls
 
 //#region 🔖️Question
+fn image_carrier_cost(source: &str) -> usize {
+    if source.trim().is_empty() { return 0; }
+    if image_source_is_uri(source) {
+        return if ui::UiText::try_from_str(source).is_some() { 0 } else { semio_plugin::paged_text_carrier_nodes(source) };
+    }
+    let source = image_source(source);
+    if ui::UiText::try_from_str(&source).is_some() { 0 } else { semio_plugin::paged_text_carrier_nodes(&source) }
+}
+
+fn image_display_cost(source: &str, resources: bool) -> Option<usize> {
+    if source.trim().is_empty() { return Some(0); }
+    let source = image_source(source);
+    let cost = if resources {
+        semio_plugin::WindowResourceRequests::image_body_nodes_up_to(&source, semio_plugin::WindowResourceRequests::image_page_nodes())
+    } else { image_carrier_cost(&source) };
+    (cost <= MAX_IMAGE_CARRIER_NODES).then_some(cost)
+}
+
+fn image_choice_costs(question: &FormQuestion, resources: bool) -> [usize; SHOWN_CHOICES + 1] {
+    let mut largest = [0usize; SHOWN_CHOICES + 1];
+    if question.appearance.as_deref() == Some("images") {
+        for source in question.options.iter().flatten().filter_map(|option| option.src.as_deref()) {
+            let cost = if resources { image_display_cost(source, true).unwrap_or(0) } else { image_carrier_cost(source) };
+            if cost > largest[0] { largest[0] = cost; largest.sort_unstable(); }
+        }
+    }
+    largest
+}
+
+fn choice_size_with_costs(question: &FormQuestion, largest: &[usize; SHOWN_CHOICES + 1], budget: usize) -> usize {
+    let maximum = largest[SHOWN_CHOICES];
+    if maximum == 0 && question.appearance.as_deref() != Some("images") { return SHOWN_CHOICES; }
+    let total = question.options.as_ref().map_or(0, Vec::len);
+    if total <= SHOWN_CHOICES && 7 + (total + 1) * 3 + largest.iter().rev().take(total).sum::<usize>() <= budget { return SHOWN_CHOICES; }
+    let single = question.kind == "single";
+    let mut used = 14 + if single { 3 + maximum } else { 0 };
+    let mut size = 0;
+    for cost in largest.iter().rev().skip(usize::from(single)).take(SHOWN_CHOICES) {
+        used = used.saturating_add(3 + *cost);
+        if used > budget { break; }
+        size += 1;
+    }
+    size.max(1)
+}
+
+/// 🖼️ Maximum choice page that fits the Try question budget, including an off-page single selection.
+pub fn choice_page_size(question: &FormQuestion) -> usize {
+    let largest = image_choice_costs(question, false);
+    if largest[SHOWN_CHOICES] == 0 { SHOWN_CHOICES } else { choice_size_with_costs(question, &largest, CHOICE_PAGE_NODES) }
+}
+
+/// 🖼️ A choice page sized within the mode-independent question allocation.
+pub fn choice_page_size_for(question: &FormQuestion, resources: bool, interactive: bool) -> usize {
+    if !resources { return choice_page_size(question); }
+    let budget = choice_node_cost(question, interactive).min(CHOICE_PAGE_NODES);
+    choice_size_with_costs(question, &image_choice_costs(question, true), budget)
+}
+
+fn choice_node_cost(question: &FormQuestion, try_pager: bool) -> usize {
+    let options = question.options.as_ref().map_or(0, Vec::len);
+    let largest = image_choice_costs(question, false);
+    let size = if largest[SHOWN_CHOICES] == 0 { SHOWN_CHOICES } else { choice_size_with_costs(question, &largest, CHOICE_PAGE_NODES) };
+    let shown = options.min(size) + 1;
+    let per = match question.appearance.as_deref() { Some("images") => 3, None | Some("menu") if question.kind == "single" => 0, Some("buttons") if question.kind == "single" => 0, _ => 1 };
+    let image_cost: usize = largest.iter().rev().take(size + usize::from(question.kind == "single")).sum();
+    7 + shown * per + image_cost + usize::from(try_pager && options > size) * 4
+}
+
 /// 📏️ An upper bound of the UI nodes one question occupies, so that a page never exceeds one document.
 pub fn node_cost(question: &FormQuestion) -> usize {
     let options = question.options.as_ref().map_or(0, Vec::len);
     let rows = question.rows.as_ref().map_or(0, Vec::len);
     match question.kind.as_str() {
         "note" => question.text.as_deref().map_or(1, |text| text.len() / TEXT_BYTES + 1),
-        "image" => 1,
-        "single" | "multi" => {
-            let shown = options.min(SHOWN_CHOICES) + 1;
-            let per = match question.appearance.as_deref() { Some("images") => 3, None | Some("menu") if question.kind == "single" => 0, Some("buttons") if question.kind == "single" => 0, _ => 1 };
-            7 + shown * per
-        }
+        "image" => 1 + question.src.as_deref().map_or(0, image_carrier_cost),
+        "single" | "multi" => choice_node_cost(question, false),
         "ranking" => 7 + options.min(SHOWN_ROWS) * 4,
-        "matrix" => 6 + rows.min(SHOWN_ROWS) * 2,
+        "matrix" => 6 + usize::from(options > SHOWN_CHOICES) * 4 + rows.min(SHOWN_ROWS) * if question.required == Some(true) { 2 } else { 4 },
         "vector" => 2 + question.fields.as_ref().map_or(0, Vec::len) * 2,
         "longText" => 4,
         "calculated" => 2,
@@ -543,6 +661,11 @@ pub fn node_cost(question: &FormQuestion) -> usize {
         "text" | "number" | "date" | "color" | "email" | "url" | "phone" | "time" | "dateTime" => 2,
         _ => 8,
     }
+}
+
+/// 🧮️ The Try control cost includes its choice paging toolbar.
+pub fn try_node_cost(question: &FormQuestion) -> usize {
+    if matches!(question.kind.as_str(), "single" | "multi") { choice_node_cost(question, true) } else { node_cost(question) }
 }
 
 /// 🧮️ A computed value as people read it; a dash while its inputs are missing.
@@ -570,6 +693,11 @@ pub fn skipped_text(german: bool) -> &'static str {
 
 pub fn render_question(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
     let id = format!("{}.{}", form.prefix, question.id);
+    if form.bind.is_some() && !matches!(question.kind.as_str(), "note" | "image" | "calculated") && (question.id.len() > TEXT_BYTES || ui::UiText::try_from_str(&question.id).is_none()) {
+        let tag = question.id.bytes().fold(0xcbf29ce484222325u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3));
+        let key = format!("{}.invalid-{tag:x}", form.prefix);
+        return stack(&key, ui::Axis::Vertical, vec![text_node(&format!("{key}.label"), &question.label, true)?, text_node(&format!("{key}.message"), say(form, "This question cannot be answered because its identifier is too long.", "Diese Frage kann nicht beantwortet werden, weil ihre Kennung zu lang ist."), false)?]);
+    }
     if !crate::schema::validation::is_askable(&question.kind, &offered_kinds(form.contributions)) {
         let skipped = vec![text_node(&format!("{id}.label"), &question.label, true)?, text_node(&format!("{id}.skipped"), skipped_text(form.german), false)?];
         return stack(&id, ui::Axis::Vertical, skipped);
@@ -577,7 +705,7 @@ pub fn render_question(form: &Form<'_>, question: &FormQuestion, answer: &Answer
     let control = match question.kind.as_str() {
         "note" => return stack(&format!("{id}.note"), ui::Axis::Vertical, paragraphs(&format!("{id}.note"), question.text.as_deref().unwrap_or(&question.label))?),
         "image" => return match question.src.as_deref().filter(|source| !source.is_empty()) {
-            Some(source) => picture(&format!("{id}.image"), source, question.alt.as_deref().unwrap_or(&question.label)),
+            Some(source) => picture(form, &format!("{id}.image"), source, question.alt.as_deref().unwrap_or(&question.label)),
             None => text_node(&format!("{id}.empty"), &format!("{}: {}", question.alt.as_deref().unwrap_or(&question.label), say(form, "No image chosen.", "Kein Bild ausgewählt.")), false),
         },
         "longText" | "text" | "number" | "date" | "color" | "email" | "url" | "phone" | "time" | "dateTime" => typed_input(form, question, answer)?,

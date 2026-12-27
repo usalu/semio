@@ -44,8 +44,8 @@
     "forbiddenControlIds": ["framework.utility.button", "framework.utility.toggle", "framework.utility.collection", "s-checkin"],
     "forbiddenUtilityIds": ["framework.sync.file", "framework.sync.folder", "framework.sync.remote"],
     "bands": ["bottom-left", "bottom-middle", "bottom-right"],
-    "$orderComment": "🔚️ Left to right, measured on the React reference at vw 1024 (📓️w3b §3): Display x3 · Remote: detached (#s-sync-status) x78 | Tool x439 · Command x497 (centred on 512) | No one else is here (#s-presence-peers) x660 | Settings x764 · Marketplace x845 · History x946 (ends at vw−3). #s-checkin is NOT footer chrome on either renderer — React renders it inside the History panel's own tree (framework.history.checkin, 🏛️ShellHost/🟦️.tsx:9016), gated by canCheckIn(role).",
-    "order": ["Display", "Remote: detached", "Tool", "Command", "No one else is here", "Settings", "Marketplace", "History"],
+    "$orderComment": "🔚️ Left to right, measured on the React reference at vw 1024 (📓️w3b §3): Display x3 · Not connected (#s-sync-status) x78 | Tool x439 · Command x497 (centred on 512) | No one else is here (#s-presence-peers) x660 | Settings x764 · Marketplace x845 · History x946 (ends at vw−3). #s-checkin is NOT footer chrome on either renderer — React renders it inside the History panel's own tree (framework.history.checkin, 🏛️ShellHost/🟦️.tsx:9016), gated by canCheckIn(role).",
+    "order": ["Display", "Not connected", "Tool", "Command", "No one else is here", "Settings", "Marketplace", "History"],
     "leadingBand": { "tabs": "bottom-left", "trailingPills": ["s-sync-status"] },
     "centredBand": { "tabs": "bottom-middle" },
     "trailingBand": { "leadingPills": ["s-presence-peers"], "tabs": "bottom-right" }

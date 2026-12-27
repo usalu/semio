@@ -57,5 +57,14 @@
     { "key": "d", "expected": null }
   ],
   "backgrounds": { "light": "#f7f3e3", "dark": "#001117" },
-  "foregrounds": { "light": "#001117", "dark": "#f7f3e3" }
+  "foregrounds": { "light": "#001117", "dark": "#f7f3e3" },
+  "keyRoutes": [
+    { "key": "ArrowDown", "editable": true, "operation": "moveFrame", "clipboard": null, "editor": false },
+    { "key": "Delete", "editable": false, "operation": null, "clipboard": null, "editor": false },
+    { "key": "Enter", "editable": true, "operation": null, "clipboard": null, "editor": true },
+    { "key": "Enter", "editable": false, "operation": null, "clipboard": null, "editor": false },
+    { "key": "c", "ctrlKey": true, "editable": false, "operation": null, "clipboard": "copy", "editor": false },
+    { "key": "x", "ctrlKey": true, "editable": false, "operation": null, "clipboard": null, "editor": false },
+    { "key": "x", "ctrlKey": true, "editable": true, "operation": null, "clipboard": "cut", "editor": false }
+  ]
 }

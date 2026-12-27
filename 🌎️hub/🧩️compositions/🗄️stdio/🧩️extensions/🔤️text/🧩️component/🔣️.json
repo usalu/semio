@@ -4,6 +4,7 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-text",
+    "tags": ["stdio"],
     "label": {
       "native": {
         "en": "Stdio Text",

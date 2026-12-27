@@ -533,7 +533,7 @@ function Paint2dCanvasSurface({
           ctrlKey: request.modifiers?.ctrl === true,
           metaKey: request.modifiers?.meta === true,
         },
-        paint2dCanvasSurfaceShellScope?.selection.get(),
+        paint2dCanvasSurfaceShellScope?.selection(windowInstanceId).get(),
       );
       dispatch("interactionSelect", world3dSelectionActionArgs(PAINT2D_INTERACTION_DOMAIN, PAINT2D_LAYER_GRANULARITY, selectionMergeIds(mergeMode, parsePaint2dSelection(scene.selectionJson), [target.id]), mergeMode));
     },
@@ -734,7 +734,7 @@ function Paint2dCanvasSurface({
       const marquee = marqueeRef.current;
       if (marquee.tracking) {
         if (marquee.active) {
-          const mergeMode = marqueeModeFromModifiers({ shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey }, paint2dCanvasSurfaceShellScope?.selection.get());
+          const mergeMode = marqueeModeFromModifiers({ shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey }, paint2dCanvasSurfaceShellScope?.selection(windowInstanceId).get());
           commitMarqueeSelection(point, mergeMode);
         }
         marqueeRef.current = { tracking: false, active: false, start: point, points: [] };
@@ -747,7 +747,7 @@ function Paint2dCanvasSurface({
       session.pointerUpScreen(point.x, point.y);
       session.renderFrame();
     },
-    [clientPoint, commitMarqueeSelection, containerSize, dispatch, dispatchCamera, gestureRecognizer, isNavigator, isViewer, pickInteraction, readUtility, readTool, scene.activeUtility],
+    [clientPoint, commitMarqueeSelection, containerSize, dispatch, dispatchCamera, paint2dCanvasSurfaceShellScope, windowInstanceId, gestureRecognizer, isNavigator, isViewer, pickInteraction, readUtility, readTool, scene.activeUtility],
   );
 
   const onPointerCancel = useCallback(

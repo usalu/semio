@@ -1,6 +1,7 @@
 import{drainVerdictV1,predecessorVerdictV1}from"../../🛡️drain/🟦️.ts";
 import{freeSpaceSyncV1}from"../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {preparePrivateDirectoryV1} from "../../📨️protocol/📍️endpoint/🔐️directory/🟨️.mjs";
+import {withWindowsPrivateDirectoryV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔐️private-directory/🪟️windows/🟦️.ts";
 import {ownProcessIdentityV1,processHolderAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟨️.mjs";
 /** 🌐 The per-host graph service: one process per user holds the fact index once and answers plan and status requests from every agent, worktree and workspace over one local socket or pipe. */
 
@@ -138,13 +139,24 @@ export function liveDescriptorsV1({directory,alive:exists=alive,read=name=>JSON.
 
 /** 🥇️ The older service generation of this checkout that is still reading slices (its descriptor says `busy` and its process lives), `undefined` when there is none: a younger generation waits for it before it starts a worker (never ends it: one without a progress stamp within `staleMilliseconds` is reported through `stuck`), so one generation at a time works on the graph and no parallel queue forms.
  * @see ../../🧪️tests/🥇️generation-handover/🟦️.ts */
-export function olderBusyServiceV1({directory,tag,since,identity,alive:exists=alive,read=name=>JSON.parse(readFileSync(join(directory,name),"utf8")),list=()=>readdirSync(directory),nowMs=Date.now(),staleMilliseconds=HOST_POLICY_V1.predecessorStaleMilliseconds,stuck=undefined}){
+/** 🔐️ Reads a witness only while the runtime directory and descriptor have verified owner-only custody. */
+export function readCustodiedDescriptorV1({directory,name,read,platform=process.platform,windows=withWindowsPrivateDirectoryV1,inspect=lstatSync,uid=process.getuid?.()}){
+ if(!/^host-[0-9a-f]{12}\.json$/u.test(name))throw Error("Invalid host descriptor");
+ if(platform==="win32")return windows(directory,false,guard=>{guard.verifyFile(name);return read(name);});
+ const parent=inspect(directory),file=inspect(join(directory,name));
+ if(uid===undefined||!parent.isDirectory()||parent.isSymbolicLink()||parent.uid!==uid||(parent.mode&0o077)!==0||!file.isFile()||file.isSymbolicLink()||file.uid!==uid||(file.mode&0o077)!==0)throw Error("Private host descriptor required");
+ return read(name);
+}
+
+export function olderBusyServiceV1({directory,tag,since,identity,alive:exists=alive,read=name=>JSON.parse(readFileSync(join(directory,name),"utf8")),list=()=>readdirSync(directory),nowMs=Date.now(),staleMilliseconds=HOST_POLICY_V1.predecessorStaleMilliseconds,stuck=undefined,readWitness=name=>readCustodiedDescriptorV1({directory,name,read})}){
  try{
   for(const{name,other}of liveDescriptorsV1({directory,alive:exists,read,list,keep:"host-"+tag+".json"})){
    if(name==="host-"+tag+".json")continue;
    if(sameCheckoutV1(identity,other.identity)&&other.startedAt<since&&other.busy>0){
     if(predecessorVerdictV1({busy:other.busy,clients:0,progressAgeMs:nowMs-Math.max(Number(other.progressAt)||0,Number(other.startedAt)||0),staleMs:staleMilliseconds}).stuck)stuck?.(other,name);
-    return{pid:other.pid,busy:other.busy};
+    let checked;try{checked=readWitness(name);}catch{}
+    const witness=checked?.pid===other.pid&&checked?.startMs===other.startMs&&checked?.instance===other.instance&&sameCheckoutV1(identity,checked?.identity)&&Number.isSafeInteger(checked.startMs)&&checked.startMs>0&&typeof checked.instance==="string"&&/^[0-9a-f]{16}$/u.test(checked.instance)&&Number.isSafeInteger(checked.workSequence)&&checked.workSequence>=0?{startMs:checked.startMs,instance:checked.instance,workSequence:checked.workSequence}:{};
+    return{pid:other.pid,busy:other.busy,...witness};
    }
   }
  }catch{}
@@ -270,7 +282,7 @@ export function createHostServiceV1(options){
  const pool=createIndexPoolV1({maximumBytes:policy.maximumIndexBytes,maximumEntries:policy.maximumWorkspaces,now,onEvict:key=>{for(const memoKey of[...memo.keys()])if(memoKey.startsWith(key))memo.delete(memoKey);}});
  const memo=new Map(),workspaces=new Map(),connections=new Set(),spills=join(runtime.directory,"plans-"+runtime.tag);
  const counters={plans:0,hits:0,refused:0,evictedWorkspaces:0,jobs:0,coalesced:0,abandoned:0},jobs=new Map(),planned={budgetRefusals:0,load:undefined,computed:0,milliseconds:0,lastMilliseconds:0,captureFiles:0,captureProbes:0,unstaged:0};
- let standing,standingTimer,server,rootKey,keeper,closeResolve,closing=false,lastActivity=now(),idleTimer,residentTimer,cacheTimer,sweepTimer,reloadTimer,supersededSince,lastProgressAt=0,lastTickAt=0,stampedAt=0;
+ let standing,standingTimer,server,rootKey,keeper,closeResolve,closing=false,lastActivity=now(),idleTimer,residentTimer,cacheTimer,sweepTimer,reloadTimer,supersededSince,lastProgressAt=0,lastTickAt=0,stampedAt=0,workSequence=0;
  const closed=new Promise(resolve=>{closeResolve=resolve;});
  const touch=()=>{lastActivity=now();};
 
@@ -392,7 +404,7 @@ export function createHostServiceV1(options){
     else await refuse(connection,frame.id,"shutdown","shutdown",{},"never");
    }else{
     await settleFailureMirrorV1();
-    const failure=failureRefusalV1(error,{streak:failureStreak,sameCauseMaximum:policy.sliceRestartSameCauseMaximum,log,logPath:runtime.log,root:options.access?.root??process.cwd(),platform:options.access?.platform,home:options.access?.home});
+    const failure=failureRefusalV1(error,{streak:failureStreak,sameCauseMaximum:policy.sliceRestartSameCauseMaximum,log,logPath:runtime.log,root:options.access?.root??process.cwd(),liveRoot:frame.root,snapshotRoot:frame.snapshot?.root,platform:options.access?.platform,home:options.access?.home});
     await refuse(connection,frame.id,failure.code,failure.key,failure.fields,failure.retry);
     if(failure.key==="access-denied")void drainAndExit("access-denied");
    }
@@ -461,6 +473,7 @@ export function createHostServiceV1(options){
     await progress("plan",0,frame.targets.length,frame.targets.includes("*:*")?"host-plan-roster":"host-plan",{targets:frame.targets.length});
      const subscribers=()=>[...job.clients].filter(client=>client.frame.sliceReport===true&&!client.controller.signal.aborted&&!client.reportPending);
      const reportProgress=(milliseconds,detail,observed)=>{
+      if(detail?.semantic===true&&observed===true&&workSequence<Number.MAX_SAFE_INTEGER)workSequence++;
       if(detail?.decision!==undefined&&NOTICE_KEYS_V1.has(detail.decision.key))job.notice={decision:detail.decision,atMs:Date.now()};
       const now=Date.now();
       job.quietAt=sliceQuietSinceV1(job.quietAt,now,detail,observed);
@@ -568,7 +581,7 @@ export function createHostServiceV1(options){
  let lastBusy=0,lastClients="",stuckLogged=false;const ownStartMs=ownStartMsV1();
  const clientLabels=()=>[...new Set([...connections].filter(c=>c.helloDone).map(c=>c.label))].sort();
  const writeDescriptor=(stopping=false)=>{
-  try{atomicWrite(runtime.descriptor,JSON.stringify({v:1,pid:process.pid,startMs:ownStartMs,instance,startedAt,endpoint:runtime.endpoint,protocol:1,implementation,...runtime.identity?{identity:runtime.identity}:{},owner,busy:lastBusy,progressAt:Math.max(lastTickAt,startedAt),clients:clientLabels(),...(stopping?{stopping:true}:{})}));}catch(error){log("descriptor-failed",String(error));}
+  try{atomicWrite(runtime.descriptor,JSON.stringify({v:1,pid:process.pid,startMs:ownStartMs,instance,startedAt,endpoint:runtime.endpoint,protocol:1,implementation,...runtime.identity?{identity:runtime.identity}:{},owner,busy:lastBusy,progressAt:Math.max(lastTickAt,startedAt),workSequence,clients:clientLabels(),...(stopping?{stopping:true}:{})}));}catch(error){log("descriptor-failed",String(error));}
  };
 
  const newerSibling=()=>{

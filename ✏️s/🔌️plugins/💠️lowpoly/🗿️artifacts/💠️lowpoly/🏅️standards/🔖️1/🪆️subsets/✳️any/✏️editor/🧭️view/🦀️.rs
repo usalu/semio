@@ -204,8 +204,8 @@ pub fn world_selection_with_hover(snapshot: &LowpolySnapshot, config: &LowpolyCo
 //#endregion 🔖️MeshDomain
 
 //#region 🔖️Utility
-pub fn is_paint_utility(utility_id: &str) -> bool {
-    matches!(utility_id, "brush" | "eraser" | "fill" | "eyedropper")
+pub fn is_paint_tool(tool_id: &str) -> bool {
+    matches!(tool_id, "brush" | "eraser" | "fill" | "eyedropper")
 }
 
 pub fn primitive_kind(kind: &str) -> &str {

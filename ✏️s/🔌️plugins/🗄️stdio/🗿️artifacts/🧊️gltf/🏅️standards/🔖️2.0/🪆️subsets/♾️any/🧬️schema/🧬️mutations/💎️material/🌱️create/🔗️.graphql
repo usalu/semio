@@ -5,5 +5,6 @@ scalar GltfMaterialRecordV1
 input GltfCreateMaterialPayloadV1 {
   position: Int!
   material: GltfMaterialRecordV1
+  restoring: Boolean
 }
 type GltfCreateMaterialMutationV1 { id: ID!, version: Int!, touchedPaths: [String!]!, payload: GltfCreateMaterialPayloadV1! }

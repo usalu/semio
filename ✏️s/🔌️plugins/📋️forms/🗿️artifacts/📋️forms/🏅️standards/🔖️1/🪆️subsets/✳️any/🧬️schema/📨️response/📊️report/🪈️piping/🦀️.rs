@@ -84,6 +84,11 @@ pub fn preview(definition: &FormsDefinition, template: &str) -> String {
     substituted(template, |id| definition.steps.iter().flat_map(|step| &step.blocks).find(|question| question.id == id).map(|question| format!("[{}]", question.label)).or_else(|| (!id.is_empty()).then(|| "[?]".to_string())))
 }
 
+pub(super) fn preview_indexed(template: &str, labels: &std::collections::HashMap<&str, &str>) -> String {
+    if !template.contains("{{") { return template.to_string(); }
+    substituted(template, |id| labels.get(id).map(|label| format!("[{label}]")).or_else(|| (!id.is_empty()).then(|| "[?]".to_string())))
+}
+
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;

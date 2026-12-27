@@ -368,3 +368,37 @@ pub fn upgrade_from_store(entry: &Path, store: &Path, target: &str, now: u64, ho
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+/// ✋️ Where the declared holds of the fleet live below a checkout.
+pub const HOLDS_FILE: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/✋️holds/🔣️holds.json";
+
+fn hold_origin(text: &str) -> bool { !text.is_empty() && text.len() <= 64 && text.starts_with(|first: char| first.is_ascii_alphanumeric()) && text.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c)) }
+
+fn holds_of(text: &str) -> Option<serde_json::Map<String, Value>> {
+    let value: Value = serde_json::from_str(text).ok().filter(|_| text.len() <= 65536)?;
+    let file = value.as_object().filter(|file| file.keys().all(|key| ["$schema", "version", "holds"].contains(&key.as_str())) && file.get("version").and_then(Value::as_u64) == Some(1))?;
+    let holds = file.get("holds")?.as_object()?;
+    holds.iter().all(|(name, hold)| {
+        ["self-reinstall", "fleet-host", "worker-status", "native"].contains(&name.as_str()) && hold.as_object().is_some_and(|hold| hold.len() == 2 && hold.get("reason").and_then(Value::as_str).is_some_and(|reason| ["daemon-freeze", "grant"].contains(&reason)) && hold.get("released").and_then(Value::as_array).is_some_and(|released| {
+            released.len() <= 512 && released.iter().all(|origin| origin.as_str().is_some_and(hold_origin)) && released.iter().filter_map(Value::as_str).collect::<std::collections::BTreeSet<_>>().len() == released.len()
+        }))
+    }).then(|| holds.clone())
+}
+
+/// ⚖️ Whether an action is held on a machine, the twin of the entry's `holdVerdictV1` and of the build holds: `machine` and `file` are the texts of `machine.json` and of the hold file, `None` when there is none. Returns the verdict and its code.
+pub fn hold_verdict(name: &str, explicit: bool, machine: Option<&str>, file: Option<&str>) -> (bool, &'static str) {
+    if explicit { return (false, "explicit"); }
+    let Some(machine) = machine else { return (false, "not-fleet") };
+    let Some(file) = file else { return (true, "file-missing") };
+    let Some(holds) = holds_of(file) else { return (true, "file-invalid") };
+    let Some(hold) = holds.get(name) else { return (false, "not-declared") };
+    let origin = serde_json::from_str::<Value>(machine).ok().and_then(|value| value["originId"].as_str().map(str::to_owned)).filter(|origin| hold_origin(origin));
+    let Some(origin) = origin else { return (true, "origin-unknown") };
+    if hold["released"].as_array().is_some_and(|released| released.iter().any(|row| row.as_str() == Some(origin.as_str()))) { (false, "released") } else { (true, "held") }
+}
+
+/// 🛑️ Whether the `native` hold of the checkout at `worktree` stops this machine from promoting or adopting a published binary by itself.
+pub fn native_release_held(worktree: &Path) -> bool {
+    let read = |path: PathBuf| match fs::read_to_string(path) { Ok(text) => Some(text), Err(error) if error.kind() == io::ErrorKind::NotFound => None, Err(_) => Some(String::new()) };
+    hold_verdict("native", false, read(worktree.join(".cache").join("f").join("machine.json")).as_deref(), read(worktree.join(HOLDS_FILE)).as_deref()).0
+}

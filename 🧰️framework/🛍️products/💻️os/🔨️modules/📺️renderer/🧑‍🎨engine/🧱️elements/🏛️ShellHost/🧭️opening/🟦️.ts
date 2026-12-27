@@ -39,10 +39,11 @@ export function resolveDocumentOpeningBindings(
     readonly identity: { readonly hubBaseUrl: string } | null;
     readonly dataDir?: string;
     readonly surface?: string;
+    readonly browserStore?: boolean;
   },
 ): readonly PersistenceBinding[] {
   const spaceId = ref.spaceId;
-  if (spaceId === undefined) return [];
+  if (spaceId === undefined) return context.browserStore && !context.dataDir ? [{ kind: "browser", dataClass: "persistedLocalOnly" }] : [];
   if (!context.identity) throw new Error("opening.identity-required");
   if (!context.surface) throw new Error("opening.surface-required");
   const folder: PersistenceBinding[] = spaceId && context.dataDir ? [{ kind: "folder", dataClass: "persistedLocalOnly", path: `${context.dataDir}/spaces/${spaceId}` }] : [];

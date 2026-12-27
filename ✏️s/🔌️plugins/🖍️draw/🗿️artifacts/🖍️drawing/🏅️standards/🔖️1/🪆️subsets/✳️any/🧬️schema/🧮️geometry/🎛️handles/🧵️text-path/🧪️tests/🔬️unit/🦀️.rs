@@ -16,4 +16,9 @@ fn start_offset_handle_follows_the_shared_drags() {
         let dragged = drag_offset(&line, &path, handle, point(&row["cursor"])).unwrap();
         assert!((dragged.start_offset - row["expected"].as_f64().unwrap()).abs() < 1e-9, "{}: {}", row["name"], dragged.start_offset);
     }
+    for row in law["bounds"].as_array().unwrap() {
+        let path = DrawingTextPath { layer_id: "path".into(), start_offset: row["startOffset"].as_f64().unwrap(), side: DrawingTextPathSide::parse(row["side"].as_str().unwrap()).unwrap() };
+        let dragged = drag_offset(&line, &path, point(&row["from"]), point(&row["cursor"])).unwrap();
+        assert_eq!(dragged.start_offset, row["expected"].as_f64().unwrap(), "{}", row["name"]);
+    }
 }

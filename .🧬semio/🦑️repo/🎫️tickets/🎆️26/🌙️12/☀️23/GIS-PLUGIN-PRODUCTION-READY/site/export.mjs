@@ -29,6 +29,20 @@ try {
     const previousCount = await page.evaluate(() => Number(document.body.innerText.match(/Saved documents [(]([0-9]+)[)]/)?.[1] ?? 0));
     await page.evaluate(readFileSync(join(here, "page", fixture), "utf8"));
     await page.getByText(`Saved documents (${previousCount + 1})`, { exact: true }).waitFor({ timeout: 20000 });
+    let terrainBeforeReload;
+    if (route === "terrain") {
+      const saved = page.getByRole("status").filter({ hasText: /^Saved in this browser\.$/ });
+      await saved.waitFor({ timeout: 60000 });
+      await page.getByText("File", { exact: true }).first().click();
+      const beforeDownload = page.waitForEvent("download", { timeout: 22000 });
+      await page.getByText(action).first().click({ timeout: 5000 });
+      const chunks = [];
+      for await (const chunk of await (await beforeDownload).createReadStream()) chunks.push(chunk);
+      terrainBeforeReload = Buffer.concat(chunks).toString("utf8");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => document.body.innerText.includes("Inspection") && !/Rebuilding|Opening|Loading semio|Reading|Restoring|The editor stopped/.test(document.body.innerText) && [...document.querySelectorAll("canvas")].some((canvas) => canvas.clientWidth > 200 && canvas.clientHeight > 200), undefined, { timeout: 60000 });
+      await page.getByText(`Saved documents (${previousCount + 1})`, { exact: true }).waitFor({ timeout: 60000 });
+    }
     await page.getByText("File", { exact: true }).first().click();
     const menu = await page.locator("[role=menu]").first().innerText({ timeout: 10000 });
     console.log(route, "File menu", JSON.stringify(menu));
@@ -51,6 +65,7 @@ try {
       }));
       for (const feature of expected) assert.deepEqual(file.features.find(({ id }) => id === feature.id), feature);
     } else {
+      assert.equal(source, terrainBeforeReload, "terrain ASC changed after reload");
       const lines = source.trim().split(/\r?\n/);
       assert.match(lines[0], /^ncols\s+129$/i);
       assert.match(lines[1], /^nrows\s+129$/i);

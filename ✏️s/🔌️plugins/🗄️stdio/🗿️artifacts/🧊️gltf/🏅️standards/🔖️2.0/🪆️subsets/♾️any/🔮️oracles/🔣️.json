@@ -2313,7 +2313,7 @@
           ]
         },
         {
-          "id": "reorder-meshs",
+          "id": "reorder-meshes",
           "subset": "mesh",
           "capability": "gltf-2-0-mutate",
           "payloadSchema": "🧬️schema/🔣️.json",
@@ -2323,9 +2323,9 @@
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "reorder-meshs",
+            "operation": "reorder-meshes",
             "bridgeVersion": 1,
-            "variant": "ReorderMeshs"
+            "variant": "ReorderMeshes"
           },
           "oracleRequirements": [
             {
@@ -6863,14 +6863,14 @@
       "notes": "Reverses materials[], reindexing every primitive.material reference — reorder-materials{order}."
     },
     {
-      "id": "reorder-meshs-applied",
+      "id": "reorder-meshes-applied",
       "class": "third-party-generated",
       "target": {
         "artifact": "s.stdio.gltf",
         "standard": "2.0",
         "subset": "mesh"
       },
-      "mutation": "reorder-meshs",
+      "mutation": "reorder-meshes",
       "outcome": "applied",
       "units": {
         "length": "unitless",
@@ -6897,7 +6897,7 @@
         "packageVersion": "0.182.0",
         "engineFamily": "threejs",
         "engineVersion": "0.182.0",
-        "command": "repo ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🏭️generator/📜️script.ts generate --only reorder-meshs-applied",
+        "command": "repo ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🏭️generator/📜️script.ts generate --only reorder-meshes-applied",
         "platform": "darwin-arm64"
       },
       "provenance": {
@@ -6910,7 +6910,7 @@
       "comparisonProfile": "semantic-gltf-reader-v1",
       "reproducible": true,
       "family": "structural",
-      "notes": "Reverses the meshes[] array, reindexing every node.mesh reference to match — reorder-meshs{order}."
+      "notes": "Reverses the meshes[] array, reindexing every node.mesh reference to match — reorder-meshes{order}."
     },
     {
       "id": "reorder-morph-target-attributes-applied",

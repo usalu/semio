@@ -20,7 +20,7 @@
       ],
       "properties": {
         "kind": {
-          "$comment": "unrendered: lock, module, derive, debug (findings render under `<kind>.<code>`, not `row.<kind>`)",
+          "$comment": "unrendered: lock, module, derive, debug, reference (findings render under `<kind>.<code>`, not `row.<kind>`)",
           "enum": [
             "lines",
             "crate",
@@ -33,7 +33,8 @@
             "lock",
             "module",
             "derive",
-            "debug"
+            "debug",
+            "reference"
           ]
         },
         "subject": {
@@ -51,6 +52,13 @@
         "basisPoints": {
           "type": "integer",
           "minimum": 0
+        },
+        "change": {
+          "enum": [
+            "new",
+            "worsened",
+            "inherited"
+          ]
         },
         "status": {
           "$ref": "#/definitions/Status"
@@ -158,6 +166,10 @@
           "minimum": 0
         },
         "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unreadDependants": {
           "type": "integer",
           "minimum": 1
         },

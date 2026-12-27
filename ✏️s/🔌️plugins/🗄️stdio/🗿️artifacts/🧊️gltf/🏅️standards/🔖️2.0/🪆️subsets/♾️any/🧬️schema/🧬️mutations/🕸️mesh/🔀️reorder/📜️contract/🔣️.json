@@ -1,5 +1,5 @@
 {
-  "id": "s.stdio.gltf.mutation.reorder-meshs.v1",
+  "id": "s.stdio.gltf.mutation.reorder-meshes.v1",
   "laws": [
     "acceptance",
     "rejection",

@@ -655,14 +655,12 @@
         "shared": {
           "width": 1,
           "height": 1,
-          "samples": [
-            [
-              255,
-              0,
-              0,
-              255
-            ]
-          ]
+          "mediaType": "image/png",
+          "source": {
+            "kind": "inline",
+            "hash": "0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg=="
+          }
         }
       }
     },
@@ -1290,7 +1288,12 @@
         "shared": {
           "width": 0,
           "height": 0,
-          "samples": []
+          "mediaType": "image/png",
+          "source": {
+            "kind": "inline",
+            "hash": "1059eeb1507e8ef231ab6c8eed2ce8553bdae6479b5c7b43963282592e8754d0",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg=="
+          }
         }
       }
     },
@@ -1303,7 +1306,7 @@
     }
   },
   {
-    "name": "invalid RGBA component",
+    "name": "unreadable picture",
     "document": {
       "schema": "drawing.document",
       "id": "document",
@@ -1377,14 +1380,12 @@
         "shared": {
           "width": 1,
           "height": 1,
-          "samples": [
-            [
-              -1,
-              0,
-              0,
-              255
-            ]
-          ]
+          "mediaType": "image/png",
+          "source": {
+            "kind": "inline",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "data": "bm90IGEgcGljdHVyZQ=="
+          }
         }
       }
     },
@@ -1471,14 +1472,12 @@
         "shared": {
           "width": 1,
           "height": 1,
-          "samples": [
-            [
-              255,
-              0,
-              0,
-              255
-            ]
-          ]
+          "mediaType": "image/png",
+          "source": {
+            "kind": "inline",
+            "hash": "0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg=="
+          }
         }
       }
     },
@@ -1535,14 +1534,12 @@
         "shared": {
           "width": 1,
           "height": 1,
-          "samples": [
-            [
-              255,
-              0,
-              0,
-              255
-            ]
-          ]
+          "mediaType": "image/png",
+          "source": {
+            "kind": "inline",
+            "hash": "0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg=="
+          }
         }
       }
     },
@@ -1599,14 +1596,12 @@
         "shared": {
           "width": 1,
           "height": 1,
-          "samples": [
-            [
-              255,
-              0,
-              0,
-              255
-            ]
-          ]
+          "mediaType": "image/png",
+          "source": {
+            "kind": "inline",
+            "hash": "0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg=="
+          }
         }
       }
     },
@@ -1951,20 +1946,12 @@
         "unused": {
           "width": 2,
           "height": 1,
-          "samples": [
-            [
-              255,
-              0,
-              0,
-              255
-            ],
-            [
-              255,
-              0,
-              0,
-              255
-            ]
-          ]
+          "mediaType": "image/png",
+          "source": {
+            "kind": "inline",
+            "hash": "840d5f279edb5f5f9b5234bbf1acb3db3f0c7653f1605b3c6d4d188229729f69",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADklEQVR42mP4z8DwH4QBEfcD/f6tu5kAAAAASUVORK5CYII="
+          }
         }
       }
     },

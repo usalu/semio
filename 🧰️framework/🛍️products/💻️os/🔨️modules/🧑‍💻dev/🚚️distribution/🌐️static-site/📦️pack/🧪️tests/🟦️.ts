@@ -82,6 +82,7 @@ test("a managed CAD gzip core is split, served unchanged, and checked inside its
     let damaged = false;
     const scope = {
       location: new URL(origin),
+      get caches() { throw new DOMException("Cache storage denied", "SecurityError"); },
       fetch: async (path: string) => {
         const url = new URL(path, origin);
         if ([fixture.documentRequest, fixture.blobRequest].includes(url.pathname + url.search)) return new Response(fixture.applicationStorage);
@@ -136,6 +137,7 @@ test("a versioned pack preserves document URLs and scopes its executable assets 
     expect(await readFile(join(out, scope, fixture.entry), "utf8")).toContain(`data = "${asset}"`);
     expect(await readFile(join(out, scope, fixture.entry), "utf8")).toContain(`preload=["${scope.slice(1)}/assets/app.css"]`);
     expect(await readFile(join(out, asset), "utf8")).toBe("{}");
+    expect(await readFile(join(out, scope, fixture.entry), "utf8")).toContain("core=\"" + scope + "/" + fixture.core + "\"");
   } finally { await rm(work, { recursive: true, force: true }); }
 });
 
@@ -178,5 +180,73 @@ test("publishing new releases keeps the previous assets live through installatio
     const changed = await pack("changed");
     await expect(publishStaticSite({ source: changed.out, target, site, image: new Uint8Array() })).rejects.toThrow("stable URL changed");
     expect(await readFile(join(target, asset), "utf8")).toBe("{}");
+  } finally { await rm(work, { recursive: true, force: true }); }
+});
+
+test("a nested release root versions CAD definitions while retaining stable roots and the deployed closure", async () => {
+  const work = await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "packed-nested-release-root-"));
+  try {
+    const source = join(work, "source"), target = join(work, "site");
+    const nested = "cad-assets/🏗️modelDefinitions/📐️spatial.shape/🕹️interactions/↔️offsetCurve.json";
+    const stable = "cad-assets/🌲️concrete-forest-reference/🖼️.png";
+    const versioned = { stableRoots: ["cad-assets"], releaseRoots: ["cad-assets/🏗️modelDefinitions"] };
+    const site = { ...publication.site, versioned, requiredFiles: [nested] };
+    await put(source, "index.html", `<html><head></head><body><script type="module" src="${fixture.entry}"></script></body></html>`);
+    await put(source, stable, "stable image");
+    await put(source, nested, "first definitions");
+    await put(source, fixture.entry.slice(1), `export default ["/${nested}", "/${stable}"];`);
+    await put(target, ".git/HEAD", "fixture");
+    await put(target, "CNAME", site.host);
+    const firstOut = join(work, "first");
+    const first = await packStaticSite({ source, out: firstOut, versioned });
+    await publishStaticSite({ source: firstOut, target, site, image: new Uint8Array() });
+    const firstNested = `r/${first.release}/${nested}`;
+    expect(await readFile(join(target, firstNested), "utf8")).toBe("first definitions");
+    expect(await readFile(join(target, stable), "utf8")).toBe("stable image");
+
+    await put(source, nested, "second definitions");
+    const secondOut = join(work, "second");
+    const second = await packStaticSite({ source, out: secondOut, versioned });
+    const secondEntry = second.entries[0]!;
+    expect(secondEntry.startsWith(`/r/${second.release}/`)).toBe(true);
+    const bundled = await readFile(join(secondOut, secondEntry.slice(1)), "utf8");
+    expect(bundled).toContain(`/r/${second.release}/${nested}`);
+    expect(bundled).toContain(`/${stable}`);
+    const receipt = await publishStaticSite({ source: secondOut, target, site, image: new Uint8Array(), deployedRelease: first.release });
+    const secondNested = `r/${second.release}/${nested}`;
+    expect(await readFile(join(target, firstNested), "utf8")).toBe("first definitions");
+    expect(await readFile(join(target, secondNested), "utf8")).toBe("second definitions");
+    expect(await readFile(join(target, stable), "utf8")).toBe("stable image");
+    expect(receipt.deployedRelease).toBe(first.release);
+    expect(receipt.files.some(file => file.path === firstNested)).toBe(true);
+    expect(receipt.files.some(file => file.path === secondNested)).toBe(true);
+  } finally { await rm(work, { recursive: true, force: true }); }
+});
+
+test("nested release roots also route split logical files without a physical subtree", async () => {
+  const work = await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "packed-logical-release-root-"));
+  try {
+    const source = join(work, "source"), out = join(work, "site");
+    const stable = "cad-assets/🌲️concrete-forest-reference/🖼️.png";
+    const core = "cad-assets/🏗️modelDefinitions/📐️spatial.shape/" + fixture.core.split("/").at(-1)!;
+    const versioned = { stableRoots: ["cad-assets"], releaseRoots: ["cad-assets/🏗️modelDefinitions"] };
+    const raw = Buffer.from(fixture.program, "hex");
+    const compressed = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+    await put(source, "index.html", "<html><head></head><body><script type=\"module\" src=\"" + fixture.entry + "\"></script></body></html>");
+    await put(source, stable, "stable image");
+    await put(source, core, compressed);
+    await put(source, fixture.entry.slice(1), "export default [\"/" + core + "\", \"/" + stable + "\"];");
+    const manifest = await packStaticSite({ source, out, versioned, splitAboveBytes: 1, partBytes: fixture.partBytes });
+    const scope = "/r/" + manifest.release;
+    expect(manifest.files[0]?.path).toBe(scope + "/" + core.split("/").map(encodeURIComponent).join("/"));
+    expect(manifest.files[0]?.parts.every(part => part.path.startsWith(scope + "/semio-parts/"))).toBe(true);
+    expect(await Bun.file(join(out, scope.slice(1) + "/" + core)).exists()).toBe(false);
+    expect(await Bun.file(join(out, scope.slice(1) + "/cad-assets/🏗️modelDefinitions")).exists()).toBe(false);
+    const partPath = manifest.files[0]!.parts[0]!.path.slice(1);
+    expect(await Bun.file(join(out, partPath)).exists()).toBe(true);
+    const bundled = await readFile(join(out, manifest.entries[0]!.slice(1)), "utf8");
+    expect(bundled).toContain("\"/" + scope.slice(1) + "/" + core + "\"");
+    expect(bundled).toContain("\"/" + stable + "\"");
+    expect(await readFile(join(out, stable), "utf8")).toBe("stable image");
   } finally { await rm(work, { recursive: true, force: true }); }
 });

@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { gzipSync } from "node:zlib";
 import { dirname, join, relative } from "node:path";
 import { publishStaticSite, recoverStaticSite, staticSiteFindings, staticSiteHtml, staticSiteNotFoundHtml, staticSiteOmits } from "../🟦️.ts";
-import { installPreparedStaticSiteV1, prepareStaticSiteInstallationV1 } from "../📤️installation/🟦️.ts";
+import { assertStaticSiteInstallationPathsV1, installPreparedStaticSiteV1, prepareStaticSiteInstallationV1 } from "../📤️installation/🟦️.ts";
 import { verifyStaticSiteInputs } from "../🎛️sites/🟦️.ts";
 import { packStaticSite } from "../📦️pack/🟦️.ts";
 import { holdStaticSite } from "../🗄️host/🟦️.ts";
@@ -24,7 +24,7 @@ import rasterPages from "./🧫️fixtures/raster-pages.json" with { type: "json
 import releaseAdmission from "./🧫️fixtures/release-admission.json" with { type: "json" };
 import requiredPublication from "./🧫️fixtures/required-publication.json" with { type: "json" };
 
-const work = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "static-site-"));
+const work = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "s-"));
 afterAll(() => rmSync(work, { recursive: true, force: true }));
 type Files = Record<string, string | { repeat: number }>;
 const write = (root: string, files: Files) => { mkdirSync(root, { recursive: true }); for (const [path, content] of Object.entries(files)) { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), typeof content === "string" ? content : "x".repeat(content.repeat)); } };
@@ -94,10 +94,11 @@ test("Forms Pages omission rules apply inside its release directory", async () =
 test("admission preserves the deployed release across repeated staging before a push", async () => {
   const { deployed, active, staged, next, published, stable } = releaseAdmission;
   const site = { ...fixture.site, versioned: { stableRoots: ["cad-assets"] } };
-  const target = join(work, "release-admission"), boot = (id: string) => `r/${id}/semio-boot.js`;
+  const target = join(work, "release-admission"), preview = join(work, "release-preview"), boot = (id: string) => `r/${id}/semio-boot.js`;
   const page = (id: string) => `<!doctype html><html><head><script type="module" src="/${boot(id)}"></script></head><body></body></html>`;
   const paths = { "index.html": page(active), [boot(deployed)]: "export const deployed = 1;", [boot(active)]: "export const active = 1;", [stable]: "{}" };
   write(target, { ...fixture.checkout, ...paths, CNAME: site.host + "\n" });
+  write(preview, { ...fixture.checkout, CNAME: site.host + "\n" });
   const baseline = {
     version: 1 as const, host: site.host, release: active,
     files: Object.keys(paths).map(path => {
@@ -117,7 +118,8 @@ test("admission preserves the deployed release across repeated staging before a 
       [app]: "export {};",
       [stable]: "{}",
     });
-    return publishStaticSite({ source, target, site, image, ...evidence });
+    const verifiedPreview = await publishStaticSite({ source, target: preview, site, image, dryRun: true });
+    return publishStaticSite({ source, target, site, image, verifiedPreview, ...evidence });
   };
   const changed = { ...baseline, files: baseline.files.map(file => file.path === boot(deployed) ? { ...file, sha256: "0".repeat(64) } : file) };
   await expect(promote(staged, { baseline: changed, deployedRelease: deployed })).rejects.toThrow("A previously published file changed");
@@ -349,7 +351,7 @@ test("leaving out a part of a split file refuses the publication", async () => {
 });
 
 test("the active publication must still serve all required groups after filtering", async () => {
-  const root = join(work, "required-publication"), target = join(root, "checkout"), source = join(root, "source"), packed = join(root, "packed");
+  const root = join(work, "r"), target = join(root, "c"), source = join(root, "s"), packed = join(root, "p");
   const { receipt, core, compressed, stable } = requiredPublication;
   const site = { ...fixture.site, versioned: { stableRoots: ["assets"] }, requiredFiles: ["index.html", receipt, [compressed, core], stable] };
   write(target, fixture.checkout);
@@ -364,11 +366,24 @@ test("the active publication must still serve all required groups after filterin
   const manifest = await packStaticSite({ source, out: packed, versioned: site.versioned, splitAboveBytes: 64 });
   expect(manifest.files.map(file => file.path)).toEqual([`/r/${manifest.release}/${core}`]);
   const before = listing(target);
+  const stop = new AbortController();
+  const cancelled = new Error("cancel packed verification");
+  const verified: { done: number; total: number; path: string }[] = [];
+  await expect(publishStaticSite({ source: packed, target, site, image, signal: stop.signal, progress: (row) => {
+    if (row.phase !== "verify") return;
+    verified.push({ done: row.done, total: row.total, path: row.path });
+    stop.abort(cancelled);
+  } })).rejects.toBe(cancelled);
+  expect(verified).toEqual([{ done: 0, total: 1, path: manifest.files[0]!.path }]);
+  expect(listing(target)).toEqual(before);
+  expect(existsSync(`${target}.publishing`)).toBe(false);
   await expect(publishStaticSite({ source: packed, target, site: { ...site, omit: ["plugin/"] }, image, dryRun: true })).rejects.toThrow(receipt);
   expect(listing(target)).toEqual(before);
   const admitted = await publishStaticSite({ source: packed, target, site, image, dryRun: true });
   expect(admitted.files.some(file => file.path === stable)).toBe(true);
   expect(admitted.files.some(file => file.path === `r/${manifest.release}/${receipt}`)).toBe(true);
+  for (const file of admitted.files) for (const root of [target, `${target}.publishing/new`, `${target}.publishing/old`]) expect(join(root, file.path).length).toBeLessThanOrEqual(rules.maximumPathUnits);
+  await publishStaticSite({ source: packed, target, site, image });
 });
 
 test("serving declares a service for as long as it serves", async () => {
@@ -378,4 +393,27 @@ test("serving declares a service for as long as it serves", async () => {
   await holdStaticSite(root, 0, stop.signal, origin => { during = scriptProcessServiceCountV1(); answered = fetch(origin).then(response => response.text()).finally(() => stop.abort()); });
   expect(await answered).toBe("<p>served</p>");
   expect([during, scriptProcessServiceCountV1()]).toEqual([before + 1, before]);
+});
+
+
+test("installation checks the final, staged and backup path budgets before writing", () => {
+  const target = join(work, "a".repeat(240 - work.length - 1));
+  const path = "app.js";
+  expect(join(target, path).length).toBeLessThanOrEqual(rules.maximumPathUnits);
+  expect(join(target + ".publishing", "new", path).length).toBeGreaterThan(rules.maximumPathUnits);
+  expect(() => assertStaticSiteInstallationPathsV1(target, [path], rules.maximumPathUnits)).toThrow("Path exceeds 256 characters");
+  expect(() => assertStaticSiteInstallationPathsV1(target, [path], 512)).toThrow("Path exceeds 256 characters");
+  expect(() => assertStaticSiteInstallationPathsV1(join(work, "short"), [path], rules.maximumPathUnits)).not.toThrow();
+});
+
+
+test("publication refuses a journal path above the limit before staging", async () => {
+  const target = join(work, "a".repeat(240 - work.length - 1)), source = join(work, "path-source");
+  write(target, fixture.checkout);
+  write(source, { "index.html": fixture.index, ...(fixture.first as Files) });
+  const before = listing(target);
+  await expect(publishStaticSite({ source, target, site: fixture.site, image, dryRun: true })).rejects.toThrow("Path exceeds 256 characters");
+  await expect(publishStaticSite({ source, target, site: fixture.site, image })).rejects.toThrow("Path exceeds 256 characters");
+  expect(listing(target)).toEqual(before);
+  expect(existsSync(target + ".publishing")).toBe(false);
 });

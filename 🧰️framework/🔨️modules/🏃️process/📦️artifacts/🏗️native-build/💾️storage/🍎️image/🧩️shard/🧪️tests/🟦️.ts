@@ -11,7 +11,7 @@ import{acquireResourceLease}from"../../../../../../🔒️leases/🟦️.ts";
 import{createNativeImageDarwinKickPortV1,nativeImageKickBackoffUntilV1,type NativeImageKickPortV1}from"../../👟️kick/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import corpus from"./🔣️.json"with{type:"json"};
-import{appendNativeImageShardEventV1,createNativeImageShardDarwinLifecycleV1,dismantleNativeImageShardsV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardRootV1,measureNativeImageShardV1,nativeImageShardPartitionOfV1,nativeImageShardPathV1,nativeImageShardVolumeFactsV1,nativeImageShardAdmissionV1,nativeImageShardAggregateV1,nativeImageShardBirthEventV1,nativeImageShardCapBytesV1,nativeImageShardCapacityV1,nativeImageShardCommittedBytesV1,nativeImageShardWantBytesV1,nativeImageShardSizedBytesV1,nativeImageShardGrowTargetV1,growNativeImageShardV1,nativeImageShardOvercommittedTextV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardIdV1,nativeImageShardKeyV1,nativeImageShardLayoutV1,nativeImageShardLayoutsV1,nativeImageShardMountedV1,nativeImageShardMountPointV1,nativeImageShardRowV1,nativeImageShardPathBudgetV1,nativeImageShardPartialTextV1,nativeImageShardReclaimDueV1,nativeImageShardRefusedTextV1,nativeImageShardSelectV1,reclaimLeakedNativeImageShardsV1,nativeImageShardSupportedV1,readNativeImageShardLedgerV1,reclaimNativeImageShardsV1,repairNativeImageShardsV1,requireNativeImageShardRuleV1,retireNativeImageShardV1,NATIVE_IMAGE_SHARD_V1,type NativeImageShardBornEventV1,type NativeImageShardEventV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1,type NativeImageShardStateV1}from"../🟦️.ts";
+import{appendNativeImageShardEventV1,nativeImageHostFloorBytesV1,createNativeImageShardDarwinLifecycleV1,dismantleNativeImageShardsV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardRootV1,measureNativeImageShardV1,nativeImageShardPartitionOfV1,nativeImageShardPathV1,nativeImageShardVolumeFactsV1,nativeImageShardAdmissionV1,nativeImageShardAggregateV1,nativeImageShardBirthEventV1,nativeImageShardCapBytesV1,nativeImageShardCapacityV1,nativeImageShardCommittedBytesV1,nativeImageShardWantBytesV1,nativeImageShardSizedBytesV1,nativeImageShardGrowTargetV1,growNativeImageShardV1,nativeImageShardOvercommittedTextV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardIdV1,nativeImageShardKeyV1,nativeImageShardLayoutV1,nativeImageShardLayoutsV1,nativeImageShardMountedV1,nativeImageShardMountPointV1,nativeImageShardRowV1,nativeImageShardPathBudgetV1,nativeImageShardPartialTextV1,nativeImageShardReclaimDueV1,nativeImageShardRefusedTextV1,nativeImageShardSelectV1,reclaimLeakedNativeImageShardsV1,nativeImageShardSupportedV1,readNativeImageShardLedgerV1,reclaimNativeImageShardsV1,repairNativeImageShardsV1,requireNativeImageShardRuleV1,retireNativeImageShardV1,NATIVE_IMAGE_SHARD_V1,type NativeImageShardBornEventV1,type NativeImageShardEventV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1,type NativeImageShardStateV1}from"../🟦️.ts";
 const MiB=1048576,GiB=1073741824,env={PATH:"/usr/bin:/bin:/usr/sbin:/sbin",LANG:"C",LC_ALL:"C"};
 const rule=corpus.rule as NativeImageShardRuleV1;
 const same=(actual:unknown,expected:unknown)=>expect(actual).toEqual(expected);
@@ -39,7 +39,7 @@ test("the capacity at birth equals the oracle: the cap and the host share bound 
  expect(ours).toEqual(answers.capacity);expect(ours).toEqual(corpus.capacity.map(row=>row.capacityBytes));
  expect(nativeImageShardCapBytesV1("darwin")).toBe(2**35);for(const platform of["linux","win32","freebsd"])expect(nativeImageShardCapBytesV1(platform)).toBe(0);
  expect(nativeImageShardCapBytesV1("darwin",{maximumImageBytes:8*GiB})).toBe(8*GiB);expect(nativeImageShardCapBytesV1("darwin",{maximumImageBytes:99*GiB})).toBe(2**35);
- expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:34359738368+13*GiB})).toEqual({capacityBytes:13*GiB});expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:20*GiB})).toMatchObject({refused:"host-free"});
+ expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:nativeImageHostFloorBytesV1(rule.volumeBytes)+13*GiB})).toEqual({capacityBytes:13*GiB});expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:20*GiB})).toMatchObject({refused:"host-free"});
  expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:40*GiB,hostFreeBytes:900*GiB})).toEqual({refused:"cap"});expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:10*GiB})).toMatchObject({refused:"host-free"});
 });
 test("the capacity a shard is born with follows the measured need and the growth target of a filling image equals the oracle, bounded by cap, host and commitment room",()=>{
@@ -422,7 +422,7 @@ test.skipIf(process.platform!=="darwin")("two real shards are born lazily at the
   expect(await repairNativeImageShardsV1({directory,now:()=>Date.now(),lifecycle,lock})).toEqual({laneaaa:"mounted"});expect(nativeImageShardMountedV1(a.layout.mountPoint)).toBe(true);expect(readFileSync(join(a.layout.mountPoint,"stay")).length).toBe(MiB);
   run("/usr/bin/hdiutil",["detach",a.layout.mountPoint]);rmSync(a.layout.image);
   expect(await repairNativeImageShardsV1({directory,now:()=>Date.now(),lifecycle,lock})).toEqual({laneaaa:"retired"});expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).size).toBe(0);expect(readdirSync(join(directory,"s"))).toEqual([]);
-  const refused=await ensureNativeImageShardV1({directory,rule:{...small,volumeBytes:100*GiB},platform:"darwin",path:"u/l/lanecc/x",hostFreeBytes:()=>GiB,now:()=>1,lifecycle,lock});expect(refused).toEqual({kind:"refused",reason:"host-free",key:"lanecc"});
+  const refused=await ensureNativeImageShardV1({directory,rule:{...small,volumeBytes:100*GiB},platform:"darwin",path:"u/l/lanecc/x",hostFreeBytes:()=>GiB,now:()=>1,lifecycle,lock});expect(refused).toMatchObject({kind:"refused",reason:"host-free",key:"lanecc"});
  }finally{for(const path of[join(home.mountPoint,"u/l/lanebbb"),join(home.mountPoint,"u/l/laneaaa"),home.mountPoint])detachTestMountV1(path);rmSync(directory,{recursive:true,force:true});}
 },600000);
 test.skipIf(process.platform!=="darwin")("a real shard grows in place: its volume takes the larger size, its files and its mount survive, and the growth is logged",async()=>{
@@ -447,5 +447,22 @@ test.skipIf(process.platform!=="darwin")("a real shard grows in place: its volum
 test("the final under-lock refusal reports its own sampled host capacity",async()=>{
  const directory=mkdtempSync(join(testScratchRootV1("shard"),"facts-"));let reads=0,created=0;
  const lifecycle={create:async()=>{created++;},attach:async()=>{},detach:async()=>{},retire:async()=>{}} as unknown as NativeImageShardLifecycleV1;
- try{const result=await ensureNativeImageShardV1({directory,rule,platform:"darwin",path:"u/l/pfacts",hostFreeBytes:()=>++reads===1?100*GiB:5*GiB,now:()=>1,lifecycle,lock:async body=>body()});expect(result).toEqual({kind:"refused",reason:"host-free",key:"pfacts",hostFree:{hostFreeBytes:5*GiB,reserveBytes:32*GiB,requiredBytes:10*GiB,desiredBytes:10*GiB,fittedBytes:0}});expect(reads).toBe(2);expect(created).toBe(0);}finally{rmSync(directory,{recursive:true,force:true});}
+ try{const result=await ensureNativeImageShardV1({directory,rule,platform:"darwin",path:"u/l/pfacts",hostFreeBytes:()=>++reads===1?100*GiB:5*GiB,now:()=>1,lifecycle,lock:async body=>body()});expect(result).toEqual({kind:"refused",reason:"host-free",key:"pfacts",hostFree:{hostFreeBytes:5*GiB,reserveBytes:64*GiB,requiredBytes:10*GiB,desiredBytes:10*GiB,fittedBytes:0}});expect(reads).toBe(2);expect(created).toBe(0);}finally{rmSync(directory,{recursive:true,force:true});}
 });
+
+test.skipIf(process.platform!=="darwin")("retiring a shard whose image is attached but unmounted detaches it before the image is deleted",async()=>{
+ const directory=realpathSync(mkdtempSync(join(testScratchRootV1("shard"),"retire-"))),layout=nativeImageShardLayoutV1(directory,{id:"pcut000",key:"pcut000",path:"u/l/pcut000"}),lifecycle=createNativeImageShardDarwinLifecycleV1({run:async(program,args)=>run(program,args)});
+ const attached=()=>run("/usr/bin/hdiutil",["info","-plist"]).includes(layout.image);
+ try{
+  mkdirSync(layout.directory,{recursive:true});
+  run("/usr/bin/hdiutil",["create","-size","600m","-type","UDIF","-layout","GPTSPUD","-fs","Case-sensitive APFS","-volname","semio",layout.image]);
+  run("/usr/sbin/diskutil",["image","attach","--noMount","--nobrowse",layout.image]);
+  expect(attached()).toBe(true);
+  await lifecycle.retire(layout);
+  expect(existsSync(layout.image)).toBe(false);expect(attached()).toBe(false);
+ }finally{
+  const info=run("/usr/bin/hdiutil",["info"]),at=info.indexOf(layout.image),device=at<0?undefined:/^(\/dev\/disk\d+)\s/mu.exec(info.slice(at))?.[1];
+  if(device!==undefined)spawnSync("/usr/bin/hdiutil",["detach","-force",device]);
+  rmSync(directory,{recursive:true,force:true});
+ }
+},240000);

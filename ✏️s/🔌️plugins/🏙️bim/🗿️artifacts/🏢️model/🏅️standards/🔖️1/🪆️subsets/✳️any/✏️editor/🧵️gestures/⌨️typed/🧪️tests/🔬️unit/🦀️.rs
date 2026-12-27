@@ -296,3 +296,47 @@ async fn moving_the_cursor_shows_the_rubber_band_and_writes_nothing() {
     assert!(moved.mutations.is_empty() && walls_of(&rig).is_empty());
     assert!(!rig.preview.is_empty(), "the tool shows its marks at the cursor");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn localized_typed_entries_follow_the_neutral_vectors() {
+    use semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::localized_input;
+    let rows: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🛠️gestures/🔣️locale.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let text = row["text"].as_str().unwrap();
+        let canonical = localized_input(text, row["locale"] == "de");
+        assert_eq!(canonical, row["canonical"].as_str().unwrap(), "{text}");
+        let values = row["values"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap()).collect::<Vec<_>>();
+        let expected = match row["entry"].as_str().unwrap() {
+            "length" => Some(Entry::Length(values[0])),
+            "absolute" => Some(Entry::Absolute([values[0], values[1]])),
+            "relative" => Some(Entry::Relative([values[0], values[1]])),
+            "polar" => Some(Entry::Polar { length: values[0], degrees: values[1] }),
+            _ => None,
+        };
+        assert_eq!(parse(&canonical), expected, "{text}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn german_wall_entry_accepts_decimal_commas_through_the_gesture_session() {
+    let mut rig = Rig::plan("wall", model());
+    rig.decimal_comma = true;
+    assert!(rig.typed("1,5; 2,25").mutations.is_empty());
+    rig.mv(10.0, 2.25);
+    assert!(matches!(rig.typed("7,5").mutations.as_slice(), [ModelMutation::CreateWall(_)]));
+    assert_eq!(walls_of(&rig), vec![([1.5, 2.25], [9.0, 2.25])]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn german_route_and_placement_commands_accept_localized_values() {
+    let mut route = Rig::plan("route", model());
+    route.decimal_comma = true;
+    for line in ["DUCT 2,5cm X 1,5cm", "pipe 1,5mm", "z 1,25m"] {
+        assert!(route.typed(line).refused.is_none(), "{line}");
+    }
+    let mut place = Rig::plan("component", model());
+    place.decimal_comma = true;
+    for line in ["ROT 22,5", "z 1,25m"] {
+        assert!(place.typed(line).refused.is_none(), "{line}");
+    }
+}

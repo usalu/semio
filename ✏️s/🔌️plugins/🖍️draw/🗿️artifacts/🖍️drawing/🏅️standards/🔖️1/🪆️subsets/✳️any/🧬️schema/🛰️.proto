@@ -51,11 +51,20 @@ message DrawingDropShadow { double dx = 1; double dy = 2; double blur = 3; repea
 message DrawingCompositing { optional DrawingMask mask = 1; optional double blur = 2; optional DrawingDropShadow shadow = 3; }
 message DrawingAttributes { optional StrokeStyle stroke = 1; FillRule fill_rule = 2; optional FillStyle fill = 3; optional DrawingCompositing compositing = 4; }
 
-message DrawingImageSample { uint32 red = 1; uint32 green = 2; uint32 blue = 3; uint32 alpha = 4; }
+message DrawingImageInline {
+  string hash = 1;
+  bytes data = 2;
+}
+message DrawingImageSource {
+  oneof source {
+    DrawingImageInline inline = 1;
+  }
+}
 message DrawingImageAsset {
   uint32 width = 1;
   uint32 height = 2;
-  repeated DrawingImageSample samples = 3;
+  string media_type = 3;
+  DrawingImageSource source = 4;
 }
 
 message DrawingArtboard {
@@ -92,7 +101,7 @@ message FillStyle { oneof value { DrawingSolidFill solid=1;DrawingLinearGradient
 
 enum DrawingFontFamily { DRAWING_FONT_ANTA = 0; DRAWING_FONT_KELLY_SLAB = 1; DRAWING_FONT_SHARE_TECH_MONO = 2; DRAWING_FONT_NOTO_EMOJI = 3; DRAWING_FONT_LIBERTINUS_SERIF = 4; }
 enum TextAlignment { TEXT_ALIGN_START = 0; TEXT_ALIGN_CENTER = 1; TEXT_ALIGN_END = 2; }
-message DrawingTextTypography { optional TextAlignment align = 1; optional double box_width = 2; optional double line_height = 3; optional double letter_spacing = 4; optional bool italic = 5; }
+message DrawingTextTypography { optional TextAlignment align = 1; optional double box_width = 2; optional double line_height = 3; optional double letter_spacing = 4; optional bool italic = 5; optional uint32 weight = 6; }
 enum DrawingTextPathSide { DRAWING_TEXT_PATH_LEFT = 0; DRAWING_TEXT_PATH_RIGHT = 1; }
 message DrawingTextPath { string layer_id = 1; double start_offset = 2; DrawingTextPathSide side = 3; }
 message DrawingImageCrop { double x = 1; double y = 2; double width = 3; double height = 4; }

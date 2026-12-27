@@ -1,0 +1,14 @@
+{
+  "name": "block-brep-source",
+  "version": 1,
+  "byteOrder": "little-endian",
+  "fields": [
+    {"name": "magic", "bytes": [83, 66, 82, 80, 1]},
+    {"name": "unit", "type": "u8", "values": {"1": "m", "2": "mm"}},
+    {"name": "frame", "type": "u8", "values": {"1": "right-handed-y-up", "2": "right-handed-z-up"}},
+    {"name": "sourceIdBytes", "type": "u16"},
+    {"name": "snapshotBytes", "type": "u32"},
+    {"name": "sourceId", "type": "utf8", "length": "sourceIdBytes"},
+    {"name": "snapshotPack", "type": "bytes", "length": "snapshotBytes"}
+  ]
+}

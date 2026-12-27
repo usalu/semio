@@ -75,6 +75,32 @@ fn row_keys(container: &BuiltNode) -> Vec<&str> {
     container.children.iter().map(|row| row.key.as_str()).collect()
 }
 
+#[semio_framework_async_macros::async_test]
+async fn artifact_projects_app_owned_selection_on_the_exact_row() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("selection.json")).unwrap();
+    let view_state = wide_view_state(Locale::En);
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut scene = forest_play_scene();
+        scene.layers = fixture["layers"].as_array().unwrap().iter().map(|row| {
+            semio_s_artifact_cad_cad_model::snapshot::CadLayer { id: row["id"].as_str().unwrap().into(), name: row["name"].as_str().unwrap().into(), ..Default::default() }
+        }).collect();
+        scene.construction_planes = fixture["planes"].as_array().unwrap().iter().map(|row| {
+            semio_s_artifact_cad_cad_model::snapshot::CadConstructionPlane {
+                id: row["id"].as_str().unwrap().into(), label: row["label"].as_str().unwrap().into(),
+                origin: [0.0, 0.0, 0.0], x_axis: [1.0, 0.0, 0.0], y_axis: [0.0, 1.0, 0.0], layer: String::new(),
+            }
+        }).collect();
+        let runtime = CadPlayRuntime { selected_node_ids: serde_json::from_value(case["nodeIds"].clone()).unwrap(), ..CadPlayRuntime::default() };
+        let tree = build_document_tree(&view(scene, runtime), cad_labels(&view_state), &TreeWindows::for_body(&view_state, CAD_PLAY_BODY_ARTIFACT)).expect("document tree");
+        let selected: Vec<&str> = tree.children.iter().flat_map(|section| section.children.iter()).filter_map(|row| match &row.component {
+            ui::Component::TreeItem(props) if props.selected == Some(true) => Some(row.key.as_str()),
+            _ => None,
+        }).collect();
+        assert_eq!(serde_json::json!(selected), case["selectedRows"]);
+    }
+}
+
 fn tree_of(scene: CadSnapshot, view_state: &ViewModel) -> BuiltNode {
     build_document_tree(&view(scene, CadPlayRuntime::default()), cad_labels(view_state), &TreeWindows::for_body(view_state, CAD_PLAY_BODY_ARTIFACT)).expect("document tree")
 }

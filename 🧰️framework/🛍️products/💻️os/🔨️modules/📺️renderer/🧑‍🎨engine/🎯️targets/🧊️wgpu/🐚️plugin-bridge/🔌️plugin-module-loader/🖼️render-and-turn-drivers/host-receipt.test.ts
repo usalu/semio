@@ -3,6 +3,7 @@ import archiveCases from "../../../../../🧱️elements/🌉️ProgramBridge/�
 import fixture from "./attributed-document-effect.json";
 import { expect, mock, test } from "bun:test";
 import { Buffer } from "node:buffer";
+import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "@semio-tech/framework/wire-contracts";
 import { encodeHostProgress, decodeHostProgress, encodeHostReceipt, encodeHostReceiptAck } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📨️host-receipt/🟦️.ts";
 import { TYPED_OPERATION_LANE_HOST_CANCEL } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
 const receipt = { receiver: 7, operation: 9007199254740993n, generation: 3n, sequence: 4, attempt: 1, outcome: "ready" as const };
@@ -73,13 +74,13 @@ test("host progress coalesces while the actor is busy", async () => {
 
 test("typed document ingress rejects a raw extent above the shared limit before conversion", async () => {
   const { wgpuAttributedDocumentEffectV1 } = await import("./attributed-document-effect.ts");
-  const oversized = { tag: "load-operation-document", val: { origin: receipt, docPack: new Array(16 * 1024 * 1024 + 1), spr: [] } };
+  const oversized = { tag: "load-operation-document", val: { origin: receipt, docPack: new Uint8Array(DOCUMENT_ARCHIVE_MAXIMUM_BYTES + 1), spr: [] } };
   expect(() => wgpuAttributedDocumentEffectV1(oversized, 7)).toThrow("wgpu-document-effect.capacity");
 });
 
 test("combined byte extent accepts the exact bound without copying", async () => {
   const { wgpuAttributedDocumentEffectV1 } = await import("./attributed-document-effect.ts");
-  const pack = new Uint8Array(16 * 1024 * 1024 - 1), spr = Uint8Array.of(9);
+  const pack = new Uint8Array(DOCUMENT_ARCHIVE_MAXIMUM_BYTES - 1), spr = Uint8Array.of(9);
   const raw = { tag: "load-operation-document", val: { origin: receipt, docPack: pack, spr } };
   const effect = wgpuAttributedDocumentEffectV1(raw, 7);
   expect(effect.pack).toBe(pack); expect(effect.spr).toBe(spr);

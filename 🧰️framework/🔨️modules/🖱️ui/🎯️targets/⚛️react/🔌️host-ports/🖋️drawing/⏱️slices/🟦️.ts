@@ -4,10 +4,12 @@ const ITEMS_PER_CLOCK = 64;
 
 /** ⌛️ One cancellable run of work that hands the thread back about every four milliseconds. */
 export class Slices {
+  private readonly signal?: AbortSignal;
   private started = performance.now();
   private items = 0;
 
-  constructor(private readonly signal?: AbortSignal) {
+  constructor(signal?: AbortSignal) {
+    this.signal = signal;
     signal?.throwIfAborted();
   }
 

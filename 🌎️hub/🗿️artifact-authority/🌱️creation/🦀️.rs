@@ -32,6 +32,12 @@ pub trait ArtifactCreationCommitAuthorityV1: Send + Sync {
     fn acquire<'a>(&'a self, actor: &'a ArtifactCreationActorV1, space_id: &'a str) -> ArtifactCreationCommitFutureV1<'a>;
 }
 
+impl<T: ArtifactCreationCommitAuthorityV1 + ?Sized> ArtifactCreationCommitAuthorityV1 for std::sync::Arc<T> {
+    fn acquire<'a>(&'a self, actor: &'a ArtifactCreationActorV1, space_id: &'a str) -> ArtifactCreationCommitFutureV1<'a> {
+        self.as_ref().acquire(actor, space_id)
+    }
+}
+
 /// 🪪️ Server-owned creation coordinates; no client supplies pair bytes or a descriptor.
 pub struct ArtifactGenesisRequest {
     pub scope: DocumentScope,

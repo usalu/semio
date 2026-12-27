@@ -820,7 +820,7 @@ function upgradeV1(context){
  if(box.ready){if(nativeEngineV1(context.entry,context.root,environment)!==undefined)return true;box.ready=false;}
  if(!box.running&&Date.now()-box.at>=context.limits.gateRetryMs){
   box.running=true;box.at=Date.now();
-  gateNativeV1(context.entry,context.storeRoot(),environment,context.limits,context.say).then(ok=>{box.ready=ok;},()=>{}).finally(()=>{box.running=false;});
+  gateNativeV1(context.entry,nativeReleaseHeldV1(context.root)?undefined:context.storeRoot(),environment,context.limits,context.say).then(ok=>{box.ready=ok;},()=>{}).finally(()=>{box.running=false;});
  }
  return false;
 }
@@ -855,6 +855,7 @@ function takeoverV1(context,launched,startedAt){
  if(box.staged){box.staged=false;return true;}
  if(box.running||Date.now()-box.at<context.limits.takeoverMs||!nativeUpgradeAllowedV1(context.entry,environment))return false;
  if(installedReplacedV1(context.entry,launched)){box.at=Date.now();return true;}
+ if(nativeReleaseHeldV1(context.worktree)){box.at=Date.now();return false;}
  box.running=true;box.at=Date.now();
  const uptimeMs=Date.now()-startedAt,rebaselineAgeMs=rebaselineAgeV1(context.worktree),gate=readJson(gateFileV1(context.entry));
  promoteVerifiedNativeV1(store,{launched,uptimeMs,rebaselineAgeMs,healthy:gate?.ok===true&&gate.sha256===launched,flight:`dwell:${originOf(context.worktree)?.originId??"unknown"}`.slice(0,128),milliseconds:context.limits.storeMs,policy:{promotionDwellMilliseconds:context.limits.promotionDwellMs}}).then(promoted=>{if(promoted)context.say(`The native binary ${launched.slice(0,12)} ran healthy for ${Math.round(uptimeMs/60000)} min and is promoted for the fleet / Die native Binärdatei ${launched.slice(0,12)} lief ${Math.round(uptimeMs/60000)} min gesund und ist für die Flotte befördert`);},()=>{}).then(()=>upgradeNativeFromStoreV1(context.entry,store,environment,context.limits,context.say,Date.now(),{uptimeMs,rebaselineAgeMs,policy:{takeoverDwellMilliseconds:context.limits.takeoverDwellMs,takeoverQuietMilliseconds:context.limits.takeoverQuietMs,rebaselineHoldMaximumMilliseconds:context.limits.rebaselineHoldMaxMs}})).then(result=>{
@@ -1280,6 +1281,27 @@ async function offeredNativeV1(entry,store,limits){
 }
 
 /** 🔒️ Whether the native binary of this machine may be replaced by a newer published one: an installed binary and an engine word `auto`, or `rust` while no binary is pinned by `SEMIO_FLEET_REPO`; never `script`. */
+/** ✋️ Where the declared holds of the fleet live below a checkout. */
+export const NATIVE_HOLDS_FILE_V1="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/✋️holds/🔣️holds.json";
+const holdOrigin=/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u;
+const holdsOfV1=text=>{try{if(Buffer.byteLength(text)>65536)return null;const value=JSON.parse(text);if(value===null||typeof value!=="object"||Object.keys(value).some(key=>key!=="$schema"&&key!=="version"&&key!=="holds")||value.version!==1||value.holds===null||typeof value.holds!=="object"||Array.isArray(value.holds))return null;for(const [name,hold] of Object.entries(value.holds)){if(!["self-reinstall","fleet-host","worker-status","native"].includes(name)||hold===null||typeof hold!=="object"||Object.keys(hold).sort().join(" ")!=="reason released"||!["daemon-freeze","grant"].includes(hold.reason)||!Array.isArray(hold.released)||hold.released.length>512||new Set(hold.released).size!==hold.released.length||hold.released.some(origin=>typeof origin!=="string"||!holdOrigin.test(origin)))return null;}return value.holds;}catch{return null;}};
+/** ⚖️ Whether an action is held on this machine, decided like the build holds (`holdVerdict` rows of `✋️holds`): `machine` and `file` are the texts of `machine.json` and the hold file, `null` when there is none. */
+export function holdVerdictV1(name,explicit,machine,file){
+ if(explicit)return {held:false,code:"explicit"};
+ if(machine===null)return {held:false,code:"not-fleet"};
+ if(file===null)return {held:true,code:"file-missing"};
+ const holds=holdsOfV1(file);if(holds===null)return {held:true,code:"file-invalid"};
+ const hold=holds[name];if(hold===undefined)return {held:false,code:"not-declared"};
+ let origin;try{origin=JSON.parse(machine)?.originId;}catch{}
+ if(typeof origin!=="string"||!holdOrigin.test(origin))return {held:true,code:"origin-unknown"};
+ return hold.released.includes(origin)?{held:false,code:"released"}:{held:true,code:"held"};
+}
+/** 🛑️ Whether the `native` hold of the checkout at `worktree` stops this machine from promoting or adopting a published binary by itself. */
+export function nativeReleaseHeldV1(worktree){
+ const read=path=>{try{return readFileSync(path,"utf8");}catch(error){return error?.code==="ENOENT"?null:"";}};
+ return holdVerdictV1("native",false,read(join(worktree,".cache","f","machine.json")),read(join(worktree,NATIVE_HOLDS_FILE_V1))).held;
+}
+
 export const nativeUpgradeAllowedV1=(entry,environment)=>{const word=engineWordV1(entry);return word!=="script"&&!(word==="rust"&&environment.SEMIO_FLEET_REPO!==undefined)&&fileShaV1(nativeFileV1(entry))!==undefined;};
 
 /** 🔄️ The upgrade a boot cycle gives an installed native binary before it starts the daemon: the newest binary the store publishes for this platform replaces it when the rule says so (`upgradeNativeFromStoreV1`), so a machine whose own daemon cannot upgrade (an old binary without the duty, a stalled supervision) is still brought forward by a directed restart. Only for the `auto` and the `rust` engine (the latter unless `SEMIO_FLEET_REPO` pins a binary) and an installed binary; `script` and `rust` are the choice of the machine. Never throws. Resolves to the action. */
@@ -1403,9 +1425,9 @@ async function cycle(context){
  pruneSnapshots(entry,3);
  const adopting=existsSync(adoptStoreFile(root));
  if(adopting){rmSync(adoptStoreFile(root),{force:true});say("The order adopts the code of the store: no code of the worktree is started / Der Auftrag übernimmt den Code des Stores: kein Code des Arbeitsverzeichnisses wird gestartet");}
- await stepped("adopt-native",()=>adoptNativeV1(entry,context.storeRoot(),environment,limits,say),"none");
+ if(!nativeReleaseHeldV1(root))await stepped("adopt-native",()=>adoptNativeV1(entry,context.storeRoot(),environment,limits,say),"none");
  let native=nativeEngineV1(entry,root,environment);
- if(native===undefined&&engineWordV1(entry)==="auto"&&fileShaV1(nativeFileV1(entry))!==undefined&&await stepped("gate-native",()=>gateNativeV1(entry,context.storeRoot(),environment,limits,say),false))native=nativeEngineV1(entry,root,environment);
+ if(native===undefined&&engineWordV1(entry)==="auto"&&fileShaV1(nativeFileV1(entry))!==undefined&&await stepped("gate-native",()=>gateNativeV1(entry,nativeReleaseHeldV1(root)?undefined:context.storeRoot(),environment,limits,say),false))native=nativeEngineV1(entry,root,environment);
  if(settleDeadRecoveryV1(root,context.storeRoot(),native!==undefined)==="abandon")say("A recovery that no daemon can finish is ended as exhausted / Eine Wiederherstellung, die kein Daemon beenden kann, wird als erschöpft beendet");
  if(native!==undefined){
   const first=await run({native,script:native.command,base:root,source:"worktree",reason:"",force:false});

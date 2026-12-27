@@ -154,7 +154,7 @@ impl ArtifactEditor for FormsPlayApp {
         let maximum_work_items = match &*original.command {
             FormsCommand::ExportResponses(_) => crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport::work_items(&original.snapshot.responses),
             FormsCommand::ExportTable(_) => TableExport::work_items(&original.snapshot),
-            FormsCommand::ImportTableFile(_) => FORMS_TABLE_IMPORT_STEPS,
+            FormsCommand::ImportTableFile(payload) => import_table_file::work_items(&payload.name, payload.payload.len()),
             FormsCommand::ExportSnapshot(_) => export_snapshot::BackupExport::work_items(&original.snapshot),
             FormsCommand::ImportForm(payload) => import_form::ImportRun::work_items(payload.payload.len()),
             FormsCommand::Submit(_) => submit::SubmitWork::work_items(&original.snapshot),

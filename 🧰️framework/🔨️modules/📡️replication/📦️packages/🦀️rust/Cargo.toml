@@ -29,6 +29,7 @@ path = "../../🚪️io/📝️text/🧵️canonical/🔏️seal/🧪️tests/�
 [features]
 # 🗜️ Deflate segment compression (`CodecId(1)`); off by default so the pure contract stays dependency-light.
 deflate = ["dep:semio-framework-deflate", "semio-framework-replication-codec/deflate", "semio-framework-replication-format/deflate"]
+history-limit = ["semio-framework-replication-causal/history-limit"]
 
 [dependencies]
 semio-framework-deflate = { path = "../../../🗜️deflate/📦️packages/🦀️rust", optional = true }

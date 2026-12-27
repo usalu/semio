@@ -456,7 +456,7 @@ export function geometryBounds(scene: GeometryScene): [Point, Point] | undefined
 function payloadCamera(bounds: [Point, Point]): [Point, Point] | undefined {
   const span = subtract(bounds[1],bounds[0]);
   if (!span.every(Number.isFinite)) return undefined;
-  const target = bounds[0].map((value,axis)=>value+span[axis]/2) as Point, extent = Math.max(1,...span);
+  const target = bounds[0].map((value,axis)=>value+span[axis]/2) as Point, size = Math.max(0,...span), extent = size > 0 ? Math.max(0.1,size) : 1;
   const position = target.map((value,axis)=>{const offset=[1.5,-1.5,1.2][axis]*extent,preferred=value+offset;return Number.isFinite(preferred)?preferred:value-offset;}) as Point;
   return [...position,...target].every(Number.isFinite)?[position,target]:undefined;
 }

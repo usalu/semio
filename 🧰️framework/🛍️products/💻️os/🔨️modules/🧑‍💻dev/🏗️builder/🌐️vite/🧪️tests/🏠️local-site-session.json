@@ -1,0 +1,31 @@
+[
+  {
+    "catalog": null,
+    "path": [
+      "browser",
+      "release",
+      "sessions",
+      "block2d",
+      "🎮️playground-session",
+      "🟦️.ts"
+    ]
+  },
+  {
+    "catalog": [
+      "browser",
+      "release",
+      "static-sites",
+      "block2d",
+      "session"
+    ],
+    "path": [
+      "browser",
+      "release",
+      "static-sites",
+      "block2d",
+      "session",
+      "🎮️playground-session",
+      "🟦️.ts"
+    ]
+  }
+]

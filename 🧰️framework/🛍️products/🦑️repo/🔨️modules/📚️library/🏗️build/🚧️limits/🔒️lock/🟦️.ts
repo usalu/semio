@@ -8,7 +8,7 @@ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 /** 🔒️ One difference between a `Cargo.toml` and the `Cargo.lock` that must resolve it: a typed code, the manifest, the item and the facts a message names. */
 export type LockFindingV1=Readonly<{code:"missing"|"member"|"version"|"dependency"|"stale"|"requirement"|"manifest"|"workspace-dependency"|"member-duplicate"|"path";file:string;item:string;detail:Readonly<Record<string,string|number>>}>;
 /** 🔌️ The seams of the lock check; tests replace the TOML reader. */
-export type LockPortsV1=Readonly<{toml?:(text:string)=>unknown;holders?:readonly string[]}>;
+export type LockPortsV1=Readonly<{toml?:(text:string)=>unknown;holders?:readonly string[];read?:(path:string)=>Uint8Array|null}>;
 
 type Table=Record<string,unknown>;
 type Version=readonly [number,number,number,string];
@@ -93,7 +93,7 @@ const entryVersion=(entry:string):string|undefined=>entry.split(" ")[1]?.replace
 export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPortsV1={}):readonly LockFindingV1[]{
  const parse=ports.toml??bunToml,findings:LockFindingV1[]=[],parsedFiles=new Map<string,Table|null>(),locks=new Map<string,Lock|null>(),reported=new Set<string>();
  const readPhysical=(file:string):unknown=>{
-  const data=readLimitsFileV1(root,file,policy.limits.maximumFileBytes);
+  const data=ports.read?ports.read(file):readLimitsFileV1(root,file,policy.limits.maximumFileBytes);
   if(data===null)throw refuseBuildV1("failed","limits.physical-cargo-input-unavailable");
   return parse(new TextDecoder().decode(data));
  };
@@ -146,7 +146,7 @@ export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPo
    seen.add(key);
   }
  };
- const check=(file:string,manifest:Table,workspace:string,space:Table|undefined,home:string=workspace):void=>{
+ const check=(file:string,manifest:Table,workspace:string,space:Table|undefined,home:string=workspace,held=false):void=>{
   const pack=table(manifest.package);
   if(pack===undefined||checked.has(workspace+"|"+file)||checked.size>=rules.maximumMembers)return;
   checked.add(workspace+"|"+file);
@@ -155,7 +155,7 @@ export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPo
   const owner=read(posix.join(workspace,rules.manifest)),member=posix.dirname(file)===workspace||owner!==undefined&&table(owner.workspace)!==undefined&&members(workspace,owner).includes(posix.dirname(file));
   const inherited=table(table(space?.workspace)?.package),name=String(pack.name),declared=table(pack.version)?.workspace===true?text(inherited?.version):text(pack.version);
   const candidates=(lock.byName.get(name)??[]).filter(one=>one.source===undefined),entry=candidates.find(one=>one.version===declared)??candidates[0];
-  if(entry===undefined){if(member)findings.push({code:"member",file,item:name,detail:{version:declared??"?",lock:lockFile,command:command(workspace)}});return;}
+  if(entry===undefined){if(member||held)findings.push({code:"member",file,item:name,detail:{version:declared??"?",lock:lockFile,command:command(workspace)}});return;}
   if(declared!==undefined&&entry.version!==declared){findings.push({code:"version",file,item:name,detail:{version:declared,locked:String(entry.version),lock:lockFile,command:command(workspace)}});return;}
   const shared=table(table(space?.workspace)?.dependencies),want=new Map<string,{section:string;required:boolean;requirement?:string}>(),paths:{dependency:string;path:string;from:string}[]=[];
   const collect=(owner:Table|undefined,prefix:string):void=>{
@@ -191,7 +191,7 @@ export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPo
    const nested=read(nestedFile);
    if(nested===undefined){if(!existsSync(join(root,nestedFile)))findings.push({code:"path",file,item:`${name} -> ${dependency}`,detail:{package:name,dependency,path,target:nestedFile}});continue;}
    const nestedHome=workspaceOf(nestedFile,nested);
-   check(nestedFile,nested,workspace,table(nested.workspace)!==undefined?nested:read(posix.join(nestedHome,rules.manifest)),nestedHome);
+   check(nestedFile,nested,workspace,table(nested.workspace)!==undefined?nested:read(posix.join(nestedHome,rules.manifest)),nestedHome,member||want.get(dependency)?.required===true);
   }
  };
  for(const file of [...new Set(manifests)].sort()){

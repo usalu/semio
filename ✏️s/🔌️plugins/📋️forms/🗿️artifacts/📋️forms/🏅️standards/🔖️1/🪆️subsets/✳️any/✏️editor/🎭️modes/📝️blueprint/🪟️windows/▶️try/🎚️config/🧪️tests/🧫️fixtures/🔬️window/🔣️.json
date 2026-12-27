@@ -14,7 +14,9 @@
         "currentStepIndex": 0
       },
       "transient": {
-        "tryValues": {}
+        "tryValues": {},
+        "viewValues": {},
+        "notice": null
       }
     },
     "right": {
@@ -29,8 +31,12 @@
       },
       "transient": {
         "tryValues": {
-          "right-answer": ["\"unchanged\""]
-        }
+          "right-answer": [
+            "\"unchanged\""
+          ]
+        },
+        "viewValues": {},
+        "notice": null
       }
     }
   },
@@ -43,8 +49,19 @@
       "kind": "snapshot",
       "transient": {
         "tryValues": {
-          "left-answer": ["\"Ada\""]
-        }
+          "left-answer": [
+            "\"Ada\""
+          ],
+          "pet#filter": [
+            "\"actual answer\""
+          ]
+        },
+        "viewValues": {
+          "pet": [
+            "{\"filter\":\"search\"}"
+          ]
+        },
+        "notice": null
       }
     },
     "resetConfig": {
@@ -54,7 +71,9 @@
     "resetTransient": {
       "kind": "snapshot",
       "transient": {
-        "tryValues": {}
+        "tryValues": {},
+        "viewValues": {},
+        "notice": null
       }
     }
   },

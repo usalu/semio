@@ -4,10 +4,10 @@ import {chmodSync,copyFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSy
 import {basename,dirname,extname,join,relative as relativePath,resolve,sep} from "node:path";
 import {gateClosureMissingV1,healGateV1,nativePromotionProofV1,nativePromotionHoldsV1,promoteNativeV1,gateCompanionsV1,gateClosureV1,runBootV1,nativeUpgradeHoldV1,rebaseliningV1,bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,sweepRefreshCandidatesV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {running,scratch,sourceDirectory,temp,cleanEnvironment,program,readerInstalled,readerSource,fixture} from "./🧰️support.ts";
+import {endSandboxesV1,running,scratch,sourceDirectory,temp,cleanEnvironment,program,readerInstalled,readerSource,fixture} from "./🧰️support.ts";
 
 setDefaultTimeout(180_000);
-afterAll(()=>{for(const proc of running)try{proc.kill("SIGKILL");}catch{}for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+afterAll(endSandboxesV1);
 
 test("the install refreshes the installed gate copy only after the new copy answers a local status and refuses `shell` as an unknown verb, refuses a schema that names a shell verb, and never touches keys or roster",()=>{
  const meshReal=join(sourceDirectory,"..","🧷️sidecars","🕸️mesh"),tree=temp("gate-tree"),from=join(tree,"🥾️entry"),mesh=temp("gate-mesh"),environment=cleanEnvironment({SEMIO_FLEET_MESH_DIR:mesh,SEMIO_FLEET_ENTRY_DIR:temp("gate-entry")});

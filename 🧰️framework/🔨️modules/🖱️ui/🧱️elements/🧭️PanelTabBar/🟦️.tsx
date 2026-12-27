@@ -15,7 +15,7 @@ import { type UiLabel } from "../🎗️UiLabel/🟦️.tsx";
 import { Icon, type ControlIcon, renderControlIcon } from "../🔣️Icons/🟦️.tsx";
 import { DragHandle } from "../🧱️DragHandle/🟦️.tsx";
 import { Ribbon, type RibbonRow } from "../🎀️Ribbon/🟦️.tsx";
-import { useSharedBorderFrameRef } from "../🗂️WindowChrome/shared-border.ts";
+import { sharedBorderlessBoxProps, useSharedBorderFrameRef } from "../🗂️WindowChrome/shared-border.ts";
 import { type FlowBlock, FlowProvider, useFlow } from "../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
 import { useLabel, useControlInlineText } from "../🏷️Label/🟦️.tsx";
 import { useLevel, useSurfaceActive } from "../🌈️Surface/🟦️.tsx";
@@ -101,6 +101,17 @@ export function findPanelTabNode(tabs: readonly PanelTabNode[], path: readonly s
     nodes = panelTabChildren(found) ?? [];
   }
   return found;
+}
+
+/** 📱️ `path` carried down to a leaf: at each level the tab `memory` names for the branch, else the first. */
+export function openPanelTabLeafPath(tabs: readonly PanelTabNode[], path: readonly string[], memory: Readonly<Record<string, string>>): string[] {
+  const open = reconcileActivePath(tabs, path, panelTabChildren);
+  for (;;) {
+    const children = open.length === 0 ? tabs : panelTabChildren(findPanelTabNode(tabs, open)!);
+    const next = children?.find((node) => node.id === memory[open[open.length - 1] ?? ""]) ?? children?.[0];
+    if (!next) return open;
+    open.push(next.id);
+  }
 }
 
 /** 🛤️ Depth-first path from the root to the tab with `id`, or undefined if absent. */
@@ -518,6 +529,39 @@ interface PanelTabRowProps {
   readonly parentName?: string;
 }
 
+/** ↔️ Room an overflow arrow takes at an edge of a tab row: the fade ends there and a focused tab scrolls clear of it. */
+const TAB_ARROW_ROOM = "2rem";
+
+/** ↔️ Whether a horizontally scrolling tab row hides tabs before or after what it shows, and the one step its arrows move. When the focused arrow is about to go, focus moves to the tab at that edge. */
+function useTabRowOverflow(rowRef: React.RefObject<HTMLDivElement | null>, contentKey: string) {
+  const [hidden, setHidden] = reactHostPort.useState({ back: false, forward: false });
+  const arrows = reactHostPort.useRef<{ back: HTMLButtonElement | null; forward: HTMLButtonElement | null }>({ back: null, forward: null });
+  reactHostPort.useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const measure = (): void => {
+      const next = { back: row.scrollLeft > 1, forward: row.scrollLeft + row.clientWidth < row.scrollWidth - 1 };
+      for (const side of ["back", "forward"] as const) {
+        if (next[side] || arrows.current[side] === null || document.activeElement !== arrows.current[side]) continue;
+        const tabs = row.querySelectorAll<HTMLElement>("button[data-tab-id]");
+        tabs[side === "back" ? 0 : tabs.length - 1]?.focus();
+      }
+      setHidden((current) => (current.back === next.back && current.forward === next.forward ? current : next));
+    };
+    measure();
+    row.addEventListener("scroll", measure, { passive: true });
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    for (const element of [row, ...row.children]) observer?.observe(element);
+    return () => {
+      row.removeEventListener("scroll", measure);
+      observer?.disconnect();
+    };
+  }, [rowRef, contentKey]);
+  const scroll = (direction: 1 | -1): void => rowRef.current?.scrollBy({ left: direction * rowRef.current.clientWidth * 0.8, behavior: "smooth" });
+  const fade = hidden.back || hidden.forward ? `linear-gradient(to right, ${hidden.back ? `transparent, black ${TAB_ARROW_ROOM}` : "black"}, ${hidden.forward ? `black calc(100% - ${TAB_ARROW_ROOM}), transparent` : "black"})` : undefined;
+  return { hidden, arrows, scroll, style: fade === undefined ? undefined : { maskImage: fade, scrollPaddingInline: TAB_ARROW_ROOM } };
+}
+
 /** 🗂️ One row of sibling tabs; stacked by {@link PanelTabBar} into a {@link Ribbon}. Tab rows keep declared left-to-right order independently of a right anchor's spatially mirrored panel flow, so folding and unfolding never reverses visual or keyboard progression. */
 const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath = [], tabs, activeId, onSelect, showActiveColor = true, direction = "down", fullWidth = false, compactLabels = false, parentName, wrap = false }) => {
   const groupLabel = useLabel("ui.tree.tabGroups", { target: parentName ?? "" });
@@ -536,6 +580,10 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
     const activeButton = bar.querySelector<HTMLElement>(`[data-slot="${tabSlot}-tab-button"][data-active="true"]`);
     activeButton?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [resolvedActiveId, tabIdsKey, tabSlot]);
+
+  const overflow = useTabRowOverflow(barRef, `${tabIdsKey}\u0000${compactLabels}`);
+  const earlierLabel = useLabel("ui.tree.tabsEarlier");
+  const laterLabel = useLabel("ui.tree.tabsLater");
 
   const parentPathKey = parentPath.join("/");
   const setRowRef = reactHostPort.useCallback(
@@ -563,7 +611,7 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
 
   return (
     <div ref={frameRef} data-slot={`${tabSlot}-tab-frame`} {...(edge ? { "data-shared-border-frame": "", "data-shared-border-edges": edge } : {})} className={cn(frameClass, variant === "panel" && anchor && anchorHorizontal(anchor) === "middle" && "mx-auto max-w-full", fullWidth && "w-full")}>
-    <div ref={setRowRef} {...(ghostDim ? { "data-dim": true } : {})} dir="ltr" data-slot={`${tabSlot}-tabs`} {...(parentName === undefined ? {} : { role: "tablist", "aria-label": groupLabel })} data-shared-border-group="" data-orientation="horizontal" {...dropPlaceAttributes(rowDropReady ? "available" : undefined)} className={wrap ? panelWrappedTabRowClass : panelTabBarScrollRowClass}>
+    <div ref={setRowRef} {...(ghostDim ? { "data-dim": true } : {})} dir="ltr" data-slot={`${tabSlot}-tabs`} {...(parentName === undefined ? {} : { role: "tablist", "aria-label": groupLabel })} data-shared-border-group="" data-orientation="horizontal" {...dropPlaceAttributes(rowDropReady ? "available" : undefined)} className={wrap ? panelWrappedTabRowClass : panelTabBarScrollRowClass} style={overflow.style}>
       {sortedTabs.map((tab, index) => {
         const isActive = tab.id === resolvedActiveId;
         const isDragSource = Boolean(anchor && dock?.dragTabId === tab.id);
@@ -597,6 +645,26 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
       })}
       {dropInsertIndex !== null ? <PanelTabInsertSlot index={dropInsertIndex} excluded={dock?.draggedSubtreeIds ?? null} /> : null}
     </div>
+    {(["back", "forward"] as const).map((side) =>
+      overflow.hidden[side] ? (
+        <button
+          {...sharedBorderlessBoxProps}
+          key={side}
+          ref={(element) => {
+            overflow.arrows.current[side] = element;
+          }}
+          type="button"
+          data-slot="tab-row-arrow"
+          data-side={side}
+          aria-label={side === "back" ? earlierLabel : laterLabel}
+          title={side === "back" ? earlierLabel : laterLabel}
+          className={cn("absolute inset-y-0 z-50 flex w-6 cursor-pointer items-center justify-center text-element hover:text-emphasized focus-visible:outline-2 focus-visible:-outline-offset-2", side === "back" ? "left-0" : "right-0")}
+          onClick={() => overflow.scroll(side === "back" ? -1 : 1)}
+        >
+          <Icon icon={side === "back" ? "chevron-left" : "chevron-right"} size="small" />
+        </button>
+      ) : null,
+    )}
     </div>
   );
 };

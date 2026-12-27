@@ -1,0 +1,5 @@
+[
+  { "phase": "route", "expected": "cancelled", "channels": 0 },
+  { "phase": "hub", "expected": "cancelled", "channels": 1 },
+  { "phase": "stored", "expected": "cancelled", "channels": 1 }
+]

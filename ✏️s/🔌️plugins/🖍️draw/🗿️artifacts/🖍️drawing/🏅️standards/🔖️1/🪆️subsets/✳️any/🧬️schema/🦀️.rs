@@ -221,14 +221,6 @@ pub use crate::affine::{drawing_transform_to_matrix, drawing_matrix_to_transform
 
 //#region 🔖️KernelResolve
 
-/// 🖼️ Project intrinsic ordered RGBA samples into the first-party raster vocabulary.
-pub fn drawing_image_samples(asset: &DrawingImageAsset) -> Option<semio_framework_pixels::RasterImage> {
-    let count=(asset.width as usize).checked_mul(asset.height as usize)?;
-    if count==0||count>16_777_216||asset.samples.len()!=count{return None;}
-    let pixels=asset.samples.iter().flat_map(|sample|sample.iter().copied()).collect();
-    Some(semio_framework_pixels::RasterImage{width:asset.width,height:asset.height,pixels})
-}
-
 //#endregion 🔖️KernelResolve
 
 /// 🔎 Returns whether `s.draw.drawing` is present in the process-local schema registry. Relocated from
@@ -285,7 +277,40 @@ pub struct DrawingAttributes {
 pub struct DrawingImageAsset {
     pub width: u32,
     pub height: u32,
-    pub samples: semio_framework_value_persistent::list::PagedList<[u8; 4], {usize::MAX}>,
+    pub media_type: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,
+    #[dsl(statements, block)]
+    pub source: DrawingImageSource,
+}
+
+/// 🫙️ Where the original file of a picture is; a reference by hash joins as a further variant.
+#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner=semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
+#[value(tag = "kind", rename_all = "camelCase")]
+#[cfg_attr(any(test, feature = "testkit"), serde(tag = "kind", rename_all = "camelCase"))]
+pub enum DrawingImageSource {
+    /// 📄️ The file itself, private metadata removed: raw in the binary codec, base64 in JSON.
+    Inline {
+        hash: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,
+        #[dsl(base64)]
+        #[value(with = "semio_framework_value::bytes")]
+        #[cfg_attr(any(test, feature = "testkit"), serde(with = "crate::picture_pixels::base64_text"))]
+        data: Vec<u8>,
+    },
+}
+
+impl DrawingImageAsset {
+    /// 📄️ The original picture file.
+    pub fn bytes(&self) -> &[u8] {
+        let DrawingImageSource::Inline { data, .. } = &self.source;
+        data
+    }
+
+    /// 🧾️ The stored hash of the file.
+    pub fn hash(&self) -> &semio_framework_value::paged::PagedUtf8<{usize::MAX}> {
+        let DrawingImageSource::Inline { hash, .. } = &self.source;
+        hash
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
@@ -622,8 +647,13 @@ pub mod io {
 }
 //#endregion 🪢️TaxonomyMounts
 
+#[path="🚧️limits/🦀️.rs"]
+pub mod limits;
+
 #[path="✅️validation/🦀️.rs"]
 pub mod validation;
+#[path="🖼️picture-pixels/🦀️.rs"]
+pub mod picture_pixels;
 
 #[path="🧵️vector/🦀️.rs"]pub mod vector_source;
 

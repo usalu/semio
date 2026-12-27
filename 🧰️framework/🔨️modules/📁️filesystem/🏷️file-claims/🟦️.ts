@@ -130,12 +130,14 @@ export function appendClaimEventV1(directory:string,event:ClaimEventV1):string|u
 
 const eventFile=(name:string):boolean=>name.endsWith(".json")&&!name.startsWith(".");
 
-/** 📖️ Reads the events of every folder, newest first up to `maximumEvents`; a file that is oversize, damaged or not an event is skipped and counted. */
-export function readClaimEventsV1(directories:readonly string[]):Readonly<{events:readonly ClaimEventV1[];damaged:number}>{
+const stampOf=(name:string):number=>Number(/^(\d{13})-/u.exec(name)?.[1]??Number.POSITIVE_INFINITY);
+
+/** 📖️ Reads the events of every folder, newest first up to `maximumEvents`; a file that is oversize, damaged or not an event is skipped and counted. With `sinceMs` a file whose name carries an earlier time is not opened at all. */
+export function readClaimEventsV1(directories:readonly string[],sinceMs=0):Readonly<{events:readonly ClaimEventV1[];damaged:number}>{
  const events:ClaimEventV1[]=[];
  let damaged=0;
  for(const directory of directories){
-  let names:string[];try{names=readdirSync(directory).filter(eventFile).sort().reverse();}catch{continue;}
+  let names:string[];try{names=readdirSync(directory).filter(name=>eventFile(name)&&stampOf(name)>=sinceMs).sort().reverse();}catch{continue;}
   for(const name of names){
    if(events.length>=FILE_CLAIMS_POLICY_V1.maximumEvents)return Object.freeze({events:Object.freeze(events),damaged});
    const path=join(directory,name);
@@ -200,36 +202,39 @@ export function pruneClaimEventsV1(directory:string,nowMs:number):number{
  let names:string[];try{names=readdirSync(directory);}catch{return 0;}
  let removed=0;
  for(const name of names){
-  const stamp=/^(\d{13})-/u.exec(name)?.[1];
-  if(stamp!==undefined&&nowMs-Number(stamp)>=FILE_CLAIMS_POLICY_V1.retentionMilliseconds&&name.endsWith(".json")){rmSync(join(directory,name),{force:true});removed++;}
+  if(nowMs-stampOf(name)>=FILE_CLAIMS_POLICY_V1.retentionMilliseconds&&name.endsWith(".json")){rmSync(join(directory,name),{force:true});removed++;}
  }
  return removed;
 }
 
+const stateAt=(directories:readonly string[],nowMs:number):ClaimStateV1=>foldClaimEventsV1(readClaimEventsV1(directories,nowMs-FILE_CLAIMS_POLICY_V1.retentionMilliseconds).events,nowMs);
+
 export type ClaimWorldV1=Readonly<{now?:()=>number;id?:()=>string}>;
 
-/** 🙋️ Declares that an agent is about to edit `paths`: every path is normalised, checked against the live claims of all folders and, when nobody else holds an overlapping path, claimed with one event (a claim the agent already holds is refreshed). Paths another agent holds are refused with the holder named and never written. After writing, the state is read again. Concurrent events visible to the fold settle to one holder (earlier timestamp, then smaller id). An immediate verdict describes the events visible at that invocation and grants no exclusive lock.
+/** 🙋️ Declares that an agent is about to edit `paths`: every path is normalised, checked against the live claims of all folders and, when nobody else holds an overlapping path, claimed with one event (a claim the agent already holds is refreshed). Paths another agent holds are refused with the holder named and never written. The folders are read once before and once after all paths, however many paths there are, and the own events past the retention are removed. Concurrent events visible to the fold settle to one holder (earlier timestamp, then smaller id). An immediate verdict describes the events visible at that invocation and grants no exclusive lock.
  * @see ./🧪️tests/🟦️.ts */
 export function claimFilesV1(directories:ClaimDirectoriesV1,input:Readonly<{agent:string;paths:readonly string[];ticket?:string;note?:string}>,world:ClaimWorldV1={}):readonly ClaimVerdictV1[]{
  const now=world.now??Date.now,make=world.id??(()=>randomBytes(4).toString("hex"));
  if(!validClaimAgentV1(input.agent))throw new RangeError(claimInputRefusalTextV1("invalid-agent",input.agent));
- const answers:ClaimVerdictV1[]=[];
- for(const raw of input.paths){
-  const path=normalizeClaimPathV1(raw);
-  if(path===undefined)throw new RangeError(claimInputRefusalTextV1("invalid-path",raw));
-  const before=checkClaimV1(foldClaimEventsV1(readClaimEventsV1(directories.read).events,now()),input.agent,path);
-  if(!before.granted){answers.push(before);continue;}
-  const at=now(),event:ClaimEventV1={version:1,id:make(),kind:"claimed",agent:input.agent,path,atMs:at,...input.ticket===undefined?{}:{ticket:input.ticket},...input.note===undefined?{}:{note:input.note.slice(0,FILE_CLAIMS_POLICY_V1.maximumNoteLength)}};
-  if(appendClaimEventV1(directories.write,event)===undefined)throw new Error(`claims folder ${directories.write} cannot be written`);
-  const after=foldClaimEventsV1(readClaimEventsV1(directories.read).events,now()),mine=after.claims.find(claim=>claim.agent===input.agent&&claim.path===path);
-  answers.push(mine!==undefined?{...before}:checkClaimV1(after,input.agent,path));
- }
+ const paths=input.paths.map(raw=>{const path=normalizeClaimPathV1(raw);if(path===undefined)throw new RangeError(claimInputRefusalTextV1("invalid-path",raw));return path;});
+ pruneClaimEventsV1(directories.write,now());
+ const state=stateAt(directories.read,now()),written=new Set<string>();
+ const before=paths.map(path=>{
+  const verdict=checkClaimV1(state,input.agent,path);
+  if(!verdict.granted)return verdict;
+  const known=written.has(path);written.add(path);
+  if(appendClaimEventV1(directories.write,{version:1,id:make(),kind:"claimed",agent:input.agent,path,atMs:now(),...input.ticket===undefined?{}:{ticket:input.ticket},...input.note===undefined?{}:{note:input.note.slice(0,FILE_CLAIMS_POLICY_V1.maximumNoteLength)}})===undefined)throw new Error(`claims folder ${directories.write} cannot be written`);
+  return known?{...verdict,reason:"refreshed" as const}:verdict;
+ });
+ if(written.size===0)return Object.freeze(before);
+ const after=stateAt(directories.read,now()),mine=new Set(after.claims.filter(claim=>claim.agent===input.agent).map(claim=>claim.path));
+ const answers=before.map(verdict=>!verdict.granted||mine.has(verdict.path)?verdict:checkClaimV1(after,input.agent,verdict.path));
  return Object.freeze(answers);
 }
 
 /** 🕊️ Declares that an agent is done with `paths` (`fixed` when the edit landed, `released` when it was dropped): one event per path the agent holds; paths it does not hold write nothing. Returns the paths released. */
 export function releaseClaimsV1(directories:ClaimDirectoriesV1,input:Readonly<{agent:string;paths:readonly string[];kind?:"released"|"fixed"}>,world:ClaimWorldV1={}):readonly string[]{
- const now=world.now??Date.now,make=world.id??(()=>randomBytes(4).toString("hex")),state=foldClaimEventsV1(readClaimEventsV1(directories.read).events,now()),done:string[]=[];
+ const now=world.now??Date.now,make=world.id??(()=>randomBytes(4).toString("hex")),state=stateAt(directories.read,now()),done:string[]=[];
  for(const raw of input.paths){
   const path=normalizeClaimPathV1(raw);
   if(path===undefined||!state.claims.some(claim=>claim.agent===input.agent&&claim.path===path))continue;
@@ -239,5 +244,5 @@ export function releaseClaimsV1(directories:ClaimDirectoriesV1,input:Readonly<{a
 }
 
 /** 🗺️ Everything the claims say right now, for a human or an agent that asks who edits what. */
-export function listClaimsV1(directories:ClaimDirectoriesV1,nowMs:number=Date.now()):ClaimStateV1{return foldClaimEventsV1(readClaimEventsV1(directories.read).events,nowMs);}
+export function listClaimsV1(directories:ClaimDirectoriesV1,nowMs:number=Date.now()):ClaimStateV1{return stateAt(directories.read,nowMs);}
 

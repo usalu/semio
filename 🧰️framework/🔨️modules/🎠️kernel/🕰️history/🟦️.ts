@@ -214,6 +214,12 @@ export type HistoryPatch = {
   readonly reprojection?: HistoryReprojection;
   /** 🧮️ How many edits the document's history holds — the `{n}` of the `history.full` notice (absent = 0). */
   readonly editCount?: number;
+  /** 📊️ How full the history is, in percent of the room for edits (absent = 0). */
+  readonly historyFullPercent?: number;
+  /** 👥️ A peer's change did not fit and is not shown here (absent = false). */
+  readonly historyPeersRefused?: boolean;
+  /** 🔒️ The document is read-only because of its history's size (absent = false). */
+  readonly historyReadOnly?: boolean;
 };
 //#endregion InvocationResponse
 // #endregion 🎠️Kernel

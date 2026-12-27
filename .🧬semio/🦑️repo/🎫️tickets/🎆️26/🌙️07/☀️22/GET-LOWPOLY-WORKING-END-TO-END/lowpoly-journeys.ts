@@ -18,7 +18,7 @@ type Latency = { name: string; ms: number };
 type Instance = { id: string; meshId: string; position: Vector; rotation: [number, number, number, number]; scale: Vector };
 type Mesh = { positions: number[]; indices: number[]; faceIds?: number[]; edgePositions?: number[]; paintTextureBase64?: string };
 type Scene = { instances: Instance[]; meshes: Map<string, Mesh> };
-type Selection = { selectedIds: string[]; activeObjectId: string | null; componentIds: number[]; gumballActive: boolean; gumballTarget: Vector | null; activeUtility: string; selectionMode?: string };
+type Selection = { selectedIds: string[]; activeObjectId: string | null; componentIds: number[]; gumballActive: boolean; gumballTarget: Vector | null; activeUtility: string; transformMode?: string; selectionMode?: string };
 type Camera = { position: Vector; target: Vector; up: Vector | null; fov: number | null; zoom: number };
 type Result = { name: string; lang: Lang; status: "pass" | "fail"; ms: number; latencies: Latency[]; summary: { name: string; count: number; median: number; max: number }[]; notes: string[]; errors: string[] };
 type Seat = { page: Page; lang: Lang; out: string; latencies: Latency[]; notes: string[]; picker: { name: string; bytes: Buffer } | null; scratch: Page; expected: RegExp[]; fatal: string | null; committed?: number };
@@ -145,16 +145,24 @@ async function engagement(seat: Seat, id: string) {
   if (mode) await until(`selection mode ${mode}`, async () => (await selection(seat)).selectionMode === mode, 30_000);
 }
 
-const SHORTCUTS: Record<string, string> = { move: "g", rotate: "r", scale: "s", brush: "Shift+B", eraser: "Shift+E", eyedropper: "Shift+I", fill: "Shift+K" };
+const UTILITY_SHORTCUTS = { move: "g", rotate: "r", scale: "s" };
+const TOOL_SHORTCUTS = { brush: "Shift+B", eraser: "Shift+E", eyedropper: "Shift+I", fill: "Shift+K" };
 
-/** 🧰️ Arms a utility by its keyboard shortcut and waits until the model surface publishes it. */
-async function utility(seat: Seat, id: string, _group?: string) {
-  if ((await selection(seat)).activeUtility !== id) {
-    await seat.page.locator(MODEL).first().focus();
-    await seat.page.keyboard.press(SHORTCUTS[id]!);
+async function armShortcut(seat: Seat, chord: string, description: string, active: (state: Selection) => boolean, target = MODEL) {
+  if (!active(await selection(seat))) {
+    await seat.page.locator(target).first().focus();
+    await seat.page.keyboard.press(chord);
   }
-  await until(`utility ${id} to be active`, async () => (await selection(seat)).activeUtility === id, 15_000);
+  await until(description, async () => active(await selection(seat)), 15_000);
 }
+
+/** 🧰️ Arms a modeling utility in the 3D window. */
+const utility = (seat: Seat, id: keyof typeof UTILITY_SHORTCUTS) =>
+  armShortcut(seat, UTILITY_SHORTCUTS[id], `3D utility ${id} to be active`, state => state.activeUtility === id && state.transformMode === id);
+
+/** 🖌️ Arms an app-wide paint tool and waits to see it reach the 3D scene. */
+const tool = (seat: Seat, id: keyof typeof TOOL_SHORTCUTS, target = MODEL) =>
+  armShortcut(seat, TOOL_SHORTCUTS[id], `paint tool ${id} to be active`, state => state.transformMode === id, target);
 
 async function scene(seat: Seat): Promise<Scene> {
   const raw = await seat.page.locator(MODEL).first().evaluate(host => ({ instances: host.getAttribute("data-instances-json"), meshes: host.getAttribute("data-meshes-json") }));
@@ -387,7 +395,7 @@ async function pickObject(seat: Seat) {
 const gumballMove: Journey = async seat => {
   await boot(seat);
   await importCube(seat);
-  await utility(seat, "move", "transform");
+  await utility(seat, "move");
   const chosen = await pickObject(seat);
   const before = await settled(seat);
   const state = await scene(seat);
@@ -444,7 +452,7 @@ const paintStroke: Journey = async seat => {
   await press(seat, '[id="playground.navbar.modes.paint"]');
   await closePanels(seat);
   await rendered(seat);
-  await utility(seat, "brush");
+  await tool(seat, "brush");
   const before = await settled(seat);
   const paint = textures(await scene(seat));
   const triangle = await visibleTriangle(seat);
@@ -536,7 +544,7 @@ const reload: Journey = async seat => {
   assert.equal(textures(next), textures(state), "paint after reload");
 };
 
-export const kit = { grip, VIEWER, args, option, url, timeoutMs, ticket, root, generated, osDev, matrix, APP, MODEL, UV, OVERLAYS, PRIMITIVES, CUBE, CUBE_QUADS, cubeObj, sleep, add, sub, times, dot, cross, length, unit, until, timed, press, closePanels, command, paintFill, engagement, utility, scene, selection, camera, toWorld, worldPoints, triangleCount, textures, bounds, project, visibleTriangle, clickWorld, grab, pixels, settled, rendered, repainted, shot, boot, addPrimitiveFromCatalogue, addPrimitive, pick, pickObject, gumballMove, extrude, undoRedo, paintStroke, fill, uvWindow, importCube, importMesh, exportMesh, reload };
+export const kit = { grip, VIEWER, args, option, url, timeoutMs, ticket, root, generated, osDev, matrix, APP, MODEL, UV, OVERLAYS, PRIMITIVES, CUBE, CUBE_QUADS, cubeObj, sleep, add, sub, times, dot, cross, length, unit, until, timed, press, closePanels, command, paintFill, engagement, utility, tool, scene, selection, camera, toWorld, worldPoints, triangleCount, textures, bounds, project, visibleTriangle, clickWorld, grab, pixels, settled, rendered, repainted, shot, boot, addPrimitiveFromCatalogue, addPrimitive, pick, pickObject, gumballMove, extrude, undoRedo, paintStroke, fill, uvWindow, importCube, importMesh, exportMesh, reload };
 export type Kit = typeof kit;
 export type { Camera, Instance, Journey, Labelled, Lang, Mesh, Scene, Seat, Selection, Vector };
 

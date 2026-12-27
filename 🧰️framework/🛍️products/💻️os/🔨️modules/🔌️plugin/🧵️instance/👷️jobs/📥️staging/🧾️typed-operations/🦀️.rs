@@ -82,7 +82,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
         let unfunded=failure.is_none()&&spent==RetainedCloneProgress::default()&&!cx.should_yield();
         let policy_offered=turn.is_some_and(|(closing,offered)|offered==if closing{mounted_policy.close}else{mounted_policy.preparation});
         let stalled=self.tool_operations.get_mut(operation_id).filter(|operation|operation.stage==MountedTypedCommandFullOperationStage::Worker).and_then(|operation|{
-            if !(unfunded&&operation.producer_build_pending()){operation.publication_stall_streak=0;return None}
+            if !(unfunded&&operation.producer_build_pending()){if !(unfunded&&operation.session_admission_wait().is_some()){operation.publication_stall_streak=0}return None}
             if !policy_offered{return None}
             operation.publication_stall_streak=operation.publication_stall_streak.saturating_add(1);
             (operation.publication_stall_streak>=WORKER_PRODUCER_UNFUNDED_CEILING).then(||{
@@ -91,6 +91,12 @@ impl<A: ArtifactApp> ToolOperations<A> {
             })
         });
         if let Some(message)=stalled{self.fault_typed_operation_worker(operation_id,&Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.producer-unfunded"),message))?;}
+        let parked=self.tool_operations.get_mut(operation_id).filter(|operation|unfunded&&policy_offered&&operation.stage==MountedTypedCommandFullOperationStage::Worker).and_then(|operation|{
+            let(need,phases)=operation.session_admission_wait()?;let(_,offered)=turn?;
+            operation.publication_stall_streak=operation.publication_stall_streak.saturating_add(1);
+            match semio_framework_job::turn_verdict(need,offered,u32::try_from(operation.publication_stall_streak).unwrap_or(u32::MAX)){semio_framework_job::TurnVerdict::Wait=>None,semio_framework_job::TurnVerdict::Failed(refusal)=>Some(refusal.fault(&format!("'{}' worker session admission at {phases:?}",operation.verb)))}
+        });
+        if let Some(fault)=parked{self.fault_typed_operation_worker(operation_id,&fault)?;}
         #[cfg(target_arch="wasm32")]
         if let Some(now_ms)=semio_framework_job::default_now_ms(){semio_framework_async::process_worker_pool(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::InteractiveNative, std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get))).pump(now_ms);}
         match failure{Some(failure)=>Err(failure.into()),None=>Ok(())}

@@ -1,0 +1,136 @@
+{
+  "sourceId": "triangle-source",
+  "unit": "mm",
+  "frame": "right-handed-z-up",
+  "positions": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0
+    ]
+  ],
+  "expectedRefusals": {
+    "unknownUnit": "unit",
+    "unknownFrame": "frame",
+    "empty": "topology",
+    "curved": "topology",
+    "dangling": "topology"
+  },
+  "squarePositions": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      0
+    ],
+    [
+      2,
+      1,
+      0
+    ],
+    [
+      0,
+      1,
+      0
+    ]
+  ],
+  "concavePositions": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      0
+    ],
+    [
+      1,
+      0.3,
+      0
+    ],
+    [
+      2,
+      1,
+      0
+    ],
+    [
+      0,
+      1,
+      0
+    ]
+  ],
+  "secondFacePositions": [
+    [
+      4,
+      2,
+      1
+    ],
+    [
+      7,
+      2,
+      1
+    ],
+    [
+      4,
+      4,
+      1
+    ]
+  ],
+  "adjacent": {
+    "vertices": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        2,
+        1,
+        0
+      ]
+    ],
+    "sharedEdge": "e1",
+    "faces": [
+      "face",
+      "adjacent-face"
+    ],
+    "triangles": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        1,
+        3,
+        2
+      ]
+    ]
+  }
+}

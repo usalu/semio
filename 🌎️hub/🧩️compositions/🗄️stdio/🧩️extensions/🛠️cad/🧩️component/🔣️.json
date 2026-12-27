@@ -4,6 +4,7 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-cad",
+    "tags": ["stdio","3d-artifacts"],
     "label": {
       "native": {
         "en": "Stdio CAD",

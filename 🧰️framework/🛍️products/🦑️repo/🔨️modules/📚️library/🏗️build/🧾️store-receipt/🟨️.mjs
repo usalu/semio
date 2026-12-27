@@ -88,7 +88,9 @@ export function requireStoreReceiptV1(value){
  if(!object||!keys(value,["version","project","target","entries","links"])||value.version!==1||typeof value.project!=="string"||!value.project||value.project.length>256||typeof value.target!=="string"||!targetName.test(value.target)||!Array.isArray(value.entries)||!value.entries.length||value.entries.length>policy.maximumEntries||!Array.isArray(value.links)||value.links.length>policy.maximumLinks)throw Error("Closed store receipt required");
  const seen=new Set();
  for(const entry of value.entries){
-  if(!(entry?.store===undefined?keys(entry,["path","kind","bytes","files","sha256"]):keys(entry,["path","store","kind","bytes","files","sha256"])&&entry.store==="rust"&&rustPath.test(entry.path)&&entry.kind==="directory")||typeof entry.path!=="string"||!entryPath.test(entry.path)||entry.path.length>policy.maximumPathLength||!["file","directory"].includes(entry.kind)||!Number.isSafeInteger(entry.bytes)||entry.bytes<0||!Number.isSafeInteger(entry.files)||entry.files<0||typeof entry.sha256!=="string"||!digestPattern.test(entry.sha256)||entry.kind==="file"&&entry.files!==1||seen.has((entry.store??"workspace")+":"+entry.path))throw Error("Closed store receipt entry required");
+  const fields=["path","kind","bytes","files","sha256",...entry?.executables===undefined?[]:["executables"],...entry?.store===undefined?[]:["store"]];
+  if(!(keys(entry,fields)&&(entry.store===undefined||entry.store==="rust"&&entry.executables===undefined&&rustPath.test(entry.path)&&entry.kind==="directory"))||typeof entry.path!=="string"||!entryPath.test(entry.path)||entry.path.length>policy.maximumPathLength||!["file","directory"].includes(entry.kind)||!Number.isSafeInteger(entry.bytes)||entry.bytes<0||!Number.isSafeInteger(entry.files)||entry.files<0||typeof entry.sha256!=="string"||!digestPattern.test(entry.sha256)||entry.kind==="file"&&entry.files!==1||seen.has((entry.store??"workspace")+":"+entry.path))throw Error("Closed store receipt entry required");
+  if(entry.executables!==undefined&&(!Array.isArray(entry.executables)||!entry.executables.length||entry.executables.length>policy.maximumEntries||entry.executables.some((path,index)=>typeof path!=="string"||!entryPath.test(path)||path.length>policy.maximumPathLength||(entry.kind==="file"?path!==entry.path:!path.startsWith(entry.path+"/"))||index>0&&Buffer.compare(text(entry.executables[index-1]),text(path))>=0)))throw Error("Closed store receipt executable paths required");
   seen.add((entry.store??"workspace")+":"+entry.path);
  }
  const bound=new Set();
@@ -107,7 +109,7 @@ export function parseStoreReceiptV1(source){
 
 /** 🖋️ Encodes a receipt canonically: entries sorted by path then store, two-space indent, trailing newline. */
 export function encodeStoreReceiptV1(receipt){
- const sorted={version:1,project:receipt.project,target:receipt.target,links:[...receipt.links].sort((left,right)=>Buffer.compare(text(left.path),text(right.path))).map(({path,target})=>({path,target})),entries:[...receipt.entries].sort((left,right)=>Buffer.compare(text(left.path),text(right.path))||Buffer.compare(text(left.store??""),text(right.store??""))).map(({path,store,kind,bytes,files,sha256})=>({path,...store?{store}:{},kind,bytes,files,sha256}))};
+ const sorted={version:1,project:receipt.project,target:receipt.target,links:[...receipt.links].sort((left,right)=>Buffer.compare(text(left.path),text(right.path))).map(({path,target})=>({path,target})),entries:[...receipt.entries].sort((left,right)=>Buffer.compare(text(left.path),text(right.path))||Buffer.compare(text(left.store??""),text(right.store??""))).map(({path,store,kind,bytes,files,sha256,executables})=>({path,...store?{store}:{},kind,bytes,files,sha256,...executables===undefined?{}:{executables}}))};
  requireStoreReceiptV1(sorted);return JSON.stringify(sorted,null,2)+"\n";
 }
 
@@ -126,12 +128,15 @@ async function withReceiptLock(receipt,body){
 }
 
 /** 🧷️ Records published store content into the receipt the running task declared; a task without a declared receipt records nothing. */
-export async function recordStoreContentV1({environment=process.env,workspaceRoot,paths=[],links=[],rustPaths=[],rustReader}){
+export async function recordStoreContentV1({environment=process.env,workspaceRoot,paths=[],links=[],rustPaths=[],rustReader,executablePaths=[]}){
  const receipt=environment[policy.environment];if(receipt===undefined)return;
  if(!Array.isArray(rustPaths)||rustPaths.some(path=>typeof path!=="string"||!rustPath.test(path))||rustPaths.length&&typeof rustReader!=="function")throw Error("Closed native Rust store locator and scoped reader required");
  const project=environment.SEMIO_TASK_PROJECT,target=environment.SEMIO_TASK_TARGET;
  if(typeof project!=="string"||typeof target!=="string"||!isAbsolute(receipt))throw Error("Declared store receipt requires its task identity");
+ if(!Array.isArray(executablePaths)||executablePaths.some(path=>typeof path!=="string"||!isAbsolute(path)))throw Error("Absolute executable paths required");
  const observed=[];for(const path of paths)observed.push(await observeStoreContentV1(workspaceRoot,path));
+ const seenExecutables=new Set();for(const path of executablePaths){const absolute=resolve(path),inside=posix(relative(workspaceRoot,absolute)),owners=observed.filter(entry=>entry.kind==="file"?entry.path===inside:inside.startsWith(entry.path+"/"));if(owners.length!==1||seenExecutables.has(inside))throw Error("Executable must belong to exactly one recorded workspace entry");const facts=await lstat(absolute);if(!facts.isFile()||process.platform!=="win32"&&(facts.mode&0o111)===0)throw Error("Executable must be a regular executable file");seenExecutables.add(inside);(owners[0].executables??=[]).push(inside);}
+ for(const entry of observed)entry.executables?.sort((a,b)=>Buffer.compare(text(a),text(b)));
  for(const path of rustPaths)observed.push(await rustReader(path,async directory=>{const facts=await lstat(directory);if(!facts.isDirectory())throw Error("Native Rust store content must be a directory");return {path,store:"rust",kind:"directory",...await storeTreeDigestV1(directory)};}));
  await withReceiptLock(receipt,async()=>{
   let entries=observed,bound=links;
@@ -152,6 +157,7 @@ async function verifyEntry(workspaceRoot,entry,mode){
  const absolute=resolve(workspaceRoot,entry.path);let facts;
  try{facts=await lstat(absolute);}catch(error){return {path:entry.path,reason:error?.code==="ENOENT"||error?.code==="ENOTDIR"?"absent":"unreadable"};}
  try{
+  for(const path of entry.executables??[]){const executable=await lstat(resolve(workspaceRoot,path));if(!executable.isFile()||process.platform!=="win32"&&(executable.mode&0o111)===0)return {path,reason:"executable"};}
   if(entry.kind==="file"){
    if(!facts.isFile())return {path:entry.path,reason:"kind"};
    if(facts.size!==entry.bytes)return {path:entry.path,reason:"size"};

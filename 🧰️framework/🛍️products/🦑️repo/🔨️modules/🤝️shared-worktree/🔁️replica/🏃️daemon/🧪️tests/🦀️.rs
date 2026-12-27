@@ -184,6 +184,29 @@ fn a_mass_delete_pauses_until_the_operator_confirms() {
 }
 
 #[test]
+fn the_delete_count_runs_over_turns_and_restarts_so_that_slices_stay_under_the_limit_only_once() {
+    let _serial = serial();
+    let (_store, a, b) = world();
+    let limit = semio_framework_replica_delete_breaker::Policy::standard().maximum_deletes as usize;
+    let slice = limit / 2 + 1;
+    fs::create_dir_all(a.join("keep")).unwrap();
+    for index in 0..limit * 4 { fs::write(a.join("keep").join(format!("{index}.txt")), "k").unwrap(); }
+    for name in ["one", "two"] { for index in 0..slice { fs::write(a.join("keep").join(format!("{name}-{index}.txt")), "x").unwrap(); } }
+    let left = |name: &str| fs::read_dir(b.join("keep")).map_or(0, |list| list.filter(|entry| entry.as_ref().is_ok_and(|entry| entry.file_name().to_string_lossy().starts_with(name))).count());
+    let (first, second) = (start(&a), start(&b));
+    until("copy", 48000, &[&first, &second], || fs::read_dir(b.join("keep")).is_ok_and(|list| list.count() == limit * 4 + slice * 2));
+    for index in 0..slice { fs::remove_file(a.join("keep").join(format!("one-{index}.txt"))).unwrap(); }
+    until("first slice", 12000, &[&first, &second], || left("one-") == 0);
+    assert_eq!(first.finish().0, Ok(Exit::Stopped));
+    for index in 0..slice { fs::remove_file(a.join("keep").join(format!("two-{index}.txt"))).unwrap(); }
+    let first = start(&a);
+    until("finding", 12000, &[&first, &second], || fs::read_to_string(a.join(".cache").join("f").join("health.json")).is_ok_and(|text| text.contains("publish-paused")));
+    assert_eq!(left("two-"), slice, "the second slice after a restart is held whole");
+    assert_eq!(first.finish().0, Ok(Exit::Stopped));
+    assert_eq!(second.finish().0, Ok(Exit::Stopped));
+}
+
+#[test]
 fn a_retired_daemon_keeps_applying_what_the_fleet_publishes_and_publishes_only_new_paths() {
     let _serial = serial();
     let (store, a, b) = world();
@@ -256,10 +279,19 @@ fn the_publish_window_vectors_hold_for_the_daemon() {
     for row in vectors["windows"].as_array().unwrap() {
         let list = |key: &str| row[key].as_array().unwrap().iter().map(|path| path.as_str().unwrap().to_owned()).collect::<Vec<_>>();
         let mut after = row["after"].as_str().unwrap().to_owned();
-        assert_eq!(super::publish_window(&list("pending").into_iter().collect(), &mut after, number(row, "limit") as usize), list("window"), "{row}");
-        assert_eq!(after, list("window").last().cloned().unwrap_or_else(|| row["after"].as_str().unwrap().to_owned()), "{row}");
+        assert_eq!(super::publish_window(&list("pending").into_iter().collect(), &mut after, number(row, "limit") as usize, &|path| list("gone").iter().any(|gone| gone == path)), list("window"), "{row}");
+        assert_eq!(after, list("window").iter().rfind(|path| !list("gone").contains(path)).cloned().unwrap_or_else(|| row["after"].as_str().unwrap().to_owned()), "{row}");
     }
     for row in vectors["budgets"].as_array().unwrap() { assert_eq!(super::follow_budget(number(row, "base"), number(row, "published"), number(row, "cap")), number(row, "budget"), "{row}"); }
+}
+
+#[test]
+fn a_replica_that_publishes_nothing_says_why() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("publish-blocked.json")).unwrap();
+    for row in vectors.as_array().unwrap() {
+        let number = |key: &str| row[key].as_u64().unwrap();
+        assert_eq!(super::publish_blocked_reason(row["ground"].as_str().unwrap(), number("waiting") as usize, number("quiet"), pace("publishQuietMilliseconds")), row["reason"].as_str(), "{row}");
+    }
 }
 
 #[test]

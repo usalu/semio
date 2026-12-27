@@ -1,6 +1,51 @@
 /// 🛣️ Laws of the plan issue and exchange routes, socket consume, late invalid receipts and admin revocation.
 
 #[tokio::test]
+async fn cloned_hub_states_retain_their_catalog_generation() {
+    let mut state = test_state().await;
+    let token = seed_author_token(&state).await;
+    let document_id = artifact_document_id_for_test("catalog-generation-owner");
+    let (descriptor, _) = publish_openable_document_for_test(&state, &token, STUDIO, &document_id).await;
+    let (current, publisher) = semio_hub_state::HubCatalogCurrentV1::bind(state.catalog_generation().clone());
+    state.catalog_current = current;
+    let old = state.clone();
+    let retained = Arc::downgrade(old.catalog_generation());
+    assert!(Arc::ptr_eq(state.catalog_generation(), old.catalog_generation()));
+
+    let mut next = (**state.catalog_generation()).clone();
+    next.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor));
+    let next = Arc::new(next);
+    let publication = publisher.claim(old.catalog_generation()).await.expect("retained generation owns publication");
+    publication.publish(next.clone(), &state.document_open_plans, &state.socket_grants);
+    let state = state.capture_current_catalog();
+    assert!(Arc::ptr_eq(state.catalog_generation(), &next));
+    assert!(!Arc::ptr_eq(state.catalog_generation(), old.catalog_generation()));
+    assert!(old.catalog_generation().openable_catalog.is_none());
+    assert!(state.catalog_generation().openable_catalog.is_some());
+    assert!(Arc::ptr_eq(&state.socket_binding_gates, &old.socket_binding_gates));
+    assert!(Arc::ptr_eq(&state.artifact_creation_tasks, &old.artifact_creation_tasks));
+    assert!(state.catalog_current.retain(old.catalog_generation()).await.is_none());
+    drop(old);
+    assert!(retained.upgrade().is_none());
+
+    let fixture: DocumentOpenPlanLedgerFixture = semio_framework_pack_json::from_json_str(semio_hub_testing::hub_source("../🧰️framework/🛍️products/💻️os/🧪️tests/🧫️fixtures/📇️directory/🧭️document-open-plan-v1.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("document open fixture");
+    let scope = DocumentScope::new(STUDIO, &document_id);
+    let authority = Arc::new(document_open_plan_authority_for_session(&state, &fixture, &token, scope.clone()).await);
+    let audience = SocketAudienceV1::Document(scope);
+    let at = now_ms();
+    let issue = || state.socket_grants.admit_document(audience.clone(), authority.server_actor_id.clone(), authority.subject.clone(), at, at + 1000, authority.clone());
+    issue().expect("pending grant before catalog publication");
+
+    let equivalent = Arc::new((*next).clone());
+    publisher.claim(&next).await.expect("second publication fence").publish(equivalent, &state.document_open_plans, &state.socket_grants);
+    let binding = authority.subject.binding();
+    let pending = || state.socket_grants.pending_document_binding(&audience, &binding, at);
+    assert!(matches!(pending(), Err(semio_hub_ledgers::socket_grants::SocketGrantLedgerErrorV1::CatalogRetired)));
+    let replacement = issue().expect("a new plan can issue after retirement");
+    assert_eq!(pending().expect("new pending grant takes priority over a tombstone").selector, replacement);
+}
+
+#[tokio::test]
 async fn document_open_plan_issue_route_is_catalog_bound_authenticated_bounded_cancel_safe_and_exchangeable() {
     let _watchdog = LawHangWatchdogV1::arm("document_open_plan_issue_route_is_catalog_bound_authenticated_bounded_cancel_safe_and_exchangeable");
     let mut state = test_state().await;
@@ -8,7 +53,7 @@ async fn document_open_plan_issue_route_is_catalog_bound_authenticated_bounded_c
     let token = seed_author_token(&state).await;
     let (descriptor, _) = publish_openable_document_for_test(&state, &token, STUDIO, &document_id).await;
     let scope = DocumentScope::new(STUDIO, &document_id);
-    state.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor));
+    state.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor)));
     state.readiness = Arc::new(hub_readiness(HubMode::Development, "loopback", "00112233445566778899aabbccddeeff".into(), true, true, true, true, true, true, false, false, "trusted-catalog-never-published-in-this-data-root"));
     let authorization = format!("Bearer {token}");
     let headers = [("Authorization", authorization.as_str()), ("Content-Type", "application/json")];
@@ -33,7 +78,7 @@ async fn document_open_plan_issue_route_is_catalog_bound_authenticated_bounded_c
     assert!(!success_text.contains("descriptor\""));
     let plan: DocumentOpenPlanV1 = semio_framework_pack_json::from_json_str(&success_text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("plan JSON");
     assert_eq!(plan.scope, scope);
-    assert_eq!(plan.catalog.generation_id, state.openable_catalog.as_ref().expect("catalog").generation_id());
+    assert_eq!(plan.catalog.generation_id, state.catalog_generation().openable_catalog.as_ref().expect("catalog").generation_id());
     assert_eq!(plan.parent_dialect, DocumentOpenParentDialectV1 { artifact_kind: TEST_ARTIFACT_PARENT_DIALECT_KIND.into(), standard: "1".into(), subset: "*".into() });
     assert_eq!(plan.surface.surface_id, "surface.test.editor");
     assert!(plan.grant.write);
@@ -81,7 +126,7 @@ async fn document_open_plan_issue_route_is_catalog_bound_authenticated_bounded_c
     assert_eq!(raw_http_request(addr, "POST", &grant_route, &share_headers, grant_body(&share_plan.receipt).as_bytes()).await.status, 200);
 
     let mut unavailable = state.clone();
-    unavailable.openable_catalog = None;
+    unavailable.update_fixture_catalog(|generation, _| generation.openable_catalog = None);
     unavailable.readiness = Arc::new(hub_readiness(HubMode::Development, "loopback", "00112233445566778899aabbccddeeff".into(), true, true, false, true, true, true, false, false, "trusted-catalog-never-published-in-this-data-root"));
     let unavailable_addr = spawn_server(unavailable).await;
     let unavailable_readiness = raw_http_get(unavailable_addr, "/readyz", &[]).await;
@@ -96,10 +141,10 @@ async fn document_open_plan_issue_route_is_catalog_bound_authenticated_bounded_c
 
     let fixture: DocumentOpenPlanLedgerFixture = semio_framework_pack_json::from_json_str(semio_hub_testing::hub_source("../🧰️framework/🛍️products/💻️os/🧪️tests/🧫️fixtures/📇️directory/🧭️document-open-plan-v1.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("document open fixture");
     let mut capacity_authority = document_open_plan_authority_for_session(&state, &fixture, &token, scope.clone()).await;
-    capacity_authority.catalog.generation_id = state.openable_catalog.as_ref().expect("catalog").generation_id().into();
-    capacity_authority.package = state.openable_catalog.as_ref().expect("catalog").resolve_document_open(&descriptor, Some("surface.test.editor"), true).expect("selection").package;
+    capacity_authority.catalog.generation_id = state.catalog_generation().openable_catalog.as_ref().expect("catalog").generation_id().into();
+    capacity_authority.package = state.catalog_generation().openable_catalog.as_ref().expect("catalog").resolve_document_open(&descriptor, Some("surface.test.editor"), true).expect("selection").package;
     capacity_authority.artifact = DocumentOpenArtifactV1 { kind: descriptor.artifact_kind.clone(), schema: descriptor.artifact_schema.clone(), pack_schema_hash: descriptor.pack_schema_hash.clone() };
-    capacity_authority.surface = state.openable_catalog.as_ref().expect("catalog").resolve_document_open(&descriptor, Some("surface.test.editor"), true).expect("selection").surface;
+    capacity_authority.surface = state.catalog_generation().openable_catalog.as_ref().expect("catalog").resolve_document_open(&descriptor, Some("surface.test.editor"), true).expect("selection").surface;
     capacity_authority.grant = DocumentOpenGrantV1 { read: true, write: true, observe: true };
     let capacity_now = u64::try_from(now_ms()).expect("capacity time");
     for index in 0..DOCUMENT_OPEN_PLAN_BINDING_CAPACITY {
@@ -120,7 +165,7 @@ async fn document_open_plan_issue_route_is_catalog_bound_authenticated_bounded_c
     let cancelled_document_id = artifact_document_id_for_test("open-plan-cancelled");
     let (cancelled_descriptor, _) = publish_openable_document_for_test(&cancelled, &cancelled_token, STUDIO, &cancelled_document_id).await;
     let cancelled_scope = DocumentScope::new(STUDIO, cancelled_document_id);
-    cancelled.openable_catalog = Some(document_open_catalog_for_descriptor(&cancelled_descriptor));
+    cancelled.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(document_open_catalog_for_descriptor(&cancelled_descriptor)));
     cancelled.readiness = Arc::new(hub_readiness(HubMode::Development, "loopback", "00112233445566778899aabbccddeeff".into(), true, true, true, true, true, true, false, false, "trusted-catalog-never-published-in-this-data-root"));
     let mut cancelled_headers = bearer_headers(&cancelled_token);
     cancelled_headers.insert(axum::http::header::CONTENT_TYPE, "application/json".parse().expect("content type"));
@@ -149,7 +194,7 @@ async fn document_open_plan_socket_consume_revalidates_surface_descriptor_catalo
     let token = seed_author_token(&state).await;
     let (descriptor, _) = publish_openable_document_for_test(&state, &token, STUDIO, &document_id).await;
     let scope = DocumentScope::new(STUDIO, &document_id);
-    state.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor));
+    state.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor)));
     state.readiness = Arc::new(hub_readiness(HubMode::Development, "loopback", "00112233445566778899aabbccddeeff".into(), true, true, true, true, true, true, false, false, "trusted-catalog-never-published-in-this-data-root"));
 
     let (subject, _) = authenticate_document_credential(&state, &scope, &token).await.expect("document credential");
@@ -168,13 +213,13 @@ async fn document_open_plan_socket_consume_revalidates_surface_descriptor_catalo
 
     issue_and_exchange_document_open_plan_for_test(&state, &token, &scope, "client:catalog").await;
     let rotated = state.socket_grants.pending_document_binding(&audience, &subject.binding(), now_ms()).expect("pending grant before the catalog publication");
-    state.openable_catalog = Some(document_open_catalog_for_descriptor_with_generation(&descriptor, "77".repeat(32)));
+    state.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(document_open_catalog_for_descriptor_with_generation(&descriptor, "77".repeat(32))));
     assert_eq!(document_plan_socket_validity(&state, &rotated, Some("surface.test.editor")).await, SocketBindingValidityV1::Active, "a catalog generation with the same selection changes nobody's authority");
     assert_eq!(document_plan_bootstrap_current(&state, &rotated).await, DocumentPlanBootstrapV1::Stale);
     assert!(matches!(consume_document_socket_grant(&state, &subject, audience.clone(), Some("surface.test.editor")).await, Err((StatusCode::CONFLICT, "socket-grant-stale"))));
     assert!(state.socket_grants.pending_document_binding(&audience, &subject.binding(), now_ms()).is_err(), "a catalog generation published since the exchange rejects the pending grant as stale");
 
-    state.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor));
+    state.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor)));
     issue_and_exchange_document_open_plan_for_test(&state, &token, &scope, "client:exact").await;
     let pending = state.socket_grants.pending_document_binding(&audience, &subject.binding(), now_ms()).expect("exact pending grant");
     let authority = pending.document_plan.as_ref().expect("retained plan authority");
@@ -216,7 +261,7 @@ async fn document_open_plan_exchange_route_is_authenticated_exact_hostile_and_si
     seed_genesis_for_document_for_test(&state, &token, STUDIO, document_id, "open-plan-route").await;
     seed_genesis_for_document_for_test(&state, &token, STUDIO, foreign_document_id, "open-plan-route-foreign").await;
     let route_descriptor = state.directory.get_document_descriptor(&DocumentScope::new(STUDIO, document_id)).await.expect("route descriptor").expect("route document");
-    state.openable_catalog = Some(document_open_catalog_for_descriptor(&route_descriptor));
+    state.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(document_open_catalog_for_descriptor(&route_descriptor)));
     state.readiness = Arc::new(hub_readiness(HubMode::Development, "loopback", "00112233445566778899aabbccddeeff".into(), true, true, true, true, true, true, false, false, "trusted-catalog-never-published-in-this-data-root"));
     let scope = DocumentScope::new(STUDIO, document_id);
     let mut authority = document_open_plan_authority_for_session(&state, &fixture, &token, scope.clone()).await;
@@ -301,7 +346,7 @@ async fn document_open_plan_exchange_route_is_authenticated_exact_hostile_and_si
     share_authority.subject = SocketSubjectV1::Share { share_id: issued_share.record.id, selector: issued_share.record.selector, scope: scope.clone(), expires_at_ms: issued_share.record.expires_at };
     share_authority.revalidation.session_generation = None;
     share_authority.revalidation.share_generation = Some(1);
-    let share_selection = state.openable_catalog.as_ref().expect("catalog").resolve_document_open(&share_authority.descriptor, Some("surface.test.viewer"), false).expect("share selection");
+    let share_selection = state.catalog_generation().openable_catalog.as_ref().expect("catalog").resolve_document_open(&share_authority.descriptor, Some("surface.test.viewer"), false).expect("share selection");
     share_authority.package = share_selection.package;
     share_authority.artifact = share_selection.artifact;
     share_authority.parent_dialect = share_selection.parent_dialect;

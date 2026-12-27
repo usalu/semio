@@ -1,8 +1,8 @@
-export type StoreReceiptEntryV1=({readonly store?:never;readonly kind:"file"|"directory"}|{readonly store:"rust";readonly kind:"directory"})&{readonly path:string;readonly bytes:number;readonly files:number;readonly sha256:string};
+export type StoreReceiptEntryV1=({readonly store?:never;readonly kind:"file"|"directory";readonly executables?:readonly string[]}|{readonly store:"rust";readonly kind:"directory";readonly executables?:never})&{readonly path:string;readonly bytes:number;readonly files:number;readonly sha256:string};
 export type RustStoreReaderV1=<T>(locator:string,visit:(absolute:string)=>Promise<T>)=>Promise<T>;
 export type StoreReceiptLinkV1={readonly path:string;readonly target:string};
 export type StoreReceiptV1={readonly version:1;readonly project:string;readonly target:string;readonly entries:readonly StoreReceiptEntryV1[];readonly links:readonly StoreReceiptLinkV1[]};
-export type StoreReceiptFindingV1={readonly path:string;readonly reason:"absent"|"kind"|"size"|"digest"|"unreadable"|"link"};
+export type StoreReceiptFindingV1={readonly path:string;readonly reason:"absent"|"kind"|"size"|"digest"|"unreadable"|"link"|"executable"};
 export type StoreReceiptVerdictV1={readonly state:"valid"|"invalid"|"unwritten"|"malformed";readonly findings:readonly StoreReceiptFindingV1[]};
 export type StoreReceiptDeclarationV1={readonly workspaceRoot:string;readonly projectRoot:string;readonly target:string;readonly outputs:readonly string[]|undefined};
 export type StoreReceiptModeV1="stat"|"digest";
@@ -29,7 +29,7 @@ export function parseStoreReceiptV1(source:string):StoreReceiptV1;
 /** 🖋️ Encodes a receipt canonically: entries sorted by path then store, two-space indent, trailing newline. */
 export function encodeStoreReceiptV1(receipt:StoreReceiptV1):string;
 /** 🧷️ Records published store content and the links bound to it into the receipt the running task declared; a task without a declared receipt records nothing. */
-export function recordStoreContentV1(options:{readonly environment?:Readonly<Record<string,string|undefined>>;readonly workspaceRoot:string;readonly paths?:readonly string[];readonly links?:readonly StoreReceiptLinkV1[];readonly rustPaths?:readonly string[];readonly rustReader?:RustStoreReaderV1}):Promise<void>;
+export function recordStoreContentV1(options:{readonly environment?:Readonly<Record<string,string|undefined>>;readonly workspaceRoot:string;readonly paths?:readonly string[];readonly executablePaths?:readonly string[];readonly links?:readonly StoreReceiptLinkV1[];readonly rustPaths?:readonly string[];readonly rustReader?:RustStoreReaderV1}):Promise<void>;
 /** ✅️ Checks every receipt entry against the store: `stat` compares kind and size, `digest` also compares content. */
 export function verifyStoreReceiptV1(workspaceRoot:string,receipt:StoreReceiptV1,mode?:StoreReceiptModeV1,rustReader?:RustStoreReaderV1):Promise<StoreReceiptVerdictV1>;
 /** 🗂️ Verifies the receipt file one task left behind: missing is `unwritten`, unreadable is `malformed`. */

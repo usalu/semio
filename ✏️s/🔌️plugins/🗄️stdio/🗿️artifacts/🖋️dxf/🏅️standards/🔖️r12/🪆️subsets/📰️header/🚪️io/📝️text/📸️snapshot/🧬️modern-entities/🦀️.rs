@@ -558,29 +558,36 @@ pub(crate) fn needs_r2000(entity: &DxfEntity) -> bool {
 //#endregion 🔖️Version
 
 //#region 🔖️Characters
-/// 🔡️ Resolves the `\U+XXXX` escapes of a text value.
+/// 🔡️ Resolves the `\U+XXXX` escapes of a text value; two escapes of a surrogate pair make one character.
 pub(crate) fn decode_characters(raw: &str) -> String {
+    let unit = |text: &str| text.strip_prefix("\\U+").and_then(|tail| tail.get(..4)).filter(|digits| digits.bytes().all(|b| b.is_ascii_hexdigit())).and_then(|digits| u16::from_str_radix(digits, 16).ok());
     let mut out = String::with_capacity(raw.len());
     let mut rest = raw;
     while let Some(first) = rest.chars().next() {
-        let escaped = rest.strip_prefix("\\U+").and_then(|tail| tail.get(..4)).filter(|digits| digits.bytes().all(|b| b.is_ascii_hexdigit())).and_then(|digits| u32::from_str_radix(digits, 16).ok()).and_then(char::from_u32).filter(|c| !c.is_control());
-        let (character, width) = escaped.map_or((first, first.len_utf8()), |c| (c, 7));
+        let escaped = unit(rest).and_then(|high| {
+            let low = rest.get(7..).and_then(unit).filter(|low| (0xd800..0xdc00).contains(&high) && (0xdc00..0xe000).contains(low));
+            let units = [Some(high), low].into_iter().flatten();
+            let character = char::decode_utf16(units).next()?.ok().filter(|c| !c.is_control())?;
+            Some((character, 7 * character.len_utf16()))
+        });
+        let (character, width) = escaped.unwrap_or((first, first.len_utf8()));
         out.push(character);
         rest = &rest[width..];
     }
     out
 }
 
-/// 🔠️ Writes every character outside ASCII as `\U+XXXX`, for files older than R2007 which are not UTF-8.
+/// 🔠️ Writes every character outside ASCII as `\U+XXXX`, one escape per UTF-16 unit, for files older than R2007 which are not UTF-8.
 pub(crate) fn encode_characters(text: &str) -> String {
     use std::fmt::Write;
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
-        match u32::from(c) {
-            0..=0x7f | 0x1_0000.. => out.push(c),
-            code => {
-                let _ = write!(out, "\\U+{code:04X}");
-            }
+        if c.is_ascii() {
+            out.push(c);
+            continue;
+        }
+        for unit in c.encode_utf16(&mut [0; 2]) {
+            let _ = write!(out, "\\U+{unit:04X}");
         }
     }
     out

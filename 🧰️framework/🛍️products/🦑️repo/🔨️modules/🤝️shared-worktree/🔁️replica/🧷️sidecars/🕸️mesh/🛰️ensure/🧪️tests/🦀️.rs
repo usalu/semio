@@ -91,28 +91,47 @@ fn a_machine_without_a_mesh_starts_the_enrolment_from_the_verified_snapshot_once
     fs::create_dir_all(home.join("fleet")).unwrap();
     let lock = fs::File::create(home.join("fleet/ensure.lock")).unwrap();
     lock.try_lock().unwrap();
-    assert_eq!(ensure(&root).is_some(), flight["enrolWhileHeld"] == true);
+    assert_eq!(ensure_now(&root).is_some(), flight["enrolWhileHeld"] == true);
     assert!(!home.join("fleet/ensure.json").exists(), "a follower cannot publish a stamp");
     lock.unlock().unwrap();
     let blocked_stamp = home.join("fleet/ensure.json");
     fs::create_dir(&blocked_stamp).unwrap();
-    assert_eq!(ensure(&root).is_some(), flight["enrolWithBlockedStamp"] == true);
+    assert_eq!(ensure_now(&root).is_some(), flight["enrolWithBlockedStamp"] == true);
     assert!(!home.join("fleet/ensure.log").exists(), "a launch requires a published attempt stamp");
     fs::remove_dir(blocked_stamp).unwrap();
-    let mut first = ensure(&root).expect("started");
-    for _ in 0..40 { if first["key"] != "mesh.ensure-failed" { break; } std::thread::sleep(Duration::from_millis(50)); let _ = fs::remove_file(home.join("fleet/ensure.json")); first = ensure(&root).expect("started"); }
+    let mut first = ensure_now(&root).expect("started");
+    for _ in 0..40 { if first["key"] != "mesh.ensure-failed" { break; } std::thread::sleep(Duration::from_millis(50)); let _ = fs::remove_file(home.join("fleet/ensure.json")); first = ensure_now(&root).expect("started"); }
     assert_eq!(first["key"], "mesh.ensure-started");
     assert_eq!(first["key"] == "mesh.ensure-started", flight["enrolAfterRelease"] == true);
     assert!(first["de"].as_str().unwrap().contains("Store-Schnappschuss"));
     for _ in 0..50 { if home.join("stub-arguments").exists() { break; } std::thread::sleep(Duration::from_millis(100)); }
     let arguments = fs::read_to_string(home.join("stub-arguments")).unwrap();
     assert!(arguments.contains("enrol --origin g1-test --store") && arguments.contains(&format!("--worktree {}", root.display())) && arguments.contains(&digest));
-    assert!(ensure(&root).is_none(), "the stamp bounds the next try");
+    assert!(ensure_now(&root).is_none(), "the stamp bounds the next try");
     let stamp: Value = serde_json::from_str(&fs::read_to_string(home.join("fleet/ensure.json")).unwrap()).unwrap();
     assert_eq!(stamp["digest"], json!(digest));
     fs::write(snapshot.join("files").join(&program), "tampered").unwrap();
     fs::remove_file(home.join("fleet/ensure.json")).unwrap();
-    assert_eq!(ensure(&root).unwrap()["key"], "mesh.ensure-no-source", "a changed file disqualifies the snapshot");
+    assert_eq!(ensure_now(&root).unwrap()["key"], "mesh.ensure-no-source", "a changed file disqualifies the snapshot");
     assert!(fs::read_to_string(home.join("fleet/ensure.log")).unwrap().contains("mesh.ensure-no-source"));
     let _ = fs::remove_dir_all(&base);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_store_that_never_answers_is_named_within_the_deadline_and_counts_as_closed() {
+    let root = std::env::temp_dir().join(format!("mesh-silent-{}-{}", std::process::id(), now_ms()));
+    fs::create_dir_all(root.join(".cache").join("f")).unwrap();
+    fs::write(root.join(".cache").join("f").join("machine.json"), json!({"originId": "m", "storeRoot": root.join("never-there")}).to_string()).unwrap();
+    let hangs = |_: &Path| { let mut command = Command::new("sleep"); command.arg("30"); command };
+    let started = std::time::Instant::now();
+    assert_eq!(ensure_through(&root, hangs).unwrap()["key"], "mesh.ensure-store-silent");
+    assert!(started.elapsed() >= Duration::from_millis(policy()["ensure"]["storeDeadlineMilliseconds"].as_u64().unwrap()) && started.elapsed() < Duration::from_secs(5));
+    let again = std::time::Instant::now();
+    assert_eq!(ensure_through(&root, |_| panic!("a closed store is not asked again")).unwrap()["key"], "mesh.ensure-store-silent");
+    assert!(again.elapsed() < Duration::from_millis(100));
+    fs::remove_file(join(&root, &text_list(&policy()["ensure"]["closedFile"]))).unwrap();
+    let answers = |answered: &Path| { let mut command = Command::new("touch"); command.arg(answered); command };
+    assert!(ensure_through(&root, answers).is_none(), "a store that answers is not named");
+    let _ = fs::remove_dir_all(root);
 }

@@ -246,32 +246,12 @@
           "tile": {
             "width": 2,
             "height": 2,
-            "samples": [
-              [
-                0,
-                0,
-                0,
-                255
-              ],
-              [
-                255,
-                0,
-                0,
-                255
-              ],
-              [
-                255,
-                0,
-                0,
-                255
-              ],
-              [
-                0,
-                0,
-                0,
-                255
-              ]
-            ]
+            "mediaType": "image/png",
+            "source": {
+              "kind": "inline",
+              "hash": "7ad56cc21fbb38ea85caeeb75d9e4b07a6aec7350b6b094706f251e066ff928f",
+              "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFUlEQVR42mNgYGD4/x+IGcAEA8N/ADLfBfsLJgxdAAAAAElFTkSuQmCC"
+            }
           }
         }
       }
@@ -482,56 +462,12 @@
           "stripes": {
             "width": 4,
             "height": 2,
-            "samples": [
-              [
-                255,
-                0,
-                0,
-                255
-              ],
-              [
-                0,
-                128,
-                0,
-                255
-              ],
-              [
-                0,
-                0,
-                255,
-                255
-              ],
-              [
-                0,
-                0,
-                0,
-                255
-              ],
-              [
-                255,
-                0,
-                0,
-                255
-              ],
-              [
-                0,
-                128,
-                0,
-                255
-              ],
-              [
-                0,
-                0,
-                255,
-                255
-              ],
-              [
-                0,
-                0,
-                0,
-                255
-              ]
-            ]
+            "mediaType": "image/png",
+            "source": {
+              "kind": "inline",
+              "hash": "01950c8476c74b7ee279d5a65843b025a925ca60cc96497fdf97288c906c02d6",
+              "data": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAF0lEQVR42mP4z8Dwn6GBAUQBMZBGFwAA3NgM9eJ3GPwAAAAASUVORK5CYII="
+            }
           }
         }
       }

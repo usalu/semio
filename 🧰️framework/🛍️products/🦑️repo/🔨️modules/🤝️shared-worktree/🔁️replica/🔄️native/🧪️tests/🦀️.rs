@@ -95,3 +95,14 @@ fn the_toolchain_build_runs_the_declared_command_and_names_its_output() {
     fs::write(directory(&entry).join("build.json"), json!({"command": ["sh", "-c", "sleep 30"], "output": "out.bin"}).to_string()).unwrap();
     assert_eq!(build(&entry, &worktree, &|| true), Err("build cancelled".to_owned()));
 }
+
+#[test]
+fn a_hold_is_decided_exactly_as_the_shared_rows_say() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../../📚️library/🏗️build/✋️holds/🧪️tests/🔣️.json")).unwrap();
+    for row in fixture["verdicts"].as_array().unwrap() {
+        let machine = row["machine"].as_str().map(|key| fixture["machines"][key].as_str().unwrap());
+        let file = row["file"].as_str().map(|key| fixture["files"][key].as_str().unwrap());
+        let (held, code) = super::hold_verdict(row["hold"].as_str().unwrap(), row["explicit"].as_bool().unwrap(), machine, file);
+        assert_eq!((held, code), (row["expected"]["held"].as_bool().unwrap(), row["expected"]["code"].as_str().unwrap()), "{}", row["name"]);
+    }
+}

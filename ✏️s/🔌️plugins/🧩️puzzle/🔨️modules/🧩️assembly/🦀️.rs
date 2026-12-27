@@ -411,6 +411,36 @@ pub fn part_bytes(url: &str) -> Option<Vec<u8>> {
     url.starts_with("data:model/gltf").then(|| decode_data_uri(url).ok()).flatten()
 }
 
+/// 📥️ One OBJ, STL or PLY surface file as a GLB part in the glTF Y-up frame.
+pub fn import_mesh_part(bytes: &[u8], format: AssemblyFormat) -> Result<String, String> {
+    if bytes.len() > MAXIMUM_PART_BYTES {
+        return Err(format!("the file has {} bytes, a part holds at most {MAXIMUM_PART_BYTES}", bytes.len()));
+    }
+    let codec = match format {
+        AssemblyFormat::Obj => SemioMeshFormat::Obj,
+        AssemblyFormat::Stl => SemioMeshFormat::Stl,
+        AssemblyFormat::Ply => SemioMeshFormat::Ply,
+        _ => return Err("unsupported surface format".into()),
+    };
+    let rotate = matches!(format, AssemblyFormat::Stl | AssemblyFormat::Ply);
+    let mut mesh = semio_s_artifact_stdio_semio_mesh_import::decode_mesh(bytes, codec)?;
+    if !mesh.meshes.iter().flat_map(|mesh| &mesh.primitives).any(|primitive| !primitive.positions.is_empty()) {
+        return Err("the file holds no geometry".into());
+    }
+    if rotate {
+        for primitive in mesh.meshes.iter_mut().flat_map(|mesh| &mut mesh.primitives) {
+            *primitive = transformed(primitive, &Z_UP_TO_Y_UP);
+        }
+    }
+    let gltf = semio_framework_async::poll::resolve_ready(SemioMeshToGltf::serialize(&mesh)).map_err(|error| error.to_string())?;
+    let glb = encode_glb(&gltf)?;
+    if glb.len() > MAXIMUM_PART_BYTES {
+        return Err(format!("the normalized part has {} bytes, at most {MAXIMUM_PART_BYTES} are allowed", glb.len()));
+    }
+    geometry(&glb)?;
+    Ok(part_url(&glb))
+}
+
 /// 📥️ One GLB or self-contained glTF file as the geometry of one part: validated, normalised to GLB and returned as its `data:` URL.
 pub fn import_part(bytes: &[u8]) -> Result<String, String> {
     if bytes.len() > MAXIMUM_PART_BYTES {

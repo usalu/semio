@@ -254,11 +254,15 @@ export function frameOf(scenes: readonly DrawingScene[]): SceneFrame {
 export function inlineSvg(scene: DrawingScene, frame?: SceneFrame): string {
   const cached = frame === undefined ? inlined.get(scene) : undefined;
   if (cached !== undefined) return cached;
-  const markup = writeSvg(scene);
+  const result = frameInlineSvg(writeSvg(scene), scene, frame);
+  if (frame === undefined) inlined.set(scene, result);
+  return result;
+}
+
+/** 🪟️ Fits existing SVG markup from a drawing worker into the scene's inline frame. */
+export function frameInlineSvg(markup: string, scene: DrawingScene, frame?: SceneFrame): string {
   const root = (ROOT_TAG.exec(markup)?.[0] ?? "<svg>").replace(OWNED_ATTRIBUTES, "").replace(/\/?>$/u, "");
   const view = frame === undefined ? { x: 0, y: 0, w: scene.widthMm, h: scene.heightMm } : { x: scene.metadata.origin.xMm + frame.minX, y: scene.metadata.origin.yMm + frame.minY, w: frame.maxX - frame.minX, h: frame.maxY - frame.minY };
   const own = ` viewBox="${view.x} ${view.y} ${view.w} ${view.h}" preserveAspectRatio="xMidYMid meet" style="display:block;width:100%;height:100%${frame !== undefined && scene.background !== null ? `;background:${scene.background}` : ""}" aria-hidden="true" focusable="false">`;
-  const result = markup.replace(ROOT_TAG, root + own);
-  if (frame === undefined) inlined.set(scene, result);
-  return result;
+  return markup.replace(ROOT_TAG, root + own);
 }

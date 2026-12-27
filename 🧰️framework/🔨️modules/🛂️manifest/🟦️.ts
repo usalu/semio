@@ -2,6 +2,7 @@
 import { artifactKindChoices, decodeArtifactKindChoice, decodeSurfaceAppChoice, encodeArtifactKindChoice, encodeSurfaceAppChoice } from "./🔁️host-effects-choices-and-fault-notices/🟦️.ts";
 export * from "./🧮️arg-schema/📝️staging/🟦️.ts";
 export * from "./🧺️action-sets/🟦️.ts";
+export { pluginIdsForTag, validPluginTags } from "./🏷️plugin-tags/🟦️.ts";
 export type { WindowStackCorner, WindowLayoutWindowNode, WindowLayoutStackNode, WindowLayoutSplitNode, WindowLayoutPanel, WindowLayoutNode, WindowLayout } from "@semio-tech/ui-layout";
 export { surfaceAppId, parseSurfaceAppId, type AppRole, type AppRef } from "./🧬️schema/🟦️.ts";
 
@@ -58,4 +59,4 @@ export { UI_REFRESH_SECTIONS, panelTabKindId, sectionViewContext } from "./📋�
 export type { PanelTabKind, PluginUiRefreshFormRequest, PluginUiRefreshRequest, PluginUiRefreshResponse } from "./📋️app-definition-refresh-and-context-menu/🟦️.ts";
 export { exampleBodyAssetPrefix, examplesForApp } from "./🗣️contributions-and-examples/🟦️.ts";
 export type { PluginManifest, ProgramContributionEntry } from "./🗣️contributions-and-examples/🟦️.ts";
-export type { MediaType } from "./🤖️generated/🪪️manifest/🟦️.ts";
+export type { ArtifactKindSpec, MediaType } from "./🤖️generated/🪪️manifest/🟦️.ts";

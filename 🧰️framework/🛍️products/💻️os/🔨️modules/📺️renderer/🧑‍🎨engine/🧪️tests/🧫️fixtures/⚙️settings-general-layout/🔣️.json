@@ -221,7 +221,7 @@
       }
     ],
     "react": {
-      "gridTemplateColumns": "minmax(0, 1fr) var(--tree-value-column, calc(50 * var(--ui-spacing)))",
+      "valueFlex": "1 1 min(var(--tree-value-column, calc(50 * var(--ui-spacing))), 60%)",
       "valueColumn": "calc(50 * var(--ui-spacing))",
       "fillAttribute": "fill",
       "fitAttribute": "fit"

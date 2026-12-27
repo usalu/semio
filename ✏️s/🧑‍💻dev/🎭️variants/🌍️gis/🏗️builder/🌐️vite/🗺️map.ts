@@ -2,7 +2,8 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createFrameworkOsDevConfig } from "../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts";
 import { specificOsDevBuildInventoryV1 } from "../../../../🧩️catalog/📦️packages/🟦️typescript/🏗️builder/🟦️.ts";
+import { declaredEnginesV1 } from "../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/⚙️engine/🧭️omission/🟦️.ts";
 import contribution from "../../🧬️schema/🗺️map.json" with { type: "json" };
 
 const workspace = fileURLToPath(new URL("../../../../../..", import.meta.url));
-export default createFrameworkOsDevConfig({ engines: ["surface", "graph"], inventory: specificOsDevBuildInventoryV1(), brands: [], browserSessionFactories: [], browserEntry: "/@fs/" + resolve(workspace, contribution.browserEntry).replaceAll("\\", "/") });
+export default createFrameworkOsDevConfig({ engines: declaredEnginesV1(process.env) ?? contribution.engines, inventory: specificOsDevBuildInventoryV1(), brands: [], browserSessionFactories: [], browserEntry: "/@fs/" + resolve(workspace, contribution.browserEntry).replaceAll("\\", "/") });

@@ -67,7 +67,8 @@ export type DrawingLayerNode =
  | (DrawingLayerBase & {kind:"group";isolation:boolean;children:DrawingLayerNode[]})
  | (DrawingLayerBase & {kind:"boolean";operation:string;children:string[]})
  | (DrawingLayerBase & {kind:"trace";sourceKey:string;params:{threshold:Binary64;simplifyEpsilon:Binary64}});
-export interface DrawingImageAsset {width:number;height:number;samples:[number,number,number,number][]}
+export type DrawingImageSource={kind:"inline";hash:string;data:string};
+export interface DrawingImageAsset {width:number;height:number;mediaType:"image/png"|"image/jpeg";source:DrawingImageSource}
 export interface DrawingArtboard {width:Binary64;height:Binary64}
 
 //#region 🚪️Parsers
@@ -180,18 +181,19 @@ export function parseDrawingLayerNode(value:unknown,at='$'):DrawingLayerNode{
  }return result[0]!;
 }
 
-/** 🖼️ Admits exact dimensions and ordered logical RGBA samples. */
+/** 🖼️ Admits an original picture file with its upright extent; a picture that still carries its pixels is refused in English and German. */
 export function parseDrawingImageAsset(value: unknown, at = "$" ): DrawingImageAsset {
  const row=drawingDrawingArtifactGuardObject(value,at);
- if(Object.keys(row).length!==3 || Object.keys(row).some(key=>!["width","height","samples"].includes(key)))drawingDrawingArtifactGuardReject(at,"image asset has unexpected fields");
- const width=drawingDrawingArtifactGuardInteger(row.width,at+".width",{minimum:0,maximum:4294967295}),height=drawingDrawingArtifactGuardInteger(row.height,at+".height",{minimum:0,maximum:4294967295});
- const source=drawingDrawingArtifactGuardArray(row.samples,at+".samples");
- if(BigInt(source.length)!==BigInt(width)*BigInt(height))drawingDrawingArtifactGuardReject(at,"image sample count differs from dimensions");
- const samples=source.map((sample,index):[number,number,number,number]=>{
-  const path=at+".samples["+index+"]",parts=drawingDrawingArtifactGuardArray(sample,path,{minItems:4,maxItems:4});
-  return parts.map((part,component)=>drawingDrawingArtifactGuardInteger(part,path+"["+component+"]",{minimum:0,maximum:255})) as [number,number,number,number];
- });
- return {width,height,samples};
+ if(Object.hasOwn(row,"samples"))drawingDrawingArtifactGuardReject(at,"This drawing stores pictures in an old form and cannot be opened. Import the pictures into a new drawing again. / Diese Zeichnung speichert Bilder in einer alten Form und kann nicht geöffnet werden. Importiere die Bilder erneut in eine neue Zeichnung.");
+ if(Object.keys(row).length!==4 || Object.keys(row).some(key=>!["width","height","mediaType","source"].includes(key)))drawingDrawingArtifactGuardReject(at,"image asset has unexpected fields");
+ const width=drawingDrawingArtifactGuardInteger(row.width,at+".width",{minimum:1,maximum:16384}),height=drawingDrawingArtifactGuardInteger(row.height,at+".height",{minimum:1,maximum:16384}),mediaType=row.mediaType;
+ const source=drawingDrawingArtifactGuardObject(row.source,at+".source");
+ if(source.kind!=="inline"||Object.keys(source).length!==3)drawingDrawingArtifactGuardReject(at+".source","expected an inline picture file");
+ const hash=drawingDrawingArtifactGuardString(source.hash,at+".source.hash"),data=drawingDrawingArtifactGuardString(source.data,at+".source.data");
+ if(!/^[0-9a-f]{64}$/.test(hash))drawingDrawingArtifactGuardReject(at+".source.hash","expected 64 lower-case hex digits");
+ if(data.length===0||data.length>34952536||data.length%4!==0||!/^[A-Za-z0-9+\/]*={0,2}$/.test(data))drawingDrawingArtifactGuardReject(at+".source.data","expected the base64 of a picture file of at most 25 MiB");
+ if(mediaType!=="image/png"&&mediaType!=="image/jpeg")return drawingDrawingArtifactGuardReject(at+".mediaType","expected image/png or image/jpeg");
+ return {width,height,mediaType,source:{kind:"inline",hash,data}};
 }
 
 export function parseDrawingArtboard(value: unknown, at = "$"): DrawingArtboard {

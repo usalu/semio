@@ -153,7 +153,12 @@ export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:strin
      const mount={mount:point,device:volume,direct:true} as const;
      requireImageDetachedV1(await unmountVolumeAsyncV1(mount,{run:imageRunOfThrowingV1((program,args)=>runner(phase)(program,args))}),{image:options.image,mount:point});
      try{await through("direct");}
-     catch(last){if(await find(phase)!==null)throw last;}
+     catch(last){
+      if(await find(phase)!==null){
+       if(mounted===undefined)try{await attachNativeImageV1(admitNativeImageAttachRunnerV1(runner("cleanup"),{signal:neverCancelled}),point,options.image,options.attachPorts);}catch(remount){throw new AggregateError([last,remount],"Native image stays unmounted: detach and remount both failed",{cause:last});}
+       throw last;
+      }
+     }
     }
    }
    guardDetachedNativeImageMountV1(options.mountPoint);

@@ -16,6 +16,12 @@ vi.stubGlobal("ResizeObserver", class {
 
 const layers = (meta: readonly object[], selected: boolean, empty: boolean) => JSON.stringify([...meta.map((record) => ({ role: "meta", utility: "select", ...record })), ...(empty ? [] : [{ id: "a", kind: "circle", x: -5, y: -5, width: 10, height: 10, selected }])]);
 
+it("mounts when the optional selection outline is null", () => {
+  const view = render(createElement(Canvas2dHost, { node: { type: "componentScene", surfaceId: "s", controllerId: "owner", componentKind: "canvas-2d", canvas2d: { cameraX: 0, cameraY: 0, zoom: 1, layersJson: "[]", selectionOutlineJson: null } }, onAction: () => {} } as never));
+  expect(view.container.querySelector("[data-drawing-surface]")).not.toBeNull();
+  expect(view.container.querySelector("[data-canvas-outline]")).toBeNull();
+});
+
 for (const row of fixture.rows)
   it(row.id, async () => {
     const calls: string[] = [];

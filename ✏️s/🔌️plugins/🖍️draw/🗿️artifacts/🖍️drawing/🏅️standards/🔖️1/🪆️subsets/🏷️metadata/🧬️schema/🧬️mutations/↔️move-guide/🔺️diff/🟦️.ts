@@ -1,3 +1,4 @@
+import { binary64, binary64Value } from "@semio-tech/framework/value/ieee754";
 import { drawingGuideValid, type DrawingGuide, type DrawingGuides } from "../../../../../✳️any/🧬️schema/📏️guide/🟦️.ts";
 import type { MoveGuide } from "../🦠️mutation/🟦️.ts";
 
@@ -7,8 +8,8 @@ export function diff(payload: MoveGuide, guides: DrawingGuides): { readonly entr
   const current = Object.hasOwn(guides, id) ? guides[id]! : null;
   if (!current) return { entries: null, code: "mutation.target-missing" };
   if (current.locked) return { entries: null, code: "mutation.target-mismatch" };
-  const next: DrawingGuide = { ...current, position: payload.position };
+  const next: DrawingGuide = { ...current, position: binary64(payload.position) };
   if (!drawingGuideValid(next)) return { entries: null, code: "mutation.invariant" };
-  if (next.position === current.position) return { entries: null, code: "mutation.no-op" };
+  if (payload.position === binary64Value(current.position)) return { entries: null, code: "mutation.no-op" };
   return { entries: { [id]: next }, code: null };
 }

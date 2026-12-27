@@ -13,6 +13,8 @@ pub struct GltfCreateMaterialPayload {
     pub position: usize,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub material: Option<Box<GltfMaterial>>,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfCreateMaterialPayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
@@ -20,7 +22,7 @@ pub fn validate(payload: &GltfCreateMaterialPayload, base: &GltfSnapshot) -> Res
         return Err(reject("gltf.mutation.insert-out-of-range", "document/materials", "position must be within the collection"));
     }
     let lengths = GltfLengths::after_insert(base, GltfTopLevelFamily::Materials);
-    if let Some(record) = &payload.material {
+    if let Some(record) = payload.material.as_ref().filter(|_| !payload.restoring) {
         check_material(record, &lengths)?;
     }
     Ok(())

@@ -23,18 +23,6 @@ depends-on = ["stdio"]
 # row, and `🗄️stdio/🧪️tests/🚢️shipped-fleet` asserts these rows ARE the shipped editors. Ports continue stdio's block.
 # 🧩️ Composition Playgrounds
 [[package.metadata.semio.playground]]
-variant = "stdio-mp4"
-app = "s.stdio.mp4@isobmff/*#editor"
-aliases = ["stdio mp4"]
-ports = { react = 6231, wgpu = 6331 }
-
-[[package.metadata.semio.playground]]
-variant = "stdio-avi"
-app = "s.stdio.avi@1.0/*#editor"
-aliases = ["stdio avi"]
-ports = { react = 6234, wgpu = 6334 }
-
-[[package.metadata.semio.playground]]
 variant = "stdio-mp3"
 app = "s.stdio.mp3@mpeg1-layer3/*#editor"
 aliases = ["stdio mp3"]

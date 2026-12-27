@@ -43,8 +43,8 @@ fn describe<PA: PluginApp>(bundle: Result<Plugin<PA>, PluginAssemblyError>) -> P
     semio_framework_value_intrinsic::FromValue::from_value(semio_os_kernel::pack_rt::decode_wire_value(&bytes).expect("descriptor bytes")).expect("strict descriptor")
 }
 
-/// 📦️ The stdio component and its ten family components.
-const PACKAGE_IDS: [&str; 11] = ["stdio", "stdio-text", "stdio-image", "stdio-media", "stdio-cad", "stdio-bim", "stdio-mesh", "stdio-pdf", "stdio-office", "stdio-semio", "stdio-binary"];
+/// 📦️ The stdio component and its twelve family components.
+const PACKAGE_IDS: &[&str] = &["stdio", "stdio-text", "stdio-image", "stdio-media", "stdio-video", "stdio-cad", "stdio-bim", "stdio-mesh", "stdio-pdf", "stdio-office", "stdio-documents", "stdio-semio", "stdio-binary"];
 
 /// 🎁️ Assembles and describes one stdio package by id.
 fn shipped(id: &'static str) -> ShippedPackage {
@@ -53,11 +53,13 @@ fn shipped(id: &'static str) -> ShippedPackage {
         "stdio-text" => (include_str!("../../🧩️extensions/🔤️text/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_text::plugin())),
         "stdio-image" => (include_str!("../../🧩️extensions/🖼️image/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_image::plugin())),
         "stdio-media" => (include_str!("../../🧩️extensions/🎵️media/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_media::plugin())),
+        "stdio-video" => (include_str!("../../🧩️extensions/🎬️video/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_video::plugin())),
         "stdio-cad" => (include_str!("../../🧩️extensions/🛠️cad/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_cad::plugin())),
         "stdio-bim" => (include_str!("../../🧩️extensions/🏠️bim/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_bim::plugin())),
         "stdio-mesh" => (include_str!("../../🧩️extensions/🔺️mesh/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_mesh::plugin())),
         "stdio-pdf" => (include_str!("../../🧩️extensions/📘️pdf/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_pdf::plugin())),
         "stdio-office" => (include_str!("../../🧩️extensions/💼️office/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_office::plugin())),
+        "stdio-documents" => (include_str!("../../🧩️extensions/📄️documents/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_documents::plugin())),
         "stdio-semio" => (include_str!("../../🧩️extensions/🧿️semio/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_semio::plugin())),
         "stdio-binary" => (include_str!("../../🧩️extensions/🔢️binary/🧩️component/📦️packages/🦀️rust/Cargo.toml"), describe(semio_hub_stdio_binary::plugin())),
         other => panic!("{other} is not a stdio package"),
@@ -68,7 +70,18 @@ fn shipped(id: &'static str) -> ShippedPackage {
 /// 🌀️ Every stdio package, each assembled and described once per process.
 fn packages() -> &'static [ShippedPackage] {
     static PACKAGES: OnceLock<Vec<ShippedPackage>> = OnceLock::new();
-    PACKAGES.get_or_init(|| PACKAGE_IDS.into_iter().map(shipped).collect())
+    PACKAGES.get_or_init(|| PACKAGE_IDS.iter().copied().map(shipped).collect())
+}
+
+#[test]
+fn video_native_commitment_belongs_to_video_guest() {
+    let video = shipped("stdio-video");
+    let stdio = shipped("stdio");
+    semio_hub_stdio_catalog::validate_native_codec_artifact_kinds_for_owner("stdio-video", &video.descriptor.manifest.artifact_kinds).unwrap();
+    semio_hub_stdio_catalog::validate_native_artifact_catalog_contributions_for_owner("stdio-video", &video.descriptor.manifest.topic_contributions).unwrap();
+    let video_ids = video.descriptor.manifest.artifact_kinds.iter().map(|kind| kind.id.as_str()).collect::<BTreeSet<_>>();
+    assert_eq!(video_ids, ["s.stdio.avi", "s.stdio.mp4"].into_iter().collect());
+    assert!(stdio.descriptor.manifest.artifact_kinds.iter().all(|kind| !video_ids.contains(kind.id.as_str())));
 }
 
 /// 📋️ The `app` of every `[[package.metadata.semio.playground]]` row of one manifest — one row per shipped editor.
@@ -216,7 +229,7 @@ const PROBE_PACKAGE: &str = "SEMIO_STDIO_RUNTIME_PROBE_PACKAGE";
 fn every_package_hosts_the_runtime_of_every_kind_it_opens_in_its_own_process() {
     let binary = std::env::current_exe().expect("the test binary");
     let failures = PACKAGE_IDS
-        .into_iter()
+        .iter().copied()
         .filter_map(|id| {
             let run = std::process::Command::new(&binary).args(["package_runtime_probe", "--exact", "--ignored", "--nocapture", "--test-threads", "1"]).env(PROBE_PACKAGE, id).output().expect("the package probe runs");
             (!run.status.success()).then(|| format!("{id} alone does not host every kind it opens:\n{}\n{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr)))
@@ -231,7 +244,7 @@ fn every_package_hosts_the_runtime_of_every_kind_it_opens_in_its_own_process() {
 #[ignore = "the child process of every_package_hosts_the_runtime_of_every_kind_it_opens_in_its_own_process"]
 fn package_runtime_probe() {
     let id = std::env::var(PROBE_PACKAGE).expect("the parent law names one package");
-    let package = shipped(PACKAGE_IDS.into_iter().find(|candidate| *candidate == id).expect("a stdio package id"));
+    let package = shipped(PACKAGE_IDS.iter().copied().find(|candidate| *candidate == id).expect("a stdio package id"));
     assert_eq!(package.descriptor.package_id, format!("semio:{id}"), "{id} assembles alone");
     let assemblies = semio_hub_stdio_catalog::runtime_artifact_assemblies().expect("the stdio artifact assemblies");
     let mut unmet = Vec::new();
@@ -289,7 +302,7 @@ const CONTRACT_PROBE_PACKAGE: &str = "SEMIO_STDIO_CONTRACT_PROBE_PACKAGE";
 fn every_registered_snapshot_contract_resolves_in_each_package_process() {
     let binary = std::env::current_exe().expect("the test binary");
     let failures = PACKAGE_IDS
-        .into_iter()
+        .iter().copied()
         .filter_map(|id| {
             let run = std::process::Command::new(&binary).args(["package_contract_probe", "--exact", "--ignored", "--nocapture", "--test-threads", "1"]).env(CONTRACT_PROBE_PACKAGE, id).output().expect("the contract probe runs");
             if run.status.success() { eprint!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr)); }
@@ -305,7 +318,7 @@ fn every_registered_snapshot_contract_resolves_in_each_package_process() {
 #[ignore = "the child process of every_registered_snapshot_contract_resolves_in_each_package_process"]
 fn package_contract_probe() {
     let id = std::env::var(CONTRACT_PROBE_PACKAGE).expect("the parent law names one package");
-    let package = shipped(PACKAGE_IDS.into_iter().find(|candidate| *candidate == id).expect("a stdio package id"));
+    let package = shipped(PACKAGE_IDS.iter().copied().find(|candidate| *candidate == id).expect("a stdio package id"));
     assert_eq!(package.descriptor.package_id, format!("semio:{id}"), "{id} assembles alone");
     let contracts = semio_framework_schema_registry::with_artifact_schema_catalog(|entries| entries.iter().map(|entry| entry.id).collect::<Vec<_>>());
     assert!(!contracts.is_empty(), "{id} registers the snapshot contracts of the kinds it opens");
@@ -316,12 +329,11 @@ fn package_contract_probe() {
     assert!(unresolved.is_empty(), "{id} alone registers {} unresolvable snapshot contracts: {unresolved:#?}", unresolved.len());
 }
 
-/// 🪪️ LAW (describe side of hosting, p15): every stdio FAMILY package owns no artifact kind and its descriptor hosts every
-/// kind it opens, each hosted row a document codec its owner's runtime declaration declares (kind × codec schema), so a trusted
-/// catalog routes the owner's documents to the family's editors and binds the owner's codec; every row names its owner `stdio`
-/// explicitly; the owner `stdio` hosts nothing.
+/// 🪪️ LAW: each package publishes exactly its native factory kinds. Family descriptors host exactly the
+/// declared document codecs for the kinds they open; the document runtime owner is independent of native factory ownership.
 #[test]
 fn every_family_descriptor_hosts_exactly_its_owners_codecs_for_the_kinds_it_opens() {
+    let owners = semio_hub_stdio_catalog::native_codec_owner_ids();
     let assemblies = semio_hub_stdio_catalog::runtime_artifact_assemblies().expect("the stdio artifact assemblies");
     let owner_codecs = assemblies
         .iter()
@@ -332,19 +344,27 @@ fn every_family_descriptor_hosts_exactly_its_owners_codecs_for_the_kinds_it_open
         .flat_map(|declaration| declaration.hosted_kinds().expect("a runtime declaration names its canonical owner"))
         .map(|kind| (kind.id, kind.schema, kind.owner))
         .collect::<BTreeSet<_>>();
+    let package_ids = PACKAGE_IDS.iter().copied().collect::<BTreeSet<_>>();
+    assert!(owners.iter().all(|owner| package_ids.contains(owner)), "every native owner ships as a package");
     for package in packages() {
+        let kinds = &package.descriptor.manifest.artifact_kinds;
+        if owners.contains(&package.id) {
+            semio_hub_stdio_catalog::validate_native_codec_artifact_kinds_for_owner(package.id, kinds)
+                .unwrap_or_else(|error| panic!("{} native factory inventory: {error}", package.id));
+        } else {
+            assert!(kinds.is_empty(), "{} has no native factories but publishes kinds", package.id);
+        }
         let hosted = package.descriptor.manifest.hosted_artifact_kinds.iter().map(|kind| (kind.id.clone(), kind.schema.clone(), kind.owner.clone())).collect::<BTreeSet<_>>();
+        assert_eq!(hosted.len(), package.descriptor.manifest.hosted_artifact_kinds.len(), "{} repeats hosted codec rows", package.id);
         if package.id == "stdio" {
-            assert!(hosted.is_empty(), "stdio owns its kinds and hosts none: {hosted:?}");
+            assert!(hosted.is_empty(), "stdio assembles its document runtimes without hosting them: {hosted:?}");
             continue;
         }
-        assert!(package.descriptor.manifest.artifact_kinds.is_empty(), "{} owns no artifact kind", package.id);
-        assert!(hosted.is_subset(&owner_codecs), "{} hosts rows its owner declares no codec for: {:?}", package.id, hosted.difference(&owner_codecs).collect::<Vec<_>>());
-        assert!(hosted.iter().all(|(_, _, owner)| owner == "stdio"), "{} hosts rows of an owner other than stdio: {hosted:?}", package.id);
-        let hosted_ids = hosted.iter().map(|(id, _, _)| id.as_str()).collect::<BTreeSet<_>>();
-        for kind in activated_kinds(&package.descriptor) {
-            assert!(hosted_ids.contains(kind.as_str()), "{} opens {kind} without hosting it", package.id);
-        }
+        let opened = activated_kinds(&package.descriptor);
+        let expected = owner_codecs.iter().filter(|(id, _, _)| opened.contains(id)).cloned().collect::<BTreeSet<_>>();
+        let covered = expected.iter().map(|(id, _, _)| id.clone()).collect::<BTreeSet<_>>();
+        assert_eq!(covered, opened, "{} opens a kind without a declared document runtime", package.id);
+        assert_eq!(hosted, expected, "{} hosts exactly the declared document codecs for its opened kinds", package.id);
     }
 }
 

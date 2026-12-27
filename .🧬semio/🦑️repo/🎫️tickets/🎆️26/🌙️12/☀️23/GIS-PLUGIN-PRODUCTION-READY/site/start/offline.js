@@ -1,6 +1,7 @@
-/** 🛟 Keeps the site usable without a connection. Versioned bundles are served from cache when available. Other requests go to the network first, with cache fallback for connection failures and temporary server errors. FILES is filled in when the site is assembled. https://developer.mozilla.org/docs/Web/API/Service_Worker_API */
+/** 🛟 Keeps the site usable without a connection. Versioned bundles are served from cache when available. Other requests go to the network first, with cache fallback for connection failures and temporary server errors. A visited page can open from cache while the origin is slow. FILES is filled in when the site is assembled. https://developer.mozilla.org/docs/Web/API/Service_Worker_API */
 const FILES = new Set([]);
 const CACHE = "semio-gis-offline";
+const PAGE_NETWORK_WAIT_MS = 1500;
 const MAX_PREVIOUS_ASSETS = 128;
 const VERSIONED_ASSET = /^\/assets\/(?:entry|chunk|asset)-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/;
 const TEMPORARY_FAILURES = new Set([500, 502, 503, 504]);
@@ -54,26 +55,47 @@ addEventListener("fetch", (event) => {
     const forMethod = (response) => request.method === "HEAD"
       ? new Response(null, { headers: response.headers })
       : response;
-    const cacheFirst = versioned && !["reload", "no-cache", "no-store"].includes(request.cache);
+    const prefersNetwork = ["reload", "no-cache", "no-store"].includes(request.cache);
+    const cacheFirst = versioned && !prefersNetwork;
     if (cacheFirst) {
       const known = await readCached();
       if (known) return forMethod(known);
     }
-    let response, failure;
-    try {
-      response = await fetch(request);
-      if (path && request.method === "GET" && response.status === 200) {
-        event.waitUntil(keep(path, response.clone()).catch(() => undefined));
+    const network = (async () => {
+      let response, failure;
+      try {
+        response = await fetch(request);
+        if (path && request.method === "GET" && response.status === 200) {
+          event.waitUntil(keep(path, response.clone()).catch(() => undefined));
+        }
+        if (!TEMPORARY_FAILURES.has(response.status)) return response;
+      } catch (error) {
+        failure = error;
       }
-      if (!TEMPORARY_FAILURES.has(response.status)) return response;
-    } catch (error) {
-      failure = error;
+      const known = cachedPath && !cacheFirst && await readCached();
+      if (known) return forMethod(known);
+      if (response) return response;
+      if (!path) return new Response(null, { status: 404 });
+      throw failure;
+    })();
+    if (!path?.endsWith("/") || prefersNetwork) return network;
+
+    let timer;
+    const fallback = new Promise((resolve) => {
+      timer = setTimeout(async () => {
+        const known = await readCached();
+        if (known) resolve({ response: forMethod(known), cached: true });
+      }, PAGE_NETWORK_WAIT_MS);
+    });
+    const first = Promise.race([network.then((response) => ({ response, cached: false })), fallback]);
+    event.waitUntil(first.then(async ({ cached }) => {
+      if (cached) (await network).body?.cancel().catch(() => undefined);
+    }).catch(() => undefined));
+    try {
+      return (await first).response;
+    } finally {
+      clearTimeout(timer);
     }
-    const known = cachedPath && !cacheFirst && await readCached();
-    if (known) return forMethod(known);
-    if (response) return response;
-    if (!path) return new Response(null, { status: 404 });
-    throw failure;
   })());
 });
 

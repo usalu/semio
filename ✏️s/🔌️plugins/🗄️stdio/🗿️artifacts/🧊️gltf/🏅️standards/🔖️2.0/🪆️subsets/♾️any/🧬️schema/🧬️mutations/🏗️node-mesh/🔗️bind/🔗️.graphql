@@ -2,5 +2,6 @@
 input GltfBindNodeMeshPayloadV1 {
   node: Int!
   mesh: Int!
+  restoring: Boolean
 }
 type GltfBindNodeMeshMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

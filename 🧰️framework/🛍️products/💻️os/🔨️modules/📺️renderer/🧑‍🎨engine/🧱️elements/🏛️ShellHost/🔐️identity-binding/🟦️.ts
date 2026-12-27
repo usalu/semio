@@ -110,7 +110,7 @@ export function announcedPageStreams(): StreamMuxChannelV1 | StreamMuxEndpointV1
  * lane's lease, so re-implemented locally rather than imported). Returns `undefined` for an unset/
  * empty define, never `""` — every call site treats "no hub env" as "skip identity entirely" (§C3
  * "No hub env ⇒ skip all of it and keep today's local-only behaviour exactly"). */
-export function readViteSEnv(name: "VITE_S_HUB_URL" | "VITE_S_DATA_DIR"): string | undefined {
+export function readViteSEnv(name: "VITE_S_HUB_URL" | "VITE_S_DATA_DIR" | "VITE_S_BROWSER_STORE" | "VITE_S_OPENING_GATE"): string | undefined {
   try {
     const env = (import.meta as unknown as { readonly env?: Readonly<Record<string, string | undefined>> }).env;
     return env?.[name] || undefined;
@@ -130,7 +130,7 @@ export function hubBootstrapOriginV1(): string {
       return new URL(declared).origin;
     } catch {}
   }
-  return typeof globalThis.location === "undefined" ? "http://127.0.0.1:7777" : globalThis.location.origin;
+  return typeof globalThis.location === "undefined" ? "https://hub.invalid" : globalThis.location.origin;
 }
 
 /** 🪪️ One `MutationEnvelope` wrapping an {@link IdentityConfigMutation}: `diff.payload` is the sparse identity diff the mutation

@@ -17,6 +17,7 @@ pub const FLOW_DIRECT_STORE_TOOL_IDS: &[&str] = &[
     "setGridSnapEnabled",
     "setGridFactor",
     "setPreviewOff",
+    "setPreviewOutlinePage",
     "setPreviewMesh",
     "setCatalogueSections",
     "setClusterView",

@@ -369,6 +369,15 @@
         },
         "editCount": {
           "$ref": "#/definitions/U32"
+        },
+        "historyFullPercent": {
+          "$ref": "#/definitions/U32"
+        },
+        "historyPeersRefused": {
+          "type": "boolean"
+        },
+        "historyReadOnly": {
+          "type": "boolean"
         }
       }
     },

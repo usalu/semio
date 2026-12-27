@@ -1,14 +1,16 @@
+import uiBudget from "../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📏️budget/🧬️schema/🔣️.json";
 /** 🧪️ Fixture cases of the viewer walkthrough, with fast-json-patch and Ajv as independent oracles for the position change. */
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import { applyPatch } from "fast-json-patch";
+import imageSource from "../../../✍️answering/🧪️tests/🧫️fixtures/🔣️image-source.json";
 import everyKind from "../🧫️fixtures/🧱️every-kind.json";
 import fixture from "../🧫️fixtures/🚶️walkthrough.json";
 import schema from "../../../🎚️config/🧬️schema/🔣️.json";
 import { parseFormsConfig } from "../../../🎚️config/🧬️schema/🟦️.ts";
 import { parseFormsDefinition } from "../../../🧬️schema/📝️definition/🟦️.ts";
 import type { DslValue, FormExpr, FormQuestion } from "../../../🧬️schema/🧱️form-model/🟦️.ts";
-import { describeCondition, moveViewer, questionOffsets, viewerScreens } from "../../🚶️walkthrough/🟦️.ts";
+import { describeCondition, moveViewer, questionChunks, viewerScreens } from "../../🚶️walkthrough/🟦️.ts";
 
 const lift = (value: unknown): DslValue =>
   value === null ? { kind: "null" }
@@ -36,7 +38,7 @@ test("conditions in words", () => {
 test("long choice lists and row lists are shown in chunks", () => {
   for (const entry of fixture.units) {
     const question = { ...entry.question, ...("options" in entry ? { options: options(entry.options!) } : {}), ...("rows" in entry ? { rows: options(entry.rows!) } : {}) } as FormQuestion;
-    expect(questionOffsets(question)).toEqual(entry.expect);
+    expect(questionChunks(question)).toEqual(entry.expect);
   }
 });
 
@@ -59,4 +61,30 @@ test("the every-kind form of the viewer is a valid definition", () => {
     return node;
   }));
   expect(new Set(parsed.steps.flatMap((step) => step.blocks.map((block) => block.kind))).size).toBe(25);
+});
+
+test("image choice chunks fit the node budget", () => {
+  for (const entry of fixture.imagePages) {
+    const source = "source" in entry ? imageSource.unicodeSource : imageSource.source;
+    const items = [...Array(entry.long).fill(source), ...Array(entry.short).fill(imageSource.smallSource)].map((src, index) => ({ value: String(index), label: String(index), src }));
+    const question = { id: "images", label: "Images", kind: entry.kind, appearance: "images", options: items } as FormQuestion;
+    const offsets = questionChunks(question).map(chunk => chunk.offset);
+    expect(new Ajv().compile({ type: "array", const: entry.expect })(offsets)).toBe(true);
+    const { textMaxBytes, fixedListItems, documentNodes } = uiBudget.const;
+    const width = (textMaxBytes - 3) * (1 + fixedListItems);
+    const carrier = (src: string) => {
+      const bytes = Buffer.byteLength(src);
+      if (bytes <= textMaxBytes) return 0;
+      let pages = Math.ceil(bytes / width), nodes = 1 + pages;
+      while (pages > documentNodes) { pages = Math.ceil(pages / documentNodes); nodes += pages; }
+      return nodes;
+    };
+    const costs = items.map(item => carrier(item.src)).sort((a, b) => b - a);
+    const size = offsets.length > 1 ? offsets[1]! : items.length;
+    const pin = entry.kind === "single" ? 3 + (costs[0] ?? 0) : 0;
+    const estimated = offsets.length === 1 && items.length <= 30
+      ? 7 + (items.length + 1) * 3 + costs.reduce((sum, cost) => sum + cost, 0)
+      : 14 + pin + size * 3 + costs.slice(entry.kind === "single" ? 1 : 0, size + (entry.kind === "single" ? 1 : 0)).reduce((sum, cost) => sum + cost, 0);
+    expect(estimated).toBeLessThanOrEqual(82);
+  }
 });

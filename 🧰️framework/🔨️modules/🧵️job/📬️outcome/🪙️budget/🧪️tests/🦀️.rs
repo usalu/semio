@@ -41,6 +41,25 @@ fn succession_replaces_the_spent_stock_and_keeps_every_live_hold(){
 #[test]
 fn copied_origin_data_cannot_mint_a_claim_at_another_actual_budget_address(){let mut original=OriginalReturnBudget::<Origin>::empty(1);let input=Origin{recipient:&original as*const _ as usize,grant:RetainedCloneGrant{maximum_items:100,maximum_copy_bytes:100000,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:8},fuel:100,spent:P::default(),work:0};original.bind(input).unwrap();let mut foreign=OriginalReturnBudget::<Origin>::empty(2);foreign.origin=original.origin;assert!(foreign.claim(1,9,1).is_err());assert_eq!((foreign.claims,foreign.held_items,foreign.held_copy_bytes,foreign.held_fuel),(0,0,0,0));assert!(foreign.table.is_none());}
 
+/// 🧾️ Law: a later Source turn's grant is already net of earlier receipts, so a live claim never lets one spend be taken twice from what a close is funded with.
+#[test]
+fn a_refreshed_turn_with_a_live_claim_never_charges_an_earlier_turn_twice(){
+ let corpus:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let law=&corpus["refresh"];
+ let number=|value:&serde_json::Value|value.as_u64().unwrap()as usize;
+ let mut budget=OriginalReturnBudget::<Origin>::empty(1);let recipient=&budget as*const _ as usize;
+ let(mut items,mut copy,mut fuel)=(number(&law["items"]),number(&law["copy"]),law["fuel"].as_u64().unwrap());
+ (budget.claims,budget.held_items,budget.held_copy_bytes,budget.held_fuel)=(1,number(&law["heldItems"]),number(&law["heldCopy"]),law["heldFuel"].as_u64().unwrap());
+ for turn in law["turns"].as_array().unwrap(){
+  budget.publish_origin(Origin{recipient,grant:RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:copy,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1},fuel,spent:P::default(),work:0});
+  let(spent_items,spent_copy,work)=(number(&turn["items"]),number(&turn["copy"]),turn["work"].as_u64().unwrap());
+  budget.record_retained(P{copied_items:spent_items,copied_bytes:spent_copy,..Default::default()}).unwrap();budget.record_work(work);
+  let(remaining,left)=budget.remaining().unwrap();
+  assert_eq!((remaining.maximum_items,remaining.maximum_copy_bytes,left),(number(&turn["remainingItems"]),number(&turn["remainingCopy"]),turn["remainingFuel"].as_u64().unwrap()),"{turn}");
+  assert!(remaining.maximum_copy_bytes>=number(&law["closeCopy"]),"{turn}");
+  (items,copy,fuel)=(items-spent_items,copy-spent_copy,fuel-work);
+ }
+}
+
 use semio_framework_value_control_contract as control;
 
 struct ObservationRecipient;

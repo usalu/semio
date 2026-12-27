@@ -55,6 +55,34 @@ fn color_mut(fill: &mut FillStyle, index: Option<usize>) -> Result<&mut [f64;4],
     }
 }
 
+/// 📐️ Places the gradient a type change made: the previous gradient's geometry where it has a meaning, else across the layer's bounds `[x, y, width, height]`; without either the defaults stay.
+pub fn place_gradient(previous: Option<&FillStyle>, next: &mut FillStyle, bounds: Option<[f64; 4]>) {
+    let fitted = bounds.map(|[x, y, width, height]| ([x + width / 2.0, y + height / 2.0], width, width.max(height) / 2.0));
+    let carried = match previous {
+        Some(FillStyle::LinearGradient { x1, y1, x2, y2, .. }) if x1 != x2 || y1 != y2 => Some(([(x1 + x2) / 2.0, (y1 + y2) / 2.0], Some((x2 - x1).hypot(y2 - y1) / 2.0), (y2 - y1).atan2(x2 - x1))),
+        Some(FillStyle::RadialGradient { cx, cy, r, .. }) => Some(([*cx, *cy], Some(*r), 0.0)),
+        Some(FillStyle::ConicGradient { cx, cy, angle, .. }) => Some(([*cx, *cy], None, *angle)),
+        _ => None,
+    };
+    let Some(center) = carried.map(|(center, ..)| center).or(fitted.map(|(center, ..)| center)) else { return };
+    let half = carried.and_then(|(_, half, _)| half).or(fitted.map(|(_, _, half)| half)).filter(|half| *half > 0.0);
+    let angle = carried.map_or(0.0, |(_, _, angle)| angle);
+    match next {
+        FillStyle::LinearGradient { x1, y1, x2, y2, .. } => {
+            let reach = if carried.is_some() { half } else { fitted.map(|(_, width, _)| width / 2.0).filter(|reach| *reach > 0.0) };
+            if let Some(reach) = reach {
+                let (dx, dy) = (reach * angle.cos(), reach * angle.sin());
+                (*x1, *y1, *x2, *y2) = (center[0] - dx, center[1] - dy, center[0] + dx, center[1] + dy);
+            }
+        }
+        FillStyle::RadialGradient { cx, cy, r, .. } => {
+            if let Some(half) = half { (*cx, *cy, *r) = (center[0], center[1], half); }
+        }
+        FillStyle::ConicGradient { cx, cy, angle: turned, .. } => (*cx, *cy, *turned) = (center[0], center[1], angle),
+        _ => {}
+    }
+}
+
 pub fn edit_fill(source: Option<&FillStyle>, edit: &FillEdit) -> Result<Option<FillStyle>, &'static str> {
     if let Some(fill) = source {
         if stops(fill).len() > 64 { return Err("drawing.fill.this-fill-exceeds-the-interactive-stop-limit"); }
@@ -147,5 +175,21 @@ use semio_framework_test_fixtures::fixture_text;
             else { assert_eq!(result.unwrap(),serde_json::from_value(case["after"].clone()).unwrap(),"{}",case["name"]); }
         }
         eprintln!("[TRACE] typed fill edits matched the shared gradient fixtures");
+    }
+
+    #[test]
+    fn a_new_gradient_spans_its_layer_and_a_changed_type_keeps_its_geometry() {
+        let rows: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🧫️fixtures/🎨️fill/📐️fit/🔣️.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let bounds: [f64; 4] = serde_json::from_value(row["bounds"].clone()).unwrap();
+            let value = serde_json::from_value(row["kind"].clone()).unwrap();
+            let previous: Option<crate::FillStyle> = row.get("previous").map(|fill| serde_json::from_value(fill.clone()).unwrap());
+            let mut fill = super::edit_fill(previous.as_ref(), &crate::fill::FillEdit::Type { value }).unwrap().unwrap();
+            super::place_gradient(previous.as_ref(), &mut fill, Some(bounds));
+            let actual = serde_json::to_value(&fill).unwrap();
+            for (key, expected) in row["expect"].as_object().unwrap() {
+                if key != "kind" { assert!((actual[key].as_f64().unwrap() - expected.as_f64().unwrap()).abs() < 1e-9, "{} {key}: {}", row["kind"], actual[key]); }
+            }
+        }
     }
 }

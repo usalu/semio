@@ -12,11 +12,15 @@ pub const ID: &str = "s.stdio.gltf.mutation.bind-node-camera.v1";
 pub struct GltfBindNodeCameraPayload {
     pub node: usize,
     pub camera: usize,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfBindNodeCameraPayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
     checked_index(payload.node, base.document.nodes.len(), "document/nodes")?;
-    checked_index(payload.camera, base.document.cameras.len(), "document/cameras")?;
+    if !payload.restoring {
+        checked_index(payload.camera, base.document.cameras.len(), "document/cameras")?;
+    }
     Ok(())
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -35,7 +39,7 @@ where
     }
     match base.document.nodes[p.node].camera {
         Some(current) if current == p.camera => Vec::new(),
-        Some(current) => vec![mutation(GltfBindNodeCameraPayload { node: p.node, camera: current })],
+        Some(current) => vec![mutation(GltfBindNodeCameraPayload { restoring: current >= base.document.cameras.len(), node: p.node, camera: current })],
         None => vec![crate::standards::v2_0::subsets::any::schema::mutations::unbind_node_camera::mutation(crate::standards::v2_0::subsets::any::schema::mutations::unbind_node_camera::GltfUnbindNodeCameraPayload { node: p.node })],
     }
 }

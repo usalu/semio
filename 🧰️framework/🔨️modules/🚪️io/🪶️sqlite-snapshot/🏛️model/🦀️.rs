@@ -39,6 +39,9 @@ pub struct SqliteStageWorkReceipt { pub declared:u128, pub before:u128, pub afte
 pub struct SqliteNativeStageOutcome<T,E>{pub result:std::result::Result<T,SqliteStageFailure<T,E>>,pub work:Option<u128>}
 #[path="🛂️relay/🦀️.rs"]
 mod relay;
+#[path="🪜️format-steps/🦀️.rs"]
+mod format_steps;
+pub use format_steps::{newer_format,read_sqlite_format_steps,require_additive_sqlite_format,write_sqlite_format_steps,NEWER_FORMAT};
 
 pub const SQLITE_SNAPSHOT_APPLICATION_ID: u32 = 0x534d534e;
 pub const SQLITE_SNAPSHOT_USER_VERSION: u32 = 1;

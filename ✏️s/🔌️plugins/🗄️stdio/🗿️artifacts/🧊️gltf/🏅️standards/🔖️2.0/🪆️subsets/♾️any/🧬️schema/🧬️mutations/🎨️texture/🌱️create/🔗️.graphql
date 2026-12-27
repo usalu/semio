@@ -5,5 +5,6 @@ scalar GltfTextureRecordV1
 input GltfCreateTexturePayloadV1 {
   position: Int!
   texture: GltfTextureRecordV1
+  restoring: Boolean
 }
 type GltfCreateTextureMutationV1 { id: ID!, version: Int!, touchedPaths: [String!]!, payload: GltfCreateTexturePayloadV1! }

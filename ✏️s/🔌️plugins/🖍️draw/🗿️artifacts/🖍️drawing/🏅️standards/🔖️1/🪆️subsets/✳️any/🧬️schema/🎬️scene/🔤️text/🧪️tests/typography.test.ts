@@ -1,6 +1,7 @@
 /** 📐️ Typography layout, line offsets, retirement and the SVG round trip of the authored text job. */
 import {test,expect} from "bun:test";
 import opentype from "opentype.js";
+import sharp from "sharp";
 import {DOMParser} from "@xmldom/xmldom";
 import {binary64} from "@semio-tech/framework/value/ieee754";
 import {loadBuiltinFontSources} from "@semio-tech/framework/2d/text/font/catalog";
@@ -20,8 +21,9 @@ const bytes=async(url:URL)=>new Uint8Array(await Bun.file(url).arrayBuffer());
 const sources=(family:DrawingFontFamily)=>loadBuiltinFontSources(drawingFontCatalogFamily(family),source=>bytes(source.url));
 const limits={maxNodes:32,maxDepth:16,maxSegments:65536,maxReferences:256,maxSourceBytes:1e7};
 const word=(value:number)=>binary64(value);
+const words=(value:unknown):any=>typeof value==="number"?word(value):Array.isArray(value)?value.map(words):value&&typeof value==="object"?Object.fromEntries(Object.entries(value).map(([key,item])=>[key,words(item)])):value;
 function owner(content:string,family:string,typography:DrawingTextTypography):ScenePlanOwner{
- const layer={id:"t",name:"t",kind:"text",visible:true,locked:false,opacity:word(1),blendMode:"normal",transform:{x:word(0),y:word(0),scaleX:word(1),scaleY:word(1),shear:word(0),rotation:word(0)},attributes:{fillRule:"nonzero",fill:{kind:"solid",color:[word(0),word(0),word(0),word(1)]}},x:word(law.x),y:word(law.y),content,size:word(law.size),fontFamily:family,typography};
+ const layer={id:"t",name:"t",kind:"text",visible:true,locked:false,opacity:word(1),blendMode:"normal",transform:{x:word(0),y:word(0),scaleX:word(1),scaleY:word(1),shear:word(0),rotation:word(0)},attributes:{fillRule:"nonzero",fill:{kind:"solid",color:[word(0),word(0),word(0),word(1)]}},x:word(law.x),y:word(law.y),content,size:word(law.size),fontFamily:family,typography:words(typography)};
  const job=new DocumentSceneJob(owned({schema:"drawing.document",id:"d",layers:[layer],assets:{}}) as any,limits,1e9);drive(job);const moved=job.intoRetirement();drain(moved.job);return moved.output!;
 }
 async function admit(job:DocumentTextJob,family:string){job.admitFontSources(await sources(parseDrawingFontFamily(family)),unicodeSourceBytes(),await bytes(lineBreakSourceUrl));}
@@ -93,9 +95,32 @@ test("a text without any glyph keeps the caret the font metrics state",async()=>
  }
 },120000);
 
+test("glyphs on a circle stand where the SVG text path rule puts them, as librsvg draws the font's own outlines",async()=>{
+ const row=law.circle,[cx,cy]=row.center,radius=row.radius,size=law.size,base={visible:true,locked:false,opacity:word(1),blendMode:"normal",transform:{x:word(0),y:word(0),scaleX:word(1),scaleY:word(1),shear:word(0),rotation:word(0)},attributes:{fillRule:"nonzero",fill:{kind:"solid",color:[word(0),word(0),word(0),word(1)]}}};
+ const arc=(x:number)=>({kind:"arc",rx:word(radius!),ry:word(radius!),rotation:word(0),largeArc:false,sweep:true,to:[word(x),word(cy!)]});
+ const font=opentype.parse((await sources("shareTechMono")).find(source=>source.id==="latin")!.bytes.slice().buffer as ArrayBuffer),glyphs=[...row.content].map(character=>font.charToGlyph(character));
+ const draw=async(d:string)=>{const{data}=await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${400*row.scale}" height="${400*row.scale}" viewBox="0 0 400 400">${d}</svg>`)).ensureAlpha().raw().toBuffer({resolveWithObject:true});return Array.from({length:data.length/4},(_,at)=>data[at*4+3]!>127);};
+ for(const side of["left","right"])for(const startOffset of row.offsets){
+  const layers=[{...base,id:"base",name:"base",kind:"path",segments:[{kind:"move",to:[word(cx!-radius!),word(cy!)]},arc(cx!+radius!)]},{...base,id:"t",name:"t",kind:"text",x:word(0),y:word(0),content:row.content,size:word(size),fontFamily:law.family,path:{layerId:"base",startOffset:word(startOffset),side}}];
+  const scene=new DocumentSceneJob(owned({schema:"drawing.document",id:"d",layers,assets:{}}) as any,limits,1e9);drive(scene);const prepared=scene.intoRetirement();drain(prepared.job);
+  const job=new DocumentTextJob(prepared.output!);let output:ScenePlanOwner|null=null;
+  for(let turn=0;turn<1e7&&output===null;turn++){if(job.needsFontSources())await admit(job,law.family);if(job.advance(4096,stock(4096)).done){const moved=job.intoRetirement();drain(moved.job);output=moved.output!;}}
+  const ours=plain(output!.borrow()).nodes[1].content.segments.map((segment:any)=>segment.kind==="close"?"Z":`${({move:"M",line:"L",quad:"Q",cubic:"C"} as any)[segment.kind]}${[segment.ctrl,segment.ctrl1,segment.ctrl2,segment.to].filter(Boolean).flat().join(" ")}`).join("");
+  const placed=(start:number)=>{let pen=0;return glyphs.map(glyph=>{
+   const advance=glyph.advanceWidth!*size/font.unitsPerEm,along=start+pen+advance/2,arcAt=side==="left"?along:Math.PI*radius!-along,angle=Math.PI+arcAt/radius!,turn=angle*180/Math.PI+(side==="left"?90:270);
+   pen+=advance;
+   return`<path transform="translate(${cx!+radius!*Math.cos(angle)} ${cy!+radius!*Math.sin(angle)}) rotate(${turn}) translate(${-advance/2} 0)" d="${glyph.getPath(0,0,size).toPathData(6)}"/>`;
+  }).join("");};
+  const[drawn,expected,moved]=[await draw(`<path d="${ours}"/>`),await draw(placed(startOffset)),await draw(placed(startOffset+row.shift))];
+  const ink=expected.filter(Boolean).length,differing=(other:boolean[])=>other.filter((value,at)=>value!==drawn[at]).length/ink;
+  expect(ink).toBeGreaterThan(300);
+  expect(differing(expected),`${side} ${startOffset}`).toBeLessThan(row.mismatch);
+  expect(differing(moved),`${side} ${startOffset} moved`).toBeGreaterThan(row.mismatch*4);
+ }
+},60000);
 test("text on a path follows its layer and survives the SVG round trip",async()=>{
  const row=law.path,base=(id:string)=>({id,name:id,visible:true,locked:false,opacity:word(1),blendMode:"normal",transform:{x:word(0),y:word(0),scaleX:word(1),scaleY:word(1),shear:word(0),rotation:word(0)},attributes:{fillRule:"nonzero",fill:{kind:"solid",color:[word(0),word(0),word(0),word(1)]}}});
- const layers=[{...base("base"),kind:"path",segments:[{kind:"move",to:row.from.map(word)},{kind:"line",to:row.to.map(word)}]},{...base("t"),kind:"text",x:word(law.x),y:word(law.y),content:row.content,size:word(law.size),fontFamily:law.family,path:{layerId:"base",startOffset:row.startOffset,side:"left"}}];
+ const layers=[{...base("base"),kind:"path",segments:[{kind:"move",to:row.from.map(word)},{kind:"line",to:row.to.map(word)}]},{...base("t"),kind:"text",x:word(law.x),y:word(law.y),content:row.content,size:word(law.size),fontFamily:law.family,path:{layerId:"base",startOffset:word(row.startOffset),side:"left"}}];
  const scene=new DocumentSceneJob(owned({schema:"drawing.document",id:"d",layers,assets:{}}) as any,limits,1e9);drive(scene);const prepared=scene.intoRetirement();drain(prepared.job);
  const job=new DocumentTextJob(prepared.output!);let output:ScenePlanOwner|null=null;
  for(let turn=0;turn<1e7&&output===null;turn++){if(job.needsFontSources())await admit(job,law.family);if(job.advance(4096,stock(4096)).done){const moved=job.intoRetirement();drain(moved.job);output=moved.output!;}}

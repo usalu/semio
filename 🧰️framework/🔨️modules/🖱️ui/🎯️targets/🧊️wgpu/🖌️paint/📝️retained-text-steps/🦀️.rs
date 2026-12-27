@@ -34,7 +34,8 @@ pub(super) fn retained_stepper_text_step(value: &str, mut bounds: Rect, color: R
     }
     if let Some(scalar) = value[cursor.measure_byte..].chars().next() {
         let end = cursor.measure_byte + scalar.len_utf8();
-        cursor.measure_width += atlas.pen_advance(value, cursor.measure_byte, theme.font_size_body);
+        let Ok(advance) = atlas.try_pen_advance(value, cursor.measure_byte, theme.font_size_body) else { return RetainedNodePaintStep::Fault };
+        cursor.measure_width += advance;
         cursor.measure_byte = end;
         return RetainedNodePaintStep::Pending;
     }
@@ -60,7 +61,7 @@ pub(super) fn retained_caret_step(value: &str, caret: usize, bounds: Rect, size:
     }
     if let Some(scalar) = value[cursor.measure_byte..].chars().next() {
         let end = cursor.measure_byte + scalar.len_utf8();
-        let width = atlas.pen_advance(value, cursor.measure_byte, size);
+        let Ok(width) = atlas.try_pen_advance(value, cursor.measure_byte, size) else { return RetainedNodePaintStep::Fault };
         cursor.measure_width += width;
         if end <= caret {
             cursor.caret_width += width;
@@ -115,22 +116,29 @@ pub fn chrome_band_rect(bounds: Rect, band: semio_ui_wgpu_layout::flex::ChromeBa
 }
 
 pub fn section_paint_metrics(tree: &UiTree, id: NodeId, section: &UiSectionNode, bounds: Rect, atlas: &mut FontAtlas) -> semio_ui_wgpu_layout::flex::SectionFieldChromeMetrics {
-    let title_height = section.label.as_ref().map(|label| {
+    try_section_paint_metrics(tree, id, section, bounds, atlas).expect("glyph atlas admission refused")
+}
+
+pub(super) fn try_section_paint_metrics(tree: &UiTree, id: NodeId, section: &UiSectionNode, bounds: Rect, atlas: &mut FontAtlas) -> Result<semio_ui_wgpu_layout::flex::SectionFieldChromeMetrics, semio_ui_text::GlyphAdmissionRefusal> {
+    let title_height = if let Some(label) = section.label.as_ref() {
         let accepted = semio_ui_wgpu_mounted_layout::retained_section_title_height(tree, id);
-        accepted.max(atlas.measure_text_wrapped(label.as_str(), bounds.w.max(1.0), semio_ui_wgpu_layout::flex::SECTION_TITLE_FONT_SIZE).1)
-    });
-    semio_ui_wgpu_layout::flex::section_chrome_metrics(title_height, 0.0)
+        Some(accepted.max(atlas.try_measure_text_wrapped(label.as_str(), bounds.w.max(1.0), semio_ui_wgpu_layout::flex::SECTION_TITLE_FONT_SIZE)?.1))
+    } else { None };
+    Ok(semio_ui_wgpu_layout::flex::section_chrome_metrics(title_height, 0.0))
 }
 
 pub fn field_paint_metrics(tree: &UiTree, id: NodeId, field: &UiFieldNode, bounds: Rect, theme: &Theme, atlas: &mut FontAtlas) -> semio_ui_wgpu_layout::flex::SectionFieldChromeMetrics {
+    try_field_paint_metrics(tree, id, field, bounds, theme, atlas).expect("glyph atlas admission refused")
+}
+
+pub(super) fn try_field_paint_metrics(tree: &UiTree, id: NodeId, field: &UiFieldNode, bounds: Rect, theme: &Theme, atlas: &mut FontAtlas) -> Result<semio_ui_wgpu_layout::flex::SectionFieldChromeMetrics, semio_ui_text::GlyphAdmissionRefusal> {
     let control = tree.node(id).and_then(|node| node.first_child).and_then(|child| tree.accepted_layout(child));
-    let description_height = field.description.as_ref().map(|description| {
-        control
-            .map(|control| semio_ui_wgpu_layout::flex::field_description_height(control.y).max(semio_ui_text::line_height(semio_ui_wgpu_layout::flex::FIELD_DETAIL_FONT_SIZE)))
-            .unwrap_or_else(|| atlas.measure_text_wrapped(description, (bounds.w - theme.gap_standard * 2.0).max(1.0), semio_ui_wgpu_layout::flex::FIELD_DETAIL_FONT_SIZE).1)
-    });
-    let error_height = field.error.as_ref().map(|error| atlas.measure_text_wrapped(error, (bounds.w - theme.gap_standard * 2.0).max(1.0), semio_ui_wgpu_layout::flex::FIELD_DETAIL_FONT_SIZE).1);
-    semio_ui_wgpu_layout::flex::field_chrome_metrics(description_height, control.map_or(0.0, |control| control.height), error_height, theme.gap_standard)
+    let description_height = if let Some(description) = field.description.as_ref() {
+        Some(if let Some(control) = control { semio_ui_wgpu_layout::flex::field_description_height(control.y).max(semio_ui_text::line_height(semio_ui_wgpu_layout::flex::FIELD_DETAIL_FONT_SIZE)) }
+        else { atlas.try_measure_text_wrapped(description, (bounds.w - theme.gap_standard * 2.0).max(1.0), semio_ui_wgpu_layout::flex::FIELD_DETAIL_FONT_SIZE)?.1 })
+    } else { None };
+    let error_height = match field.error.as_ref() { Some(error) => Some(atlas.try_measure_text_wrapped(error, (bounds.w - theme.gap_standard * 2.0).max(1.0), semio_ui_wgpu_layout::flex::FIELD_DETAIL_FONT_SIZE)?.1), None => None };
+    Ok(semio_ui_wgpu_layout::flex::field_chrome_metrics(description_height, control.map_or(0.0, |control| control.height), error_height, theme.gap_standard))
 }
 
 pub(super) fn retained_tree_index(len: usize, index: usize, reversed: bool) -> Option<usize> {
@@ -148,7 +156,8 @@ pub(super) fn retained_tree_text_step(value: &str, mut bounds: Rect, size: f32, 
     if inline.is_rtl() {
         if let Some(scalar) = value[cursor.measure_byte..].chars().next() {
             let end = cursor.measure_byte + scalar.len_utf8();
-            cursor.measure_width += atlas.pen_advance(value, cursor.measure_byte, size);
+            let Ok(advance) = atlas.try_pen_advance(value, cursor.measure_byte, size) else { return RetainedNodePaintStep::Fault };
+            cursor.measure_width += advance;
             cursor.measure_byte = end;
             return RetainedNodePaintStep::Pending;
         }
@@ -170,7 +179,8 @@ pub(super) fn retained_text_end_step(value: &str, mut bounds: Rect, size: f32, c
     if !inline.is_rtl() {
         if let Some(scalar) = value[cursor.measure_byte..].chars().next() {
             let end = cursor.measure_byte + scalar.len_utf8();
-            cursor.measure_width += atlas.pen_advance(value, cursor.measure_byte, size);
+            let Ok(advance) = atlas.try_pen_advance(value, cursor.measure_byte, size) else { return RetainedNodePaintStep::Fault };
+            cursor.measure_width += advance;
             cursor.measure_byte = end;
             return RetainedNodePaintStep::Pending;
         }

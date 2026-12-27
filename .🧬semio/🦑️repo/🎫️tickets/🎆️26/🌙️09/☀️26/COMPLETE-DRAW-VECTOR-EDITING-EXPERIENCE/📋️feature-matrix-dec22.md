@@ -26,6 +26,13 @@ Resize handles with shift/alt, rotate with 15° steps, add/delete/convert node, 
 | Transform panel (numeric size, reference point, units), align to artboard or key object, layer search and drag reorder, Alt-drag duplicate, duplicate again | unknown, being checked | panels |
 | Speed at 1,000 to 50,000 layers | not measured | performance |
 
+## Not in the program (checked against the sources, 24 December)
+- **Gradients are fills only**: no gradient on strokes; a pattern fill cannot be chosen.
+- **No guides** (rulers are there).
+- **No shared editing on the static page**: it has no hub.
+
+Text to outlines **is** there: "Create Outlines / In Pfade umwandeln" (Cmd/Ctrl+Shift+O, command `outlineStroke`); "Convert to path" (`toPath`) is for shapes only. Read in the sources, not used.
+
 ## Unknown
 Numeric width/height editing, flip through negative scale, background colour.
 

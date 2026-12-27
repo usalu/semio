@@ -35,8 +35,8 @@ pub struct GltfSkin {
 //#endregion 🔖️Skin
 
 //#region 🔖️Animation
-/// 🎞️ `animations[i].channels[j].target.path` (§5.5.2) -- the 4 spec-defined animatable
-/// properties.
+/// 🎞️ `animations[i].channels[j].target.path` (§5.5.2) -- the 4 core animatable
+/// properties and the `pointer` of `KHR_animation_pointer`.
 #[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Copy, Debug, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue)]
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[derive(semio_framework_dsl_record_derive::DslScalar, semio_framework_value::CanonicalJsonTree)]
@@ -54,6 +54,9 @@ pub enum GltfAnimationPath {
     #[cfg_attr(any(test, feature = "testing"), serde(rename = "weights"))]
     #[value(rename = "weights")]
     Weights,
+    #[cfg_attr(any(test, feature = "testing"), serde(rename = "pointer"))]
+    #[value(rename = "pointer")]
+    Pointer,
 }
 
 /// 🎯️ `animations[i].channels[j].target` (§5.5.2).

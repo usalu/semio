@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native codec ownership",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "localOwner", "codecs", "providers"],
+  "properties": {
+    "schema": { "const": "semio.stdio.native-ownership/v1" },
+    "localOwner": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "codecs": { "type": "array", "items": { "$ref": "#/definitions/codec" } },
+    "providers": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["owner", "receipts"], "properties": { "owner": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "receipts": { "type": "array", "items": { "$ref": "#/definitions/receipt" } } } } }
+  },
+  "definitions": {
+    "receipt": { "type": "object", "additionalProperties": false, "required": ["factory", "artifact", "schema", "hash", "descriptor", "capability", "extension", "protocol"], "properties": { "factory": { "type": "string", "minLength": 1 }, "artifact": { "type": "string", "minLength": 1 }, "schema": { "type": "string", "minLength": 1 }, "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "descriptor": { "type": "string", "minLength": 1 }, "capability": { "type": "string", "minLength": 1 }, "extension": { "type": "string", "minLength": 1 }, "protocol": { "type": "string", "pattern": "^[0-9a-f]{64}$" } } },
+    "codec": { "type": "object", "additionalProperties": false, "required": ["owner", "factory", "artifact", "schema", "hash", "descriptor", "capability", "extension", "protocol"], "properties": { "owner": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "factory": { "type": "string", "minLength": 1 }, "artifact": { "type": "string", "minLength": 1 }, "schema": { "type": "string", "minLength": 1 }, "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "descriptor": { "type": "string", "minLength": 1 }, "capability": { "type": "string", "minLength": 1 }, "extension": { "type": "string", "minLength": 1 }, "protocol": { "type": "string", "pattern": "^[0-9a-f]{64}$" } } }
+  }
+}

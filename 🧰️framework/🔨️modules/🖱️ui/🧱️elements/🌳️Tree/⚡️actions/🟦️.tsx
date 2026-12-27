@@ -6,6 +6,7 @@ import { DragHandle } from "../../🧱️DragHandle/🟦️.tsx";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import { Action } from "../../⚡️ActionGroup/🟦️.tsx";
 import { DisabledReasonHint } from "../../💡️ChromeControlHint/🟦️.tsx";
+import { startTreeRowActionSweepV1, treeRowActionSweepAttributesV1, type TreeRowActionSweepV1 } from "../🧹️sweep/🟦️.ts";
 
 /** ⚡️ Layout of the section header action cluster. */
 export const treeHeaderActionsClassName = "flex flex-shrink-0 items-stretch";
@@ -31,6 +32,10 @@ export interface TreeSectionAction {
   pressed?: boolean;
   /** 📍️ Row actions paint on the header; menu actions appear in the row context menu. */
   placement?: TreeActionPlacement;
+  /** 🏷️ The row the action belongs to, so its accessible name says which row it acts on. */
+  name?: string;
+  /** 🧹️ Set on a toggle that a drag across rows applies to each of them in one dispatch. */
+  sweep?: TreeRowActionSweepV1;
 }
 
 /**
@@ -176,7 +181,7 @@ export interface TreeCheckboxProps {
  * @see https://html.spec.whatwg.org/multipage/input.html#checkbox-state-(type=checkbox)
  */
 export const TreeCheckbox: React.FC<TreeCheckboxProps> = ({ id, checked, onCheckedChange, title, disabled, ariaLabel, ariaLabelledBy, ariaDescribedBy, ariaRequired, ariaInvalid, ariaErrorMessage, publishedValue, text }) => (
-  <label data-slot="tree-action-checkbox-wrapper" className={text === undefined ? "inline-flex h-medium min-w-tiny flex-shrink-0 cursor-pointer items-center justify-center" : "flex min-h-medium min-w-0 cursor-pointer items-center justify-start gap-double text-start [@media(pointer:coarse)]:min-h-11"} title={title} onClick={(event) => event.stopPropagation()}>
+  <label data-slot="tree-action-checkbox-wrapper" className={text === undefined ? "inline-flex h-medium min-w-6 flex-shrink-0 cursor-pointer items-center justify-center" : "flex min-h-medium min-w-0 cursor-pointer items-center justify-start gap-double text-start [@media(pointer:coarse)]:min-h-11"} title={title} onClick={(event) => event.stopPropagation()}>
     <input
       data-slot="tree-action-checkbox"
       id={id}
@@ -244,13 +249,17 @@ function TreeRowActionButton({ action }: { readonly action: TreeSectionAction })
       id={action.id}
       icon={action.icon}
       text={action.text ?? action.title}
+      {...treeRowActionSweepAttributesV1(action.sweep)}
+      onPointerDown={action.sweep && !disabled ? (event) => { event.stopPropagation(); if (event.button === 0) startTreeRowActionSweepV1(event.currentTarget as HTMLElement, event.pointerId, action.sweep!); } : undefined}
+      onMouseDown={action.sweep ? (event) => event.preventDefault() : undefined}
+      {...(action.name && action.title ? { "aria-label": `${String(action.text ?? action.title)}: ${action.name}` } : {})}
       aria-disabled={disabled ? true : undefined}
       aria-busy={action.busy || undefined}
       pressed={action.pressed}
       disabled={!action.busy && action.disabled && !reason}
       aria-describedby={reason ? reasonId : undefined}
       {...(reason ? { title: undefined } : {})}
-      className={disabled ? "cursor-not-allowed opacity-50" : undefined}
+      className={disabled ? "cursor-not-allowed opacity-50" : "data-[swept]:bg-muted"}
     />
   );
   return (

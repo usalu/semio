@@ -11,6 +11,7 @@ pub use component::{
     validate_sqlite_table_schema_controlled, SnapshotEncoding, SqliteDatabase, SqliteDatabaseLimits, SqliteRow,
     SqliteSnapshotControl, SqliteSnapshotReceivingControl, SqliteSnapshotPhase, SqliteSnapshotProgress, SqliteTable, SqliteValue,
     SqliteStageFailure, ValueError, ValueRefusalKind, SQLITE_SNAPSHOT_APPLICATION_ID, SQLITE_SNAPSHOT_USER_VERSION,
+    newer_format, read_sqlite_format_steps, require_additive_sqlite_format, write_sqlite_format_steps, NEWER_FORMAT,
 };
 
 pub(crate) mod sqlite_snapshot {pub use super::component::*;}

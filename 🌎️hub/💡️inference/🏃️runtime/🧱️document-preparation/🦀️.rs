@@ -4,13 +4,13 @@ use std::sync::Arc;
 use semio_hub_inference::command::CanonicalInferenceCommandV1;
 use semio_hub_inference_binding::{ComposedMapCommitBindingV1, MapBindingRefusalV1};
 use directory::os_directory::DocumentScope;
-use semio_hub_inference_runtime_contract::{GisMapApprovalCommitErrorV1, GisMapApprovalRequestTokenV1, GisMapAssemblyV1, GisMapCommitIdentityV1, GisMapCommitOperationV1, GisMapDocumentStoresV1, GisMapDocumentWriteAuthorityV1, GisMapDrawingStoreV1, GisMapParentSnapshotV1, GisMapParentStoreV1, GisMapValueStoreV1, InferenceMapBaseV1, approval_mutation_id, document_key, gis_map_storage_refusal, record_prepare_conflict};
+use semio_hub_inference_runtime_contract::{InferenceCatalogAuthorityV1, GisMapApprovalCommitErrorV1, GisMapApprovalRequestTokenV1, GisMapAssemblyV1, GisMapCommitIdentityV1, GisMapCommitOperationV1, GisMapDocumentStoresV1, GisMapDocumentWriteAuthorityV1, GisMapDrawingStoreV1, GisMapParentSnapshotV1, GisMapParentStoreV1, GisMapValueStoreV1, InferenceMapBaseV1, approval_mutation_id, document_key, gis_map_storage_refusal, record_prepare_conflict};
 use semio_hub_inference::wal::InferenceDocumentFenceV1;
 use crate::{RetainedGisMapApprovalCommitterV1, RetainedGisMapDocumentStateV1};
 use semio_hub_inference::sha256;
 
 impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
-    pub(super) async fn prepare_retained_document(&self, scope: &DocumentScope, base: &InferenceMapBaseV1, gate: Arc<tokio::sync::Mutex<()>>, request: Arc<GisMapApprovalRequestTokenV1>, actor: &str) -> Result<(), GisMapApprovalCommitErrorV1> {
+    pub(super) async fn prepare_retained_document(&self, scope: &DocumentScope, base: &InferenceMapBaseV1, gate: Arc<tokio::sync::Mutex<()>>, request: Arc<GisMapApprovalRequestTokenV1>, catalog: Arc<dyn InferenceCatalogAuthorityV1>, actor: &str) -> Result<(), GisMapApprovalCommitErrorV1> {
         let key = document_key(scope);
         let mut state_changes = self.state_epoch.subscribe();
         loop {
@@ -158,12 +158,12 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                     return Ok(());
                 }
                 PrepareTurn::Retire => {
-                    self.retire_published_document(&key, gate.clone(), request.clone()).await?;
+                    self.retire_published_document(&key, gate.clone(), request.clone(), catalog.clone()).await?;
                     continue;
                 }
                 PrepareTurn::Acquire => {}
             }
-            let document_write = Arc::new(GisMapDocumentWriteAuthorityV1::acquire(gate.clone(), request.clone()).await);
+            let document_write = Arc::new(GisMapDocumentWriteAuthorityV1::acquire(gate.clone(), request.clone(), catalog.clone()).await?);
             let existing = {
                 let mut documents = self.documents.lock().await;
                 match documents.remove(&key) {
@@ -198,8 +198,8 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
 
     /// ♻️ Closes the Stores of a published document, so the next approval mounts them from the latest checkpoint: recovery
     /// can only rebuild Stores that were opened the way it opens them. A cancelled retirement is resumed by the next request.
-    async fn retire_published_document(&self, key: &str, gate: Arc<tokio::sync::Mutex<()>>, request: Arc<GisMapApprovalRequestTokenV1>) -> Result<(), GisMapApprovalCommitErrorV1> {
-        let _document_write = GisMapDocumentWriteAuthorityV1::acquire(gate, request).await;
+    async fn retire_published_document(&self, key: &str, gate: Arc<tokio::sync::Mutex<()>>, request: Arc<GisMapApprovalRequestTokenV1>, catalog: Arc<dyn InferenceCatalogAuthorityV1>) -> Result<(), GisMapApprovalCommitErrorV1> {
+        let _document_write = GisMapDocumentWriteAuthorityV1::acquire(gate, request, catalog).await?;
         {
             let mut documents = self.documents.lock().await;
             match documents.remove(key) {

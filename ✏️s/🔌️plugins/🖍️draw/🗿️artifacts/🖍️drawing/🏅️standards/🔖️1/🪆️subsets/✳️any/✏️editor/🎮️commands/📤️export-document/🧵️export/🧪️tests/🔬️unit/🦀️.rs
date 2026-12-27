@@ -366,6 +366,29 @@ fn export_retires_the_original_segmented_transport() {
 }
 
 #[test]
+fn one_turn_moves_many_output_pages() {
+    let mut raw = OwnedSerializerOutput::empty();
+    raw.contiguous.resize(semio_plugin::app::ArtifactOutputChunks::CHUNK_BYTES / 4 * 3 * 64, b'a');
+    let mut work = testkit::work_with_output(raw);
+    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 24, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 24, maximum_depth: 128 };
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(0x4452455b), Generation(1), stock, || Some(0), u64::MAX, 1 << 24);
+    let mut turns = 0;
+    while testkit::state(&work).stage != "publish" {
+        caller.turn(stock, |cx| { testkit::advance_output(&mut work, cx)?; Ok(()) }).unwrap();
+        turns += 1;
+        assert!(turns <= 8, "64 pages took {turns} turns");
+    }
+    begin_close(&mut work);
+    for _ in 0..100_000 {
+        if terminal_is_empty(&work) { break; }
+        let selected = grant(work.close_demands(4096).unwrap());
+        caller.turn(selected, |cx| cx.with_original_retirement(|cx| { close_step(&mut work, cx)?; Ok(()) })).unwrap();
+    }
+    assert!(terminal_is_empty(&work));
+    caller.retire_exact();
+}
+
+#[test]
 fn original_export_worker_batches_within_its_host_work_grant() {
     let contract = semio_s_artifact_draw_drawing_editor::export_job::EXECUTION_CONTRACT;
     let law: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📦️transport/⏱️work.json")).unwrap();

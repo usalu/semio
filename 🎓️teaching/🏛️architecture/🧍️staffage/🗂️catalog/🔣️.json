@@ -1836,7 +1836,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "authored"
+        "500": "unavailable"
       },
       "symbols": [],
       "analytics": [
@@ -7665,7 +7665,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "authored"
+        "500": "unavailable"
       },
       "symbols": [],
       "analytics": [
@@ -7724,8 +7724,8 @@
       "representations": {
         "50": "authored",
         "100": "authored",
-        "200": "authored",
-        "500": "authored"
+        "200": "unavailable",
+        "500": "unavailable"
       },
       "symbols": [],
       "analytics": [
@@ -21525,7 +21525,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "authored"
+        "500": "unavailable"
       },
       "symbols": [],
       "analytics": [
@@ -24554,6 +24554,4534 @@
       "distinction": {
         "en": "The only person of the catalog who plays in sand: barefoot with sunk soles on a sand root, with every beach volleyball skill as a clip, block signals shown by index and middle finger bones behind the back, and the ball contact points as anchors for a simulator.",
         "de": "Die einzige Person des Katalogs, die im Sand spielt: barfuss mit eingesunkenen Sohlen auf einem Sandpunkt, mit jeder Beachvolleyball-Technik als Clip, Blockzeichen mit Zeige- und Mittelfingerknochen hinter dem Rücken und den Ballkontaktpunkten als Anker für einen Simulator."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-mixing-console",
+      "category": "appliances",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Mixing Console",
+        "de": "Gebrauchtes Mischpult"
+      },
+      "heightM": 1.0756,
+      "widthM": 1.2653,
+      "powerW": 200,
+      "poses": [
+        "stored",
+        "closed",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "case-opening",
+        "mixing"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand 24-channel analogue mixing desk of 0.96 x 0.62 x 0.165 m and 26 kg in its hinged flight case, as a dealer shows it with the lid open: shut, the case measures 0.94 x 1.06 x 0.29 m and weighs 61.5 kg with the external power supply and the cables in the compartment behind the desk. Worn fader tracks, one fader without a cap and one with a white replacement cap, a missing aux knob, a torn scribble strip; on the case a missing ball corner, a replaced latch, a dented edge, scratches and sticker ghosts. At its nameplate mains input of 200 W the desk gives off 140 W and the supply 60 W of heat.",
+        "de": "Ein gebrauchtes 24-Kanal-Analogmischpult von 0,96 x 0,62 x 0,165 m und 26 kg in seinem Flightcase mit Klappdeckel, wie ein Händler es mit offenem Deckel zeigt: geschlossen misst das Case 0,94 x 1,06 x 0,29 m und wiegt mit dem externen Netzteil und den Kabeln im Fach hinter dem Pult 61,5 kg. Abgegriffene Faderbahnen, ein Fader ohne Kappe und einer mit weißer Ersatzkappe, ein fehlender Aux-Knopf, ein abgerissener Beschriftungsstreifen; am Case eine fehlende Kugelecke, ein ersetzter Verschluss, eine verbeulte Kante, Kratzer und Aufkleberschatten. Bei der Nennaufnahme von 200 W gibt das Pult 140 W und das Netzteil 60 W Wärme ab."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-pa-system",
+      "category": "appliances",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used PA System",
+        "de": "Gebrauchte Beschallungsanlage"
+      },
+      "heightM": 1.683,
+      "widthM": 2.6886,
+      "powerW": 600,
+      "poses": [
+        "stored",
+        "carried",
+        "extended",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "stands-extend",
+        "running"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand small PA as a band or a club stores it: two passive 12 inch two-way speakers in trapezoidal plywood cabinets of 615 x 385 x 335 mm and 16 kg on steel tripod stands, an eight-channel powered mixer of 480 x 300 x 280 mm and 13.8 kg on the floor between them, speaker cables with their spare length coiled at the stands; dented and scratched grilles, scuffed corners, tape remains and chipped stand paint. The stands extend by up to 0.6 m; at its rated mains input of 600 W the mixer gives off 450 W and the drivers 150 W of heat.",
+        "de": "Eine gebrauchte kleine Beschallungsanlage, wie eine Band oder ein Verein sie lagert: zwei passive 12-Zoll-Zweiwegeboxen in trapezförmigen Sperrholzgehäusen von 615 x 385 x 335 mm und 16 kg auf Stahl-Dreibeinstativen, dazwischen am Boden ein achtkanaliger Powermixer von 480 x 300 x 280 mm und 13,8 kg, Lautsprecherkabel mit aufgeschossener Reserve an den Stativen; verbeulte und zerkratzte Gitter, abgescheuerte Ecken, Klebebandreste und abgeplatzter Stativlack. Die Stative lassen sich um bis zu 0,6 m ausziehen; bei der Nennaufnahme von 600 W gibt der Mixer 450 W und geben die Chassis 150 W Wärme ab."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-turntable-dj-setup",
+      "category": "appliances",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used DJ Turntable Setup",
+        "de": "Gebrauchtes DJ-Setup"
+      },
+      "heightM": 0.2483,
+      "widthM": 1.306,
+      "powerW": 54,
+      "poses": [
+        "stored",
+        "closed",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "platter-spin"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand DJ set as a club or a mobile DJ hands it on: two direct-drive turntables of 453 x 353 mm and 12 kg each and a three-channel mixer of 320 x 370 mm in a plywood coffin case of 1.29 x 0.46 m, the headphones on the mixer, the loose lid behind it and a folding X stand on the lid, 51.1 kg in all. The slipmats are worn, the strobe rims hand-polished, one 45 adapter and one mixer knob are lost, the crossfader knob is replaced, the case is scratched and stickered. On its stand the platters turn 0.91 m above the floor at 33 1/3 rpm; the set draws 54 W.",
+        "de": "Ein gebrauchtes DJ-Set, wie ein Club oder ein mobiler DJ es weitergibt: zwei direkt angetriebene Plattenspieler von 453 x 353 mm und je 12 kg und ein Dreikanal-Mischpult von 320 x 370 mm in einem Sperrholz-Coffin-Case von 1,29 x 0,46 m, der Kopfhörer auf dem Mischpult, der lose Deckel dahinter und ein klappbarer X-Ständer auf dem Deckel, zusammen 51,1 kg, Die Slipmats sind abgenutzt, die Stroboskopränder blank gegriffen, ein 45er-Adapter und ein Mischpultknopf fehlen, der Crossfaderknopf ist ersetzt, das Case zerkratzt und beklebt. Auf dem Ständer drehen die Teller 0.91 m über dem Boden mit 33 1/3 U/min; das Set nimmt 54 W auf."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-alphorn",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Alphorn",
+        "de": "Gebrauchtes Alphorn"
+      },
+      "heightM": 0.2,
+      "widthM": 1.432,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "laid-down",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "assemble",
+        "play"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand three-part alphorn in F as a used-instrument dealer offers it again, cleaned and oiled: hand tube, middle tube and bell tube of alpine spruce, 3.63 m long when joined with its turned maple mouthpiece, wound with rattan between tarnished brass ferrules, the bell flaring to 200 mm behind a turned ring, a maple foot under the bend; 3.54 kg. The binding is worn through to the bare wood where the left hand holds the hand tube, a loose stretch on the middle tube is bound with linen tape, the painted flower band of the bell is rubbed thin, and the heel of the foot is worn round. Taken apart, the three tubes lie in the notches of two spruce bearers (1.43 x 0.73 m). Poses: taken apart on the bearers, put together and laid down, carried on the shoulder, played standing outdoors.",
+        "de": "Ein gebrauchtes dreiteiliges Alphorn in F, wie es ein Gebrauchtinstrumentenhandel wieder anbietet, gereinigt und geölt: Handrohr, Mittelrohr und Becherrohr aus Bergfichte, zusammengesteckt mit dem gedrechselten Ahornmundstück 3,63 m lang, zwischen angelaufenen Messingzwingen mit Peddigrohr umwickelt, der Becher hinter einem gedrechselten Ring auf 200 mm ausladend, ein Ahornfuß unter dem Bogen; 3,54 kg. Die Wicklung ist dort, wo die linke Hand das Handrohr hält, bis aufs blanke Holz durchgescheuert, eine lose Strecke am Mittelrohr ist mit Leinenband gebunden, das gemalte Blumenband des Bechers ist dünn gerieben, und die Ferse des Fußes ist rund gelaufen. Zerlegt liegen die drei Rohre in den Kerben zweier Fichten-Lagerhölzer (1,43 x 0,73 m). Posen: zerlegt auf den Lagerhölzern, zusammengesteckt und abgelegt, auf der Schulter getragen, im Stehen im Freien gespielt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-bagpipes",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Highland Bagpipes",
+        "de": "Gebrauchter Dudelsack"
+      },
+      "heightM": 0.08,
+      "widthM": 0.758,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "inflate"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand Great Highland bagpipe as a used-instrument dealer or the store of a pipe band offers it, re-hemped, seasoned and ready to play again: a hide bag of 0.62 x 0.25 m in a faded wool tartan cover with a fringe, five blackwood stocks, a conical chanter of 0.37 m with an imitation-ivory sole, a blowpipe with a plastic mouthpiece, two tenor drones in two joints and a bass drone in three, 0.42 m and 0.78 m long above their stocks, with imitation-ivory mounts and nickel ferrules, tied in their fan by a wool cord with two tassels; 2.89 kg. Its use shows: the tartan is threadbare where the arm lies, the fringe has a torn gap, the ring cap of the outer tenor drone is missing, black tape is wound round the blowpipe, the polish of the chanter is worn matt between the finger holes and the nickel is dull. Poses: laid out flat on the shelf with the bag empty, carried under the arm, played marching with the bag blown 0.19 m thick and the bass drone on the left shoulder.",
+        "de": "Eine gebrauchte Große Hochland-Sackpfeife, wie sie ein Gebrauchtinstrumentenhandel oder das Lager einer Pipe Band anbietet, neu gewickelt, abgedichtet und wieder spielbereit: ein Ledersack von 0,62 x 0,25 m in einem verblichenen Tartan-Wollüberzug mit Fransen, fünf Stöcke aus Grenadill, eine konische Spielpfeife von 0.37 m mit Sohle aus Elfenbeinimitat, ein Anblasrohr mit Kunststoffmundstück, zwei zweiteilige Tenorbordune und eine dreiteilige Bassbordune, 0.42 m und 0.78 m lang über ihren Stöcken, mit Wulstringen aus Elfenbeinimitat und Nickelzwingen, von einer Wollkordel mit zwei Quasten in ihrem Fächer gehalten; 2.89 kg. Der Gebrauch zeigt sich: der Tartan ist fadenscheinig, wo der Arm aufliegt, in den Fransen ist eine Lücke ausgerissen, der Becherring der äußeren Tenorbordune fehlt, um das Anblasrohr ist schwarzes Band gewickelt, die Politur der Spielpfeife ist zwischen den Grifflöchern matt gegriffen und das Nickel stumpf. Posen: flach im Regal ausgelegt mit leerem Sack, unter dem Arm getragen, im Marschieren gespielt mit 0,19 m dick geblasenem Sack und der Bassbordune auf der linken Schulter."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-balcony-furniture-set",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Balcony Furniture Set",
+        "de": "Gebrauchte Balkonmöbel"
+      },
+      "heightM": 1.058,
+      "widthM": 0.347,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "carried",
+        "set-up",
+        "in-use"
+      ],
+      "clips": [
+        "carry",
+        "unfold",
+        "breakfast"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A used three-piece folding balcony set of teak-look acacia from a flat clearance: a slatted table 60 x 60 cm and 74 cm high on scissor legs whose dowel drops into a notched rack under the top, and two folding slat chairs 40 cm wide, 52.5 cm deep and 85.5 cm high with seats at 45 cm. Years outdoors have worn the oil off and greyed the wood; one table slat and one back slat are newer replacement boards, a corner of the table is broken off, the slat ends are checked, a flowerpot left a ring and rust runs from the bolts. Stored, the three folded pieces lean in one stack against the wall.",
+        "de": "Eine gebrauchte dreiteilige klappbare Balkongruppe aus Akazie in Teakoptik aus einer Haushaltsauflösung: ein Lattentisch 60 x 60 cm, 74 cm hoch, auf Scherenbeinen, deren Rundstab in eine gekerbte Rastleiste unter der Platte fällt, und zwei klappbare Lattenstühle, 40 cm breit, 52,5 cm tief und 85,5 cm hoch, mit Sitzen auf 45 cm. Jahre im Freien haben das Öl abgewittert und das Holz vergraut; eine Tischlatte und eine Lehnenlatte sind neuere Ersatzbretter, eine Ecke des Tischs ist abgebrochen, die Lattenenden sind rissig, ein Blumentopf hat einen Ring hinterlassen und von den Schrauben läuft Rost. Gelagert lehnen die drei geklappten Teile als ein Stapel an der Wand."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-bassoon",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Bassoon",
+        "de": "Gebrauchtes Fagott"
+      },
+      "heightM": 0.432,
+      "widthM": 0.7,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "closed",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "assemble",
+        "play"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand German-system bassoon of red-brown varnished maple with nickel-silver keywork as a dealer or an orchestra depot offers it again, cleaned and playable: 1.34 m tall when put together, 3.29 kg, taken apart in its plush-lined plywood case of 0.70 x 0.34 x 0.14 m (4.1 kg) with long joint, wing joint, boot and bell side by side, the bocal in the corner compartment and the leather seat strap folded along the front wall. The varnish is worn through to the pale wood where the hands lie, the keys are tarnished, the case corners are scuffed grey, the split handle is wound with cloth tape and the front wall carries a depot sticker beside the ghost of an older one. Poses: stored in the open case, case closed, carried by the handle, played seated on the strap.",
+        "de": "Ein gebrauchtes Fagott deutschen Systems aus rotbraun lackiertem Ahorn mit Neusilbermechanik, wie ein Händler oder ein Orchesterlager es wieder anbietet, gereinigt und spielbar: zusammengesetzt 1,34 m hoch, 3.29 kg, zerlegt in seinem plüschgefütterten Sperrholzkoffer von 0,70 x 0,34 x 0,14 m (4.1 kg) mit Bassröhre, Flügel, Stiefel und Schallstück nebeneinander, dem S-Bogen im Eckfach und dem ledernen Sitzgurt gefaltet an der Vorderwand. Der Lack ist an den Handauflagen bis aufs helle Holz durchgerieben, die Klappen sind angelaufen, die Kofferecken grau gescheuert, der aufgeplatzte Griff ist mit Gewebeband umwickelt, und die Vorderwand trägt einen Lageraufkleber neben dem Schatten eines älteren. Posen: im offenen Koffer gelagert, Koffer geschlossen, am Griff getragen, im Sitzen am Gurt gespielt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-clarinet",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Clarinet",
+        "de": "Gebrauchte Klarinette"
+      },
+      "heightM": 0.346,
+      "widthM": 0.425,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "closed",
+        "carried",
+        "assembled",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "assemble",
+        "throat-notes"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand Boehm-system B flat clarinet of grenadilla with 17 keys and 6 rings as a dealer or the depot of a music school offers it, cleaned and repadded: mouthpiece with reed and ligature, 65 mm barrel, upper joint, lower joint and bell (0.66 m and 0.80 kg assembled) lie in five plush recesses of an open wooden double case of 425 x 290 x 107 mm (1.70 kg) whose four recesses for the A clarinet are empty but for a swab, a tube of cork grease in the accessory compartment. The silver plating is tarnished and worn to the bare nickel silver on the touch pieces, the wood is polished by the thumb above the thumb rest, the tenon corks are dark with grease, the beak carries tooth marks, the handle is wound with cloth tape, the front edge and corners of the leatherette are scuffed and a removed sticker left its ghost. 2.54 kg together. Poses: stored open, closed, carried by the handle, assembled across the lap, played seated.",
+        "de": "Eine gebrauchte B-Klarinette im Böhm-System aus Grenadill mit 17 Klappen und 6 Ringen, wie sie ein Händler oder das Instrumentenlager einer Musikschule anbietet, gereinigt und neu bepolstert: Mundstück mit Blatt und Blattschraube, Birne von 65 mm, Oberstück, Unterstück und Becher (zusammengesteckt 0,66 m und 0,80 kg) liegen in fünf Plüschmulden eines offenen hölzernen Doppeletuis von 425 x 290 x 107 mm (1,70 kg), dessen vier Mulden für die A-Klarinette bis auf einen Durchziehwischer leer sind, eine Hülse Korkfett im Zubehörfach. Die Versilberung ist angelaufen und an den Drückern bis aufs blanke Neusilber abgegriffen, das Holz über dem Daumenhalter vom Daumen poliert, die Zapfenkorke sind dunkel vom Fett, der Schnabel trägt Zahnspuren, der Griff ist mit Gewebeband umwickelt, Vorderkante und Ecken des Kunstleders sind durchgescheuert, und ein entfernter Aufkleber hat seinen Schatten hinterlassen. Zusammen 2,54 kg. Posen: offen gelagert, geschlossen, am Griff getragen, zusammengesteckt auf dem Schoß, im Sitzen gespielt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-clothes-airer",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Folding Clothes Airer",
+        "de": "Gebrauchter Wäscheständer"
+      },
+      "heightM": 0.557,
+      "widthM": 1.321,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "carried",
+        "set-up",
+        "in-use",
+        "full-load"
+      ],
+      "clips": [
+        "carry",
+        "set-up",
+        "drying"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [
+        "used-clothes-airer-symbol"
+      ],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A used folding wing clothes airer from a flat clearance with the laundry basket of household linen it came with: a centre rack of white coated steel tube Ø20 mm, 1.04 x 0.55 m, with eleven plastic-coated rails, two ratchet wings 0.37 m long with ten rails each and two U-shaped leg frames that cross as a scissor; opened it is 1.82 m long and 0.90 m high and offers 18 m of line. Use left its marks: the outer centre rail sags 14 mm, one rail of a wing is missing, rust blooms at four rail ends, one leg is wound with cloth tape where its foot sleeve was lost, the plastic fittings have yellowed, three wooden pegs still sit on the rails and the rim of the basket is chipped. Stored it stands folded on its long edge against the basket; in use six pieces of linen hang wet over the rails and dry by evaporation.",
+        "de": "Ein gebrauchter klappbarer Flügelwäscheständer aus einer Haushaltsauflösung mit dem Wäschekorb voll Haushaltswäsche, der dazugehört: ein Mittelgestell aus weiß beschichtetem Stahlrohr Ø20 mm, 1,04 x 0,55 m, mit elf kunststoffummantelten Stäben, zwei Rastflügel von 0,37 m Länge mit je zehn Stäben und zwei U-förmige Beinrahmen, die sich als Schere kreuzen; aufgeklappt ist er 1,82 m lang und 0,90 m hoch und bietet 18 m Leine. Der Gebrauch hat Spuren hinterlassen: der äußere Mittelstab hängt 14 mm durch, an einem Flügel fehlt ein Stab, an vier Stabenden blüht Rost, ein Bein ist mit Gewebeband umwickelt, wo seine Fußhülse verloren ging, die Kunststoffteile sind vergilbt, drei Holzklammern sitzen noch auf den Stäben und der Rand des Korbs ist ausgebrochen. Gelagert steht er zusammengeklappt auf seiner Längskante am Korb; in Gebrauch hängen sechs Wäschestücke nass über den Stäben und trocknen durch Verdunstung."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-compost-bins",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Compost Bin Row",
+        "de": "Gebrauchte Kompostanlage"
+      },
+      "heightM": 1.1,
+      "widthM": 1.674,
+      "powerW": 0,
+      "poses": [
+        "in-service",
+        "maintenance",
+        "in-use"
+      ],
+      "clips": [
+        "opening-bay-2",
+        "steaming-morning"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [
+        "used-compost-bins-true-extent"
+      ],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A three-bay slatted compost bin row of untreated larch as it stands behind a municipal park depot after some twelve years: eight 90 mm posts in galvanised ground sleeves, walls of 24 x 120 mm slats with 45 mm air gaps, fronts of loose 160 mm boards stacked in batten channels. Bay 1 is heaped with fresh green waste, bay 2 holds the hot rotting heap that steams on cool mornings, bay 3 the dark mature compost, half dug out, with its upper boards stacked on the ground. The foot slats and bottom boards are black with rot, one slat is broken out, one slat and one board are fresh timber.",
+        "de": "Eine dreikammerige Latten-Kompostanlage aus unbehandelter Lärche, wie sie nach rund zwölf Jahren hinter dem Betriebshof eines Stadtparks steht: acht 90-mm-Pfosten in verzinkten Einschlaghülsen, Wände aus Latten 24 x 120 mm mit 45 mm Luftspalt, Fronten aus losen 160-mm-Brettern, in Leistenführungen gestapelt. Kammer 1 ist mit frischem Grünschnitt gehäuft, in Kammer 2 liegt die heiße Rotte, die an kühlen Morgen dampft, in Kammer 3 der dunkle Reifkompost, zur Hälfte entnommen, die oberen Bretter davor am Boden gestapelt. Fußlatten und unterste Bretter sind schwarz verrottet, eine Latte ist herausgebrochen, eine Latte und ein Brett sind frisches Holz."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-ebike-charging-pillar",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used E-Bike Charging Pillar",
+        "de": "Gebrauchte E-Bike-Ladesäule"
+      },
+      "heightM": 2.175,
+      "widthM": 0.5,
+      "powerW": 3680,
+      "poses": [
+        "in-service",
+        "maintenance",
+        "in-use",
+        "charging",
+        "night-standby"
+      ],
+      "clips": [
+        "maintenance",
+        "charging"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A municipal e-bike charging pillar of the 2010s, 1.58 m high, 0.36 m wide and 0.26 m deep: a casing of 2 mm brushed stainless steel with a service compartment, four stacked lockers with one 230 V socket outlet each, a display head and a monopitch cap, dowelled with four M12 anchors to a concrete foundation of 0.50 x 0.60 x 0.60 m. Ten years have left handlebar scuffs and pedal scratches on the sides, key scratches around the locks, sticker residue, a marker tag, a hazed display that has faded to a few rows and a galvanised replacement door with hasp and padlock on locker 3. Standing in the sun, opened for the yearly electrical test, loaded by a cyclist and charging four batteries.",
+        "de": "Eine kommunale E-Bike-Ladesäule der 2010er-Jahre, 1,58 m hoch, 0,36 m breit und 0,26 m tief: ein Gehäuse aus 2 mm geschliffenem Edelstahl mit Anschlussraum, vier übereinanderliegenden Schließfächern mit je einer Steckdose 230 V, einem Displaykopf und einer Pultdachhaube, mit vier Ankern M12 auf ein Betonfundament von 0,50 x 0,60 x 0,60 m gedübelt. Zehn Jahre haben Lenkerschrammen und Pedalkratzer an den Seiten hinterlassen, Schlüsselkratzer um die Schlösser, Aufkleberreste, ein Filzstift-Tag, ein eingetrübtes, auf wenige Zeilen verblasstes Display und an Fach 3 eine verzinkte Ersatztür mit Überfalle und Vorhängeschloss. In der Sonne stehend, zur jährlichen Elektroprüfung geöffnet, von einer Radfahrerin beladen und beim Laden von vier Akkus."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-flute-and-piccolo",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Flute and Piccolo",
+        "de": "Gebrauchte Querflöte und Piccolo"
+      },
+      "heightM": 1.369,
+      "widthM": 1.109,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "assemble",
+        "play"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand silver-plated student flute with C foot (0.67 m, 453 g) in its three joints and a metal piccolo (0.32 m, 135 g) in its two, as a music school hands them out again: each in its open plush-lined hard case (400 x 110 x 50 mm and 200 x 75 x 40 mm) on the floor beside a black sheet-steel music stand 1.37 m high. The plating is tarnished in patches and worn through on the lip plates, the case corners are scuffed, the flute lid carries an inventory label, the paint of the stand tube is chipped and the back of the desk is worn. 3.96 kg together. Poses: unpacked at the stand, carried in the closed cases, played standing with the piccolo ready on the ledge.",
+        "de": "Eine gebrauchte versilberte Schülerquerflöte mit C-Fuß (0,67 m, 453 g) in ihren drei Teilen und ein Metallpiccolo (0,32 m, 135 g) in seinen zwei, wie eine Musikschule sie wieder ausgibt: jedes in seinem offenen, mit Plüsch gefütterten Hartschalenkoffer (400 x 110 x 50 mm und 200 x 75 x 40 mm) am Boden neben einem schwarzen, 1,37 m hohen Notenständer aus Stahlblech. Die Versilberung ist fleckig angelaufen und an den Mundlochplatten durchgerieben, die Kofferecken sind gescheuert, der Flötendeckel trägt ein Inventaretikett, der Lack des Ständerrohrs ist abgeplatzt, und die Pultrückseite ist abgewetzt. Zusammen 3.96 kg. Posen: am Ständer ausgepackt, in den geschlossenen Koffern getragen, im Stehen gespielt mit dem Piccolo bereit auf der Ablage."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-french-horn",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used French Horn",
+        "de": "Gebrauchtes Waldhorn"
+      },
+      "heightM": 0.625,
+      "widthM": 0.634,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "closed",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "valves"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand F/B flat double horn as a used-instrument dealer or the depot of a music school or orchestra offers it, cleaned, oiled and ready to play again: a coil of 0.30 m round four rotary valves with their levers, six valve slides in two decks, a tapered leadpipe and a 308 mm bell of yellow brass, 0.59 m long over the bell; the clear lacquer yellowed and worn through to tarnished brass on the leadpipe under the left hand and on the bell where it rests on the thigh, the nickel silver of the valves dull; a silver-plated funnel mouthpiece with its rim worn to brass, a half-full bottle of rotor oil and a cloth, all in a 0.63 x 0.43 x 0.36 m fixed-bell plywood case with black tolex, torn at one corner and scuffed along the bottom edge, with an inventory sticker on the lid; 8.00 kg together, the horn 2.53 kg. Poses: stored open, closed, carried by the handle, played seated with the bell on the right thigh and the hand in the bell.",
+        "de": "Ein gebrauchtes F/B-Doppelhorn, wie es ein Gebrauchtinstrumentenhandel oder das Lager einer Musikschule oder eines Orchesters anbietet, gereinigt, geölt und wieder spielbereit: eine Windung von 0,30 m um vier Drehventile mit ihren Hebeln, sechs Ventilzüge in zwei Lagen, ein konisches Mundrohr und ein 308-mm-Schallstück aus Gelbmessing, 0,59 m lang über das Schallstück; der Klarlack vergilbt und am Mundrohr unter der linken Hand und am Schallstück, wo es auf dem Oberschenkel liegt, bis aufs angelaufene Messing durchgegriffen, das Neusilber der Ventile stumpf; ein versilbertes Trichtermundstück mit bis aufs Messing abgeriebenem Rand, eine halbvolle Flasche Ventilöl und ein Tuch, alles in einem Sperrholz-Hornkoffer 0,63 x 0,43 x 0,36 m mit schwarzem Tolex, an einer Ecke eingerissen und an der Bodenkante verschrammt, mit einem Inventaraufkleber auf dem Deckel; zusammen 8.00 kg, das Horn 2.53 kg. Posen: offen gelagert, geschlossen, am Griff getragen, im Sitzen gespielt mit dem Schallstück auf dem rechten Oberschenkel und der Hand in der Stürze."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-hammered-dulcimer",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Hammered Dulcimer",
+        "de": "Gebrauchtes Hackbrett"
+      },
+      "heightM": 1.068,
+      "widthM": 1.038,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "played",
+        "carried",
+        "packed"
+      ],
+      "clips": [
+        "carry",
+        "strike"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand trapezoid hammered dulcimer with 62 strings in 31 courses over a treble and a bass bridge, 1.05 m along the long rail, 0.49 m along the short one and 0.45 m deep, shown with its two maple hammers on a folding beech scissor stand for playing standing, the long rail 0.86 m above the floor and the top tilted 15 degrees towards the player: the lacquer of the soundboard is worn through beside both bridges, the long rail is scuffed, the near right corner is knocked off and the feet of the stand are scuffed. The dulcimer is carried by the leather handle of its long rail, the hammers hanging in a maple rack behind that rail; the stand folds flat.",
+        "de": "Ein gebrauchtes trapezförmiges Hackbrett mit 62 Saiten in 31 Chören über Diskant- und Basssteg, 1,05 m an der langen Zarge, 0,49 m an der kurzen und 0,45 m tief, gezeigt mit seinen zwei Ahornschlägeln auf einem klappbaren Scherenständer aus Buche zum Spiel im Stehen, die lange Zarge 0,86 m über dem Boden und die Oberseite 15 Grad zum Spieler geneigt: der Lack der Decke ist neben beiden Stegen durchgescheuert, die lange Zarge ist gescheuert, die vordere rechte Ecke ist abgestoßen und die Füße des Ständers sind abgestoßen. Das Hackbrett wird am Ledergriff seiner langen Zarge getragen, die Schlägel hängen hinter dieser Zarge in einem Ahornhalter; der Ständer lässt sich flach zusammenlegen."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-insect-hotel",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Insect Hotel",
+        "de": "Gebrauchtes Insektenhotel"
+      },
+      "heightM": 1.6,
+      "widthM": 0.33,
+      "powerW": 0,
+      "poses": [
+        "in-service",
+        "maintenance",
+        "in-use"
+      ],
+      "clips": [
+        "opening-for-refill",
+        "sunny-morning"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [
+        "used-insect-hotel-true-extent"
+      ],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A timber insect hotel 1.60 m high as it stands at the sunny edge of a municipal park after some eight summers: a larch cabinet 0.72 m wide and 0.20 m deep between two 90 mm posts in galvanised post shoes on point footings, under a boarded gable roof with roofing felt. Behind a hinged bird guard of welded mesh its compartments hold three perforated bricks, two drilled log rounds, a drilled hardwood block and a removable reed cassette. The timber is grey and checked, many drill holes are sealed with loam, the logs have cracked, a strip of felt is torn off the roof, a woodpecker has torn the mesh and emptied one compartment down to three cones, the reed cassette is half pulled empty, and the bottom board is a fresh replacement.",
+        "de": "Ein hölzernes Insektenhotel von 1,60 m Höhe, wie es nach rund acht Sommern am sonnigen Rand eines Stadtparks steht: ein Lärchenkasten, 0,72 m breit und 0,20 m tief, zwischen zwei 90-mm-Pfosten in verzinkten Pfostenschuhen auf Punktfundamenten, unter einem verbretterten Satteldach mit Dachpappe. Hinter einem aufklappbaren Vogelschutz aus Punktschweißgitter liegen in den Fächern drei Lochziegel, zwei gebohrte Stammscheiben, ein gebohrter Hartholzblock und eine herausnehmbare Schilfkassette. Das Holz ist grau und rissig, viele Bohrlöcher sind mit Lehm verschlossen, die Stammscheiben sind gerissen, ein Streifen Dachpappe ist abgerissen, ein Specht hat das Gitter aufgerissen und ein Fach bis auf drei Zapfen geleert, die Schilfkassette ist zur Hälfte leer gezupft, und das Bodenbrett ist frisch ersetzt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-instrument-flight-cases",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Instrument Flight Cases",
+        "de": "Gebrauchte Flightcases"
+      },
+      "heightM": 1.1495,
+      "widthM": 1.232,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "carried",
+        "rolled",
+        "rolled-far",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "roll",
+        "lid-open"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A stack of three second-hand flight cases as a band, a rental company or a reuse depot stores them: a trunk of 1200 x 600 x 600 mm on four 100 mm swivel castors, a case of 600 x 500 x 400 mm and a small case of 400 x 540 x 250 mm with a hinged lid standing on its lid, 1.15 m high and 69 kg empty; 9 mm birch plywood under dark phenolic film, aluminium edge angles, zinc-plated ball corners, butterfly latches and sprung handles. Use left scratched and scuffed film, stencilled inventory numbers 07, 12 and 03, label ghosts and tape remains, dulled metal and one castor wheel replaced in grey rubber.",
+        "de": "Ein Stapel aus drei gebrauchten Flightcases, wie eine Band, ein Verleih oder ein Gebrauchtlager sie aufbewahrt: eine Truhe von 1200 x 600 x 600 mm auf vier 100-mm-Lenkrollen, darauf ein Case von 600 x 500 x 400 mm und ein kleines Case von 400 x 540 x 250 mm mit Klappdeckel, 1,15 m hoch und leer 69 kg schwer; 9-mm-Birkensperrholz unter dunklem Phenolharzfilm, Aluminium-Kantenwinkel, verzinkte Kugelecken, Butterfly-Verschlüsse und gefederte Griffe. Der Gebrauch hinterließ zerkratzten und abgestoßenen Film, schablonierte Inventarnummern 07, 12 und 03, Etikettenschatten und Klebebandreste, mattes Metall und ein in grauem Gummi ersetztes Rollenrad."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-ironing-board",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Ironing Board",
+        "de": "Gebrauchtes Bügelbrett"
+      },
+      "heightM": 1.502,
+      "widthM": 0.302,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "carried",
+        "set-up",
+        "in-use",
+        "iron-parked",
+        "lowered"
+      ],
+      "clips": [
+        "carry",
+        "unfold",
+        "ironing"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A used folding ironing board from a flat clearance: an ironing surface of 120 x 38 cm with a tapered nose, a pressed tray of galvanised expanded metal under a felt pad and a washed-out cotton cover, a sheet-steel iron rest behind the square end and two scissor frames of white powder-coated steel tube Ø22 mm on 0.46 m wide feet. A ratchet rail with a wire lever locks the sliding leg top in four notches, ironing surface 0.72 to 0.96 m high. Its use left an iron-shaped scorch mark on the cover and one black rubber cap in place of a lost white one. 6.7 kg, stored folded against a wall.",
+        "de": "Ein gebrauchtes klappbares Bügelbrett aus einer Haushaltsauflösung: eine Bügelfläche von 120 x 38 cm mit verjüngter Spitze, eine gepresste Wanne aus verzinktem Streckmetall unter Filzpolster und ausgewaschenem Baumwollbezug, eine Bügeleisenablage aus Stahlblech hinter dem geraden Ende und zwei Scherengestelle aus weiß pulverbeschichtetem Stahlrohr Ø22 mm auf 0,46 m breiten Füßen. Eine Rastschiene mit Drahthebel hält das gleitende Beinende in vier Rasten, Bügelfläche 0,72 bis 0,96 m hoch. Der Gebrauch hinterließ einen bügeleisenförmigen Brandfleck im Bezug und eine schwarze Gummikappe anstelle einer verlorenen weißen. 6,7 kg, zusammengeklappt an einer Wand gelagert."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-kids-bicycle",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Children's Bicycle",
+        "de": "Gebrauchtes Kinderfahrrad"
+      },
+      "heightM": 0.79625,
+      "widthM": 1.135,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "carried",
+        "pushed",
+        "in-use"
+      ],
+      "clips": [
+        "carry",
+        "push",
+        "ride"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [
+        "used-kids-bicycle-symbol"
+      ],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand 16-inch children's bicycle with a low steel frame in faded red, a coaster brake hub, a front side-pull brake, a high riser handlebar with bell and two stabiliser wheels: the chain case is scuffed and has a corner broken out, the lost left grip was replaced by a thicker grey one and the chrome is speckled with rust; stored standing on its stabilisers at the reuse depot, carried by one person, pushed by an adult and ridden by a child.",
+        "de": "Ein gebrauchtes 16-Zoll-Kinderfahrrad mit tiefem Stahlrahmen in verblasstem Rot, Rücktrittnabe, Seitenzugbremse vorn, hohem Bügellenker mit Klingel und zwei Stützrädern: der Kettenkasten ist verschrammt und hat eine ausgebrochene Ecke, der verlorene linke Griff wurde durch einen dickeren grauen ersetzt und das Chrom trägt Rostpunkte; gelagert auf seinen Stützrädern stehend im Gebrauchtwarenlager, von einer Person getragen, von einem Erwachsenen geschoben und von einem Kind gefahren."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-leaf-collection-cart",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Leaf Collection Cart",
+        "de": "Gebrauchter Laubsammelwagen"
+      },
+      "heightM": 1.77,
+      "widthM": 1.359,
+      "powerW": 0,
+      "poses": [
+        "in-service",
+        "maintenance",
+        "in-use"
+      ],
+      "clips": [
+        "maintenance",
+        "pushing"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A hand-pushed leaf collection cart of a German municipal parks department after many autumns: a galvanised tube frame on two pneumatic tyres and two rear legs carries a welded mesh cage 1.15 x 0.70 x 0.70 m with a top-hung front gate, half full of moist leaves; the mesh of the right side is bent in and torn off the top rail, one rim is the old faded red and the other a galvanised replacement, the film of the plywood deck is worn through and a greyed leaf rake stands in the rack at the rear corner.",
+        "de": "Ein handgeschobener Laubsammelwagen eines kommunalen Grünflächenamts nach vielen Herbsten: ein verzinkter Rohrrahmen auf zwei Luftreifen und zwei hinteren Stützen trägt einen Gitterkorb von 1,15 x 0,70 x 0,70 m mit oben angeschlagener Frontklappe, halb voll mit feuchtem Laub; das Gitter der rechten Seite ist eingedrückt und vom Oberholm abgerissen, eine Felge ist die alte verblasste rote, die andere ein verzinkter Ersatz, der Film des Siebdruckbodens ist durchgewetzt und ein vergrauter Laubbesen steht im Halter an der hinteren Ecke."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-metronome-and-tuner-kit",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Pyramid Metronome",
+        "de": "Gebrauchtes Pyramidenmetronom"
+      },
+      "heightM": 1.425,
+      "widthM": 2.11,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "folded",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "tick"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand mechanical pyramid metronome, 115 x 115 x 215 mm, on the top of an upright piano 1.45 m wide and 1.21 m high, with an a' 440 Hz tuning fork beside it and a folding music stand of steel tube and sheet next to the piano: the plating of the pendulum rod is rubbed bright where the weight slides, one corner of the plinth is chipped, the piano top is rubbed matt where the metronome stands and the ledges of the stand are worn. The cover comes off and the pendulum ticks at 80 beats per minute; the stand is raised for playing or folded and carried with the metronome.",
+        "de": "Ein gebrauchtes mechanisches Pyramidenmetronom, 115 x 115 x 215 mm, auf dem Deckel eines 1,45 m breiten und 1,21 m hohen Klaviers, daneben eine Stimmgabel a' 440 Hz und neben dem Klavier ein Klappnotenpult aus Stahlrohr und Blech: die Vernickelung des Pendelstabs ist blank gerieben, wo das Gewicht gleitet, eine Ecke des Sockels ist abgestoßen, der Klavierdeckel ist matt gerieben, wo das Metronom steht, und die Leisten des Pults sind abgegriffen. Der Deckel wird abgenommen und das Pendel tickt mit 80 Schlägen pro Minute; das Pult wird zum Spielen ausgezogen oder gefaltet und mit dem Metronom getragen."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-music-stands-and-chairs",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Music Stands and Orchestra Chairs",
+        "de": "Gebrauchte Notenpulte und Orchesterstühle"
+      },
+      "heightM": 1.09,
+      "widthM": 0.832,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "unfold"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A stack of four second-hand orchestra chairs (20 mm steel tube, plywood and worn upholstery) with four folded steel music stands laid across the top seat, their desk plates bent at the corners and a part booklet still under each ledge, as the depot of a music school keeps them; laid out, the chairs stand one behind the other and each stand is unfolded in front of its chair with the booklet open on the desk.",
+        "de": "Ein Stapel aus vier gebrauchten Orchesterstühlen (20-mm-Stahlrohr, Sperrholz und abgewetztes Polster) mit vier zusammengeklappten Stahl-Notenpulten quer auf dem obersten Sitz, die Pultplatten an den Ecken verbogen und unter jeder Klappleiste noch ein Stimmheft, wie sie das Lager einer Musikschule aufbewahrt; aufgestellt stehen die Stühle hintereinander und vor jedem Stuhl ein aufgeklapptes Pult mit dem offenen Heft auf der Platte."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-raised-garden-bed",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Community Raised Bed",
+        "de": "Gebrauchtes Hochbeet"
+      },
+      "heightM": 1.15,
+      "widthM": 2.04,
+      "powerW": 0,
+      "poses": [
+        "in-service",
+        "maintenance",
+        "in-use",
+        "sitting-on-rim"
+      ],
+      "clips": [
+        "maintenance",
+        "watering"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A raised bed of a German community garden, built by the garden group from untreated larch planks 40 x 150 mm between four corner posts 90 x 90 mm: 2.0 x 1.0 m, 0.79 m high to the cap board that serves as arm rest and seat, about 1.3 t with its fill of branches, compost and topsoil, planted with lettuces, kale, chives, thyme and a trailing nasturtium. Some seasons of earth pressure have bowed the long sides outwards by up to 30 mm, the larch is greyed and checked with a dark splash zone at its foot, the top board of the south side was replaced in fresh wood, one lettuce is already cut, a nasturtium has crept onto the cap; every spring the settled soil is topped up with a barrow of compost, and after watering the dark soil and the leaves give their water back to the summer air.",
+        "de": "Ein Hochbeet eines deutschen Gemeinschaftsgartens, von der Gartengruppe aus unbehandelten Lärchenbohlen 40 x 150 mm zwischen vier Eckpfosten 90 x 90 mm gebaut: 2,0 x 1,0 m, 0,79 m hoch bis zum Abdeckbrett, das als Armauflage und Sitz dient, etwa 1,3 t mit seiner Füllung aus Ästen, Kompost und Oberboden, bepflanzt mit Salat, Grünkohl, Schnittlauch, Thymian und einer rankenden Kapuzinerkresse. Einige Jahre Erddruck haben die Längsseiten um bis zu 30 mm ausgebaucht, die Lärche ist vergraut und rissig mit dunkler Spritzwasserzone am Fuß, das oberste Brett der Südseite wurde in frischem Holz ersetzt, ein Salat ist schon geschnitten, eine Kapuzinerkresse ist auf die Abdeckung gekrochen; jedes Frühjahr wird die gesackte Erde mit einer Schubkarre Kompost aufgefüllt, und nach dem Gießen geben die dunkle Erde und die Blätter ihr Wasser an die Sommerluft zurück."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-recorder-set",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Recorder Consort",
+        "de": "Gebrauchtes Blockflötenquartett"
+      },
+      "heightM": 1.016,
+      "widthM": 0.62,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "take-up",
+        "play"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand school consort of four baroque-fingered recorders as the instrument depot of a music school hands it out again, cleaned and oiled: soprano in c'' (0.325 m, 100 g) and alto in f' (0.475 m, 249 g) of yellowed pearwood, tenor in c' (0.645 m, 483 g) with one brass key and bass in f (0.93 m, 1.27 kg) with cap, brass bocal and one key of stained maple, standing upright on the four turned pegs of a 0.62 x 0.20 m beech rack; the beaks are worn to the bare wood, the brass is tarnished, every head and the board carry an inventory sticker of the school and one board edge is scuffed. 4.59 kg together. Poses: stored on the rack, carried on the rack by two hands, played standing by a quartet.",
+        "de": "Ein gebrauchtes Schul-Consort aus vier Blockflöten barocker Griffweise, wie es das Instrumentenlager einer Musikschule wieder ausgibt, gereinigt und geölt: Sopran in c'' (0,325 m, 100 g) und Alt in f' (0,475 m, 249 g) aus vergilbtem Birnbaum, Tenor in c' (0,645 m, 483 g) mit einer Messingklappe und Bass in f (0,93 m, 1.27 kg) mit Kappe, Messing-Anblasrohr und einer Klappe aus gebeiztem Ahorn, aufrecht auf den vier gedrechselten Zapfen eines Buchenständers von 0,62 x 0,20 m; die Schnäbel sind bis aufs blanke Holz abgegriffen, das Messing ist angelaufen, jeder Kopf und das Brett tragen einen Inventaraufkleber der Schule, und eine Brettkante ist verschrammt. Zusammen 4.59 kg. Posen: auf dem Ständer gelagert, auf dem Ständer mit zwei Händen getragen, im Stehen von einem Quartett gespielt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-rocking-horse",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Rocking Horse",
+        "de": "Gebrauchtes Schaukelpferd"
+      },
+      "heightM": 0.777,
+      "widthM": 1.16,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "carried",
+        "in-use",
+        "rocked-back",
+        "rocked-forward"
+      ],
+      "clips": [
+        "carry",
+        "mount",
+        "rocking"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [
+        "used-rocking-horse-symbol"
+      ],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand wooden rocking horse of the board-built type: two red bow rockers of beech, four leg boards, a rounded box barrel and a head cut from one board with a handle dowel through it, a footrest dowel, a cracked vinyl saddle, a mane replaced by wool yarn and a rope tail, with paint worn off the rocker undersides, a chipped ear and a steel plate over a cracked rocker; stored on a folded moving blanket, carried by one person, and rocking with a child.",
+        "de": "Ein gebrauchtes Holzschaukelpferd in Brettbauweise: zwei rote Bogenkufen aus Buche, vier Beinbretter, ein gerundeter Kastenrumpf und ein aus einem Brett geschnittener Kopf mit durchgesteckter Griffstange, eine Fußstange, ein rissiger Kunstledersattel, eine durch Wollgarn ersetzte Mähne und ein Seilschweif, mit an den Kufenunterseiten abgeriebener Farbe, einem abgeplatzten Ohr und einem Flickblech über einer gerissenen Kufe; gelagert auf einer gefalteten Umzugsdecke, von einer Person getragen und schaukelnd mit einem Kind."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-saxophone",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Alto Saxophone",
+        "de": "Gebrauchtes Altsaxophon"
+      },
+      "heightM": 0.873,
+      "widthM": 0.686,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "packed",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "keys"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand alto saxophone in E flat as a used-instrument dealer or the depot of a band offers it, overhauled and ready to play again: a conical body tube, bow and 123 mm bell of yellow brass, 0.60 m high without the neck and 0.70 m with neck and ebonite mouthpiece, nickel-plated keys with pearl touches; the gold lacquer hazed and worn through to tarnished brass round the thumb hook, on the bell where the hand rests and under the bow. It stands on a black folding steel stand with a padded bow cradle and bell yoke, its neck strap hanging from the strap ring; beside it lies the contoured plywood case of 0.69 x 0.29 x 0.16 m with black tolex, scuffed along the bottom edge and with the ghost of a peeled sticker on the lid. 6.41 kg together, the saxophone 2.45 kg. Poses: on the stand, laid in the open case, carried in the case, played standing on the strap.",
+        "de": "Ein gebrauchtes Altsaxophon in Es, wie es ein Gebrauchtinstrumentenhandel oder das Lager einer Blaskapelle anbietet, überholt und wieder spielbereit: konisches Korpusrohr, Knie und 123-mm-Schallbecher aus Gelbmessing, 0,60 m hoch ohne S-Bogen und 0,70 m mit S-Bogen und Ebonitmundstück, vernickelte Klappen mit Perlmuttauflagen; der Goldlack eingetrübt und um den Daumenhaken, am Becher, wo die Hand liegt, und unter dem Knie bis aufs angelaufene Messing durchgegriffen. Es steht auf einem schwarzen Klappständer aus Stahl mit gepolsterter Knieauflage und Bechergabel, der Tragegurt hängt am Gurtring; daneben liegt der Formkoffer aus Sperrholz von 0,69 x 0,29 x 0,16 m mit schwarzem Tolex, an der Bodenkante verschrammt und mit dem Schatten eines abgezogenen Aufklebers auf dem Deckel. Zusammen 6,41 kg, das Saxophon 2,45 kg. Posen: auf dem Ständer, im offenen Koffer liegend, im Koffer getragen, im Stehen am Gurt gespielt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-sousaphone",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Sousaphone",
+        "de": "Gebrauchtes Sousaphon"
+      },
+      "heightM": 0.684,
+      "widthM": 0.854,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "bell-off",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "march"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand BB flat brass sousaphone as the depot of a marching band, a music school or a used-instrument dealer offers it, cleaned, oiled and ready to play again: one and a half turns of conical tube on a coil of 0.87 m that goes round the body of the player, three piston valves with their slides in front of the chest, a leadpipe with two tuning bits and a silver-plated mouthpiece, and a detachable bell of 660 mm on a collar with two thumb screws, 12.7 kg together. The clear lacquer is yellowed and worn through to bare brass on the top bow where it rides on the shoulder, on the front bow under the left hand and at the bell rim; the lower front bow carries a dent, the lower back bow a soldered patch, the nickel of the valves is dull. Poses: laid on the floor, bell drawn off the collar, carried on the shoulder, played on the march.",
+        "de": "Ein gebrauchtes Messing-Sousaphon in B, wie es das Lager einer Marschkapelle, eine Musikschule oder ein Gebrauchtinstrumentenhandel anbietet, gereinigt, geölt und wieder spielbereit: anderthalb Windungen konisches Rohr auf einer Windung von 0,87 m, die um den Körper des Spielers läuft, drei Pumpventile mit ihren Zügen vor der Brust, ein Mundrohr mit zwei Stimmbögen und versilbertem Mundstück und ein abnehmbarer Schallbecher von 660 mm auf einer Zwinge mit zwei Flügelschrauben, zusammen 12.7 kg. Der Klarlack ist vergilbt und am oberen Bogen, wo er auf der Schulter reitet, am vorderen Bogen unter der linken Hand und am Becherrand bis aufs blanke Messing durchgegriffen; der untere vordere Bogen trägt eine Delle, der untere hintere Bogen einen gelöteten Flicken, das Nickel der Ventile ist stumpf. Posen: auf dem Boden abgelegt, Schallbecher von der Zwinge gezogen, auf der Schulter getragen, im Marsch gespielt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-trombone",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Tenor Trombone",
+        "de": "Gebrauchte Zugposaune"
+      },
+      "heightM": 1.184,
+      "widthM": 0.904,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "case-open",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "slide"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand small-bore B flat tenor trombone as a used-instrument dealer or the depot of a music school or brass band offers it, cleaned, the slide oiled and ready to play again: 1.15 m long with a 203 mm bell of yellow brass, a 12.7 mm bore, a nickel-silver hand slide on chromed inner tubes and a tuning slide in the bell bow. It hangs bell down on a black tripod trombone stand, 1.18 m high, with its closed coffin-shaped plywood case of 0.90 m on the floor behind. Use has left a dent of 9 mm in the flare of the bell, bare tarnished brass where the left hand and the neck wore the lacquer off, a yellowed lacquer, dull nickel silver, and a case with torn tolex, scuffed ends and the ghost of a sticker. Poses: stored, case open, carried in the left hand, played standing; clips: lifting off the stand, and the slide through its seven positions.",
+        "de": "Eine gebrauchte, eng mensurierte Tenorposaune in B, wie sie ein Gebrauchtinstrumentenhandel oder das Lager einer Musikschule oder Blaskapelle anbietet, gereinigt, der Zug geölt und wieder spielbereit: 1,15 m lang mit einem 203-mm-Schallstück aus Gelbmessing, 12,7 mm Bohrung, einem Neusilberzug auf verchromten Innenrohren und einem Stimmzug im Schallstückbogen. Sie hängt mit dem Schallstück nach unten auf einem schwarzen Dreibein-Posaunenständer, 1,18 m hoch, dahinter liegt ihr geschlossener, sargförmiger Sperrholzkoffer von 0,90 m auf dem Boden. Der Gebrauch hat eine 9 mm tiefe Delle in der Stürze hinterlassen, blankes, angelaufenes Messing, wo linke Hand und Hals den Lack abgerieben haben, vergilbten Lack, stumpfes Neusilber und einen Koffer mit eingerissenem Tolex, verschrammten Enden und dem Schatten eines Aufklebers. Posen: gelagert, Koffer offen, in der linken Hand getragen, im Stehen gespielt; Clips: vom Ständer heben und der Zug durch seine sieben Lagen."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-tuba",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Tuba",
+        "de": "Gebrauchte Tuba"
+      },
+      "heightM": 0.995,
+      "widthM": 1.125,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "closed",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "valves"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand B flat tuba as a used-instrument dealer or a brass band's rehearsal room offers it, cleaned, oiled and ready to play again: 0.95 m high with a 420 mm bell of yellow brass, a bore of 21 mm, four rotary valves with their levers and slide crooks, the main tuning slide and the leadpipe on the front; the clear lacquer yellowed, a dent of 11 mm in the bottom bow under its nickel-silver guard, the brass bare on the bell rim it stands on, on the outer branch under the left hand and on the leadpipe; a silver-plated cup mouthpiece with its rim worn to brass. It stands on its bell in a padded black nylon gig bag of 0.53 x 0.47 x 1.0 m, open with the flap on the floor, with a side handle, two frayed shoulder straps, a re-sewn patch and a scuffed base; beside it stands its height-adjustable playing stand of black coated steel, a round base plate under a column with a cradle at 0.59 m, on which the bottom bow rests while the seated player plays; 19.4 kg together, the tuba 9.5 kg, the stand 6.1 kg. Poses: stored open, closed, carried by the side handle, played seated resting on the stand.",
+        "de": "Eine gebrauchte B-Tuba, wie sie ein Gebrauchtinstrumentenhandel oder der Probenraum einer Blaskapelle anbietet, gereinigt, geölt und wieder spielbereit: 0.95 m hoch mit einem 420-mm-Schallstück aus Gelbmessing, 21 mm Bohrung, vier Drehventilen mit ihren Hebeln und Zugbögen, Hauptstimmzug und Mundrohr auf der Vorderseite; der Klarlack vergilbt, eine Delle von 11 mm im Unterbogen unter seiner Neusilberkappe, das Messing blank am Schallstückrand, auf dem sie steht, am Außenrohr unter der linken Hand und am Mundrohr; ein versilbertes Kesselmundstück mit bis aufs Messing abgeriebenem Rand. Sie steht auf dem Schallstück in einem gepolsterten schwarzen Nylon-Gigbag von 0,53 x 0,47 x 1,0 m, offen mit der Klappe auf dem Boden, mit Seitengriff, zwei ausgefransten Schultergurten, einem nachgenähten Flicken und aufgescheuertem Boden; daneben steht ihr höhenverstellbarer Spielständer aus schwarz beschichtetem Stahl, eine runde Fußplatte unter einer Säule mit einer Gabel auf 0,59 m, auf der der Unterbogen ruht, während der sitzende Spieler spielt; zusammen 19.4 kg, die Tuba 9.5 kg, der Ständer 6.1 kg. Posen: offen gelagert, geschlossen, am Seitengriff getragen, im Sitzen auf dem Ständer ruhend gespielt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-wheelbarrow",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Park Maintenance Wheelbarrow",
+        "de": "Gebrauchte Schubkarre"
+      },
+      "heightM": 0.683,
+      "widthM": 1.455,
+      "powerW": 0,
+      "poses": [
+        "in-service",
+        "maintenance",
+        "in-use",
+        "emptying"
+      ],
+      "clips": [
+        "maintenance",
+        "push-and-empty"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A used 100 l deep-tray wheelbarrow of a municipal parks depot: a 1 mm galvanised steel tray 0.94 x 0.66 m on a welded frame of 32 mm steel tube with nose bow, two tube legs and a 4.00-8 pneumatic tyre on a pressed steel rim, 21 kg empty. Years of gravel, soil and kerbs left a dent in the right tray wall, a bent front lip, a rusty rim and floor with a dried crust, a left handle bent down by 18 mm, a bowed brace rod and grips wrapped in cloth tape.",
+        "de": "Eine gebrauchte 100-l-Tiefmuldenkarre eines städtischen Grünflächenbauhofs: eine verzinkte 1-mm-Stahlblechmulde 0,94 x 0,66 m auf einem geschweißten Rahmen aus 32-mm-Stahlrohr mit Kippbügel, zwei Rohrstützen und einem Luftreifen 4.00-8 auf gepresster Stahlfelge, leer 21 kg. Jahre mit Kies, Erde und Bordsteinen haben eine Delle in der rechten Muldenwand, eine verbogene Vorderkante, einen rostigen Rand und Boden mit angetrockneter Kruste, einen um 18 mm nach unten verbogenen linken Holm, eine durchgebogene Strebe und mit Gewebeband umwickelte Griffe hinterlassen."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-zither",
+      "category": "objects",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Concert Zither",
+        "de": "Gebrauchte Konzertzither"
+      },
+      "heightM": 1.114,
+      "widthM": 0.8,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "case-closed",
+        "carried",
+        "played"
+      ],
+      "clips": [
+        "carry",
+        "pluck"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A second-hand 34-string concert zither of the Salzburg form, 560 x 300 mm, with its ring plectrum in a leathercloth-covered plywood case 0.66 x 0.36 x 0.11 m, shown open on a zither table with a spruce resonance top 0.80 x 0.50 m and 0.68 m high: the lacquer of the soundboard is worn through under the right wrist and along the front edge, the first frets are grooved, the table carries the marks of the feet and the case corners are scuffed. The case closes and is carried by its handle; the zither is played seated on the table with thumb strokes of the ring plectrum.",
+        "de": "Eine gebrauchte 34-saitige Konzertzither der Salzburger Form, 560 x 300 mm, mit ihrem Zitherring in einem kunstlederbezogenen Sperrholzkoffer von 0,66 x 0,36 x 0,11 m, offen gezeigt auf einem Zithertisch mit Resonanzplatte aus Fichte von 0,80 x 0,50 m und 0,68 m Höhe: der Lack der Decke ist unter dem rechten Handgelenk und an der Vorderkante durchgescheuert, die ersten Bünde sind eingespielt, der Tisch trägt die Spuren der Füße, die Kofferecken sind abgestoßen. Der Koffer wird geschlossen und am Griff getragen; die Zither wird im Sitzen auf dem Tisch mit Daumenanschlägen des Zitherrings gespielt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-balcony-railing",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Wrought-Iron Balcony Railing",
+        "de": "Gebrauchtes schmiedeeisernes Balkongeländer"
+      },
+      "heightM": 1.135,
+      "widthM": 2.4,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-rail-load"
+      ],
+      "clips": [
+        "lift",
+        "lean-on-rail"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A riveted wrought-iron balcony railing panel of about 1895, 2.40 m long and 1.00 m high, 84 kg: moulded handrail iron on a top rail, a frieze of twenty rings, nine square balusters with twenty C-scrolls bound by collars, and four wall lugs cut off at dismantling with remains of their lead setting. It leans on a timber A-rest on two bearers, is carried by two, and is reinstalled between posts under a rail load of 0.5 kN/m.",
+        "de": "Ein genietetes schmiedeeisernes Balkongeländerfeld um 1895, 2,40 m lang und 1,00 m hoch, 84 kg: Handleisteneisen auf einem Obergurt, ein Fries aus zwanzig Ringen, neun Vierkantstäbe mit zwanzig C-Schnörkeln in Bunden und vier beim Ausbau abgetrennte Maueranker mit Resten ihres Bleivergusses. Es lehnt an einem hölzernen Anlehnbock auf zwei Unterleghölzern, wird zu zweit getragen und zwischen Pfosten unter einer Holmlast von 0,5 kN/m wieder eingebaut."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-box-window",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Box Window",
+        "de": "Gebrauchtes Kastenfenster"
+      },
+      "heightM": 1.913,
+      "widthM": 1.26,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-inner-open",
+        "reinstalled-open",
+        "reinstalled-wind-pressure",
+        "reinstalled-wind-suction"
+      ],
+      "clips": [
+        "lift",
+        "airing",
+        "wind-gust"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A dismantled Gründerzeit box window of 1.10 x 1.80 m and 23 cm depth: an outer and an inner pine frame joined by lining boards, each with a pair of side-hung casements below a fixed transom and two transom lights above it, single glazing of 3 mm sheet glass in putty, espagnolette bolts with lever handles on the active casements, 70 kg, standing on two wedges and leaning 5 degrees in the A-frame rack of a component exchange. Its use shows in the white linseed oil paint peeling in flakes, one missing pane in an outer casement and one cracked pane in an inner one, the lost drip moulding of one outer casement, and the four wall lugs with mortar crust, one of them sawn off, by which the box is bedded again in a wall, casements opening into the room.",
+        "de": "Ein ausgebautes Kastenfenster der Gründerzeit von 1,10 x 1,80 m und 23 cm Tiefe: ein äußerer und ein innerer Kiefernrahmen, durch Futterbretter verbunden, jeder mit einem Paar Drehflügel unter einem festen Kämpfer und zwei Oberlichtern darüber, Einfachverglasung aus 3 mm Fensterglas in Kitt, Baskülverschlüsse mit Hebelgriffen an den Gehflügeln, 70 kg, auf zwei Keilen stehend und mit 5 Grad Neigung in den A-Bock einer Bauteilbörse gelehnt. Sein Gebrauch zeigt sich an der in Schuppen abblätternden weißen Leinölfarbe, einer fehlenden Scheibe in einem Außenflügel und einer gesprungenen in einem Innenflügel, dem verlorenen Wetterschenkel eines Außenflügels und den vier Bankeisen mit Mörtelkruste, eines davon abgesägt, mit denen der Kasten wieder in eine Wand eingemörtelt wird, die Flügel in den Raum öffnend."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-cast-iron-bathtub",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Cast-Iron Bathtub",
+        "de": "Gebrauchte Gusseisenbadewanne"
+      },
+      "heightM": 0.615,
+      "widthM": 2.35,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "filled",
+        "bathing"
+      ],
+      "clips": [
+        "lift",
+        "set-up",
+        "bath"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A freestanding roll-top bath of enamelled grey cast iron from about 1910, 1.70 x 0.75 m, 0.47 m deep with a 7 mm wall, a slipper slope at the head end, brass waste and overflow and four ball-and-claw feet, 157 kg. The enamel is chipped on the roll, the cream paint of the outside flakes over rust. In the yard it lies upside down on two squared bearers with its unbolted feet in a slatted crate; four carriers lift it by the roll, and reinstalled it stands 0.62 m high on its feet, filled with 160 l of water at 38 degC.",
+        "de": "Eine freistehende Rollrandwanne aus emailliertem Grauguss von etwa 1910, 1,70 x 0,75 m, 0,47 m tief mit 7 mm Wand, flacher Schräge am Kopfende, Messing-Ablauf und -Überlauf und vier Klauenfüßen, 157 kg. Das Email ist am Wulst abgeplatzt, die cremefarbene Farbe der Außenseite blättert über Rost. Im Hof liegt sie kopfüber auf zwei Kanthölzern, ihre abgeschraubten Füße in einer Lattenkiste; vier Träger heben sie am Wulst, und wieder eingebaut steht sie 0,62 m hoch auf ihren Füßen, gefüllt mit 160 l Wasser von 38 degC."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-cast-iron-radiator",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Cast-Iron Radiator",
+        "de": "Gebrauchter Gussheizkörper"
+      },
+      "heightM": 1.046,
+      "widthM": 1.2,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-operating"
+      ],
+      "clips": [
+        "lift",
+        "heat-up"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A dismantled sectional cast-iron column radiator as a component exchange offers it: fifteen three-column sections at 60 mm pitch, 900 mm long, 180 mm deep and 900 mm high on the four cast feet of its two end sections, about 123 kg, with its brass angle valve and handwheel at the top hub, the return union at the bottom hub of the other end, two sawn-off pipe stubs, many chipped coats of cream paint and one section that was replaced later. It stands on a Euro pallet under one lashing strap with a ratchet, with the pine sill board of its niche lying on the deck behind it, is lifted with the pallet on fork tines, and stands reinstalled on its feet under that window sill, filled and cold or heating at 70/55 °C with about 1.2 kW.",
+        "de": "Ein ausgebauter Gliederheizkörper aus Gusseisen, wie eine Bauteilbörse ihn anbietet: fünfzehn dreisäulige Glieder im Abstand von 60 mm, 900 mm lang, 180 mm tief und 900 mm hoch auf den vier angegossenen Füßen seiner zwei Endglieder, etwa 123 kg, mit Messing-Eckventil und Handrad an der oberen Nabe, der Rücklaufverschraubung an der unteren Nabe des anderen Endes, zwei abgesägten Rohrstummeln, vielen abgeplatzten Schichten cremefarbener Ölfarbe und einem später ersetzten Glied. Er steht unter einem Zurrgurt mit Ratsche auf einer Europalette, das Kiefern-Fensterbrett seiner Nische liegt hinter ihm auf dem Deck, er wird mit der Palette auf Gabelzinken gehoben und steht wieder eingebaut auf seinen Füßen unter diesem Fensterbrett, gefüllt und kalt oder mit 70/55 °C und etwa 1,2 kW in Betrieb."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-cast-iron-stove",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Cast-Iron Stove",
+        "de": "Gebrauchter Gusseisenofen"
+      },
+      "heightM": 1.306,
+      "widthM": 1.216,
+      "powerW": 8600,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-cold"
+      ],
+      "clips": [
+        "lift",
+        "heat-up"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A cylindrical cast-iron room stove of about 1930, 1.10 m high to its top plate and 0.36 m across the body: four paw feet, an ash pit with ash door and draught rosette, a fire chamber lined with fireclay behind a curved fire door, an upper body under a cornice, a top plate with a lifting lid and a 118 mm flue collar at the rear. It was taken out of a flat: a film of rust lies over the old stove black, a crust of furnace cement still rings the collar, the latch of the fire door is a later bolt. In the hall of the component exchange it stands strapped upright on a pallet on its hearth plate of sheet steel, with its loose 120 mm flue elbow in front of it (190 kg in all, the stove 148 kg); a forklift lifts the pallet, and the stove is reinstalled on the hearth plate, cold and firing at 6 kW.",
+        "de": "Ein zylindrischer gusseiserner Zimmerofen um 1930, 1,10 m hoch bis zur Deckplatte und 0,36 m im Durchmesser: vier Tatzenfüße, ein Aschenraum mit Aschentür und Luftrosette, ein mit Schamotte ausgekleideter Feuerraum hinter einer gewölbten Feuertür, ein Oberteil unter einem Gesims, eine Deckplatte mit abnehmbarem Deckel und hinten ein 118-mm-Rauchrohrstutzen. Er wurde aus einer Wohnung ausgebaut: ein Rostfilm liegt über der alten Ofenschwärze, eine Kruste Ofenkitt umgibt noch den Stutzen, der Riegel der Feuertür ist eine spätere Schraube. In der Halle der Bauteilbörse steht er aufrecht auf einer Palette verzurrt, auf seinem Ofenblech, sein loser 120-mm-Rauchrohrbogen davor (zusammen 190 kg, der Ofen 148 kg); ein Stapler hebt die Palette, und der Ofen wird auf dem Ofenblech wieder aufgestellt, kalt und mit 6 kW befeuert."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-facade-element",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Aluminium Facade Element",
+        "de": "Gebrauchtes Aluminium-Fassadenelement"
+      },
+      "heightM": 3.668,
+      "widthM": 1.37,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-wind-pressure",
+        "reinstalled-wind-suction"
+      ],
+      "clips": [
+        "lift",
+        "wind-gust",
+        "sun-passing"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A dismantled unitised curtain-wall element of 1.35 x 3.50 m and 150 mm frame depth, 165 kg: thermally broken aluminium half mullions and transoms 40 mm wide, an insulating glass vision pane 6-16-6 above a 60 mm middle transom and a spandrel panel of coated aluminium sheet, mineral wool and steel tray below it, standing upright on timber pads in a steel transport stillage and leaning 4 degrees against its rubber-lined posts. Its use shows in the old hook brackets at the mullion heads, loose gasket remnants, sealant residue, blind fixing holes, the scratched and dented spandrel sheet and the lifting holes by which a spreader lifts it to be hung on new floor slabs under wind.",
+        "de": "Ein ausgebautes Elementfassaden-Element von 1,35 x 3,50 m und 150 mm Rahmentiefe, 165 kg: thermisch getrennte Aluminium-Halbpfosten und -Riegel mit 40 mm Breite, eine Isolierglas-Sichtscheibe 6-16-6 über einem 60-mm-Mittelriegel und darunter ein Brüstungsfeld aus beschichtetem Aluminiumblech, Mineralwolle und Stahlwanne, aufrecht auf Kantholzunterlagen in einem Stahl-Transportgestell stehend und um 4 Grad an dessen gummibelegte Pfosten gelehnt. Sein Gebrauch zeigt sich an den alten Einhängekonsolen an den Pfostenköpfen, losen Dichtungsresten, Dichtstoffresten, Befestigungslöchern eines Sonnenschutzes, dem zerkratzten und verbeulten Brüstungsblech und den Hebebohrungen, an denen eine Traverse es anhebt, um es unter Wind an neue Geschossdecken zu hängen."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-fire-door",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Steel Fire Door",
+        "de": "Gebrauchte Stahl-Feuerschutztür"
+      },
+      "heightM": 2.25,
+      "widthM": 1.2,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-open"
+      ],
+      "clips": [
+        "lift",
+        "swing-and-self-close"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A dismantled single-leaf T30 steel fire door for a structural opening of 1.0 x 2.0 m, 72.6 kg as a set and 111.7 kg with its pallet: a corner frame of 2 mm sheet with mortar of the old backfill in its back, a rebated 54 mm leaf of two 1 mm skins around a mineral wool core on two hinges, an overhead closer with scissor arm, a fire-door lever set and the approval plate in the rebate, the grey-white coating scratched and rusty along the bottom edge; stored upright on an exchange pallet in a timber transport frame, carried out by two fitters, reinstalled, swinging and closing by itself.",
+        "de": "Eine ausgebaute einflügelige T30-Stahl-Feuerschutztür für eine Wandöffnung von 1,0 x 2,0 m, 72,6 kg als Element und 111,7 kg mit ihrer Palette: eine Eckzarge aus 2 mm Blech mit Mörtel der alten Hinterfüllung im Rücken, ein gefälztes 54-mm-Türblatt aus zwei 1-mm-Deckblechen um eine Mineralwolleinlage an zwei Bändern, ein Obentürschließer mit Scherengestänge, eine Feuerschutz-Drückergarnitur und das Kennzeichnungsschild im Falz, die grauweiße Beschichtung verkratzt und an der Unterkante rostig; aufrecht auf einer Tauschpalette in einem hölzernen Transportgestell gelagert, von zwei Monteuren herausgetragen, wieder eingebaut, schwingend und selbst schließend."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-glazing-rack",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Insulating Glass on an A-Frame",
+        "de": "Gebrauchtes Isolierglas auf dem Glasbock"
+      },
+      "heightM": 2.156,
+      "widthM": 3.26,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-wind-pressure",
+        "reinstalled-wind-suction"
+      ],
+      "clips": [
+        "lift",
+        "wind-gust",
+        "sun-passing"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Ten reclaimed double insulating glass units 1.2 x 2.0 m (4/16/4, air filled, uncoated, about 50 kg each) standing on edge at 5 degrees on both sides of a steel A-frame glass rack with rubber faces: five strapped on the back, four strapped on the front, the tenth leaning loose in front of them with remnants of its old silicone joint, the dirt line of the old rebate, a label trace and a scratch. Its new softwood frame lies ready on the ground in front of the rack. The unit is lifted off by a four-pad vacuum lifter, then set plumb on two setting blocks in the frame stood up in its opening and loaded by wind; 652 kg in all.",
+        "de": "Zehn gebrauchte Zweischeiben-Isoliergläser 1,2 x 2,0 m (4/16/4, luftgefüllt, unbeschichtet, je etwa 50 kg) hochkant mit 5 Grad Neigung auf beiden Seiten eines stählernen Glasbocks mit Gummiauflagen: fünf verzurrt auf der Rückseite, vier verzurrt auf der Vorderseite, das zehnte lose davor angelehnt mit Resten seiner alten Silikonfuge, der Schmutzlinie des alten Falzes, einer Etikettenspur und einem Kratzer. Sein neuer Rahmen aus Nadelholz liegt vor dem Bock am Boden bereit. Die Einheit wird vom Vakuumheber mit vier Saugtellern abgehoben, dann lotrecht auf zwei Klötzen in den in seiner Öffnung aufgestellten Rahmen gesetzt und vom Wind belastet; insgesamt 652 kg."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-panel-door",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Panel Door",
+        "de": "Gebrauchte Kassettentür"
+      },
+      "heightM": 2.17,
+      "widthM": 1.2,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-open"
+      ],
+      "clips": [
+        "lift",
+        "swing-open-and-shut"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A dismantled softwood four-panel door of about 1910, kept with its own frame: a rebated pine leaf of 885 x 2010 x 40 mm with stiles, rails, muntins and four fielded panels on three lift-off hinges, a mortise lock with a drooping brass lever on long plates, a lining of 24 x 140 mm boards with both architraves, 42.2 kg as a set and 68.2 kg with its rack; the oil paint flaked in five places and scuffed along the bottom rail, one architrave foot sawn off, plaster of the old wall on the lining back; stored leaning in a door rack, carried out by two people, reinstalled in a wall opening and swinging open.",
+        "de": "Eine ausgebaute Vierfüllungstür aus Nadelholz von etwa 1910, mit ihrer eigenen Zarge erhalten: ein gefälztes Kiefernblatt von 885 x 2010 x 40 mm mit Längs-, Quer- und Mittelfriesen und vier abgeplatteten Füllungen an drei Aufsatzbändern, ein Einsteckschloss mit hängendem Messingdrücker auf Langschildern, ein Futter aus Brettern 24 x 140 mm mit beiden Bekleidungen, 42,2 kg als Element und 68,2 kg mit ihrem Ständer; die Ölfarbe an fünf Stellen abgeplatzt und entlang des unteren Querfrieses abgestoßen, ein Bekleidungsfuß abgesägt, Putz der alten Wand auf dem Futterrücken; in einem Türenständer angelehnt gelagert, von zwei Personen herausgetragen, in eine Wandöffnung wieder eingebaut und aufschwingend."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-pv-module-pallet",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Photovoltaic Module Pallet",
+        "de": "Palette gebrauchter Photovoltaikmodule"
+      },
+      "heightM": 1.185,
+      "widthM": 1.7,
+      "powerW": 6250,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-snow",
+        "reinstalled-wind"
+      ],
+      "clips": [
+        "lift",
+        "sun-pass"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Twenty-five reclaimed framed 60-cell photovoltaic modules 1.65 x 0.99 m, 250 Wp each: twenty-four lie flat frame on frame between edge protectors, strapped to a one-way pallet, the twenty-fifth lies loose on top, glass down, showing its yellowed backsheet, junction box and cables under two mounting rails with four folded legs. Lifted on fork tines, and the top module set up again at 30° on those legs in the yard, generating in the sun and carrying snow and wind.",
+        "de": "Fünfundzwanzig gebrauchte gerahmte 60-Zellen-Photovoltaikmodule 1,65 x 0,99 m mit je 250 Wp: vierundzwanzig liegen flach Rahmen auf Rahmen zwischen Kantenschutzwinkeln, auf eine Einwegpalette gebunden, das fünfundzwanzigste liegt lose obenauf, Glas nach unten, und zeigt vergilbte Rückseitenfolie, Anschlussdose und Kabel unter zwei Montageschienen mit vier eingeklappten Beinen. Auf Gabelzinken gehoben, das oberste Modul mit 30° auf diesen Beinen im Hof wieder aufgestellt, in der Sonne Strom erzeugend und unter Schnee und Wind."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-raised-floor-panels",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Raised Floor Panels",
+        "de": "Gebrauchte Doppelbodenplatten"
+      },
+      "heightM": 1.0649,
+      "widthM": 1.2,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-point-load"
+      ],
+      "clips": [
+        "lift",
+        "load-crossing"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Twenty reclaimed raised access floor panels 600 x 600 x 38 mm (chipboard core in a galvanised steel tray, worn carpet tile, two with cable grommet holes) strapped on battens on a EUR pallet beside a board crate of twelve adjustable steel pedestals; lifted on fork tines, and six of them reinstalled as a 3 x 2 field on the pedestals under a moving point load of 3 kN.",
+        "de": "Zwanzig gebrauchte Doppelbodenplatten 600 x 600 x 38 mm (Spanplattenkern in verzinkter Stahlwanne, abgetretene Teppichfliese, zwei mit Kabelauslass) umreift auf Kanthölzern auf einer EUR-Palette neben einer Bretterkiste mit zwölf höhenverstellbaren Stahlstützen; auf Gabelzinken gehoben, sechs davon als Feld 3 x 2 auf den Stützen unter einer wandernden Einzellast von 3 kN wieder eingebaut."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-roof-window",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Roof Window",
+        "de": "Gebrauchtes Dachfenster"
+      },
+      "heightM": 1.325,
+      "widthM": 0.8,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-open"
+      ],
+      "clips": [
+        "lift",
+        "open-close",
+        "wind-gust"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A centre-pivot roof window 78 x 118 cm of lacquered pine with grey aluminium covers and insulating glass 4-16-4, taken out of a roof: the four mounting brackets are still screwed to the jambs, two cut remnants of the flashing hang on its sides, the hood is dented at one end and the control bar is worn bright. Its 29 kg stand on a pallet and lean against a nailed timber rest, are carried off by two people and are set again into a 40 degree roof, closed under wind and pivoted open.",
+        "de": "Ein Schwingfenster 78 x 118 cm aus lackierter Kiefer mit grauen Aluminiumabdeckungen und Isolierglas 4-16-4, aus einem Dach ausgebaut: die vier Montagewinkel sind noch an den Rahmenschenkeln verschraubt, zwei abgeschnittene Reste des Eindeckrahmens hängen an seinen Seiten, die Haube ist an einem Ende eingedrückt und die Griffleiste blank gegriffen. Seine 29 kg stehen auf einer Palette und lehnen an einem genagelten Lehnbock, werden von zwei Personen weggetragen und wieder in ein 40 Grad geneigtes Dach gesetzt, geschlossen unter Wind und aufgeschwungen."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-slate-crate",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Roof Slates in a Crate",
+        "de": "Gebrauchter Dachschiefer in der Kiste"
+      },
+      "heightM": 0.589,
+      "widthM": 0.8,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-wind",
+        "reinstalled-maintenance"
+      ],
+      "clips": [
+        "lift",
+        "maintenance-walk"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "760 reclaimed roof slates 30 x 20 cm, 5 mm thick, each with two nail holes and weathered edges, standing on their long edge in two tiers of two rows in a slatted crate on a EUR pallet, with five old sarking boards on edge between the rows; lifted on fork tines, and fifteen of them nailed again as a rectangular double-lap patch of five courses at 100 mm gauge on the sarking boards under snow, wind suction and a moving maintenance load.",
+        "de": "760 gebrauchte Dachschiefer 30 x 20 cm, 5 mm dick, jeder mit zwei Nagellöchern und abgewitterten Kanten, hochkant auf der Langkante in zwei Lagen zu zwei Reihen in einer Lattenkiste auf einer EUR-Palette, mit fünf alten Schalbrettern hochkant zwischen den Reihen; auf Gabelzinken gehoben, und fünfzehn davon wieder als Rechteck-Doppeldeckung aus fünf Gebinden mit 100 mm Gebindehöhe auf die Schalbretter genagelt, unter Schnee, Windsog und einer wandernden Wartungslast."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-steel-window",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Industrial Steel Window",
+        "de": "Gebrauchtes Industriestahlfenster"
+      },
+      "heightM": 2.654,
+      "widthM": 2.18,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-vent-open",
+        "reinstalled-wind-pressure",
+        "reinstalled-wind-suction"
+      ],
+      "clips": [
+        "lift",
+        "vent-cycle",
+        "wind-gust"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A dismantled factory window of 2.00 x 2.50 m: a frame of rolled angles L 40 x 40 x 5 and glazing bars T 35 that divide it into 4 x 5 panes of 4 mm sheet glass, with a centre-pivot vent of 2 x 2 panes in the middle, 121 kg, standing on two squared-timber bearers and leaning 5 degrees in the L-shaped window rack of a component exchange. Its use shows in the putty that has partly fallen out, one empty bay and one cracked pane, the rust film under remnants of paint, and the six wall lugs with mortar crust, one of them flame-cut, by which it is bedded again in a masonry opening.",
+        "de": "Ein ausgebautes Fabrikfenster von 2,00 x 2,50 m: ein Rahmen aus Walzwinkeln L 40 x 40 x 5 und Sprossen T 35, die es in 4 x 5 Scheiben aus 4 mm Fensterglas teilen, mit einem Schwingflügel aus 2 x 2 Scheiben in der Mitte, 121 kg, auf zwei Kanthölzern stehend und mit 5 Grad Neigung in den L-förmigen Fensterbock einer Bauteilbörse gelehnt. Sein Gebrauch zeigt sich am teilweise ausgebrochenen Kitt, einem leeren Feld und einer gesprungenen Scheibe, dem Rostfilm unter Farbresten und den sechs Mauerpratzen mit Mörtelkruste, eine davon abgebrannt, mit denen es wieder in eine Maueröffnung eingemörtelt wird."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-stone-cladding-slabs",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Stone Cladding Slabs",
+        "de": "Gebrauchte Natursteinplatten"
+      },
+      "heightM": 0.84,
+      "widthM": 0.9,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-wind-suction",
+        "reinstalled-wind-pressure"
+      ],
+      "clips": [
+        "lift",
+        "wind-gust",
+        "sun-passing"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Ten dismantled travertine facade slabs of 900 x 600 x 30 mm stand on their long edges in a timber A-rack of a component exchange, leaning 8 degrees on both sides with softwood laths between them; the outermost, 38.6 kg, is the offered one. Its use shows in the soiled face with the clean ghost and the four drill holes of a removed sign, in the chipped corner and in the four anchor slots sawn into its long edges, by which it is hung again on two load-bearing and two restraint anchors under wind.",
+        "de": "Zehn ausgebaute Travertin-Fassadenplatten von 900 x 600 x 30 mm stehen auf ihren Längskanten in einem Holz-A-Bock einer Bauteilbörse, beidseits 8 Grad geneigt mit Nadelholzleisten dazwischen; die äußerste, 38.6 kg, ist die angebotene. Ihr Gebrauch zeigt sich an der verschmutzten Sichtfläche mit dem sauberen Schatten und den vier Bohrlöchern eines entfernten Schilds, an der abgeplatzten Ecke und an den vier in ihre Längskanten gesägten Ankerschlitzen, an denen sie auf zwei Trag- und zwei Halteankern unter Wind wieder aufgehängt wird."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-washbasin",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Washbasin with Pedestal",
+        "de": "Gebrauchtes Waschbecken mit Säule"
+      },
+      "heightM": 0.814,
+      "widthM": 0.8,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-cold"
+      ],
+      "clips": [
+        "lift",
+        "run-hot-water"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A dismantled pedestal washbasin of white vitreous china as a component exchange offers it: the basin 600 mm wide and 480 mm deep with a 50 mm rolled rim, a tap ledge with two soap recesses and an oval bowl 470 x 310 mm, its two chromium-plated pillar taps G 1/2 at 200 mm centres and its G 1 1/4 waste with plug and chain still fitted, the 670 mm pedestal and the unscrewed bottle trap beside it. The glaze is crazed, a lime streak runs from the hot tap to the waste, old sealant sticks to the wall edge and the pedestal foot is chipped. The basin stands rim up on two 60 x 80 mm battens on a half pallet 800 x 600 mm, the pedestal upright between two chocks; 43 kg in all. Poses: stored, the basin lifted off by two people, and reinstalled on its pedestal with the rim at 850 mm, cold or with hot water running.",
+        "de": "Ein ausgebautes Säulenwaschbecken aus weißer Sanitärkeramik, wie eine Bauteilbörse es anbietet: das Becken 600 mm breit und 480 mm tief mit 50 mm Wulstrand, Armaturenbank mit zwei Seifenmulden und ovaler Mulde 470 x 310 mm, die zwei verchromten Standventile G 1/2 im Abstand von 200 mm und das Ablaufventil G 1 1/4 mit Stopfen und Kette noch montiert, die 670 mm hohe Säule und der abgeschraubte Flaschensiphon daneben. Die Glasur ist haarrissig, eine Kalkspur läuft vom Warmwasserhahn zum Ablauf, am Wandrand klebt alter Dichtstoff, und der Säulenfuß ist abgeplatzt. Das Becken steht mit dem Rand nach oben auf zwei Kanthölzern 60 x 80 mm auf einer Halbpalette 800 x 600 mm, die Säule aufrecht zwischen zwei Keilen; zusammen 43 kg. Posen: gelagert, das Becken von zwei Personen abgehoben, und wieder eingebaut auf seiner Säule mit dem Rand auf 850 mm, kalt oder mit laufendem Warmwasser."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-window-shutters",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Window Shutters",
+        "de": "Gebrauchte Fensterläden"
+      },
+      "heightM": 0.162,
+      "widthM": 1.5,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-closed"
+      ],
+      "clips": [
+        "lift",
+        "closing"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A pair of louvred pine shutters, 55 x 150 cm each, from a dismantled house, as a component exchange stores them: lying on two bearers with spacer battens between the leaves, strap hinges and storm hooks still screwed on, the two shutter dogs laid in between, green oil paint flaking, one slat missing and one replaced; carried one leaf at a time and hung again on pintles beside a window, where they swing shut.",
+        "de": "Ein Paar Jalousieläden aus Kiefer, je 55 x 150 cm, aus einem rückgebauten Haus, wie eine Bauteilbörse sie lagert: liegend auf zwei Lagerhölzern mit Stapelleisten zwischen den Läden, Langbänder und Sturmhaken noch angeschraubt, die zwei Ladenhalter dazwischengelegt, grüne Ölfarbe abblätternd, eine Lamelle fehlend und eine ersetzt; einzeln getragen und wieder auf Kloben neben ein Fenster gehängt, wo sie zuschwenken."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "reclaimed-zinc-gutter-bundle",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Reclaimed Zinc Gutter Bundle",
+        "de": "Gebrauchtes Zinkrinnenbündel"
+      },
+      "heightM": 0.248,
+      "widthM": 3,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-rain"
+      ],
+      "clips": [
+        "lift",
+        "cloudburst"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Five reclaimed half-round gutters of titanium zinc, nominal size 333, 3 m long, with a blue-grey patina and the solder of their old joints: four nested bead on bead with two DN 100 downpipes and tied twice with wire, the fifth with its soldered stop end and four fascia brackets beside them on two squared timbers; carried by two people, and the fifth gutter reinstalled at the eaves on its brackets, full of rainwater in a cloudburst.",
+        "de": "Fünf gebrauchte halbrunde Dachrinnen aus Titanzink, Nenngröße 333, 3 m lang, mit blaugrauer Patina und dem Lot ihrer alten Stöße: vier Wulst auf Wulst geschachtelt mit zwei Fallrohren DN 100 und zweimal mit Draht gebunden, die fünfte mit angelötetem Rinnenboden und vier Stirnbretthaltern daneben auf zwei Kanthölzern; von zwei Personen getragen, und die fünfte Rinne an der Traufe in ihren Haltern wiedereingebaut, bei Starkregen voll Regenwasser."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-active-chilled-beam",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Active Chilled Beam",
+        "de": "Gebrauchter aktiver Kühlbalken"
+      },
+      "heightM": 1.114922,
+      "widthM": 0.71377,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "stored-closed",
+        "lifted",
+        "reinstalled",
+        "reinstalled-off",
+        "serviced"
+      ],
+      "clips": [
+        "lift",
+        "open-for-cleaning",
+        "cooling-start"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Two dismantled active chilled beams of an office ceiling as a component exchange offers them: each a white coated sheet-steel casing of 3.0 x 0.6 x 0.21 m with a primary-air plenum and two rows of induction nozzles, a horizontal cooling coil of copper tubes in aluminium fins, a DN 125 primary-air spigot and two capped 15 mm chilled-water stubs at one end, and a perforated front plate with six discharge slots. They lie face up, stacked on two softwood bearers with foam blocks between them; the front plate of the upper beam is hinged open to its stop at 100 degrees and shows the coil with a hand-sized patch of flattened fins. The M8 suspension rods are cut off 50 mm above the four side brackets of each beam, dust streaks follow the discharge slots, a remnant of aluminium tape sticks to each spigot and the type plates are blank. Drained, 52 kg each, 108 kg with bearers and foam. Poses: stored with the plate open or closed, the upper beam lifted by its brackets, both reinstalled below a slab with the faces at 2.7 m, inducing room air and blowing 18.3 degC mixed air along the ceiling, switched off, and opened for cleaning.",
+        "de": "Zwei ausgebaute aktive Kühlbalken einer Bürodecke, wie eine Bauteilbörse sie anbietet: jeder ein weiß beschichtetes Stahlblechgehäuse 3,0 x 0,6 x 0,21 m mit Primärluftkasten und zwei Reihen Induktionsdüsen, einem liegenden Kühlregister aus Kupferrohren in Aluminiumlamellen, einem Primärluftstutzen DN 125 und zwei verschlossenen Kaltwasserstutzen 15 mm an einem Ende und einer gelochten Frontplatte mit sechs Ausblasschlitzen. Sie liegen mit der Sichtseite nach oben auf zwei Nadelholz-Kanthölzern gestapelt, dazwischen Schaumstoffklötze; die Frontplatte des oberen Balkens ist bis zum Anschlag bei 100 Grad aufgeklappt und zeigt das Register mit einer handgroßen Stelle flachgedrückter Lamellen. Die Gewindestangen M8 sind 50 mm über den vier seitlichen Haltern jedes Balkens abgeschnitten, Schmutzfahnen folgen den Ausblasschlitzen, an jedem Stutzen klebt ein Rest Aluminiumband, die Typenschilder sind leer. Entleert, je 52 kg, mit Kanthölzern und Schaumstoff 108 kg. Posen: gelagert mit offener oder geschlossener Platte, der obere Balken an seinen Haltern gehoben, beide unter einer Decke wieder eingebaut mit den Sichtflächen auf 2,7 m, Raumluft induzierend und 18.3 °C warme Mischluft an der Decke entlang ausblasend, abgeschaltet und zur Reinigung geöffnet."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-air-cooled-chiller",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Air-Cooled Scroll Chiller",
+        "de": "Gebrauchter luftgekühlter Scroll-Kaltwassersatz"
+      },
+      "heightM": 1.84,
+      "widthM": 2.1,
+      "powerW": 18200,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-off"
+      ],
+      "clips": [
+        "lift",
+        "staging"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A used packaged air-cooled scroll chiller of about 50 kW cooling capacity as an HVAC reuse dealer offers it: 2.0 m long, 1.0 m wide and 1.7 m high on its two base rails, with a faded powder-coated casing, two condenser coils set as a V behind wire guards under a deck with two 0.74 m axial fans. The end service panel is taken off and lies under the unit, so the open bay shows the two scroll compressors and the insulated plate evaporator. The refrigerant is recovered, the two chilled-water stubs DN 50 are capped, the supply cable is cut at the casing, and a patch of fins on the right coil is dented. The four spring isolators are still bolted under the rails; the unit stands on two squared-timber bearers. Lifted by a crane through the four lifting holes of the rails, and reinstalled on its spring isolators it cools water from 12 to 7 C and throws about 67 kW of heat upwards with 5.2 m3/s of air.",
+        "de": "Ein gebrauchter luftgekühlter Scroll-Kaltwassersatz mit etwa 50 kW Kälteleistung, wie ihn ein Händler für gebrauchte Haustechnik anbietet: 2,0 m lang, 1,0 m breit und 1,7 m hoch auf seinen zwei Grundrahmenholmen, mit verblasstem pulverbeschichtetem Gehäuse, zwei als V gestellten Verflüssigerregistern hinter Drahtschutzgittern unter einem Deck mit zwei Axialventilatoren von 0,74 m. Die stirnseitige Wartungsklappe ist abgenommen und liegt unter dem Gerät, das offene Fach zeigt die zwei Scrollverdichter und den gedämmten Plattenverdampfer. Das Kältemittel ist abgesaugt, die zwei Kaltwasserstutzen DN 50 sind verschlossen, das Zuleitungskabel ist am Gehäuse abgeschnitten, und ein Feld Lamellen am rechten Register ist eingedrückt. Die vier Federisolatoren sind noch unter den Holmen verschraubt; das Gerät steht auf zwei Kanthölzern. Mit dem Kran an den vier Anschlaglöchern der Holme gehoben und auf seinen Federisolatoren wieder aufgestellt, kühlt es Wasser von 12 auf 7 C und wirft etwa 67 kW Wärme mit 5,2 m3/s Luft nach oben ab."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-air-handling-unit",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Modular Air Handling Unit",
+        "de": "Gebrauchtes modulares Lüftungsgerät"
+      },
+      "heightM": 1.2,
+      "widthM": 2.8600000000000003,
+      "powerW": 2610,
+      "poses": [
+        "stored",
+        "doors-open",
+        "lifted",
+        "reinstalled",
+        "reinstalled-off"
+      ],
+      "clips": [
+        "lift",
+        "open-doors",
+        "fan-start"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Two dismantled sections of a modular central air handling unit for 5000 m3/h as a reuse dealer offers them: a bag filter section 0.9 m long and a plug-fan section 1.5 m long, together 2.4 x 1.0 x 1.0 m, each a frame of 50 mm aluminium profiles with 50 mm sandwich panels of sheet steel and mineral wool on a galvanised base frame, each with one hinged inspection door with two lever handles. Inside hang four dust-laden bag filters and stands a 500 mm free-running impeller with its 2.2 kW motor on a pedestal. The flexible connectors were sawn off and left a ragged fabric stub on each flange, the panel beside the fan door carries a horizontal dent, the type plate is gone and left its ghost with two rivet holes, the motor cable is cut below the isolator, gasket remnants stick to the joint face and the base frame is scratched by forks. The sections stand 0.3 m apart on four squared timbers, 117 kg and 223 kg; a hand stacker with its forks under the fan section lifts them, and reinstalled they are coupled and extract 5000 m3/h of room air.",
+        "de": "Zwei ausgebaute Teile eines modularen Zentrallüftungsgeräts für 5000 m3/h, wie ein Gebrauchtteilehändler sie anbietet: ein Taschenfilterteil von 0,9 m und ein Ventilatorteil mit freilaufendem Rad von 1,5 m Länge, zusammen 2,4 x 1,0 x 1,0 m, jeder ein Rahmen aus 50 mm Aluminiumprofilen mit 50 mm Sandwichpaneelen aus Stahlblech und Mineralwolle auf einem verzinkten Grundrahmen, jeder mit einer Revisionstür an Scharnieren mit zwei Hebelgriffen. Innen hängen vier staubbeladene Taschenfilter und steht ein freilaufendes Laufrad von 500 mm mit seinem 2,2 kW Motor auf einer Konsole. Die elastischen Stutzen wurden abgesägt und hinterließen an jedem Flansch einen ausgefransten Stoffstumpf, das Paneel neben der Ventilatortür trägt eine waagrechte Delle, das Typenschild fehlt und hinterließ seinen Schatten mit zwei Nietlöchern, das Motorkabel ist unter dem Reparaturschalter gekappt, an der Trennfläche kleben Dichtungsreste und der Grundrahmen ist von Gabelzinken zerkratzt. Die Teile stehen mit 0,3 m Abstand auf vier Kanthölzern, 117 kg und 223 kg; ein Hochhubwagen mit der Gabel unter dem Ventilatorteil hebt sie, und wieder eingebaut sind sie gekuppelt und fördern 5000 m3/h Abluft."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-ceiling-cassette-fan-coil",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Ceiling Cassette Fan Coil",
+        "de": "Gebrauchter Kassetten-Klimakonvektor"
+      },
+      "heightM": 0.4775,
+      "widthM": 2.3,
+      "powerW": 90,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-off",
+        "filter-service"
+      ],
+      "clips": [
+        "lift",
+        "louvre-swing",
+        "start-cooling"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Four-way chilled-water ceiling cassette of the 840 mm class as a reuse dealer stores it: the galvanised chassis 840 x 840 x 290 mm drained and upside down on a foam sheet on a EUR pallet, the two copper coil stubs cut and crimped flat, the yellowed 950 mm grille panel laid face up on two foam strips beside it. Reinstalled it hangs on four threaded rods in a ceiling and cools with four air jets whose louvres swing.",
+        "de": "Vierseitig ausblasende Kaltwasser-Deckenkassette der 840-mm-Klasse, wie ein Bauteilhändler sie lagert: das verzinkte Gehäuse 840 x 840 x 290 mm entleert und kopfüber auf einer Schaumstoffplatte auf einer Europalette, die zwei kupfernen Registerstutzen abgetrennt und flach verpresst, die vergilbte 950-mm-Blende mit der Sichtseite nach oben auf zwei Schaumstoffstreifen daneben. Wieder eingebaut hängt sie an vier Gewindestangen in einer Decke und kühlt mit vier Luftstrahlen, deren Lamellen schwenken."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-chain-post-fence",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Chain Post Fence",
+        "de": "Gebrauchte Kettenabsperrung"
+      },
+      "heightM": 1.409,
+      "widthM": 5.4,
+      "powerW": 0,
+      "poses": [
+        "in-service",
+        "in-use",
+        "maintenance"
+      ],
+      "clips": [
+        "maintenance",
+        "chain-swinging"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A low post-and-chain barrier along a lawn edge as it stands after decades in a municipal park: four hollow cast-iron posts of the historic type, 0.90 m above ground with round plinth, tapered shaft and ball finial, at 1.70 m centres in concrete point footings 30 x 30 x 50 cm, joined by three long-link chains of 25 links of 10 mm round steel hooked into forged eyes at 0.70 m. Post 2 leans 2 degrees and the end post 3.5 degrees inwards, so the chains sag 0.27, 0.15 and 0.31 m; chain 2 is a galvanised replacement, the first post has lost its ball, the paint flakes over rust. In service, with a child sitting on a chain, with the end post re-set plumb by the depot, and with the chain swinging out.",
+        "de": "Eine niedrige Pfosten-Ketten-Absperrung an einer Rasenkante, wie sie nach Jahrzehnten in einem städtischen Park steht: vier hohle Gusseisenpfosten historischer Bauart, 0,90 m über dem Boden mit rundem Sockel, verjüngtem Schaft und Kugelaufsatz, im Achsabstand 1,70 m in Beton-Punktfundamenten 30 x 30 x 50 cm, verbunden durch drei langgliedrige Ketten aus je 25 Gliedern Rundstahl 10 mm, eingehängt in geschmiedete Ösen auf 0,70 m. Pfosten 2 neigt sich um 2 Grad und der Endpfosten um 3,5 Grad nach innen, die Ketten hängen deshalb 0,27, 0,15 und 0,31 m durch; Kette 2 ist ein verzinkter Ersatz, der erste Pfosten hat seine Kugel verloren, der Anstrich blättert über Rost ab. Im Betrieb, mit einem Kind auf einer Kette, mit vom Bauhof neu ins Lot gesetztem Endpfosten und mit ausschwingender Kette."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-control-cabinet",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Building Automation Control Cabinet",
+        "de": "Gebrauchter MSR-Schaltschrank"
+      },
+      "heightM": 2.104,
+      "widthM": 0.6,
+      "powerW": 400,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-open",
+        "reinstalled-off"
+      ],
+      "clips": [
+        "lift",
+        "open-door"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A dismantled floor-standing building automation control cabinet of 800 x 300 x 1800 mm on a 100 mm plinth, 132 kg, as a reuse dealer offers it: light grey sheet steel with scuffs, the door with touch panel, three indicator lamps, isolator and the ghosts and rivet holes of removed labels, the field cables cut above the roof glands, inside DIN rails with switchgear, a 400 VA control transformer, three automation stations, input/output modules and terminal rows; it stands between two chocks on a half pallet, is lifted by its four roof eyebolts and, reinstalled and energised, gives off about 100 W; its door swings open to 110 degrees.",
+        "de": "Ein ausgebauter MSR-Standschaltschrank der Gebäudeautomation von 800 x 300 x 1800 mm auf 100 mm Sockel, 132 kg, wie ihn ein Wiederverwendungshändler anbietet: lichtgraues Stahlblech mit Schrammen, die Tür mit Touchpanel, drei Leuchtmeldern, Hauptschalter sowie den Schatten und Nietlöchern entfernter Schilder, die Feldkabel über den Dachverschraubungen abgeschnitten, innen Tragschienen mit Schaltgeräten, einem 400-VA-Steuertransformator, drei Automationsstationen, Ein-/Ausgangsmodulen und Klemmenreihen; er steht zwischen zwei Keilen auf einer Halbpalette, wird an seinen vier Ringschrauben gehoben und gibt wieder eingebaut und unter Spannung rund 100 W ab; seine Tür schwingt bis 110 Grad auf."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-cooling-tower",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Open Cooling Tower",
+        "de": "Gebrauchter offener Kühlturm"
+      },
+      "heightM": 2.21,
+      "widthM": 2.63,
+      "powerW": 1390,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-off"
+      ],
+      "clips": [
+        "lift",
+        "start-up",
+        "run"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A used open induced-draught cooling tower of about 115 kW, square 1.30 x 1.30 m and 2.40 m high with its fan ring mounted, 384 kg dry: a faded GRP casing on a galvanised skid frame, a cold water basin, four louvre faces crusted with limescale, a corrugated film fill, a spray header and a drift eliminator. It is stored drained on two squared bearers with the fan ring unbolted and set down beside it, the pipe stubs cut and capped; reinstalled it runs with circulating water and a wet plume.",
+        "de": "Ein gebrauchter offener saugbelüfteter Kühlturm mit etwa 115 kW, quadratisch 1,30 x 1,30 m und mit aufgesetztem Lüfterring 2,40 m hoch, 384 kg trocken: ein ausgeblichenes GFK-Gehäuse auf einem verzinkten Kufenrahmen, eine Kaltwasserwanne, vier mit Kalk verkrustete Lamellenseiten, ein gewellter Folienfüllkörper, ein Sprührohr und ein Tropfenabscheider. Er lagert entleert auf zwei Kanthölzern, der Lüfterring ist abgeschraubt und daneben abgestellt, die Rohrstutzen sind abgeschnitten und verschlossen; wieder eingebaut läuft er mit umlaufendem Wasser und einem Schwaden."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-dhw-cylinder",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Hot Water Storage Cylinder",
+        "de": "Gebrauchter Trinkwasserspeicher"
+      },
+      "heightM": 1.894,
+      "widthM": 1.75,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "unstrapped",
+        "tipped",
+        "lifted",
+        "reinstalled",
+        "reinstalled-cold"
+      ],
+      "clips": [
+        "lift",
+        "charge"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A used enamelled 300 l hot water cylinder, 0.60 m across and 1.75 m tall, 120 kg: foam jacket under a yellowed, scratched sheet casing, four capped connections with lime runs, a dial thermometer and an inspection flange that stands open, its lid swung aside on one bolt, limescale in the bore and the spent magnesium anode lying beside it. It stands strapped upright on a Euro pallet with a hand truck waiting behind it, is tipped onto the truck and rolled off, and works again charged and stratified at 60 degC.",
+        "de": "Ein gebrauchter emaillierter Trinkwasserspeicher mit 300 l, 0,60 m Durchmesser und 1,75 m Höhe, 120 kg: Schaummantel unter einem vergilbten, verkratzten Blechmantel, vier verkappte Anschlüsse mit Kalkläufern, ein Zeigerthermometer und ein Revisionsflansch, der offen steht, sein Deckel an einer Schraube weggeschwenkt, Kalk in der Öffnung und die verbrauchte Magnesiumanode daneben. Er steht aufrecht verzurrt auf einer Europalette, dahinter eine Sackkarre, wird auf sie gekippt und weggerollt und arbeitet wieder geladen und geschichtet bei 60 °C."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-dry-cooler",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Flat-Bed Dry Cooler",
+        "de": "Gebrauchter Tisch-Rückkühler"
+      },
+      "heightM": 1.2,
+      "widthM": 2.6,
+      "powerW": 1400,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-idle"
+      ],
+      "clips": [
+        "lift",
+        "fan-start"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A used flat-bed dry cooler for 60 kW, 2.6 m long, 1.1 m wide and 1.1 m tall, 291 kg: a horizontal copper-aluminium coil in a chalked grey sheet casing on four legs, two EC axial fans of 630 mm under guard grilles on the deck, two copper headers with blanked DN 50 flanges at one end. Hail has combed fins flat in patches, the fan cable is cut. It stands drained on two squared bearers, hangs on four slings and works again on a flat roof, where water-glycol cools from 40 to 35 degC and warm air rises from both fans.",
+        "de": "Ein gebrauchter Tisch-Rückkühler für 60 kW, 2,6 m lang, 1,1 m breit und 1,1 m hoch, 291 kg: ein liegendes Kupfer-Aluminium-Register in einem gekreideten grauen Blechgehäuse auf vier Füßen, zwei EC-Axialventilatoren von 630 mm unter Schutzgittern auf dem Deck, zwei Kupfersammler mit blindgeflanschten Anschlüssen DN 50 an einem Ende. Hagel hat Lamellen stellenweise umgelegt, das Ventilatorkabel ist abgeschnitten. Er steht entleert auf zwei Kanthölzern, hängt an vier Schlingen und arbeitet wieder auf einem Flachdach, wo Wasser-Glykol von 40 auf 35 °C abkühlt und über beiden Ventilatoren Warmluft aufsteigt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-fire-dampers",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Fire Dampers",
+        "de": "Gebrauchte Brandschutzklappen"
+      },
+      "heightM": 1.15,
+      "widthM": 1.2,
+      "powerW": 21,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-closed"
+      ],
+      "clips": [
+        "lift",
+        "blade-closing"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Three dismantled rectangular fire dampers of a ventilation plant as a component exchange offers them: galvanised sheet-steel casings for a 400 x 300 mm duct, 500 mm long, with a 30 mm flange frame at each end, a 40 mm calcium-silicate blade on a horizontal axle, a spring-return actuator and a thermal release with a 72 degC fusible link on the right side. Without voltage the springs hold all three blades closed. Mortar remnants of the old wall openings stick to the casings, the actuator cables are cut, the front flanges keep remnants of sealing tape. Two dampers stand on a used pallet with one fork-damaged block, the third on two spacer battens above them. Beside the pallet stands a section of solid wall, 1.00 x 1.15 m of 200 mm aerated-concrete blocks, with a mortared opening for the damper that goes back into service. 21 kg each, 86 kg with pallet and battens, 135 kg the wall section; 7 W per actuator.",
+        "de": "Drei ausgebaute rechteckige Brandschutzklappen einer Lüftungsanlage, wie eine Bauteilbörse sie anbietet: Gehäuse aus verzinktem Stahlblech für einen Kanal 400 x 300 mm, 500 mm lang, mit einem 30 mm Flanschrahmen an jedem Ende, einem 40 mm dicken Klappenblatt aus Kalziumsilikat auf waagrechter Achse, einem Federrücklaufantrieb und einer thermischen Auslösung mit 72 °C Schmelzlot auf der rechten Seite. Ohne Spannung halten die Federn alle drei Klappenblätter geschlossen. An den Gehäusen haften Mörtelreste der alten Wandöffnungen, die Antriebskabel sind abgeschnitten, an den vorderen Flanschen kleben Dichtbandreste. Zwei Klappen stehen auf einer gebrauchten Palette mit einem vom Stapler beschädigten Klotz, die dritte auf zwei Abstandslatten darüber. Neben der Palette steht ein Stück Massivwand, 1,00 x 1,15 m aus 200 mm Porenbetonsteinen, mit einer vermörtelten Öffnung für die Klappe, die wieder in Betrieb geht. Je 21 kg, mit Palette und Latten 86 kg, das Wandstück 135 kg; 7 W je Antrieb."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-gasketed-plate-exchanger",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Gasketed Plate Heat Exchanger",
+        "de": "Gebrauchter geschraubter Plattenwärmeübertrager"
+      },
+      "heightM": 1.1,
+      "widthM": 0.9,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "opened",
+        "lifted",
+        "reinstalled",
+        "reinstalled-cold"
+      ],
+      "clips": [
+        "lift",
+        "open-pack",
+        "warm-up"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A used gasketed plate heat exchanger of 250 kW, 0.48 m wide, 1.00 m tall and 0.90 m long, 345 kg: a blue painted frame plate with four blanked DN 65 ports, forty stainless herringbone plates on a carrying bar, a pressure plate and six M24 tie bolts that stand far out behind the short pack. It stands drained on two squared bearers, is opened for cleaning by rolling the pressure plate back, hangs on two slings and works again with a 75/50 degC primary and a 40/60 degC secondary side.",
+        "de": "Ein gebrauchter geschraubter Plattenwärmeübertrager mit 250 kW, 0,48 m breit, 1,00 m hoch und 0,90 m lang, 345 kg: eine blau lackierte Gestellplatte mit vier blindgeflanschten Anschlüssen DN 65, vierzig Fischgrätplatten aus Edelstahl an einer Tragstange, eine Druckplatte und sechs Spannschrauben M24, die weit hinter dem kurzen Paket überstehen. Er steht entleert auf zwei Kanthölzern, wird zum Reinigen durch Zurückrollen der Druckplatte geöffnet, hängt an zwei Schlingen und arbeitet wieder mit einer Primärseite 75/50 °C und einer Sekundärseite 40/60 °C."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-hall-unit-heater",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Hall Unit Heater",
+        "de": "Gebrauchter Hallen-Lufterhitzer"
+      },
+      "heightM": 0.864,
+      "widthM": 0.8,
+      "powerW": 180,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-off"
+      ],
+      "clips": [
+        "lift",
+        "louvre-sweep"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A used wall-mounted unit heater of a production hall as an HVAC reuse dealer offers it: a hammer-finish sheet-steel casing 0.62 m wide, 0.62 m high and 0.35 m deep, soot-stained around the outlet, with a two-row copper-aluminium heating coil of 25 kW at 80/60 C, six hand-adjustable aluminium louvres in front (one hangs loose) and a 0.45 m axial fan with its motor in a wire guard at the back. The water is drained, the two one-inch stubs are cut and closed with red caps, the motor cable is cut below the terminal box. The heater still hangs in its swivel yoke of 40 mm hollow sections with the drilled column plate and stands on two battens on a Euro pallet. Lifted by a two-leg sling at the upper yoke arm, and reinstalled 3 m up on a hall column it blows 3600 m3/h of air warmed from 15 C to about 36 C down into the hall; the louvres set the throw.",
+        "de": "Ein gebrauchter Wand-Lufterhitzer einer Produktionshalle, wie ihn ein Händler für gebrauchte Haustechnik anbietet: ein Stahlblechgehäuse mit Hammerschlaglack, 0,62 m breit, 0,62 m hoch und 0,35 m tief, um den Ausblas verrußt, mit einem zweireihigen Kupfer-Aluminium-Heizregister von 25 kW bei 80/60 C, sechs von Hand verstellbaren Aluminiumlamellen vorne (eine hängt lose) und einem Axialventilator von 0,45 m mit Motor im Drahtschutzkorb hinten. Das Wasser ist abgelassen, die zwei Ein-Zoll-Stutzen sind abgetrennt und mit roten Kappen verschlossen, das Motorkabel ist unter dem Klemmenkasten abgeschnitten. Der Lufterhitzer hängt noch in seiner Schwenkkonsole aus 40-mm-Hohlprofilen mit der gebohrten Stützenplatte und steht auf zwei Kanthölzern auf einer Europalette. Am oberen Konsolarm mit einem zweisträngigen Gehänge gehoben und in 3 m Höhe wieder an einer Hallenstütze montiert, bläst er 3600 m3/h von 15 C auf etwa 36 C erwärmte Luft schräg nach unten in die Halle; die Lamellen stellen die Wurfrichtung ein."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-motorised-valve-crate",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Motorised Valves in a Crate",
+        "de": "Gebrauchte Motorregelventile in der Kiste"
+      },
+      "heightM": 0.5785,
+      "widthM": 1.2,
+      "powerW": 2.5,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-closed",
+        "reinstalled-open"
+      ],
+      "clips": [
+        "lift",
+        "stem-stroke"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Ten used motorised control valves in a slatted timber crate on a EUR pallet, 1.20 x 0.80 x 0.58 m, 114 kg: eight threaded three-way mixing valves DN 25 to DN 50 and two flanged two-way valves DN 50 stand upright in wood wool, each with its linear actuator, hand lever, hemp remnants on the threads and a cut signal cable; three insulated pipe offcuts lie beside them. One DN 32 valve is held in two hands and is reinstalled between the offcuts, mixing 70 degC flow and 40 degC return water over a stem stroke of 15 mm.",
+        "de": "Zehn gebrauchte Motorregelventile in einer Lattenkiste aus Holz auf einer Europalette, 1,20 x 0,80 x 0,58 m, 114 kg: acht Dreiwege-Mischventile DN 25 bis DN 50 mit Außengewinde und zwei Flansch-Durchgangsventile DN 50 stehen aufrecht in Holzwolle, jedes mit linearem Stellantrieb, Handhebel, Hanfresten an den Gewinden und gekapptem Signalkabel; drei gedämmte Rohrstücke liegen daneben. Ein Ventil DN 32 wird in zwei Händen gehalten und zwischen den Rohrstücken wieder eingebaut, wo es über einen Spindelhub von 15 mm Vorlaufwasser mit 70 °C und Rücklaufwasser mit 40 °C mischt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-mvhr-wall-unit",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Residential Heat Recovery Unit",
+        "de": "Gebrauchtes Wohnraumlüftungsgerät"
+      },
+      "heightM": 1.264,
+      "widthM": 1.2,
+      "powerW": 170,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-off"
+      ],
+      "clips": [
+        "lift",
+        "filter-change"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A dismantled wall-hung residential ventilation unit with heat recovery as a reuse dealer offers it: a white powder-coated casing 750 mm wide, 850 mm high and 550 mm deep for up to 250 m3/h, with a counterflow plate exchanger in an expanded-polypropylene body, two EC fans and four DN 160 spigots on top that still carry the sawn-off duct stubs of the old installation. It stands on two bearers on a Euro pallet with its front open: the removed cover leans against its back, the grey, dust-laden extract-air filter is pulled half out of the fascia, the condensate trap is drained and its hose cut, the wall rail hangs in the back. Reinstalled on its rail it runs at 150 m3/h and returns 90 % of the extract-air heat.",
+        "de": "Ein ausgebautes wandhängendes Wohnraumlüftungsgerät mit Wärmerückgewinnung, wie ein Händler für gebrauchte Haustechnik es anbietet: ein weiß pulverbeschichtetes Gehäuse, 750 mm breit, 850 mm hoch und 550 mm tief, für bis zu 250 m3/h, mit einem Gegenstrom-Plattenwärmeübertrager in einem Körper aus expandiertem Polypropylen, zwei EC-Ventilatoren und vier Stutzen DN 160 oben, auf denen noch die abgesägten Rohrstücke der alten Anlage stecken. Es steht mit offener Front auf zwei Kanthölzern auf einer Europalette: die abgenommene Abdeckung lehnt an seiner Rückseite, der graue, staubbeladene Abluftfilter ist halb aus der Blende gezogen, der Kondensatsiphon ist entleert und sein Schlauch abgeschnitten, die Wandschiene hängt in der Rückseite. An seiner Schiene wieder eingebaut läuft es mit 150 m3/h und gewinnt 90 % der Abluftwärme zurück."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-park-pavilion",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Park Pavilion",
+        "de": "Gebrauchter Parkpavillon"
+      },
+      "heightM": 4.50251,
+      "widthM": 4.9,
+      "powerW": 0,
+      "poses": [
+        "in-service",
+        "maintenance",
+        "in-use",
+        "winter-snow"
+      ],
+      "clips": [
+        "roof-inspection",
+        "shower-shelter"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "An octagonal park pavilion of solid larch, 4.0 m across the wall plates and 4.9 m across the eaves, 4.5 m to the tip of its finial: eight posts 14/14 cm on galvanised shoes on a concrete plinth, wall plates with sixteen knee braces, a 35 degree roof of hip and common rafters on a king post, boarded and covered with three layers of larch shingles under a zinc cap, and benches with a balustrade on seven sides. After some twenty-five years the shingles are silver-grey, moss sits on the north sides, a patch of fresh shingles shines on the south-west, initials are carved into the posts and the plinth is worn at the entrance; the depot lifts the cap for the roof inspection, visitors sit out a shower.",
+        "de": "Ein achteckiger Parkpavillon aus massiver Lärche, 4,0 m über die Rähme und 4,9 m über die Traufen, 4,5 m bis zur Spitze: acht Pfosten 14/14 cm auf verzinkten Pfostenschuhen auf einer Betonplatte, Rähme mit sechzehn Kopfbändern, ein 35 Grad steiles Dach aus Grat- und Mittelsparren am Kaiserstiel, geschalt und dreilagig mit Lärchenschindeln gedeckt unter einer Zinkhaube, dazu Bänke mit Brüstung an sieben Seiten. Nach etwa fünfundzwanzig Jahren sind die Schindeln silbergrau, auf den Nordseiten sitzt Moos, im Südwesten leuchtet ein Flicken frischer Schindeln, in die Pfosten sind Initialen geritzt und die Platte ist am Eingang abgelaufen; der Bauhof hebt zur Dachkontrolle die Haube ab, Besucher warten einen Schauer ab."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-pergola",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Park Pergola",
+        "de": "Gebrauchte Pergola"
+      },
+      "heightM": 2.905,
+      "widthM": 4.155,
+      "powerW": 0,
+      "poses": [
+        "in-service",
+        "maintenance",
+        "in-use",
+        "winter-snow"
+      ],
+      "clips": [
+        "rafter-lift-out",
+        "shade-afternoon"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [
+        "used-pergola-true-extent"
+      ],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A municipal larch pergola of 4.0 x 3.0 m as it stands after some eighteen years over a gravel sitting area of a city park: six posts 120 x 120 mm on hot-dip galvanised U-shaped post shoes that keep the end grain 108 mm above the ground, two beams 80 x 160 mm with eight pegged knee braces and nine cogged rafters 60 x 120 mm at 0.47 m, 2.55 m high. The timber is silver-grey and checked, the foot of the front left corner post has brown rot behind its shoe straps, the middle rafter was replaced in fresh larch, and a climbing rose tied to the front right corner post has spread over a quarter of the rafters. The pergola is passive (0 W); its story is the shade and the sun-heated grey timber.",
+        "de": "Eine kommunale Lärchenpergola von 4,0 x 3,0 m, wie sie nach etwa achtzehn Jahren über einem Kiesplatz im Stadtpark steht: sechs Pfosten 120 x 120 mm auf feuerverzinkten U-Pfostenschuhen, die das Hirnholz 108 mm über dem Boden halten, zwei Pfetten 80 x 160 mm mit acht verdübelten Kopfbändern und neun aufgekämmte Sparren 60 x 120 mm im Abstand von 0,47 m, 2,55 m hoch. Das Holz ist silbergrau und rissig, der Fuß des vorderen linken Eckpfostens hat Braunfäule hinter den Laschen seines Schuhs, der mittlere Sparren wurde in frischer Lärche ersetzt, und eine am vorderen rechten Eckpfosten aufgebundene Kletterrose hat sich über ein Viertel der Sparren gelegt. Die Pergola ist passiv (0 W); ihr Thema sind der Schatten und das sonnenerwärmte graue Holz."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-picket-playground-fence",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Playground Fence with Gate",
+        "de": "Gebrauchter Spielplatzzaun mit Tor"
+      },
+      "heightM": 1.85,
+      "widthM": 6.57,
+      "powerW": 0,
+      "poses": [
+        "in-service",
+        "maintenance",
+        "in-use",
+        "design-rail-load"
+      ],
+      "clips": [
+        "maintenance",
+        "gate-swing"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A timber picket fence around a municipal playground after many summers: two prefabricated fields 2.50 m long and 1.00 m high of round-headed pine pickets on two rails between 90 mm posts, and a gate 1.00 m wide that swings outwards and closes by its spring hinges. The pickets are silver-grey, checked and green with algae at the feet, one is replaced in fresh wood, one is chipped at the head, one hangs askew, the gate is scuffed by feet, and rust runs from the galvanised fittings; the posts stand on H-anchors in concrete point footings.",
+        "de": "Ein Lattenzaun aus Holz um einen kommunalen Spielplatz nach vielen Sommern: zwei vorgefertigte Felder von 2,50 m Länge und 1,00 m Höhe aus Kiefernlatten mit Rundkopf auf zwei Riegeln zwischen 90-mm-Pfosten und ein 1,00 m breites Tor, das nach außen aufschwingt und durch seine Federbänder schließt. Die Latten sind silbergrau, rissig und an den Füßen grün veralgt, eine ist in frischem Holz ersetzt, eine am Kopf abgesplittert, eine hängt schief, das Tor ist von Füßen abgestoßen, und von den verzinkten Beschlägen laufen Rostfahnen; die Pfosten stehen auf H-Ankern in Betonpunktfundamenten."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-pram-gate-barrier",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Park Entrance Barrier",
+        "de": "Gebrauchte Umlaufsperre"
+      },
+      "heightM": 1.5,
+      "widthM": 3.2,
+      "powerW": 0,
+      "poses": [
+        "in-service",
+        "maintenance",
+        "in-use",
+        "rail-load"
+      ],
+      "clips": [
+        "lift-out",
+        "cyclist-passing",
+        "rail-load-check"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "An offset entrance barrier (Umlaufsperre) of the municipal catalogue type across a 3 m water-bound park path: two removable bows of 60.3 mm steel tube, each 1.5 m long and 1.0 m high with a 42.4 mm knee rail, white powder-coated with red reflective bands, standing 1.5 m apart without overlap in ground sleeves in concrete point foundations, 18.2 kg each. Years of bicycles, prams and trailers squeezing through scuffed the coat to the zinc at the two free ends, rusted the feet, wore the sleeves loose, bent one knee rail 25 mm and trod a 25 mm line into the surfacing that snakes round the bows and bares the foundation collars; the depot unlocks one bow and lays it on the verge to let its vehicles through.",
+        "de": "Eine Umlaufsperre vom Typ der kommunalen Kataloge quer über einem 3 m breiten wassergebundenen Parkweg: zwei herausnehmbare Bügel aus 60,3-mm-Stahlrohr, jeder 1,5 m lang und 1,0 m hoch mit 42,4-mm-Knieholm, weiß pulverbeschichtet mit roten Reflexbändern, 1,5 m auseinander und ohne Überlappung in Bodenhülsen in Betonpunktfundamenten stehend, je 18.2 kg. Jahre sich durchzwängender Fahrräder, Kinderwagen und Anhänger haben die Beschichtung an den zwei freien Enden bis aufs Zink abgescheuert, die Füße rosten lassen, die Hülsen ausgeschlagen, einen Knieholm um 25 mm verbogen und eine 25 mm tiefe Spur in die Decke getreten, die sich um die Bügel schlängelt und die Fundamentkragen freilegt; der Bauhof schließt einen Bügel auf und legt ihn auf das Bankett, um seine Fahrzeuge durchzulassen."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-rectangular-duct-stack",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Rectangular Duct Stack",
+        "de": "Gebrauchter Luftkanalstapel"
+      },
+      "heightM": 1.545,
+      "widthM": 1.5,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-off"
+      ],
+      "clips": [
+        "lift",
+        "fan-start"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Dismantled supply-air ductwork as a component exchange offers it: three straight sections of galvanised sheet steel, 600 x 300 mm and 1.5 m long, with cross-broken panels and 30 mm corner-flange frames, stacked on a Euro pallet; on top lie a flat 90 degree bend with three guide vanes and a reducer from 600 to 400 mm. The stack rests on the channel rails of its two trapeze hangers, whose threaded rods were cut 0.45 m above the rail and stand up beside it. Grey sealant remnants stick to the flange faces, the second section carries a riveted patch plate over an old branch opening, the middle guide vane is bent at its leading edge. 23 kg per section, 124 kg with pallet. Reinstalled, the two upper sections hang again as a 3 m run on their rails and rods and carry 3240 m3/h of supply air.",
+        "de": "Ausgebaute Zuluftkanäle, wie eine Bauteilbörse sie anbietet: drei gerade Kanalstücke aus verzinktem Stahlblech, 600 x 300 mm und 1,5 m lang, mit kreuzgekanteten Blechen und 30 mm Eckwinkel-Flanschrahmen, auf einer Europalette gestapelt; obenauf liegen ein flacher 90-Grad-Bogen mit drei Leitblechen und ein Übergang von 600 auf 400 mm. Der Stapel ruht auf den Montageschienen seiner zwei Trapezabhängungen, deren Gewindestangen 0,45 m über der Schiene abgetrennt wurden und neben ihm hochstehen. An den Flanschflächen kleben graue Dichtmassenreste, das zweite Stück trägt ein aufgenietetes Flickblech über einem alten Abzweig, das mittlere Leitblech ist an seiner Vorderkante verbogen. 23 kg je Kanalstück, 124 kg mit Palette. Wieder eingebaut hängen die zwei oberen Stücke als 3 m langer Kanalzug an ihren Schienen und Stangen und führen 3240 m3/h Zuluft."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-refrigerant-cylinders",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Refrigerant Recovery Cylinders",
+        "de": "Gebrauchte Kältemittel-Recyclingflaschen"
+      },
+      "heightM": 0.852,
+      "widthM": 2.335,
+      "powerW": 370,
+      "poses": [
+        "stored",
+        "lifted",
+        "carried",
+        "connected",
+        "reinstalled"
+      ],
+      "clips": [
+        "lift",
+        "carry-to-scale",
+        "recovery"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Six used steel refrigerant recovery cylinders, three of 27.2 l (298 x 613 mm, 15.7 kg) and three of 12.5 l (228 x 516 mm, 8 kg), with welded valve guards, twin valves, scuffed grey paint, yellow shoulders and hydrostatic test stamps, chained in a galvanised cylinder pallet of 1.00 x 0.68 x 0.84 m; a recovery scale, two charging hoses and a portable recovery machine (370 W) belong to the lot (158 kg). One cylinder is carried by its guard and stands in use on the scale with both hoses run to the recovery machine.",
+        "de": "Sechs gebrauchte Kältemittel-Recyclingflaschen aus Stahl, drei mit 27,2 l (298 x 613 mm, 15,7 kg) und drei mit 12,5 l (228 x 516 mm, 8 kg), mit angeschweißten Schutzkragen, Doppelventilen, verschrammtem grauem Lack, gelben Schultern und Stempeln der Wasserdruckprüfung, angekettet in einer verzinkten Flaschenpalette von 1,00 x 0,68 x 0,84 m; eine Kältemittelwaage, zwei Füllschläuche und ein tragbares Absauggerät (370 W) gehören dazu (158 kg). Eine Flasche wird am Schutzkragen getragen und steht im Einsatz auf der Waage, beide Schläuche zum Absauggerät geführt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-roof-exhaust-fan",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Roof Exhaust Fan",
+        "de": "Gebrauchter Dachventilator"
+      },
+      "heightM": 0.624,
+      "widthM": 1.78,
+      "powerW": 550,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-off"
+      ],
+      "clips": [
+        "lift",
+        "impeller-spin"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A dismantled horizontal-discharge roof fan of size 400 as a dealer in used ventilation plant offers it: a spun aluminium cowl of 750 mm over a galvanised base plate of 595 x 595 mm, between them the backward-curved impeller of 400 mm with seven blades behind a bird guard of hoops and wires, the motor under the cowl, an isolator switch on a bracket at the side; 0.48 m high, for about 3000 m3/h. The four screws that held it on the roof curb were cut with a grinder and still sit in the plate, the supply cable is cut off below the switch, the cowl is chalky with grease runs under its rim. The fan weighs 33 kg and stands on an 800 x 600 mm pallet, held by one steel strap over the cowl, with two lifting straps already laid under its base plate; a new insulated roof curb of 20 kg stands beside it; 66 kg in all. Poses: stored on the pallet, lifted off with the strap cut and sprung aside, and reinstalled on the roof curb, exhausting 22 degC air with or without the motor running.",
+        "de": "Ein ausgebauter horizontal ausblasender Dachventilator der Baugröße 400, wie ein Händler für gebrauchte Lüftungstechnik ihn anbietet: eine gedrückte Aluminiumhaube von 750 mm über einer verzinkten Grundplatte von 595 x 595 mm, dazwischen das rückwärts gekrümmte Laufrad von 400 mm mit sieben Schaufeln hinter einem Vogelschutzgitter aus Ringen und Stäben, der Motor unter der Haube, ein Reparaturschalter auf einer Konsole an der Seite; 0,48 m hoch, für etwa 3000 m3/h. Die vier Schrauben, die ihn auf dem Dachsockel hielten, wurden mit dem Trennschleifer abgetrennt und stecken noch in der Platte, das Zuleitungskabel ist unter dem Schalter abgeschnitten, die Haube ist kreidig mit Fettläufern unter ihrem Rand. Der Ventilator wiegt 33 kg und steht auf einer Palette 800 x 600 mm, gehalten von einem Stahlband über der Haube, zwei Hebebänder liegen schon unter seiner Grundplatte; daneben steht ein neuer gedämmter Dachsockel von 20 kg; zusammen 66 kg. Posen: auf der Palette gelagert, abgehoben mit durchtrenntem, aufgesprungenem Band und auf dem Dachsockel wieder eingebaut, wo er Abluft von 22 °C ausbläst, mit laufendem oder stehendem Motor."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-solar-collector-pallet",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Solar Thermal Collector Pallet",
+        "de": "Palette gebrauchter Solarkollektoren"
+      },
+      "heightM": 1.25,
+      "widthM": 0.86,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-dawn"
+      ],
+      "clips": [
+        "lift",
+        "sun-up"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Six used flat-plate solar thermal collectors of 2.05 x 1.15 x 0.09 m and 40 kg each, a selective absorber with copper risers behind 3.2 mm solar glass in an anodised aluminium frame, drained, their four 22 mm copper header stubs cut and closed with soldered caps. They stand on their long edge in a timber transport frame of squared softwood, four as a pack frame against frame and two loose with their mounting rails still clamped to the back; the front one has a fogged pane and a band of dirt along the lower glass edge. One collector is lifted out by two people, and two work again at 45 degrees on roof hooks, heating up to 65/50 degC in the sun.",
+        "de": "Sechs gebrauchte Flachkollektoren von 2,05 x 1,15 x 0,09 m und je 40 kg, ein selektiver Absorber mit Kupfer-Steigrohren hinter 3,2 mm Solarglas im eloxierten Aluminiumrahmen, entleert, die vier Kupfer-Sammlerstutzen von 22 mm abgeschnitten und mit gelöteten Kappen verschlossen. Sie stehen hochkant auf der Längskante in einem Transportgestell aus Nadelholz-Kanthölzern, vier als Paket Rahmen an Rahmen und zwei lose mit ihren noch hinten angeklemmten Montageschienen; der vorderste hat eine beschlagene Scheibe und einen Schmutzstreifen entlang der unteren Glaskante. Ein Kollektor wird von zwei Personen herausgehoben, und zwei arbeiten wieder unter 45 Grad auf Dachhaken und heizen sich in der Sonne auf 65/50 °C auf."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-spiral-duct-bundle",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Spiral Duct Bundle",
+        "de": "Gebrauchtes Wickelfalzrohrbündel"
+      },
+      "heightM": 1,
+      "widthM": 3.559,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-off"
+      ],
+      "clips": [
+        "lift",
+        "fan-start"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A dismantled lot of galvanised spiral ducts as a component exchange stores it: three DN 315, two DN 250 and one DN 160 of 3 m, strapped as a pyramid on two squared timbers between wedges, with a tee DN 250/160 and two sleeves still plugged into duct ends, remnants of sealing tape, a dented flank, a knocked end and blooms of white rust; beside it a DN 160 run with its 90 degree bend and two ring hangers on cut threaded rods. A hand winch truck stands with its tines under the pyramid, and two timber hanger frames lie beside it. 180 kg in all, 88 kg of it ducts. Poses: stored, lifted on the winch truck, and the run reinstalled on its ring hangers in the two upright frames with 290 m3/h of supply air at 30 degC flowing.",
+        "de": "Ein ausgebauter Posten verzinkter Wickelfalzrohre, wie ihn eine Bauteilbörse lagert: drei DN 315, zwei DN 250 und ein DN 160 von 3 m, als Pyramide umreift auf zwei Kanthölzern zwischen Keilen, mit einem T-Stück DN 250/160 und zwei Muffen, die noch in Rohrenden stecken, Dichtbandresten, einer verbeulten Flanke, einem eingedrückten Ende und Weißrostblüten; daneben ein Strang DN 160 mit seinem 90-Grad-Bogen und zwei Rohrschellen an abgetrennten Gewindestangen. Ein Handwindenstapler steht mit den Zinken unter der Pyramide, daneben liegen zwei Hängerahmen aus Holz. 180 kg insgesamt, davon 88 kg Rohre. Posen: gelagert, auf dem Windenstapler angehoben, und der Strang an seinen Rohrschellen in den zwei aufgerichteten Rahmen wiedereingebaut, durchströmt von 290 m3/h Zuluft mit 30 °C."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-split-outdoor-unit",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Split Air Conditioner Outdoor Unit",
+        "de": "Gebrauchtes Split-Außengerät"
+      },
+      "heightM": 0.65,
+      "widthM": 0.6,
+      "powerW": 1060,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-off"
+      ],
+      "clips": [
+        "lift",
+        "fan",
+        "start-up"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A used outdoor unit of a 3.5 kW split air conditioner, 0.80 m wide, 0.55 m tall and 0.29 m deep, 30 kg: a sun-bleached sheet-steel casing with one axial fan behind a wire guard, a finned coil round the back and the right side with flattened fins, and two capped flare valves at the left end. Its refrigerant is recovered. It stands with its two wall brackets and their cut anchors beside it on a small pallet, is carried by two people, and runs again on its brackets with a warm jet.",
+        "de": "Ein gebrauchtes Außengerät eines Split-Klimageräts mit 3,5 kW Kälteleistung, 0,80 m breit, 0,55 m hoch und 0,29 m tief, 30 kg: ein sonnengebleichtes Stahlblechgehäuse mit einem Axiallüfter hinter einem Drahtgitter, ein Lamellenregister um die Rückseite und die rechte Seite mit plattgedrückten Lamellen und zwei verschlossene Bördelventile am linken Ende. Das Kältemittel ist abgesaugt. Es steht mit seinen zwei Wandkonsolen und deren abgetrennten Ankern daneben auf einer kleinen Palette, wird von zwei Personen getragen und läuft wieder auf seinen Konsolen mit einem warmen Luftstrahl."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-splitter-silencer",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Splitter Silencer",
+        "de": "Gebrauchter Kulissenschalldämpfer"
+      },
+      "heightM": 0.95,
+      "widthM": 1.25,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "splitter-pulled",
+        "lifted",
+        "reinstalled",
+        "reinstalled-off"
+      ],
+      "clips": [
+        "lift",
+        "pull-splitter",
+        "fan-start"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A dismantled rectangular splitter silencer of a ventilation plant as a component exchange offers it: a galvanised sheet-steel casing for a 1000 x 800 mm duct, 1250 mm long, with a 30 mm corner-flange frame at each end, and in it four removable 200 mm splitters of mineral wool behind glass fleece and perforated sheet with chamfered noses, leaving three air gaps of 50 mm and two of 25 mm at the walls. Four lifting lugs stand on the top; the flanges keep remnants of the sealing tape, the side carries the painted flow arrow and a type plate, and behind the perforated sheet of the right splitter the fleece is torn near the outflow nose and the wool shows. Dusty, 148 kg, 159 kg with its two 100 x 100 mm softwood bearers. Poses: stored on the bearers, the right splitter pulled out by 0.75 m for inspection, lifted on a four-leg chain sling by its lugs, and reinstalled hanging at 2.7 m in a supply-air duct run, passing 4300 m3/h of 32 degC air.",
+        "de": "Ein ausgebauter rechteckiger Kulissenschalldämpfer einer Lüftungsanlage, wie eine Bauteilbörse ihn anbietet: ein Gehäuse aus verzinktem Stahlblech für einen Kanal 1000 x 800 mm, 1250 mm lang, mit einem 30 mm Eckenrahmen-Flansch an jedem Ende, und darin vier herausnehmbare 200 mm dicke Kulissen aus Mineralwolle hinter Glasvlies und Lochblech mit gefasten Nasen, zwischen denen drei Luftspalte von 50 mm und an den Wänden zwei von 25 mm bleiben. Auf dem Oberblech stehen vier Hebeösen; an den Flanschen kleben Dichtbandreste, die Seite trägt den aufgemalten Luftrichtungspfeil und ein Typenschild, und hinter dem Lochblech der rechten Kulisse ist das Vlies nahe der Austrittsnase gerissen, die Wolle liegt frei. Staubig, 148 kg, mit seinen zwei Nadelholz-Kanthölzern 100 x 100 mm 159 kg. Posen: auf den Kanthölzern gelagert, die rechte Kulisse zur Kontrolle 0,75 m herausgezogen, an einem vierstrangigen Kettengehänge an den Ösen gehoben und in 2,7 m Höhe in einem Zuluftkanal wieder aufgehängt, von 4300 m3/h Luft mit 32 °C durchströmt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-stainless-flue-sections",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Stainless Steel Flue Sections",
+        "de": "Gebrauchte Edelstahl-Schornsteinelemente"
+      },
+      "heightM": 0.854,
+      "widthM": 1.2,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "lifted",
+        "reinstalled",
+        "reinstalled-cold"
+      ],
+      "clips": [
+        "lift",
+        "install",
+        "firing"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A dismantled double-wall stainless system chimney DN 150/210 as an HVAC reuse dealer offers it: five 1.0 m pipes (6.3 kg each), a cleaning tee, a 45 degree bend, a rain cap, a wall console, two wall clamps and eight locking bands, brushed out and stacked in three yoke frames on a 1.2 x 1.0 m pallet, 79 kg together. The shells carry straw-to-blue heat tint beside every joint, the liners a soot film, and two pipes the grey ghost of a peeled type label. Poses: stored, lifted by the forklift, and reinstalled as a 6 m wall-mounted flue, cold or firing with a warm plume under the hood.",
+        "de": "Ein abgebauter doppelwandiger Edelstahl-Systemschornstein DN 150/210, wie ihn ein Händler für gebrauchte Haustechnik anbietet: fünf Rohre von 1,0 m (je 6.3 kg), ein Reinigungs-T-Stück, ein 45-Grad-Bogen, eine Regenhaube, eine Wandkonsole, zwei Wandhalter und acht Klemmbänder, ausgebürstet und in drei Jochrahmen auf einer Palette von 1,2 x 1,0 m gestapelt, zusammen 79 kg. Die Mäntel tragen neben jedem Stoß strohgelbe bis blaue Anlauffarben, die Innenrohre einen Rußfilm und zwei Rohre den grauen Rest eines abgezogenen Typenschilds. Posen: gelagert, vom Stapler angehoben und als 6 m hohe Außenwand-Abgasanlage wieder aufgebaut, kalt oder in Betrieb mit warmer Fahne unter der Haube."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "used-swirl-diffuser-crate",
+      "category": "components",
+      "styles": [
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
+      ],
+      "title": {
+        "en": "Used Swirl Diffusers in a Mesh Crate",
+        "de": "Gebrauchte Drallauslässe in der Gitterbox"
+      },
+      "heightM": 0.97,
+      "widthM": 1.24,
+      "powerW": 0,
+      "poses": [
+        "stored",
+        "taken-out",
+        "lifted",
+        "reinstalled",
+        "reinstalled-off"
+      ],
+      "clips": [
+        "lift",
+        "take-out",
+        "supply-start"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "transport",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Ten dismantled square ceiling swirl diffusers as a component exchange offers them, stacked in a steel mesh box pallet of 1240 x 835 x 970 mm (inside 1200 x 800 x 800 mm): white powder-coated face plates of 595 x 595 mm for a 600 mm ceiling grid with 24 radial slots and adjustable black plastic blades, each screwed to a low galvanised plenum box of 567 x 567 x 130 mm with a DN 200 spigot on top and four suspension lugs. Eight stand on edge in four rows, two lie face down on top; dust smudges ring the blade tips and lie on the plenum tops, one blade is missing, and on the left spigot sits a cut remnant of flexible duct whose flattened end hangs over the box edge. The two lying ones rest in a dismantled piece of the ceiling grid with two fields; the right one still has its four hanger rods, folded down along the lugs, and a loose piece of flexible duct in its plenum box. Each diffuser weighs 7.0 kg, the box 85 kg, together 158 kg. Poses: stored, one diffuser taken out by hand, the box lifted on forklift forks, and the top diffuser reinstalled flush in its piece of ceiling grid at 2.7 m on the raised hanger rods, blowing 360 m3/h of supply air 8 K cooler than the room as a swirl jet along the ceiling.",
+        "de": "Zehn ausgebaute quadratische Decken-Drallauslässe, wie eine Bauteilbörse sie anbietet, gestapelt in einer Gitterboxpalette aus Stahl von 1240 x 835 x 970 mm (innen 1200 x 800 x 800 mm): weiß pulverbeschichtete Frontplatten von 595 x 595 mm für ein 600 mm Deckenraster mit 24 radialen Schlitzen und verstellbaren schwarzen Kunststofflamellen, jede an einen niedrigen verzinkten Anschlusskasten von 567 x 567 x 130 mm mit Stutzen DN 200 oben und vier Aufhängelaschen geschraubt. Acht stehen hochkant in vier Reihen, zwei liegen mit der Frontplatte nach unten obenauf; Staubfahnen umgeben die Lamellenenden und liegen auf den Kastendeckeln, eine Lamelle fehlt, und am linken Stutzen sitzt ein abgeschnittener Rest Flexrohr, dessen plattgedrücktes Ende über die Kastenkante hängt. Die zwei liegenden ruhen in einem ausgebauten Stück Deckenraster mit zwei Feldern; der rechte hat noch seine vier Abhängestäbe, an den Laschen umgelegt, und ein loses Stück Flexrohr in seinem Anschlusskasten. Jeder Auslass wiegt 7.0 kg, die Box 85 kg, zusammen 158 kg. Posen: gelagert, ein Auslass von Hand herausgenommen, die Box auf Staplergabeln angehoben und der oberste Auslass in 2.7 m Höhe an den aufgerichteten Abhängestäben bündig in sein Stück Deckenraster wieder eingebaut, wo er 360 m3/h Zuluft, 8 K kühler als der Raum, als Drallstrahl an der Decke entlang ausbläst."
       },
       "completion": "authored"
     }

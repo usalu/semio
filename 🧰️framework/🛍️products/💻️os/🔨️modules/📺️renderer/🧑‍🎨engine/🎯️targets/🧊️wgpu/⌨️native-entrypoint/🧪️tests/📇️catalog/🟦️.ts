@@ -42,6 +42,13 @@ test("native publication and launch select the admitted variant and executable",
     nativeRuntimeDirectory: () => join(root, "runtime"),
     readNativeCallerAuthorityV1: () => ({original:{buildMode:corpus.renderer.mode}, repositoryRoot:root}),
     createRequestedIssuedResourceControlV1: (control: unknown) => control,
+    scriptCompilerAdmissionControlV1: () => publicationControl,
+    readPlaygroundSessionV1: async (workspace: string, _invocation: unknown, variant: string) => {
+      expect(workspace).toBe(root);
+      expect(variant).toBe(corpus.variant);
+      const projection = scopedProjection();
+      return { session: { variant, plugins: projection.entries.map((row: { pluginId: string; consumes: string[] }) => ({ pluginId: row.pluginId, consumes: row.consumes })) }, projection };
+    },
     withPlaygroundSessionV1: async (_workspace: string, _invocation: unknown, variant: string, body: Function) => {
       const projection = scopedProjection();
       const plugins = projection.entries.map((row: {pluginId:string}) => ({pluginId:row.pluginId}));

@@ -89,6 +89,11 @@ export function shellPerformsNaturalFileTransferV1(action: Pick<ShellInputAction
   return (target.app.actions ?? []).some(entry => entry.id === verb) || (target.app.windowKinds ?? []).some(kind => (kind.actions ?? []).some(entry => entry.id === verb));
 }
 
+/** 📇️ Whether a verb hands the whole document to the shell, which the command history then has to be told about. */
+export function isShellTransferVerbV1(verb: string): boolean {
+  return [EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID].includes(verb);
+}
+
 /** 🖼️ Identifies media exports owned by the shell input funnel. */
 export function isShellMediaExportV1(verb: string): boolean {
   return verb === EXPORT_MEDIA_FILE_ACTION_ID || verb === EXPORT_SNAPSHOT_FILE_ACTION_ID;

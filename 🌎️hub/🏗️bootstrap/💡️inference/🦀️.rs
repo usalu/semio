@@ -48,16 +48,51 @@ pub async fn acquire_gis_map_approval_ingress(state: &HubState, scope: DocumentS
     )
     .await
     .map_err(|_| InferenceRouteErrorV1::Unavailable)?;
-    let authority = Arc::new(HubGisMapApprovalIngressAuthorityV1 { scope, caller, _guards: guards });
+    let catalog = captured_inference_catalog_authority(state);
+    let authority = Arc::new(HubGisMapApprovalIngressAuthorityV1 { scope, caller, _guards: guards, catalog });
     revalidate_gis_map_approval_authority(state, &authority).await?;
     Ok(authority)
 }
 
+/// 🪪️ Retains the exact captured catalog for inference and shutdown recovery.
+pub fn captured_inference_catalog_authority(state: &HubState) -> Arc<dyn semio_hub_inference_runtime::InferenceCatalogAuthorityV1> {
+    Arc::new(HubInferenceCatalogAuthorityV1 { current: state.catalog_current.clone(), generation: state.catalog_generation().clone() })
+}
+
+struct HubInferenceCatalogAuthorityV1 {
+    current: semio_hub_state::HubCatalogCurrentV1,
+    generation: Arc<semio_hub_state::HubCatalogGenerationV1>,
+}
+
+impl semio_hub_inference_runtime::InferenceCatalogAuthorityV1 for HubInferenceCatalogAuthorityV1 {
+    fn matches_binding(&self, binding: &(dyn std::any::Any + Send + Sync)) -> bool {
+        self.generation.gis_map_binding.as_ref().is_some_and(|expected| {
+            let expected: &(dyn std::any::Any + Send + Sync) = expected.as_ref();
+            std::ptr::addr_eq(expected, binding) && expected.type_id() == binding.type_id()
+        })
+    }
+
+    fn retain<'a>(&'a self) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Box<dyn semio_hub_inference_runtime::InferenceCatalogLeaseV1>, InferenceRouteErrorV1>> + Send + 'a>> {
+        Box::pin(async move {
+            let lease = self.current.retain(&self.generation).await.ok_or(InferenceRouteErrorV1::Unavailable)?;
+            Ok(Box::new(lease) as Box<dyn semio_hub_inference_runtime::InferenceCatalogLeaseV1>)
+        })
+    }
+
+    fn try_retain(&self) -> Result<Box<dyn semio_hub_inference_runtime::InferenceCatalogLeaseV1>, InferenceRouteErrorV1> {
+        let lease = self.current.try_retain(&self.generation).ok_or(InferenceRouteErrorV1::Unavailable)?;
+        Ok(Box::new(lease))
+    }
+}
+
 fn inference_context<'a>(state: &'a HubState, space_id: &str, document_id: &str, token: &'a Option<String>) -> Result<semio_hub_inference_runtime::InferenceRouteContextV1<'a>, Response> {
-    let runtime = state.inference_runtime.as_ref().ok_or_else(|| inference_error_response(InferenceRouteErrorV1::Unavailable))?;
+    let runtime = state.catalog_generation().inference_runtime.as_ref().ok_or_else(|| inference_error_response(InferenceRouteErrorV1::Unavailable))?;
+    let catalog = captured_inference_catalog_authority(state);
+    if !catalog.matches_binding(runtime.binding().as_ref()) { return Err(inference_error_response(InferenceRouteErrorV1::Unavailable)); }
     let scope = DocumentScope::new(space_id, document_id);
     Ok(semio_hub_inference_runtime::InferenceRouteContextV1 {
         runtime,
+        catalog,
         directory: &state.directory,
         rebootstrap: &state.rebootstrap,
         document_write: state.socket_binding_gates.document_write(&scope),
@@ -68,6 +103,7 @@ fn inference_context<'a>(state: &'a HubState, space_id: &str, document_id: &str,
 }
 
 pub async fn post_inference_gis_map_job(Path((space_id, document_id)): Path<(String, String)>, headers: HeaderMap, State(state): State<HubState>, body: Bytes) -> Response {
+    let state = state.capture_current_catalog();
     let token = bearer(&headers);
     let context = match inference_context(&state, &space_id, &document_id, &token) {
         Ok(context) => context,
@@ -80,6 +116,7 @@ pub async fn post_inference_gis_map_job(Path((space_id, document_id)): Path<(Str
 }
 
 pub async fn post_inference_gis_map_job_reconcile(Path((space_id, document_id)): Path<(String, String)>, headers: HeaderMap, State(state): State<HubState>, body: Bytes) -> Response {
+    let state = state.capture_current_catalog();
     let token = bearer(&headers);
     let context = match inference_context(&state, &space_id, &document_id, &token) {
         Ok(context) => context,
@@ -92,6 +129,7 @@ pub async fn post_inference_gis_map_job_reconcile(Path((space_id, document_id)):
 }
 
 pub async fn get_inference_gis_map_job_events(Path((space_id, document_id, job_id)): Path<(String, String, String)>, Query(query): Query<InferenceEventQueryV1>, headers: HeaderMap, State(state): State<HubState>) -> Response {
+    let state = state.capture_current_catalog();
     let token = bearer(&headers);
     let context = match inference_context(&state, &space_id, &document_id, &token) {
         Ok(context) => context,
@@ -104,6 +142,7 @@ pub async fn get_inference_gis_map_job_events(Path((space_id, document_id, job_i
 }
 
 pub async fn post_inference_gis_map_job_cancel(Path((space_id, document_id, job_id)): Path<(String, String, String)>, headers: HeaderMap, State(state): State<HubState>) -> Response {
+    let state = state.capture_current_catalog();
     let token = bearer(&headers);
     let context = match inference_context(&state, &space_id, &document_id, &token) {
         Ok(context) => context,
@@ -121,6 +160,7 @@ pub async fn post_inference_gis_map_job_cancel(Path((space_id, document_id, job_
 /// (a 2 s directory read on a loaded hub) and answered `503 inference.unavailable` for a committed approval — the
 /// document advanced while the caller was told nothing happened (ticket 26/09/23 G10, 7800 quartet runs 3/5/6).
 pub async fn post_inference_gis_map_job_approval(Path((space_id, document_id, job_id)): Path<(String, String, String)>, headers: HeaderMap, State(state): State<HubState>, body: Bytes) -> Response {
+    let state = state.capture_current_catalog();
     let token = bearer(&headers);
     let route = match inference_context(&state, &space_id, &document_id, &token) {
         Ok(context) => context,
@@ -140,6 +180,7 @@ pub async fn post_inference_gis_map_job_approval(Path((space_id, document_id, jo
 /// ↩️ Undoes one approval under the same ingress law as [`post_inference_gis_map_job_approval`]: a durable
 /// undo is answered with its receipt.
 pub async fn post_inference_gis_map_approval_undo(Path((space_id, document_id)): Path<(String, String)>, headers: HeaderMap, State(state): State<HubState>, body: Bytes) -> Response {
+    let state = state.capture_current_catalog();
     let token = bearer(&headers);
     let route = match inference_context(&state, &space_id, &document_id, &token) {
         Ok(context) => context,

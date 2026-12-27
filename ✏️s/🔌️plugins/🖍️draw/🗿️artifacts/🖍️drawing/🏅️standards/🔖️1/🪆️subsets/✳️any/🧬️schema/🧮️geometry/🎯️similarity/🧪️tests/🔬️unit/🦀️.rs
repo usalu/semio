@@ -19,13 +19,15 @@ fn paint(value: &serde_json::Value) -> Option<Paint> {
 fn similar_layers_match_the_shared_cases() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     let text = |value: &serde_json::Value| value.as_str().unwrap().to_string();
-    let items: Vec<Item> = fixture["items"].as_array().unwrap().iter().map(|item| Item { id: text(&item["id"]), kind: text(&item["type"]), fill: paint(&item["fill"]), stroke: item["stroke"].as_object().map(|stroke| (color(&stroke["color"]), stroke["width"].as_f64().unwrap())) }).collect();
+    let items: Vec<Item> = fixture["items"].as_array().unwrap().iter().map(|item| Item { id: text(&item["id"]), kind: text(&item["type"]), fill: paint(&item["fill"]), stroke: item["stroke"].as_object().map(|stroke| (color(&stroke["color"]), stroke["width"].as_f64().unwrap())), opacity: item["opacity"].as_f64().unwrap(), font: item["font"].as_str().map(str::to_string) }).collect();
     for case in fixture["cases"].as_array().unwrap() {
         let criterion = match case["criterion"].as_str().unwrap() {
             "fill" => Criterion::Fill,
             "stroke" => Criterion::Stroke,
             "strokeWidth" => Criterion::StrokeWidth,
             "type" => Criterion::Kind,
+            "opacity" => Criterion::Opacity,
+            "font" => Criterion::Font,
             _ => Criterion::Appearance,
         };
         let selected: Vec<String> = case["selected"].as_array().unwrap().iter().map(text).collect();

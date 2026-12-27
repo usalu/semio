@@ -19,6 +19,7 @@
       "meshId": "box"
     }
   ],
+  "malformedLabel": { "id": "bad", "meshId": "box", "label": 42 },
   "domain": "rows",
   "granularity": "object",
   "keyboardSequence": [

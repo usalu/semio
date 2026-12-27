@@ -141,7 +141,7 @@ use semio_s_artifact_stdio_gltf::standards::v2_0::subsets::any::gltf_inverse_res
     /// leaves' own real `apply()` directly, same shape `🎥️camera`'s adapter already established.
     fn apply_kind(before: &GltfSnapshot, kind: &str, params: &Json) -> Result<GltfSnapshot, String> {
         match kind {
-            "create-skin" => apply_gltf_mutation(before, &create_skin::mutation(create_skin::GltfCreateSkinPayload { position: num(params, "position")?, skin: None })),
+            "create-skin" => apply_gltf_mutation(before, &create_skin::mutation(create_skin::GltfCreateSkinPayload { restoring: false, position: num(params, "position")?, skin: None })),
             "delete-skin" => apply_gltf_mutation(before, &delete_skin::mutation(delete_skin::GltfDeleteSkinPayload { index: num(params, "index")? })),
             "move-skin" => apply_gltf_mutation(before, &move_skin::mutation(move_skin::GltfMoveSkinPayload { index: num(params, "index")?, position: num(params, "position")? })),
             "reorder-skins" => apply_gltf_mutation(before, &reorder_skins::mutation(reorder_skins::GltfReorderSkinsPayload { order: order(params, "order")? })),

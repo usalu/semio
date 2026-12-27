@@ -3654,6 +3654,114 @@
      }
     }
    }
+  },
+  {
+   "name": "reversed equality follows choice without rewriting unrelated literals",
+   "question": "pet",
+   "old": "cat",
+   "new": "lion",
+   "conditions": {
+    "why": {
+     "kind": "and",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "const",
+        "value": "cat"
+       },
+       "right": {
+        "kind": "var",
+        "name": "pet"
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "const",
+        "value": "cat"
+       },
+       "right": {
+        "kind": "var",
+        "name": "name"
+       }
+      },
+      {
+       "kind": "contains",
+       "left": {
+        "kind": "const",
+        "value": "cat"
+       },
+       "right": {
+        "kind": "var",
+        "name": "pet"
+       }
+      }
+     ]
+    },
+    "p2": {
+     "kind": "eq",
+     "left": {
+      "kind": "const",
+      "value": "cat"
+     },
+     "right": {
+      "kind": "var",
+      "name": "pet"
+     }
+    }
+   },
+   "changed": {
+    "why": {
+     "kind": "and",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "const",
+        "value": "lion"
+       },
+       "right": {
+        "kind": "var",
+        "name": "pet"
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "const",
+        "value": "cat"
+       },
+       "right": {
+        "kind": "var",
+        "name": "name"
+       }
+      },
+      {
+       "kind": "contains",
+       "left": {
+        "kind": "const",
+        "value": "cat"
+       },
+       "right": {
+        "kind": "var",
+        "name": "pet"
+       }
+      }
+     ]
+    },
+    "p2": {
+     "kind": "eq",
+     "left": {
+      "kind": "const",
+      "value": "lion"
+     },
+     "right": {
+      "kind": "var",
+      "name": "pet"
+     }
+    }
+   }
   }
  ]
 }

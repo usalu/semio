@@ -7,6 +7,10 @@ use std::{collections::{BTreeMap, BTreeSet}, path::{Path, PathBuf}, sync::LazyLo
 
 #[path = "✅️confirm/🦀️.rs"]
 pub mod confirm;
+#[path = "🔓️release-set/🦀️.rs"]
+pub mod release_set;
+#[path = "🔌️sync/🦀️.rs"]
+pub mod sync;
 #[path = "▶️run/🦀️.rs"]
 pub mod run;
 #[path = "🪪️identity/🦀️.rs"]
@@ -174,6 +178,10 @@ pub fn quarantine(invocation: &mut Invocation<'_>) -> Result<(), CliError> { ada
 pub fn intend(invocation: &mut Invocation<'_>) -> Result<(), CliError> { adapt(invocation, intend::run) }
 /// ✅️ `repo replica confirm [--origin <origin>] [--discard]`.
 pub fn confirm(invocation: &mut Invocation<'_>) -> Result<(), CliError> { adapt(invocation, confirm::run) }
+/// 🔓️ `repo replica release-set --origin <origin> [--count <n>]`.
+pub fn release_set(invocation: &mut Invocation<'_>) -> Result<(), CliError> { adapt(invocation, release_set::run) }
+/// 🔌️ `repo replica sync off|on [--intent deliberate|temporary]`.
+pub fn sync(invocation: &mut Invocation<'_>) -> Result<(), CliError> { adapt(invocation, sync::run) }
 /// 📋️ `repo replica status [--json]`.
 pub fn status(invocation: &mut Invocation<'_>) -> Result<(), CliError> { adapt(invocation, status::run) }
 /// 🔬️ `repo replica self-check [--boot-seconds <s>]`.

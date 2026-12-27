@@ -14,6 +14,15 @@ use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
 use semio_ui_contract::*;
 
+/// 🚧️ The fault of a refused batch admission: a full history keeps `history.full` with the document's edit count, every other
+/// refusal is the SDK's publication fault.
+pub(crate) fn batch_admission_fault(error: semio_framework_value::ValueError, edits: usize) -> Fault {
+    if error.message.starts_with("history.full") {
+        return store_publication_fault(vcs::VcsError::HistoryFull { capacity: edits });
+    }
+    plugin_sdk_fault(error.to_string())
+}
+
 /// 🧯️ A batched store publication's refusal: the history, tool-transaction and size refusals keep their own fault codes
 /// (`history.full`, `history.edit-not-applied`, `history.redo-not-shown`, `toolTransaction.open`, `toolTransaction.unknown`, `mutation.too-large` — the shells show them as notices);
 /// every other one is the SDK's publication fault.

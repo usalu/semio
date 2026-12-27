@@ -1,7 +1,7 @@
 import {processPidExistsV1} from "../../../../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"
 import { refuseCachingV1 } from "../../../../../../../../📖️texts/🟦️.ts";
 import{closeSync,fstatSync,lstatSync,openSync,readFileSync,readSync,readdirSync,renameSync,unlinkSync,mkdirSync,writeFileSync,writeSync,type BigIntStats}from"node:fs";
-import{join,relative,sep}from"node:path";
+import{basename,join,relative,sep}from"node:path";
 import{rmdirSync}from"node:fs";
 import{selectionRole}from"../../🏷️names/🟦️.ts";
 import{planBuildGraphSelectionRetirementV1,planSupersededProgressRetirementV1}from"../../🪟️policy/🟦️.ts";
@@ -648,15 +648,16 @@ async function progressScopeV1(directory:string,identity:string,device:number,co
 
 /** ♻️ Retires the superseded owner checkpoint generations (`inference/progress/<identity>`) whatever the quota, the pins and the retirement plans: only confirmed-dead holder scopes are eligible; the newest when none lives, the caller (`exclude`), unknown or missing holders, busy writers and recently written scopes stay. Selections are never touched. A dry run only plans.
  * @see ./🧪️tests/♻️superseded-progress/🟦️.ts */
-export async function retireSupersededBuildGraphProgressV1(root:string,port:SelectionHoldPortV1,control:MemberScanControlV1,{dryRun=false,exclude=[],protectedMilliseconds=M.groupProtectedIdleMilliseconds,now=Date.now()}:Readonly<{dryRun?:boolean;exclude?:readonly string[];protectedMilliseconds?:number;now?:number}>={}):Promise<SupersededProgressReportV1>{
+export async function retireSupersededBuildGraphProgressV1(root:string,port:SelectionHoldPortV1,control:MemberScanControlV1,{dryRun=false,exclude=[],protectedMilliseconds=M.groupProtectedIdleMilliseconds,now=Date.now(),allowNewest=false,pins=()=>pinnedOptionalUnitsV1(root),enough=async()=>false,maximumScopes=S.maximumUnits}:Readonly<{dryRun?:boolean;exclude?:readonly string[];protectedMilliseconds?:number;now?:number;allowNewest?:boolean;pins?:()=>OptionalPinsV1;enough?:()=>Promise<boolean>;maximumScopes?:number}>={}):Promise<SupersededProgressReportV1>{
+ if(!Number.isSafeInteger(maximumScopes)||maximumScopes<1||maximumScopes>S.maximumUnits)throw Error("bounded-progress-retirement-scopes-required");
  const base=join(root,...S.progress.split("/")),scopes:ProgressScopeV1[]=[],ancestry:{path:string;dev:number;ino:number;mode:number}[]=[];let names:string[]=[],device:number;
  try{const source=lstatSync(root);if(!source.isDirectory()||source.isSymbolicLink())throw Error("Original graph root required");device=source.dev;ancestry.push({path:root,dev:source.dev,ino:source.ino,mode:source.mode});let at=root;for(const part of S.progress.split("/")){at=join(at,part);const row=lstatSync(at);if(!row.isDirectory()||row.isSymbolicLink()||row.dev!==device)throw Error("Original progress directory required");ancestry.push({path:at,dev:row.dev,ino:row.ino,mode:row.mode});}names=readdirSync(base).filter(name=>selectionIdentityV1.test(name)).sort();}catch(error){if(!absent(error))throw error;return Object.freeze({scopes:0,retiredScopes:0,retiredFiles:0,retiredBytes:0,busy:0,kept:0,cancelled:false});}
  const checkAncestry=()=>{for(const dir of ancestry){const current=lstatSync(dir.path);if(!current.isDirectory()||current.isSymbolicLink()||current.dev!==dir.dev||current.ino!==dir.ino||current.mode!==dir.mode)throw Error("Original progress ancestor changed");}};
  if(names.length>S.maximumUnits)throw refuseCachingV1("invalid","storage.bounded-selection-retirement-units-required");
  const report=(more:Partial<Mutable<SupersededProgressReportV1>>):SupersededProgressReportV1=>Object.freeze({scopes:scopes.length,retiredScopes:0,retiredFiles:0,retiredBytes:0,busy:0,kept:scopes.length,cancelled:false,...more});
  for(const name of names){const scope=await progressScopeV1(join(base,name),name,device,control);if(!scope)return report({cancelled:true});scopes.push(scope);}
- const named=(scope:ProgressScopeV1)=>scope.holder==="live"||exclude.includes("selections/"+scope.identity),
-  plan=planSupersededProgressRetirementV1({nowMs:now,protectedMs:protectedMilliseconds,scopes:scopes.map(scope=>({identity:scope.identity,bytes:scope.bytes,newestMs:scope.newestMs,holder:named(scope)?"live":scope.holder}))});
+ const named=(scope:ProgressScopeV1)=>{const group="selections/"+scope.identity,held=allowNewest?pins():undefined;return scope.holder==="live"||exclude.includes(group)||allowNewest&&(scope.holder!=="dead"||scope.directories.length!==1||scope.files.some(row=>!(/^(?:holder\.json|[a-f0-9]{2}\.pack)$/u.test(basename(row.path))))||held!.groups.has(group)&&!held!.graceGroups.has(group)||held!.sinceMs!==undefined&&scope.newestMs>=held!.sinceMs);},
+  plan=planSupersededProgressRetirementV1({nowMs:now,protectedMs:protectedMilliseconds,allowNewest,scopes:scopes.map(scope=>({identity:scope.identity,bytes:scope.bytes,newestMs:scope.newestMs,holder:named(scope)?"live":scope.holder}))});
  let retired=0,retiredFiles=0,retiredBytes=0,busy=0;
  for(const identity of plan){
   if(control.cancelled())return report({retiredScopes:retired,retiredFiles,retiredBytes,busy,kept:scopes.length-retired,cancelled:true});
@@ -665,7 +666,7 @@ export async function retireSupersededBuildGraphProgressV1(root:string,port:Sele
   const held=await port.hold("selection",identity,async()=>{
    checkAncestry();const fresh=await progressScopeV1(scope.directory,identity,device,control);
    if(!fresh)return{state:"cancelled"as const,files:0,bytes:0};
-   if(fresh.holder!=="dead"||memberGroupProtectedV1(fresh.newestMs,now,protectedMilliseconds))return{state:"kept"as const,files:0,bytes:0};
+   if(fresh.holder!=="dead"||named(fresh)||memberGroupProtectedV1(fresh.newestMs,Date.now(),protectedMilliseconds))return{state:"kept"as const,files:0,bytes:0};
    let files=0,bytes=0;
    for(const row of fresh.files){
     if(files%256===255){await turn();if(control.cancelled())return{state:"cancelled"as const,files,bytes};}
@@ -680,7 +681,7 @@ export async function retireSupersededBuildGraphProgressV1(root:string,port:Sele
   if(!held.held){busy++;continue;}
   retiredFiles+=held.value.files;retiredBytes+=held.value.bytes;
   if(held.value.state==="cancelled")return report({retiredScopes:retired,retiredFiles,retiredBytes,busy,kept:scopes.length-retired,cancelled:true});
-  if(held.value.state==="retired")retired++;
+  if(held.value.state==="retired"){retired++;if(retired>=maximumScopes||!dryRun&&await enough())break;}
  }
  return report({retiredScopes:retired,retiredFiles,retiredBytes,busy,kept:scopes.length-retired});
 }

@@ -1,0 +1,23 @@
+[
+  {
+    "events": [
+      true
+    ],
+    "exits": 0
+  },
+  {
+    "events": [
+      true,
+      false,
+      false
+    ],
+    "exits": 1
+  },
+  {
+    "events": [
+      false,
+      true
+    ],
+    "exits": 1
+  }
+]

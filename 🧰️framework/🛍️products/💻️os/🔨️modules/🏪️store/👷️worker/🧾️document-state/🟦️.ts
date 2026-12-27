@@ -156,7 +156,7 @@ export function post(message: BackboneWorkerResponse): void {
     return;
   }
   const wire = encodeBackboneWorkerResponse(message);
-  workerScope?.postMessage({ wire }, [wire.buffer]);
+  (workerScope as unknown as Worker | null)?.postMessage({ wire }, [wire.buffer]);
 }
 
 export function artifactScope(state: ArtifactState): DocumentScope | undefined {

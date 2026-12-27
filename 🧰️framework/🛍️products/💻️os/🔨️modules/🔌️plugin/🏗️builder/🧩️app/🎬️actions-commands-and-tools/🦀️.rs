@@ -191,6 +191,12 @@ impl AppBuilder {
         self
     }
 
+    /// 🧰️ Names a utility group in every language; an app that names one has to name all it uses.
+    pub async fn utility_group(mut self, id: impl Into<String>, label: impl Into<LocalizedLabel>) -> Self {
+        self.utility_groups.insert(id.into(), label.into());
+        self
+    }
+
     /// 🧰️ Declares an interactive utility this app exposes (referenced by `window_kind_utilities`).
     pub async fn utility(mut self, utility: UtilityDefinition) -> Self {
         self.utilities.push(utility);

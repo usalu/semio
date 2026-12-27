@@ -1,10 +1,11 @@
+import{LANE_STAMPS_TEXTS_V1,LANE_STAMPS_V1,pruneLaneStampsV1}from"../../../../🦀️cargo/🗃️unit-cache/🧹️gc/🧾️stamps/🟦️.ts";
 import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 import{requireIssuedResourceControlV1,requireIssuedResourceControlRefinementV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{withRetainedOperationsV1,withRetainedOperationV1,requireRetainedOperationLifetimeV1,requireRetainedOperationFrameV1,type RetainedOperationLifetimeV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/📥️invocation/🏃️process/🪢️lifetime/🟦️.ts";
 import{withNativeImageTerminalCloseV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📋️state/🟦️.ts";
 import{AsyncLocalStorage}from"node:async_hooks";
 import{nativeStatfsV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import{dirname,resolve}from"node:path";
+import{dirname,resolve,join}from"node:path";
 import{randomBytes}from"node:crypto";
 import{acquireFreshResourceLeaseV1,acquireQueuedResourceLease,acquireResourceLease,checkResourceLeaseControl,ResourceLeaseTimeoutErrorV1,type ResourceLeaseControl}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import type{NativeImageStorageV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
@@ -24,12 +25,13 @@ type HeadroomAdmissionV1<T>=Readonly<{admitted:true;value:T}>|Readonly<{admitted
 /** ⏳️ Queues a short image with progress and cancellation instead of failing while other compiles or maintenance still free it; only an impossible or long-expired requirement refuses. */
 async function admitCompilerHeadroomV1<T>(image:Pick<NativeImageStorageV1,"maximumPhysicalBytes"|"root">,control:ResourceLeaseControl,requiredBytes:number,request:Readonly<{wait:boolean;maximumWaitMilliseconds?:number}>,attempt:(remainingMilliseconds:number)=>Promise<HeadroomAdmissionV1<T>>,relieve?:(missingBytes:number,signal?:AbortSignal)=>Promise<unknown>,collector:{busy:boolean}={busy:false}):Promise<T>{
  const pace=schema.definitions.Wait.const,language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,start=Date.now(),size=(bytes:number)=>bytes>=2**30?(Math.floor(bytes/2**30*100)/100).toFixed(2)+" GiB":bytes>=2**20?(Math.floor(bytes/2**20*10)/10).toFixed(1)+" MiB":bytes+" B",format=(key:"waiting"|"waitingCollector"|"refused",availableBytes:number,seconds:number,hostFreeBytes?:number)=>pace.messages[language][key].replace("{seconds}",String(seconds)).replace("{available}",size(availableBytes)+(availableBytes<requiredBytes&&size(availableBytes)===size(requiredBytes)?" ("+availableBytes+" B)":"")).replace("{required}",size(requiredBytes)+(availableBytes<requiredBytes&&size(availableBytes)===size(requiredBytes)?" ("+requiredBytes+" B)":"")).replace("{hostFree}",hostFreeBytes===undefined?"unknown":size(hostFreeBytes)).replace("{imageMaximum}",size(image.maximumPhysicalBytes));
- let interval=pace.minimumMilliseconds,reported=-pace.reportMilliseconds;
+ let interval=pace.minimumMilliseconds,reported=-pace.reportMilliseconds,freedStamps=false;
  for(;;){
   const budget=Math.min(pace.maximumMilliseconds,request.maximumWaitMilliseconds??pace.maximumMilliseconds),outcome=await attempt(Math.max(1,budget-(Date.now()-start)));if(outcome.admitted)return outcome.value;
   const elapsed=Date.now()-start;
   if(!request.wait||requiredBytes>image.maximumPhysicalBytes||elapsed>=budget)throw Error(format("refused",outcome.availableBytes,Math.round(elapsed/1000),await nativeStatfsV1(dirname(image.root),{bigint:true}).then(host=>Number(host.bavail*host.bsize),()=>undefined)));
   if(relieve){try{collector.busy=await relieve(requiredBytes-outcome.availableBytes,control.signal)==="running";}catch(error){control.signal.throwIfAborted();}}
+  if(!freedStamps&&!collector.busy&&elapsed>=LANE_STAMPS_V1.sayAfterMilliseconds){freedStamps=true;try{const freed=pruneLaneStampsV1(join(image.root,"u"),{dryRun:false,nowMs:Date.now(),...control.signal===undefined?{}:{signal:control.signal}});process.stderr.write(LANE_STAMPS_TEXTS_V1[language].replace("{files}",String(freed.files)).replace("{size}",size(freed.bytes))+"\n");}catch(error){control.signal.throwIfAborted();}}
   const remaining=checkResourceLeaseControl(control);await control.publish({resource:schema.definitions.Protocol.const.resource+":headroom",mode:"shared",elapsedMs:elapsed});
   if(elapsed-reported>=pace.reportMilliseconds){reported=elapsed;process.stderr.write(format(collector.busy?"waitingCollector":"waiting",outcome.availableBytes,Math.round(elapsed/1000))+"\n");}
   await sleepV1(Math.min(interval,remaining??interval),undefined,{signal:control.signal}).catch(error=>{control.signal.throwIfAborted();throw error;});interval=Math.min(interval*2,pace.maximumIntervalMilliseconds);

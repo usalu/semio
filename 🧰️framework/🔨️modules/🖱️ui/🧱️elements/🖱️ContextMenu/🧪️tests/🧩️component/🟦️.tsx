@@ -206,3 +206,23 @@ describe("⌨️ context menu keeps focus", () => {
     view.unmount();
   });
 });
+
+// #region 🍔️UnderABar
+describe("🍔️ a menu under a menu bar", () => {
+  const rows: ContextMenuItem[] = [
+    { id: "undo", label: uiDataLabel("Undo"), shortcut: "Ctrl+Z" },
+    { id: "export", label: uiDataLabel("Export"), icon: "download" },
+  ];
+
+  it("starts at the bar's lower edge without a title row over it, keeps its name, and draws only icons that rows name", () => {
+    const view = render(<ContextMenuController under open position={{ x: 4, y: 29 }} items={rows} onOpenChange={() => undefined} title={uiDataLabel("Edit")} />);
+    const menu = document.querySelector<HTMLElement>('[data-slot="context-menu-content"]')!;
+    expect(menu.style.top).toBe("29px");
+    expect(menu.querySelector('[data-slot="context-menu-title-chip"]')).toBeNull();
+    expect(menu.querySelector('[aria-label="Edit"]')).not.toBeNull();
+    const icons = [...menu.querySelectorAll('[data-slot="context-menu-icon"]')].map((slot) => slot.querySelector("svg") !== null);
+    expect(icons).toEqual([false, true]);
+    view.unmount();
+  });
+});
+// #endregion 🍔️UnderABar

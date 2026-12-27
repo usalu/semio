@@ -63,6 +63,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for FlowDirectStoreJobFactory {
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setGridSnapEnabled", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setGridFactor", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setPreviewOff", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "setPreviewOutlinePage", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setPreviewMesh", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setCatalogueSections", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setClusterView", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },

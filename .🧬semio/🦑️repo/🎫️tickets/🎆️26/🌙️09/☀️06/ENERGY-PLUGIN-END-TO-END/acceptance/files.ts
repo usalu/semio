@@ -53,7 +53,7 @@ export const language = (context: Context, locale: "en" | "de"): Promise<boolean
 /** 🧼️ A freshly loaded shell in the given language. */
 export async function fresh(context: Context, locale: "en" | "de" = "en"): Promise<boolean> {
   const loaded = await boot(context) !== null;
-  return await language(context, locale) && loaded;
+  return loaded && await language(context, locale);
 }
 
 /** 🍔️ Opens a menu of the menu bar, through the compact menu on narrow windows, and takes the matching entry. */

@@ -7,9 +7,14 @@ use semio_plugin::{MeasureSelectItem, WindowMeasure};
 
 pub fn measure(definition: &Block3dSnapshot, config: &Block3dConfig, window_id: &str, labels: &Block3dLabels) -> WindowMeasure {
     let view = block3d_window_view(config, window_id);
-    let mut quick_items = vec![MeasureSelectItem { id: "all".into(), value: String::new(), label: labels.show_all.as_str().to_string() }];
-    quick_items.extend(definition.representations.iter().map(|representation| MeasureSelectItem { id: representation.id.clone(), value: representation.id.clone(), label: representation.name.clone() }));
-    let quick_value = view.representation_ids.first().cloned().unwrap_or_default();
+    let mut quick_items = vec![MeasureSelectItem { id: "all".into(), value: "all".into(), label: labels.show_all.as_str().to_string() }];
+    quick_items.extend(definition.representations.iter().map(|representation| MeasureSelectItem { id: crate::world::representation_control_value(&representation.id), value: crate::world::representation_control_value(&representation.id), label: representation.name.clone() }));
+    let visible = crate::world::visible_representations(definition, &view);
+    let quick_value = if visible.len() == definition.representations.len() { "all".into() } else if visible.len() == 1 { crate::world::representation_control_value(&visible[0].id) } else {
+        let value = "custom".to_string();
+        quick_items.push(MeasureSelectItem { id: value.clone(), value: value.clone(), label: labels.custom_representations.as_str().to_string() });
+        value
+    };
     WindowMeasure::Select {
         id: "block3d-rep-quick".into(),
         label: Some(labels.representation.as_str().to_string()),

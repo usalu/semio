@@ -85,6 +85,52 @@ impl Default for Block2dSnapshot {
     }
 }
 
+
+/// 🗺️ Projects the authored kind and its handle templates into the shared canvas contract.
+pub fn canvas_scene(document: &Block2dSnapshot, interactive: bool) -> semio_plugin::Canvas2dScene {
+    use semio_framework_pack_json::{json, Value};
+    fn color(value: Option<&str>, fallback: [f64; 4]) -> [f64; 4] {
+        value.and_then(semio_ui_contract::parse_ui_color_hex).unwrap_or(fallback)
+    }
+    fn shape(id: &str, kind: &str, bounds: [f64; 4], rgba: [f64; 4], role: &str) -> Value {
+        let [x, y, width, height] = bounds;
+        let points: Vec<[f64; 2]> = if kind == "circle" {
+            (0..32).map(|i| {
+                let angle = std::f64::consts::TAU * f64::from(i) / 32.0;
+                [x + width * (1.0 + angle.cos()) / 2.0, y + height * (1.0 + angle.sin()) / 2.0]
+            }).collect()
+        } else {
+            vec![[x, y], [x + width, y], [x + width, y + height], [x, y + height]]
+        };
+        let mut segments: Vec<Value> = points.iter().enumerate().map(|(i, point)| json!({ "kind": if i == 0 { "move" } else { "line" }, "to": point })).collect();
+        segments.push(json!({ "kind": "close" }));
+        json!({ "id": id, "kind": kind, "role": role, "x": x, "y": y, "width": width, "height": height,
+            "segments": segments, "fill": { "color": rgba }, "stroke": { "color": [0.85, 0.88, 0.92, 1.0], "width": 1.0 } })
+    }
+    let rectangle = document.presentation.shape.as_deref() == Some("rectangle");
+    let radius = document.presentation.radius.filter(|n| n.is_finite() && *n > 0.0).unwrap_or(20.0);
+    let width = if rectangle { document.presentation.width.filter(|n| n.is_finite() && *n > 0.0).unwrap_or(48.0) } else { radius * 2.0 };
+    let height = if rectangle { document.presentation.height.filter(|n| n.is_finite() && *n > 0.0).unwrap_or(48.0) } else { radius * 2.0 };
+    let mut layers = vec![shape("block2d-kind", if rectangle { "rectangle" } else { "circle" }, [-width / 2.0, -height / 2.0, width, height], color(document.presentation.color.as_deref(), [0.3, 0.5, 0.7, 1.0]), "overlay")];
+    for handle in &document.handles {
+        let (sin, cos) = handle.angle.sin_cos();
+        let distance = handle.radius;
+        let size = 4.0;
+        let tint = document.handle_kinds.iter().find(|kind| kind.id == handle.handle_kind).map(|kind| kind.color.as_str());
+        layers.push(shape(&format!("handle:{}", handle.id), "circle", [distance * cos - size, distance * sin - size, size * 2.0, size * 2.0], color(tint, [0.8, 0.8, 0.8, 1.0]), "handle"));
+    }
+    if !document.node_kind.label.is_empty() {
+        layers.push(json!({ "id": "block2d-label", "role": "overlay", "x": -width / 2.0 + 4.0, "y": -5.0,
+            "text": { "content": document.node_kind.label, "size": 10.0, "fontFamily": "Share Tech Mono" }, "fill": { "color": [1.0, 1.0, 1.0, 1.0] } }));
+    }
+    if interactive {
+        layers.push(json!({ "id": "block2d-interaction", "role": "meta", "hover": false, "leftDragPans": true, "pickSelect": true, "localSelect": true, "pick": { "domainId": "handle", "granularity": "handle" } }));
+    } else {
+        layers.push(json!({ "id": "block2d-interaction", "role": "meta", "hover": false, "leftDragPans": true }));
+    }
+    semio_plugin::Canvas2dScene::base(document.camera2d.x, document.camera2d.y, document.camera2d.zoom, json!(layers).to_string())
+}
+
 //#region 🍃️FacetLeaves
 /// 🍃️ The five handcrafted leaves of the `snapshot` schema facet.
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") };

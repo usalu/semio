@@ -7,7 +7,55 @@ import { type SchemaDiagnostic } from "../../../📦️packages/🟦️typescrip
 import { carriedRefusalIdentifier, type FaultNoticeDefinition, INTERNAL_FAULT_NOTICE_SUFFIX, isFaultNoticeCode, refusalNoticeCode, validateFaultNotices } from "@semio-tech/framework-manifest";
 import { readJsonObject } from "../📚️schema-documents/🟦️.ts";
 import { rustCallArguments, rustFunctions, rustGroupEnd, rustImplBlocks, rustLex, rustPathAt, type RustToken } from "../🦀️rust-tokens/🟦️.ts";
-import { rustSources } from "../🌳️mutation-tree/🟦️.ts";
+import { posix } from "node:path";
+import { repositorySources, rustSources } from "../🌳️mutation-tree/🟦️.ts";
+
+//#region 🌳️MountedSources
+/** 🌳️ The Rust files the crates under `root` compile: their Cargo roots and everything those mount by `mod` and `#[path]`. A file that
+ * sits in the tree without a mount (written ahead of the change that mounts it) is not guest source. `null` when `root` holds no crate,
+ * so a bare folder of sources is read whole. */
+export function rustMountedSources(repoRoot: string, root: string): ReadonlySet<string> | null {
+  const manifests = repositorySources(repoRoot, root, ".toml", (source) => source.includes("[package]")).filter(({ path }) => posix.basename(path) === "Cargo.toml");
+  if (manifests.length === 0) return null;
+  const sources = new Map(rustSources(repoRoot, root, () => true).map(({ path, source }) => [posix.normalize(path), source]));
+  const pending: string[] = [];
+  for (const { path, source } of manifests) {
+    const crate = posix.dirname(path);
+    for (const match of source.matchAll(/^path\s*=\s*"([^"]+\.rs)"/gmu)) pending.push(posix.join(crate, match[1]!));
+    pending.push(posix.join(crate, "src/lib.rs"), posix.join(crate, "src/main.rs"), posix.join(crate, "build.rs"));
+  }
+  const mounted = new Set<string>();
+  while (pending.length > 0) {
+    const file = pending.pop()!;
+    const source = sources.get(file);
+    if (source === undefined || mounted.has(file)) continue;
+    mounted.add(file);
+    pending.push(...rustMounts(file, source).filter((candidate) => sources.has(candidate)));
+  }
+  return mounted;
+}
+
+/** 🧷️ The files one source may mount: a `#[path]` or plain `mod name;`, inside the folders its enclosing inline modules name. */
+function rustMounts(file: string, source: string): string[] {
+  const tokens = rustLex(source), mounts: string[] = [], scopes: string[] = [posix.dirname(file)];
+  let named: string | null = null;
+  for (let at = 0; at < tokens.length; at++) {
+    const text = tokens[at]!.text, scope = scopes.at(-1)!;
+    if (text === "#" && tokens[at + 1]?.text === "[" && tokens[at + 2]?.text === "path" && tokens[at + 3]?.text === "=") named = rustStringValue(tokens[at + 4]!.text);
+    else if (text === "mod" && tokens[at + 1]?.kind === "ident" && (tokens[at + 2]?.text === ";" || tokens[at + 2]?.text === "{")) {
+      const name = tokens[at + 1]!.text.replace(/^r#/u, "");
+      if (tokens[at + 2]!.text === ";") {
+        for (const folder of [scope, posix.join(scope, posix.basename(file, ".rs"))]) mounts.push(...(named === null ? [posix.join(folder, `${name}.rs`), posix.join(folder, name, "mod.rs")] : [posix.join(folder, named)]));
+      } else scopes.push(posix.join(scope, named ?? name));
+      named = null;
+      at += 2;
+    } else if (text === "{") scopes.push(scope);
+    else if (text === "}" && scopes.length > 1) scopes.pop();
+    else if (text === "include" && tokens[at + 1]?.text === "!" && tokens[at + 3]?.kind === "literal") mounts.push(posix.join(posix.dirname(file), rustStringValue(tokens[at + 3]!.text)));
+  }
+  return mounts;
+}
+//#endregion 🌳️MountedSources
 
 //#region 📢️FaultNotices
 /** 🚥️ The classes of a `schema-fault-notice` finding (design §20.12): a guest code no table labels (`faultNoticeMissing`), a guest code
@@ -322,7 +370,8 @@ export function faultNoticeReport(repoRoot: string, under = "", scope: FaultNoti
   const relevant = (source: string): boolean => source.includes("Fault") || source.includes("fn code") || source.includes("fault_notices");
   const sources: { readonly path: string; readonly source: string }[] = [];
   for (const root of under === "" ? [FAULT_NOTICE_PLUGINS_ROOT, FAULT_NOTICE_SDK_ROOT] : [under]) {
-    for (const { path, source } of rustSources(repoRoot, root, relevant)) if (!path.split("/").includes("🧪️tests") && faultNoticePlugin(path) !== null) sources.push({ path, source });
+    const mounted = rustMountedSources(repoRoot, root);
+    for (const { path, source } of rustSources(repoRoot, root, relevant)) if (!path.split("/").includes("🧪️tests") && faultNoticePlugin(path) !== null && (mounted === null || mounted.has(posix.normalize(path)))) sources.push({ path, source });
   }
   const unitConsts = new Map<string, Map<string, string | null>>();
   const unitHelpers = new Map<string, Map<string, FaultHelper | null>>();

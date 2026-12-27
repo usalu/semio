@@ -1,12 +1,13 @@
 //! 🛣️ The authenticated inference route handlers and their contexts.
 
 use super::*;
-use semio_hub_inference_runtime_contract::{GisMapApprovalIngressAuthorityV1, InferenceMapBaseV1, InferenceOperationAdmissionV1, InferenceProposalV1, InferenceRouteErrorV1, WORK_UNIT_LIMIT, approval_mutation_id, reader};
+use semio_hub_inference_runtime_contract::{InferenceCatalogAuthorityV1, GisMapApprovalIngressAuthorityV1, InferenceMapBaseV1, InferenceOperationAdmissionV1, InferenceProposalV1, InferenceRouteErrorV1, WORK_UNIT_LIMIT, approval_mutation_id, reader};
 
 //#region 🛣️Routes
 /// 🛣️ Everything one authenticated inference route call may read; no ambient authority exists.
 pub struct InferenceRouteContextV1<'a> {
     pub runtime: &'a Arc<HubInferenceRuntimeV1>,
+    pub catalog: Arc<dyn InferenceCatalogAuthorityV1>,
     pub directory: &'a Arc<semio_hub_directory_dispatch::HubDirectories>,
     pub rebootstrap: &'a Arc<semio_hub_lag_rebootstrap::VerifiedRebootstrapSource>,
     pub scope: DocumentScope,
@@ -102,6 +103,7 @@ async fn finish_retained_gis_map_job(owner: RetainedInferenceRunOwnerV1, outcome
                 }
                 Err(error) => Err(error),
             };
+            let Ok(_catalog) = owner.catalog.retain().await else { return };
             if checked.is_ok() {
                 let _ = owner.runtime.ledger().succeed(&owner.job_id, &owner.identity, owner.claim.run_epoch, &proposal.result, &proposal.proposal, now_ms);
             } else {
@@ -109,9 +111,11 @@ async fn finish_retained_gis_map_job(owner: RetainedInferenceRunOwnerV1, outcome
             }
         }
         Err(InferenceRouteErrorV1::Cancelled | InferenceRouteErrorV1::Expired) => {
+            let Ok(_catalog) = owner.catalog.retain().await else { return };
             let _ = owner.runtime.ledger().cancel_run(&owner.job_id, &reader(&owner.identity), owner.claim.run_epoch, now_ms);
         }
         Err(_) => {
+            let Ok(_catalog) = owner.catalog.retain().await else { return };
             let _ = owner.runtime.ledger().fail_run(&owner.job_id, &reader(&owner.identity), owner.claim.run_epoch, now_ms);
         }
     }
@@ -122,6 +126,7 @@ async fn drive_retained_gis_map_job(owner: RetainedInferenceRunOwnerV1, ready: o
         return;
     }
     let terminal_runtime = owner.runtime.clone();
+    let terminal_catalog = owner.catalog.clone();
     let terminal_identity = owner.identity.clone();
     let terminal_job_id = owner.job_id.clone();
     let terminal_claim = owner.claim;
@@ -133,7 +138,7 @@ async fn drive_retained_gis_map_job(owner: RetainedInferenceRunOwnerV1, ready: o
         let outcome = owner.runtime.infer(&owner.identity, &owner.job_id, &owner.base, &owner.control, &mut |completed, total| {
             let now_ms = owner.runtime.fresh_now_ms()?;
             if completed > last && appended < semio_hub_inference::schema::PROGRESS_MAX_CURSOR {
-                let _progress_cursor = owner.runtime.ledger().heartbeat(&owner.job_id, &reader(&owner.identity), owner.claim.run_epoch, completed, total, now_ms)?;
+                let _progress_cursor = { let _catalog = owner.catalog.try_retain()?; owner.runtime.ledger().heartbeat(&owner.job_id, &reader(&owner.identity), owner.claim.run_epoch, completed, total, now_ms)? };
                 appended += 1;
                 last = completed;
                 #[cfg(feature = "integration-fixtures")]
@@ -141,6 +146,7 @@ async fn drive_retained_gis_map_job(owner: RetainedInferenceRunOwnerV1, ready: o
                     gate.checkpoint(&owner.control, &owner.job_id, _progress_cursor, completed, total)?;
                 }
             } else {
+                let _catalog = owner.catalog.try_retain()?;
                 owner.runtime.ledger().renew_claim(&owner.job_id, &reader(&owner.identity), owner.claim.run_epoch, now_ms)?;
             }
             Ok(())
@@ -155,6 +161,7 @@ async fn drive_retained_gis_map_job(owner: RetainedInferenceRunOwnerV1, ready: o
                 return;
             };
             let _guard = terminal_gate.lock().await;
+            let Ok(_catalog) = terminal_catalog.retain().await else { return };
             if terminal_control.checkpoint(terminal_control.progress().0).is_err() {
                 let _ = terminal_runtime.ledger().cancel_run(&terminal_job_id, &reader(&terminal_identity), terminal_claim.run_epoch, now_ms);
             } else {
@@ -193,8 +200,10 @@ pub async fn submit_gis_map_job(context: InferenceRouteContextV1<'_>, body: &[u8
         .await?;
         runtime.compare_frozen(&identity, &context.scope, &base)?;
         semio_hub_inference_catalog::authorization::check_live_inference_author(context.directory, &identity, &context.scope, || i64::try_from(context.now_ms).unwrap_or(i64::MAX), &control).await?;
+        let _catalog = context.catalog.retain().await?;
         let receipt = runtime.ledger().accept(&identity, &base.pack, context.now_ms)?;
         let runtime_owner = runtime.clone();
+        let catalog = context.catalog.clone();
         let directory = context.directory.clone();
         let rebootstrap = context.rebootstrap.clone();
         let owner_gate = gate.clone();
@@ -204,7 +213,7 @@ pub async fn submit_gis_map_job(context: InferenceRouteContextV1<'_>, body: &[u8
         let owner_identity = identity.clone();
         let owner_control = control.clone();
         let admission = runtime.install_operation(&receipt, &identity, context.now_ms, control.clone(), move |claim, ready, permit| {
-            let owner = RetainedInferenceRunOwnerV1 { runtime: runtime_owner, directory, rebootstrap, gate: owner_gate, scope, identity: owner_identity, job_id, expires_at_ms, claim, base, control: owner_control, _permit: permit };
+            let owner = RetainedInferenceRunOwnerV1 { runtime: runtime_owner, catalog, directory, rebootstrap, gate: owner_gate, scope, identity: owner_identity, job_id, expires_at_ms, claim, base, control: owner_control, _permit: permit };
             async move { drive_retained_gis_map_job(owner, ready).await }
         });
         let admission = match admission {
@@ -271,7 +280,7 @@ pub async fn read_gis_map_job_events(context: InferenceRouteContextV1<'_>, job_i
     let stale = runtime.compare_frozen(&identity, &context.scope, &current).is_err();
     let preview = if !stale && !page.cancel_requested && page.state == semio_hub_inference::schema::InferenceJobStateV1::Succeeded && page.proposal_state == semio_hub_inference::schema::InferenceProposalStateV1::Offered {
         let proposal_hash = page.proposal_hash.as_deref().ok_or(InferenceRouteErrorV1::Conflict)?;
-        let view = runtime.ledger().read(job_id, &reader(&identity), context.now_ms)?;
+        let view = { let _catalog = context.catalog.retain().await?; runtime.ledger().read(job_id, &reader(&identity), context.now_ms)? };
         Some(gis_map_inference_preview(runtime.proposals().as_ref(), job_id, proposal_hash, view.proposal.as_slice())?)
     } else {
         None
@@ -301,6 +310,7 @@ pub async fn cancel_gis_map_job(context: InferenceRouteContextV1<'_>, job_id: &s
     let control = Arc::new(InferenceOperationControlV1::new(semio_hub_inference::schema::JOB_MAX_LIFETIME_MS, WORK_UNIT_LIMIT)?);
     let identity = runtime.ledger().identity_of(job_id, &session_reader(&session, &context.scope))?;
     semio_hub_inference_catalog::authorization::check_live_inference_author(context.directory, &identity, &context.scope, || i64::try_from(context.now_ms).unwrap_or(i64::MAX), &control).await?;
+    let _catalog = context.catalog.retain().await?;
     runtime.interrupt_operation(job_id, &identity.digest()?)?;
     runtime.ledger().request_cancel(job_id, &reader(&identity), context.now_ms)?;
     let page = runtime.ledger().events(job_id, &reader(&identity), 0, context.now_ms)?;
@@ -336,7 +346,7 @@ pub async fn approve_gis_map_job(context: InferenceApprovalRouteContextV1<'_>, j
     let control = Arc::new(InferenceOperationControlV1::new(semio_hub_inference::schema::JOB_MAX_LIFETIME_MS, WORK_UNIT_LIMIT)?);
     let identity = runtime.ledger().identity_of(&approval.job_id, &session_reader(&session, &context.scope))?;
     semio_hub_inference_catalog::authorization::check_live_inference_author(context.directory, &identity, &context.scope, || i64::try_from(context.now_ms).unwrap_or(i64::MAX), &control).await?;
-    let view = runtime.ledger().read(&approval.job_id, &reader(&identity), context.now_ms)?;
+    let view = { let _catalog = context.catalog.retain().await?; runtime.ledger().read(&approval.job_id, &reader(&identity), context.now_ms)? };
     if view.proposal.as_slice().is_empty() || sha256(view.proposal.as_slice()) != approval.proposal_hash {
         return Err(InferenceRouteErrorV1::Conflict);
     }
@@ -350,7 +360,7 @@ pub async fn approve_gis_map_job(context: InferenceApprovalRouteContextV1<'_>, j
             runtime.server_stamped_command(&identity, &approval.job_id, &base, &approval.proposal_hash, document_clock, context.now_ms)?
         }
     };
-    let prepared = runtime.ledger().prepare_approval(&approval.job_id, &identity, &approval.proposal_hash, &command, context.now_ms)?;
+    let prepared = { let _catalog = context.catalog.retain().await?; runtime.ledger().prepare_approval(&approval.job_id, &identity, &approval.proposal_hash, &command, context.now_ms)? };
     let committed = runtime.commit_approval(&identity, &approval.job_id, &approval.proposal_hash, &command, &base, base_control.deadline_ms, context.now_ms, context.document_write, ingress).await?;
     Ok(InferenceApprovalReceiptV1 {
         schema: "semio.hub.inference-approval-receipt/v1",
@@ -404,7 +414,8 @@ pub async fn undo_gis_map_approval(context: InferenceApprovalRouteContextV1<'_>,
     semio_hub_inference_catalog::authorization::check_live_inference_author(context.directory, &identity, &context.scope, || i64::try_from(context.now_ms).unwrap_or(i64::MAX), &base_control.control).await?;
     let document_clock = runtime.committer().document_clock(&context.scope).await;
     let prepared = runtime.server_stamped_undo_command(&target, &request.idempotency_key, &base, document_clock, context.now_ms)?;
-    match runtime.ledger().prepare_gis_map_approval_undo(&target, &request.idempotency_key, &prepared.operation_id, &prepared.proposal_hash, &prepared.mutation_id, &prepared.command_hash, &prepared.command)? {
+    let undo_admission = { let _catalog = context.catalog.retain().await?; runtime.ledger().prepare_gis_map_approval_undo(&target, &request.idempotency_key, &prepared.operation_id, &prepared.proposal_hash, &prepared.mutation_id, &prepared.command_hash, &prepared.command)? };
+    match undo_admission {
         semio_hub_inference_ledger::GisMapApprovalUndoAdmissionV1::Replayed(receipt) => return Ok(receipt),
         semio_hub_inference_ledger::GisMapApprovalUndoAdmissionV1::Prepared => {}
     }

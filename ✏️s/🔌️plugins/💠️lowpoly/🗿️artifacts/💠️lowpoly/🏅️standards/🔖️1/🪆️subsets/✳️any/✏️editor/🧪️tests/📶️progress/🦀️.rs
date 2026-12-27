@@ -21,6 +21,7 @@ fn has_text(value: &Value, text: &str) -> bool {
 }
 
 fn scene(body: &str, locale: Locale, operations: &[ArtifactOperationProgress]) -> Value {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let snapshot = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
     let history = HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history).with_operations(operations);

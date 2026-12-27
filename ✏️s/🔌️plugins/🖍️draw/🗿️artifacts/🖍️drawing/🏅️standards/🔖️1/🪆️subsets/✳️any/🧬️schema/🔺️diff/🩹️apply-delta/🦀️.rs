@@ -702,6 +702,15 @@ impl DrawingAssetsDelta {
 impl MutationDiff<DrawingSnapshot> for DrawingDiff {}
 
 impl protocol::ColdMutationDiff<DrawingSnapshot> for DrawingDiff {
+    const JUDGES_LOCAL_CHANGES: bool = true;
+
+    fn admit_local_change(before: &DrawingSnapshot, after: &DrawingSnapshot) -> protocol::MutationApplyResult<()> {
+        match semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(before).excess(semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(after)) {
+            None => Ok(()),
+            Some(excess) => Err(protocol::MutationApplyError::new("mutation.apply.local-change-refused", excess.code).at(["count".to_string(), excess.count.to_string(), "limit".to_string(), excess.limit.to_string()])),
+        }
+    }
+
     fn absorb(&mut self, other: Self) {
         macro_rules! take {
             ($field:ident) => {

@@ -14,11 +14,13 @@ const BATCH = 2_048;
 
 /** 🚫️ Why a file is not stored. */
 export class ModelFault extends Error {
-  constructor(
-    readonly fault: "unsupported" | "malformed" | "external" | "empty" | "too-large",
-    readonly detail?: number | string,
-  ) {
+  readonly fault: "unsupported" | "malformed" | "external" | "empty" | "too-large";
+  readonly detail?: number | string;
+
+  constructor(fault: ModelFault["fault"], detail?: number | string) {
     super(`model.${fault}`);
+    this.fault = fault;
+    this.detail = detail;
     this.name = "ModelFault";
   }
 

@@ -10,5 +10,13 @@
     {"name":"notes.json","startedAt":600,"busy":9,"pid":6,"alive":true}
   ],
   "expectedPid": 5,
+  "custody": [{"platform":"win32","admitted":true},{"platform":"win32","admitted":false}],
+  "workWitnesses": [
+    {"name":"advance","before":{"pid":77,"startMs":100,"instance":"0123456789abcdef","workSequence":4},"after":{"pid":77,"startMs":100,"instance":"0123456789abcdef","workSequence":5},"observed":true},
+    {"name":"quiet","before":{"pid":77,"startMs":100,"instance":"0123456789abcdef","workSequence":4},"after":{"pid":77,"startMs":100,"instance":"0123456789abcdef","workSequence":4},"observed":false},
+    {"name":"replacement","before":{"pid":77,"startMs":100,"instance":"0123456789abcdef","workSequence":4},"after":{"pid":77,"startMs":101,"instance":"fedcba9876543210","workSequence":9},"observed":false},
+    {"name":"rollback","before":{"pid":77,"startMs":100,"instance":"0123456789abcdef","workSequence":4},"after":{"pid":77,"startMs":100,"instance":"0123456789abcdef","workSequence":3},"observed":false},
+    {"name":"old","before":{"pid":77},"after":{"pid":77},"observed":false}
+  ],
   "waitDecisions": [{"kind":"predecessor","observed":false},{"kind":"warden-held","observed":false}]
 }

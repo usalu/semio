@@ -357,8 +357,7 @@ pub mod inference_schema;
 #[path = "💡️inference/👷️worker/🦀️.rs"]
 pub mod inference_worker;
 
-#[path = "🗺️tiles/🦀️.rs"]
-pub mod tile_coordinates;
+pub use semio_s_artifact_gis_gismap_tile_coordinates::tile_coordinates;
 
 pub use crate::standards::v1::subsets::any::io::{GismapBuilderConstruction, GisMapParts, GisMapAnalyzerAnalysis, GismapBuilderFacets, GismapBuilder, GisMapAnalyzer, GisMapComposer};
 

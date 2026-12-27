@@ -88,5 +88,35 @@
    ],
    "expected": 380
   }
+ ],
+ "bounds": [
+   {
+     "name": "a drag past the largest offset stops there",
+     "side": "left",
+     "startOffset": 999990,
+     "from": [
+       0,
+       0
+     ],
+     "cursor": [
+       60,
+       0
+     ],
+     "expected": 1000000
+   },
+   {
+     "name": "a drag past the smallest offset stops there",
+     "side": "right",
+     "startOffset": -999990,
+     "from": [
+       0,
+       0
+     ],
+     "cursor": [
+       60,
+       0
+     ],
+     "expected": -1000000
+   }
  ]
 }

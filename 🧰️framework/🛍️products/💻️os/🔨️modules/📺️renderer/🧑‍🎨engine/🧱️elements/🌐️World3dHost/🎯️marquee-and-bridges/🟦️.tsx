@@ -37,7 +37,7 @@ import {
 // #endregion 🔌️Adapters
 import { windowElementId, world3dComputeStatusV1, type ContextMenuItemSpec, type MergeMode, type World3dSection } from "@semio-tech/framework";
 import { cadVec3ToThree } from "@semio-tech/framework/infinite/world/r3f";
-import {
+import { worldInstancePoint,
   type WorldAttractionRecord,
   type WorldEngagementPreviewItem,
   type WorldInstanceRecord,
@@ -49,9 +49,11 @@ import { world3dAuthoredComponents, world3dAuthoredReferences, world3dComponentI
 import { WORLD3D_TOOL_PICK_TOLERANCE_PX } from "../🎯️tool-pick/🟦️.ts";
 import { useFrame, useThree } from "../🎨️mesh-render/🟦️.tsx";
 import { resolveWorld3dToneHex, world3dSectionPlane } from "../📏️modelling/🟦️.tsx";
+import { SECTION_CUT_TOLERANCE, raycastSurfaceHit } from "../📐️working-plane/🧱️surface/🟦️.ts";
+export { rayTriangleDistance } from "../📐️working-plane/🧱️surface/🟦️.ts";
 import { world3dAxisPointerV1 } from "../🧲️handle-drag/🟦️.ts";
 import { localizedLabelTextV1, localizedTextsV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
-import { buildVertexPickData, disposeWorldMeshAppearance, type MeshVisuals } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
+import { buildVertexPickData, disposeWorldMeshAppearance, type MeshVisuals, worldTextureProgress } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { world3dInstanceLocalCorners } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 
 //#region 🔖️World3dHost
@@ -128,8 +130,8 @@ export function worldGhostMeshUrl(preview: { readonly meshUrl?: string }, meshes
 }
 
 const SURFACE_STATUS_TEXTS = {
-  en: { loading: "Loading surface textures", failed: "Surface could not be displayed", cancelled: "Surface texture loading cancelled", cancel: "Cancel" },
-  de: { loading: "Oberflächentexturen werden geladen", failed: "Oberfläche konnte nicht dargestellt werden", cancelled: "Laden der Oberflächentexturen abgebrochen", cancel: "Abbrechen" },
+  en: { loading: "Loading surface textures", failed: "A material or texture could not be applied", cancelled: "Surface texture loading cancelled", cancel: "Cancel" },
+  de: { loading: "Oberflächentexturen werden geladen", failed: "Ein Material oder eine Textur konnte nicht angewendet werden", cancelled: "Laden der Oberflächentexturen abgebrochen", cancel: "Abbrechen" },
 } as const;
 
 /** 🎞️ Demand-frameloop kick when a token changes — box fallbacks and already-cached GLBs otherwise leave a ghost invisible until the next orbit tick. */
@@ -158,7 +160,7 @@ export function WorldSurfaceStatusPane({visuals,locale,glassClass}:{readonly vis
   const version=useSyncExternalStore(useCallback(listener=>{const appearances=[...visuals.values()].flatMap(visual=>visual.appearance?[visual.appearance]:[]);for(const appearance of appearances)appearance.listeners.add(listener);return()=>{for(const appearance of appearances)appearance.listeners.delete(listener);};},[visuals]),snapshot,snapshot);
   const [pending,failed,cancelled]=version.split(":").map(Number);if(pending===undefined||failed===undefined||cancelled===undefined)throw Error("Complete owned surface status required");const labels=localizedTextsV1(SURFACE_STATUS_TEXTS,locale ?? "");
   const active=Boolean(pending||failed||cancelled);
-  return <div role="status" aria-live="polite" aria-busy={pending>0 || undefined} data-glass-chip={active?"":undefined} data-slot="world-surface-status" data-surface-pending={pending} data-surface-failed={failed} data-surface-cancelled={cancelled} className={active?cn("pointer-events-auto px-single py-half text-xs",glassClass):"sr-only"}>{active&&<><span>{failed?labels.failed:pending?labels.loading:labels.cancelled}</span>{pending>0&&<><progress value={[...visuals.values()].reduce((sum,visual)=>sum+(visual.appearance?.textures.size ?? 0),0)-pending} max={[...visuals.values()].reduce((sum,visual)=>sum+(visual.appearance?.textures.size ?? 0),0)} aria-label={labels.loading}/><button {...sharedBorderlessBoxProps} type="button" onClick={()=>{for(const visual of visuals.values()){const appearance=visual.appearance;if(appearance&&!appearance.closed&&appearance.pending){appearance.fault="cancelled";disposeWorldMeshAppearance(appearance);}}}}>{labels.cancel}</button></>}</>}</div>;
+  return <div role="status" aria-live="polite" aria-busy={pending>0 || undefined} data-glass-chip={active?"":undefined} data-slot="world-surface-status" data-surface-pending={pending} data-surface-failed={failed} data-surface-cancelled={cancelled} className={active?cn("pointer-events-auto px-single py-half text-xs",glassClass):"sr-only"}>{active&&<><span>{failed?labels.failed:pending?labels.loading:labels.cancelled}</span>{pending>0&&<><progress value={worldTextureProgress(visuals.values()).done} max={worldTextureProgress(visuals.values()).total} aria-label={labels.loading}/><button {...sharedBorderlessBoxProps} type="button" onClick={()=>{for(const visual of visuals.values()){const appearance=visual.appearance;if(appearance&&!appearance.closed&&appearance.pending){appearance.fault="cancelled";disposeWorldMeshAppearance(appearance);}}}}>{labels.cancel}</button></>}</>}</div>;
 }
 
 export function WorldComputeStatusPane({
@@ -446,18 +448,14 @@ export function projectWorldPoint(point: readonly [number, number, number], offs
 /** ✂️ The half space the section keeps drawn, as a three.js plane: a point is cut away when its distance is negative. */
 type SectionCut = ThreePlane | null;
 
-const SECTION_CUT_TOLERANCE = 1e-6;
-
 function sectionCut(section: World3dSection | undefined): SectionCut {
   return section ? world3dSectionPlane(section) : null;
 }
 
-/** 📍️ World position of a mesh-local point under one instance's transform. */
-function instancePlacer(instance: WorldInstanceRecord, fallback: readonly [number, number, number] = [0, 0, 0]): (point: readonly [number, number, number]) => Vector3 {
-  const position = new Vector3(...((instance.position ?? fallback) as [number, number, number]));
-  const scale = new Vector3(...((instance.scale ?? [1, 1, 1]) as [number, number, number]));
-  const rotation = instance.rotation ? new Quaternion(instance.rotation[0], instance.rotation[1], instance.rotation[2], instance.rotation[3]) : new Quaternion();
-  return (point) => new Vector3(...(point as [number, number, number])).multiply(scale).applyQuaternion(rotation).add(position);
+/** 📍️ Where an instance draws a mesh-local point, `matrix` included; `fallback` stands in for an absent position. */
+function placeInstance(instance: WorldInstanceRecord, fallback: readonly [number, number, number] = [0, 0, 0]): (point: readonly [number, number, number]) => Vector3 {
+  const placed = { ...instance, position: instance.position ?? ([...fallback] as [number, number, number]) };
+  return (point) => new Vector3(...worldInstancePoint(placed, point[0], point[1], point[2]));
 }
 
 /** ✂️ What is left of a point, segment or polygon on the kept side of the section; empty when all of it is cut away. */
@@ -476,7 +474,7 @@ function keptPoints(cut: SectionCut, points: readonly Vector3[]): readonly Vecto
 
 /** ✂️ The points that stand for one instance in a marquee or a click: the corners of its box, cut down to the kept side; empty when the mesh lies wholly on the cut-away side. */
 function keptInstanceCorners(instance: WorldInstanceRecord, mesh: WorldMeshRecord | undefined, fallback: readonly [number, number, number], cut: SectionCut): readonly Vector3[] {
-  const place = instancePlacer(instance, fallback);
+  const place = placeInstance(instance, fallback);
   const corners = world3dInstanceLocalCorners(mesh?.data, mesh?.url).map((corner) => place(corner as [number, number, number]));
   if (!cut || corners.every((corner) => cut.distanceToPoint(corner) >= -SECTION_CUT_TOLERANCE)) return corners;
   const positions = mesh?.data?.positions;
@@ -516,7 +514,7 @@ function instanceMarqueeComponentIds(
 ): readonly number[] {
   const meshData = meshes.find((mesh) => mesh.id === (instance.meshId ?? instance.id))?.data;
   if (!meshData) return [];
-  const place = instancePlacer(instance);
+  const place = placeInstance(instance);
   const hits = new Set<number>();
   const missed = new Set<number>();
   const judge = (id: number, points: readonly (readonly [number, number, number])[]) => {
@@ -669,16 +667,6 @@ export function resolveClickInstanceIdFromProjected(
   return bestId;
 }
 
-/** 📏️ How far along a ray a triangle is met from either side, `null` when it is missed. 🔗️ https://doi.org/10.1080/10867651.1997.10487468 */
-export function rayTriangleDistance(origin: Vector3, direction: Vector3, a: Vector3, b: Vector3, c: Vector3): number | null {
-  const ab = b.clone().sub(a), ac = c.clone().sub(a), across = direction.clone().cross(ac), spread = ab.dot(across);
-  if (Math.abs(spread) < 1e-12) return null;
-  const from = origin.clone().sub(a), u = from.dot(across) / spread, beside = from.cross(ab), v = direction.dot(beside) / spread;
-  if (u < 0 || v < 0 || u + v > 1) return null;
-  const distance = ac.dot(beside) / spread;
-  return distance > 0 ? distance : null;
-}
-
 /** 🎯️ The instance whose triangles the camera ray through a click meets first. A box says too little where parts share one origin, as the walls and the roof of a building do. */
 export function drawnInstanceIdAt(
   instances: readonly WorldInstanceRecord[],
@@ -689,31 +677,7 @@ export function drawnInstanceIdAt(
   section?: World3dSection,
 ): string | null {
   const ray = worldRayFromNdc((click.x / rect.width) * 2 - 1, -((click.y / rect.height) * 2 - 1), camera);
-  if (!ray) return null;
-  const meshById = new Map(meshes.map((mesh) => [mesh.id, mesh]));
-  const cut = sectionCut(section);
-  let nearest = Infinity;
-  let id: string | null = null;
-  instances.forEach((instance, index) => {
-    const data = meshById.get(instance.meshId ?? instance.id)?.data;
-    if (instance.disabled || !data?.positions.length) return;
-    const position = new Vector3(...((instance.position ?? [instance.x ?? index, instance.y ?? 0, instance.z ?? 0]) as [number, number, number]));
-    const scale = new Vector3(...((instance.scale ?? [1, 1, 1]) as [number, number, number]));
-    const rotation = instance.rotation ? new Quaternion(instance.rotation[0], instance.rotation[1], instance.rotation[2], instance.rotation[3]) : new Quaternion();
-    const count = data.indices.length || data.positions.length / 3;
-    const corner = (at: number): Vector3 => {
-      const from = (data.indices.length ? data.indices[at]! : at) * 3;
-      return new Vector3(data.positions[from]!, data.positions[from + 1]!, data.positions[from + 2]!).multiply(scale).applyQuaternion(rotation).add(position);
-    };
-    for (let at = 0; at + 2 < count; at += 3) {
-      const distance = rayTriangleDistance(ray.origin, ray.direction, corner(at), corner(at + 1), corner(at + 2));
-      if (distance === null || distance >= nearest) continue;
-      if (cut && cut.distanceToPoint(ray.direction.clone().multiplyScalar(distance).add(ray.origin)) < -SECTION_CUT_TOLERANCE) continue;
-      nearest = distance;
-      id = instance.id;
-    }
-  });
-  return id;
+  return ray ? raycastSurfaceHit(ray, instances, meshes, sectionCut(section))?.id ?? null : null;
 }
 
 /** 🖱️ The instance a click means: the one drawn there, else the best projected box, which also serves near misses and an instance whose triangles are not known here. */
@@ -734,7 +698,7 @@ export function resolveClickInstanceId(
     candidates.push({
       id: instance.id,
       corners: screenPoints(keptInstanceCorners(instance, meshById.get(instance.meshId ?? instance.id), position, cut), camera, rect),
-      depth: Math.hypot(position[0] - cam.x, position[1] - cam.y, position[2] - cam.z),
+      depth: Math.hypot(...placeInstance(instance, position)([0, 0, 0]).toArray().map((value, axis) => value - [cam.x, cam.y, cam.z][axis]!)),
     });
   });
   const unknown = candidates.some((candidate, index) => !meshById.get(instances[index]!.meshId ?? instances[index]!.id)?.data?.positions.length && world3dProjectedAabbGap(click, candidate.corners) === 0);

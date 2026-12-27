@@ -15,7 +15,7 @@ import { GRAPH_WHEEL_ZOOM_NOTCH, graphPinchWheelPlan } from "../../🟦️.tsx";
 
 /** 🗂️ The repo root, walked up from the runner's cwd (`import.meta.url` is a vite `/@fs` URL here). */
 const repoRoot = findWorkspaceRoot(process.cwd());
-const step = (scale: number, panX = 0, panY = 0) => ({ scale, panX, panY, rotation: 0, centroidX: 320, centroidY: 240 });
+const step = (scale: number, panX = 0, panY = 0) => ({ scale, panX, panY, centroidX: 320, centroidY: 240 });
 
 describe("🤏️ node-graph pinch → wheel plan", () => {
   it("replays a spread as whole zoom-in notches anchored at the centroid, carrying the remainder", () => {

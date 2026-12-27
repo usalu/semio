@@ -203,6 +203,11 @@ pub enum AppCommand {
         seq: u64,
         archive: DocumentArchivePack,
     },
+    /// 📥️ Imports a recursive archive into the target instance's new document identity.
+    CopyDocumentArchive {
+        seq: u64,
+        archive: DocumentArchivePack,
+    },
     /// 🗃️ Reads one generation-fenced root envelope and complete recursive owned-member closure.
     /// CHANNEL_VERSION 16 wire addition.
     ReadDocumentArchive {

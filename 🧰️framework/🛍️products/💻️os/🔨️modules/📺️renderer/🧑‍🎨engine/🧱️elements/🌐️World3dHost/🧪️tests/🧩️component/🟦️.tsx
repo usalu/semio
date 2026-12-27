@@ -99,6 +99,7 @@ vi.mock("@semio-tech/infinite-world-r3f", async (importOriginal) => {
 
 import { setRuntimeDiagnostics } from "../../../🏛️ShellHost/🟦️.tsx";
 import { World3dHost } from "../../🟦️.tsx";
+import { WorldVortexMarkers } from "../../🧱️instance-layers/🌪️vortex-markers/🟦️.tsx";
 import { allowsWorld3dCameraSync, World3dCameraSyncContext } from "../../🪟️window-view-store/🟦️.tsx";
 import { buildMeshVisuals, disposeMeshVisuals } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { world3dComponentInteractionTarget } from "../../🔗️instance-selection/🟦️.ts";
@@ -982,4 +983,18 @@ it("clears the face hover of batched instances once the pointer is over a face t
   } finally {
     mounted.unmount();
   }
+});
+
+
+it("leaves viewer vortex markers inert while editor markers remain pickable", () => {
+  const marker = { fullId: "part:grip", position: [0, 0, 0] as const };
+  const noop = () => {};
+  const props = { vortices: [marker], palette: { neutral: { lineColor: "#888888" } } as never, brushMode: false, onHover: noop, onVortexSelect: noop, onBrushPlace: noop, onVortexPointerArm: noop, onVortexPointerMove: noop, onVortexPointerUp: noop, onConnectDragHover: noop, onConnectDragDrop: noop };
+  const hit = (interactive: boolean) => {
+    const group = WorldVortexMarkers({ ...props, interactive }) as any;
+    return group.props.children[0].props.children[0].props;
+  };
+  expect(hit(true).onPointerDown).toBeTypeOf("function");
+  expect(hit(false).onPointerDown).toBeUndefined();
+  expect(hit(false).onPointerOver).toBeUndefined();
 });

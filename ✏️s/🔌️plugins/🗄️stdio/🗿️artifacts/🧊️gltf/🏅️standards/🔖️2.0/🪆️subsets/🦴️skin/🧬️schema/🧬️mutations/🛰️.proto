@@ -4,6 +4,7 @@ import "🦴️skin/🌱️create/🛰️.proto";
 import "🦴️skin/🗑️delete/🛰️.proto";
 import "🦴️skin/🚚️move/🛰️.proto";
 import "🦴️skin/🔀️reorder/🛰️.proto";
+import "🦴️skin/📝️change/🛰️.proto";
 
 message GltfSkinMutation {
   oneof mutation {
@@ -11,5 +12,6 @@ message GltfSkinMutation {
     GltfDeleteSkinPayloadV1 delete_skin = 2;
     GltfMoveSkinPayloadV1 move_skin = 3;
     GltfReorderSkinsPayloadV1 reorder_skins = 4;
+    GltfChangeSkinMutationV1 change_skin = 5;
   }
 }

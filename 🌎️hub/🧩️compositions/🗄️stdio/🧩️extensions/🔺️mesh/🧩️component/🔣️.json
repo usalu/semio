@@ -4,6 +4,7 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-mesh",
+    "tags": ["stdio","3d-artifacts"],
     "label": {
       "native": {
         "en": "Stdio Mesh",

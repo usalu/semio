@@ -472,7 +472,8 @@ pub async fn admin_overview(headers: HeaderMap, axum::extract::ConnectInfo(peer)
 /// internals unauthenticated. See [`observability_view`] for why the body is counters.
 pub async fn admin_observability(headers: HeaderMap, axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<SocketAddr>, State(state): State<HubState>) -> Result<Json<HubObservabilityV1>, StatusCode> {
     let _principal = authenticate_admin_principal(&state, &headers, Some(peer)).await?;
-    let response = observability_view(&state.tracer, &state.route_metrics, state.verified_catalog.as_deref());
+    let catalog = state.catalog_current.snapshot();
+    let response = observability_view(&state.tracer, &state.route_metrics, catalog.verified_catalog.as_deref());
     if serde_json::to_vec(&response).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?.len() > ADMIN_RESPONSE_MAX_BYTES {
         return Err(StatusCode::PAYLOAD_TOO_LARGE);
     }

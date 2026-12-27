@@ -4,7 +4,7 @@ name = "semio-hub-stdio-office"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Stdio family component: the Office Open XML docx/pptx/xlsx apps"
+description = "Stdio family component for XLSX spreadsheets"
 
 [lints]
 workspace = true
@@ -20,20 +20,8 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 # 🧩️ Composition Dependencies
-semio-s-artifact-stdio-docx = { workspace = true }
-semio-s-artifact-stdio-docx-base = { workspace = true }
-semio-s-artifact-stdio-docx-base-model = { workspace = true }
-semio-s-artifact-stdio-docx-base-mutations = { workspace = true }
-semio-s-artifact-stdio-docx-strict = { workspace = true }
-semio-s-artifact-stdio-docx-strict-mutations = { workspace = true }
-semio-s-artifact-stdio-docx-transitional = { workspace = true }
-semio-s-artifact-stdio-pptx = { workspace = true }
-semio-s-artifact-stdio-pptx-base = { workspace = true }
-semio-s-artifact-stdio-pptx-base-model = { workspace = true }
-semio-s-artifact-stdio-pptx-base-mutations = { workspace = true }
-semio-s-artifact-stdio-pptx-strict = { workspace = true }
-semio-s-artifact-stdio-pptx-strict-mutations = { workspace = true }
-semio-s-artifact-stdio-pptx-transitional = { workspace = true }
+semio-hub-stdio-catalog-projection = { workspace = true }
+semio-s-artifact-stdio-csv = { workspace = true }
 semio-s-artifact-stdio-xlsx = { workspace = true }
 semio-s-artifact-stdio-xlsx-base = { workspace = true }
 semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
@@ -41,17 +29,17 @@ semio-s-artifact-stdio-xlsx-base-mutations = { workspace = true }
 semio-s-artifact-stdio-xlsx-strict = { workspace = true }
 semio-s-artifact-stdio-xlsx-strict-mutations = { workspace = true }
 semio-s-artifact-stdio-xlsx-transitional = { workspace = true }
-semio-s-artifact-stdio-idml = { workspace = true }
-semio-s-artifact-stdio-idml-any = { workspace = true }
-semio-s-artifact-stdio-idml-story = { workspace = true }
-semio-hub-stdio-docx-apps = { path = "../../../../🗃️apps/📝️docx/📦️packages/🦀️rust" }
-semio-hub-stdio-pptx-apps = { path = "../../../../🗃️apps/📽️pptx/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-tsv = { workspace = true }
+semio-hub-stdio-csv-editor-apps = { path = "../../../../🗃️apps/📋️csv/✏️editor/📦️packages/🦀️rust" }
+semio-hub-stdio-csv-viewer-apps = { path = "../../../../🗃️apps/📋️csv/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-stdio-tsv-editor-apps = { path = "../../../../🗃️apps/📑️tsv/✏️editor/📦️packages/🦀️rust" }
+semio-hub-stdio-tsv-viewer-apps = { path = "../../../../🗃️apps/📑️tsv/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-stdio-xlsx-apps = { path = "../../../../🗃️apps/📊️xlsx/📦️packages/🦀️rust" }
-semio-hub-stdio-idml-apps = { path = "../../../../🗃️apps/📰️idml/📦️packages/🦀️rust" }
-semio-hub-stdio-docx-registration = { path = "../../../../🗃️apps/📝️docx/🪪️registration/📦️packages/🦀️rust" }
-semio-hub-stdio-pptx-registration = { path = "../../../../🗃️apps/📽️pptx/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-csv-editor-registration = { path = "../../../../🗃️apps/📋️csv/✏️editor/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-csv-viewer-registration = { path = "../../../../🗃️apps/📋️csv/👁️viewer/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-tsv-editor-registration = { path = "../../../../🗃️apps/📑️tsv/✏️editor/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-tsv-viewer-registration = { path = "../../../../🗃️apps/📑️tsv/👁️viewer/🪪️registration/📦️packages/🦀️rust" }
 semio-hub-stdio-xlsx-registration = { path = "../../../../🗃️apps/📊️xlsx/🪪️registration/📦️packages/🦀️rust" }
-semio-hub-stdio-idml-registration = { path = "../../../../🗃️apps/📰️idml/🪪️registration/📦️packages/🦀️rust" }
 # /🧩️ Composition Dependencies
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-framework = { workspace = true }

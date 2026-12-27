@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SurfaceView } from "../../🖼️surface-views/🟦️.tsx";
 import { Canvas2dHost } from "../../../📐️Canvas2dHost/🟦️.tsx";
 
+const focusScenarios = JSON.parse(readFileSync(resolve(__dirname, "focus-handoff.json"), "utf8")) as { name: string; from: string; to: string; focus: string }[];
+
 const host = vi.hoisted(() => ({ render: (() => null) as () => unknown, activated: [] as string[] }));
 
 vi.mock("../../🔌️surface-bridge/🟦️.tsx", () => ({ renderComponentSceneHost: () => host.render(), surfaceKindSceneLanes: () => undefined, surfaceKindSceneFromLanes: () => ({}) }));
@@ -96,4 +98,52 @@ describe("only drawing surfaces are applications", () => {
       expect(container.querySelector('[role="application"]')).toBeNull();
     });
   }
+});
+
+
+describe("renderer kind focus handoff", () => {
+  for (const scenario of focusScenarios) {
+    it(scenario.name, async () => {
+      host.render = () => <div data-drawing-surface="" tabIndex={0} key={scenario.from} />;
+      const outside = document.createElement("button");
+      document.body.append(outside);
+      const { container, rerender } = render(view(scenario.from));
+      await act(async () => {});
+      const previous = container.querySelector<HTMLElement>("[data-drawing-surface]")!;
+      previous.focus();
+      if (scenario.focus === "outside") outside.focus();
+      host.render = () => <div data-drawing-surface="" tabIndex={0} key={scenario.to} />;
+      rerender(view(scenario.to));
+      await act(async () => {});
+      expect(document.activeElement === (scenario.focus === "outside" ? outside : container.querySelector("[data-drawing-surface]"))).toBe(true);
+      outside.remove();
+    });
+  }
+
+  it("keeps focus on the shell until a delayed successor arrives", async () => {
+    host.render = drawing;
+    const { container, rerender } = render(view("world-3d"));
+    await act(async () => {});
+    container.querySelector<HTMLElement>("[data-drawing-surface]")!.focus();
+    host.render = () => null;
+    rerender(view("canvas-2d"));
+    expect(document.activeElement === shellOf(container)).toBe(true);
+    host.render = drawing;
+    rerender(view("canvas-2d"));
+    await act(async () => {});
+    expect(document.activeElement === container.querySelector("[data-drawing-surface]")).toBe(true);
+  });
+
+  it("does not return focus after a deliberate blur", async () => {
+    host.render = drawing;
+    const { container, rerender } = render(view("world-3d"));
+    await act(async () => {});
+    const previous = container.querySelector<HTMLElement>("[data-drawing-surface]")!;
+    previous.focus();
+    previous.blur();
+    await act(async () => {});
+    host.render = () => <div data-drawing-surface="" tabIndex={0} />;
+    rerender(view("canvas-2d"));
+    expect(document.activeElement === document.body).toBe(true);
+  });
 });

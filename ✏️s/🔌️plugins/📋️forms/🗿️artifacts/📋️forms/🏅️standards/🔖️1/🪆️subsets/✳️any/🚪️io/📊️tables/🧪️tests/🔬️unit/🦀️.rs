@@ -63,6 +63,16 @@ fn responses_csv_holds_one_row_per_response() {
 }
 
 #[test]
+fn responses_csv_keeps_the_first_value_for_a_repeated_answer_identity() {
+    let mut snapshot = document();
+    snapshot.responses[0].answers.push(typed(&fixture()["laterAnswer"]));
+    let (file, issues) = export_file(&snapshot, "csv", Some("responses")).expect("csv with repeated identity");
+    let (_, original_issues) = export_file(&document(), "csv", Some("responses")).expect("original csv");
+    assert_eq!(oracle_grid(&file.bytes, b','), grid(&fixture()["responsesGrid"]));
+    assert_eq!(issues.len(), original_issues.len());
+}
+
+#[test]
 fn tsv_reports_the_line_break_it_cannot_hold() {
     let (file, issues) = export_file(&document(), "tsv", Some("responses")).expect("tsv");
     assert_eq!(issues.len(), 1);
@@ -171,5 +181,119 @@ fn answer_files_merge_as_the_shared_fixtures_say() {
         let merged = import_file(&base, "answers.json", file.as_bytes()).expect("merged");
         assert_eq!(serde_json::json!(merged.responses.iter().map(|response| &response.id).collect::<Vec<_>>()), case["added"], "{}", case["name"]);
         assert_eq!(merged.issues.len(), case["conflicting"].as_array().expect("conflicting").len(), "{}", case["name"]);
+    }
+}
+
+#[test]
+fn response_identity_index_preserves_order_at_scale() {
+    let template = document().responses[0].clone();
+    let mut base = empty();
+    base.responses = (0..5_000).map(|index| FormsResponse { id: format!("held-{index}"), ..template.clone() }).collect();
+    let mut incoming: Vec<_> = (0..5_000).map(|index| FormsResponse { id: format!("new-{index}"), ..template.clone() }).collect();
+    incoming.push(incoming[0].clone());
+    let mut conflicting = incoming[0].clone();
+    conflicting.definition_version.push_str("-different");
+    incoming.push(conflicting);
+    let mut merged = Merged::unchanged(&base);
+    merge_submissions(&mut merged, &base, &incoming);
+    assert_eq!(merged.responses.len(), 5_000);
+    assert!(merged.responses.iter().enumerate().all(|(index, response)| response.id == format!("new-{index}")));
+    assert_eq!(merged.issues.len(), 1);
+    assert_eq!(base.responses.first().expect("held").id, "held-0");
+    assert_eq!(base.responses.last().expect("held").id, "held-4999");
+}
+
+#[test]
+fn response_table_identities_keep_first_and_refuse_duplicate_rows() {
+    let case = fixture()["tableIdentities"].clone();
+    let rows = grid(&case["rows"]);
+    let bytes = oracle_csv(&rows);
+    assert_eq!(oracle_grid(&bytes, b','), rows);
+    let mut base = document();
+    let mut shadow = base.responses[0].clone();
+    shadow.answers[0].value = DslValue::String("different".into());
+    base.responses.insert(1, shadow);
+    let merged = import_file(&base, "answers.csv", &bytes).expect("merge");
+    assert_eq!(serde_json::json!(merged.responses.iter().map(|response| &response.id).collect::<Vec<_>>()), case["added"]);
+    assert_eq!(rows_of(&merged), serde_json::from_value::<Vec<usize>>(case["issueRows"].clone()).expect("rows"));
+}
+
+#[test]
+fn response_table_matches_held_ids_at_scale() {
+    let template = document().responses[0].clone();
+    let mut base = document();
+    base.responses = (0..5_000).map(|index| FormsResponse { id: format!("held-{index}"), ..template.clone() }).collect();
+    let mut rows = vec![vec!["responseId".into(), "submittedAt".into(), "name".into()]];
+    rows.extend(base.responses.iter().map(|response| vec![response.id.clone(), response.submitted_at.to_string(), value_cell(&response.answers[0].value, &response.answers[0].kind)]));
+    let bytes = oracle_csv(&rows);
+    let merged = import_file(&base, "answers.csv", &bytes).expect("merge");
+    assert!(merged.responses.is_empty());
+    assert!(merged.issues.is_empty());
+}
+
+#[test]
+fn response_table_parser_cursor_boundary_laws_match_the_current_owner() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/table-import-cursor.json")).expect("fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let text = case["text"].as_str().expect("text");
+        let expected = grid(&case["rows"]);
+        let actual = match case["format"].as_str() {
+            Some("csv") => csv_grid(text),
+            Some("tsv") => tsv_grid(text),
+            _ => panic!("unknown fixture format"),
+        };
+        assert_eq!(actual, expected, "{}", case["id"]);
+        if case["thirdParty"].as_bool() == Some(true) {
+            assert_eq!(oracle_grid(text.trim_start_matches('\u{feff}').as_bytes(), if case["format"] == "csv" { b',' } else { b'\t' }), expected, "{}", case["id"]);
+        }
+    }
+}
+
+#[test]
+fn retained_delimited_reader_matches_the_synchronous_import_for_shared_vectors() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/table-import-cursor.json")).expect("fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let bytes = case["text"].as_str().expect("text").as_bytes().to_vec();
+        let mut base = document();
+        base.responses.clear();
+        let name = format!("responses.{}", case["format"].as_str().expect("format"));
+        let expected = import_file(&base, &name, &bytes).expect("synchronous merge");
+        if case["id"] == "csv-quoted-multiline" || case["id"] == "tsv-crlf" {
+            assert!(expected.responses.iter().any(|response| response.answers.iter().any(|answer| answer.question_id == "name")));
+        }
+        for grant in [1, 2, 3, 7, 64] {
+            let mut reader = DelimitedTableReader::new(&name, bytes.clone()).expect("reader");
+            let mut turns = 0;
+            loop {
+                turns += 1;
+                assert!(turns <= bytes.len().saturating_mul(5).saturating_add(16), "cursor stalled");
+                if reader.advance(grant).expect("parse") { break; }
+            }
+            assert_eq!(reader.finish(&base).expect("merge"), expected, "{} grant {grant}", case["id"]);
+        }
+    }
+}
+
+#[test]
+fn retained_delimited_reader_cancels_without_a_partial_merge() {
+    for name in ["responses.csv", "responses.tsv"] {
+        let mut reader = DelimitedTableReader::new(name, format!("responseId,name\r\nr1,\"{}\"", "x".repeat(150_000)).into_bytes()).expect("reader");
+        assert!(!reader.advance(64).expect("parse"));
+        reader.cancel();
+        assert!(reader.advance(64).is_err());
+        assert!(reader.finish(&empty()).is_err());
+    }
+}
+
+#[test]
+fn retained_delimited_reader_preserves_invalid_utf8_and_zero_grants() {
+    for name in ["table.csv", "table.tsv"] {
+        let bytes = vec![0xff];
+        let expected = import_file(&empty(), name, &bytes).err().expect("invalid UTF-8");
+        let actual = DelimitedTableReader::new(name, bytes).err().expect("invalid UTF-8");
+        assert_eq!(actual, expected);
+        let mut reader = DelimitedTableReader::new(name, b"id,name\nr1,A\n".to_vec()).expect("reader");
+        assert!(!reader.advance(0).expect("zero grant"));
+        assert!(reader.finish(&empty()).is_err());
     }
 }

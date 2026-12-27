@@ -13,6 +13,7 @@ import {ifcPolygonalFaceSetSteps} from "./geometry/polygonal.ts";
 import {ifcCsgSolidSteps} from "./geometry/csg.ts";
 import {ifcFaceBasedSurfaceSteps} from "./geometry/surface.ts";
 import {IfcTriangulatedFaceWork} from "./geometry/triangulated.ts";
+import {ifcArrayMeshWriterFactory} from "./geometry/mesh-writer.ts";
 import {IfcRepresentationCursor} from "./geometry/mapping.ts";
 import {ifcMatrixOrientation} from "./orientation.ts";
 import {captureIfcGeometryControl,type IfcGeometryControl} from "./geometry/control.ts";
@@ -207,12 +208,26 @@ export async function extractIfc4x3Triangles(snapshot: IfcSnapshot,control: IfcG
           if(item.name==="IFCEXTRUDEDAREASOLID"){const profile=graph.ref(item.args[0]),steps=profile.name==="IFCRECTANGLEPROFILEDEF"?ifcRectangleExtrusionSteps(graph,item,frame,scale,remainingValues):profile.name==="IFCCIRCLEPROFILEDEF"?ifcCircleExtrusionSteps(graph,item,frame,scale,captured.curveSampling,remainingValues):profile.name==="IFCROUNDEDRECTANGLEPROFILEDEF"?ifcRoundedRectangleExtrusionSteps(graph,item,frame,scale,captured.curveSampling,remainingValues):ifcPolylineExtrusionSteps(graph,item,frame,scale),mesh=await runIfcIoSteps(steps,control,"extrusions");await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'represented');continue;}
           if(item.name!=="IFCTRIANGULATEDFACESET") {diagnostics.push({code:"geometry.unsupported-item",severity:"warning",message:`${item.name} requires an explicit evaluator`,entityIds:[product.id,item.id]});continue;}
           const work=await runIfcIoSteps(IfcTriangulatedFaceWork.captureSteps(graph,item,frame,scale,remainingValues),control,'triangulation-source');
-          await runIfcIoSteps(work.verticesSteps(),control,'vertices');
-          await runIfcIoSteps(work.normalsSteps(),control,'triangulation-normals');
-          await runIfcIoSteps(work.pnSteps(),control,'pn-indices');
-          await runIfcIoSteps(work.trianglesSteps(),control,'triangles');
-          await runIfcIoSteps(work.validationSteps(),control,'triangulation-validation');
-          await publish({...work.mesh(),entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'represented');}
+          let mesh:Pick<IfcTriangleMesh,'positions'|'indices'|'normals'|'normalIndices'>;
+          if(work.directWriterEligible()){
+            const writer=work.writerSession(ifcArrayMeshWriterFactory(remainingValues));
+            try{
+              await runIfcIoSteps(writer.vertices(),control,'vertices');
+              await runIfcIoSteps(writer.normals(),control,'triangulation-normals');
+              await runIfcIoSteps(writer.pn(),control,'pn-indices');
+              await runIfcIoSteps(writer.triangles(),control,'triangles');
+              await runIfcIoSteps(writer.validation(),control,'triangulation-validation');
+              mesh=writer.finish();
+            }finally{writer.close();}
+          }else{
+            await runIfcIoSteps(work.verticesSteps(),control,'vertices');
+            await runIfcIoSteps(work.normalsSteps(),control,'triangulation-normals');
+            await runIfcIoSteps(work.pnSteps(),control,'pn-indices');
+            await runIfcIoSteps(work.trianglesSteps(),control,'triangles');
+            await runIfcIoSteps(work.validationSteps(),control,'triangulation-validation');
+            mesh=work.mesh();
+          }
+          await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'represented');}
         }
         await ifcCheckpoint(control,"items",items.length,items.length);
       }

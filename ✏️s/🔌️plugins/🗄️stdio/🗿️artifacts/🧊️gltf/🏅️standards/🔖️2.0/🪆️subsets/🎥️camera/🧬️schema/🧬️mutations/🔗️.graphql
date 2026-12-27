@@ -3,11 +3,13 @@
 # delete-camera
 # move-camera
 # reorder-cameras
+# change-camera
 enum GltfCameraMutationKind {
   CREATE_CAMERA
   DELETE_CAMERA
   MOVE_CAMERA
   REORDER_CAMERAS
+  CHANGE_CAMERA
 }
 scalar GltfCameraMutationPayload
 input GltfCameraMutationInput { kind: GltfCameraMutationKind!, payload: GltfCameraMutationPayload! }

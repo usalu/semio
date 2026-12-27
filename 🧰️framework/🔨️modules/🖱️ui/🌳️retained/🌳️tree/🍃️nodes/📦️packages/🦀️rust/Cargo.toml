@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 testkit = []
 
 [dependencies]
+semio-ui-retained-tree-content = { path = "../../🖼️content/📦️packages/🦀️rust" }
 semio-ui-retained-tree-reveal-grace = { path = "../../../🔀️reconcile/⏳️reveal-grace/📦️packages/🦀️rust" }
 semio-ui-layout = { path = "../../../../../📜️declaration/📐️layout/📦️packages/🦀️rust" }
 ui_scene = { path = "../../../../../🎬️scene/📦️packages/🦀️rust", package = "semio-ui-scene" }

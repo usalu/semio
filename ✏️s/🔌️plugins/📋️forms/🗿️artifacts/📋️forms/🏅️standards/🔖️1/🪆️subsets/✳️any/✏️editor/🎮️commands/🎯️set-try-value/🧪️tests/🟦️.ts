@@ -54,6 +54,7 @@ export function testFormsTryPartialDefaults(): void {
 }
 
 import targetSchema from "../🧬️schema/🔣️target.json";
+import addresses from "./🧫️fixtures/🔣️addresses.json";
 import targetFixture from "./🧫️fixtures/🔣️target.json";
 import { validateTryValueTarget } from "../🟦️.ts";
 import { splitUiTextChunks } from "@semio-tech/ui-contract/component";
@@ -61,6 +62,19 @@ import { splitUiTextChunks } from "@semio-tech/ui-contract/component";
 /** 🎯️ Answer metadata and near-bound paged sources fit the explicit command envelope. */
 export function testFormsTryValueTarget(): void {
   const validate = new Ajv().compile(targetSchema);
+  const expected: { answers: Record<string, unknown>; views: Record<string, Record<string, unknown>> } = { answers: {}, views: {} };
+  const escape = (key: string) => key.replaceAll("~", "~0").replaceAll("/", "~1");
+  for (const edit of addresses.edits) {
+    const target = { ...targetFixture.base, ...edit };
+    assert.equal(validate(target), true);
+    assert.equal(validateTryValueTarget(target), true);
+    if ("facet" in edit && edit.facet) {
+      expected.views[edit.key] ??= {};
+      const value = edit.facet === "filter" ? edit.value : Number(edit.optionValue);
+      applyPatch(expected, [{ op: "add", path: `/views/${escape(edit.key)}/${escape(edit.facet)}`, value }]);
+    } else applyPatch(expected, [{ op: "add", path: `/answers/${escape(edit.key)}`, value: edit.value }]);
+  }
+  assert.deepEqual(expected, { answers: addresses.answers, views: addresses.views });
   for (const row of targetFixture.cases) {
     const target = {...targetFixture.base, [row.field]:row.fragment.repeat(row.repeat)};
     assert.equal(validateTryValueTarget(target), row.valid, row.name);

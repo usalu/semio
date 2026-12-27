@@ -4,11 +4,13 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
+import Decimal from "decimal.js";
 import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
 import {sliceRunAloneV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs";
 import {HostCapacityRefusedV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {HOST_POLICY_V1,renderBothV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import {GRAPH_MEMORY_POLICY_V1} from "../../../🧠️memory/🟨️.mjs";
+import {GRAPH_CUT_POLICY_V1} from "../../../🧠️memory/✂️cut/🟨️.mjs";
 import fixture from "./🔣️.json" with {type:"json"};
 
 delete process.env.SEMIO_HOST_CAPACITY;
@@ -17,12 +19,15 @@ const elasticity=HOST_POLICY_V1.sliceHostElasticity,guard=HOST_POLICY_V1.slicePl
 type Ask={megabytes:number;minimumMegabytes?:number;parentGrant?:string;signal?:AbortSignal};
 type Fake={root:string;emit:(event:string,...values:unknown[])=>void;env:Record<string,string|undefined>;calls:string[]};
 
-const harness=(options:{refuse?:Error;hostMegabytes:number;capMegabytes:number;footprint:number;exclusiveDelay?:(signal:AbortSignal|undefined)=>Promise<void>;waitMilliseconds?:number;maximum?:number;beforeReserve?:(ask:Ask)=>Promise<void>}) => {
+const harness=(options:{refuse?:Error;hostMegabytes:number;capMegabytes:number;footprint:number;exclusiveDelay?:(signal:AbortSignal|undefined)=>Promise<void>;waitMilliseconds?:number;growthExpiryMilliseconds?:number;maximum?:number;beforeReserve?:(ask:Ask)=>Promise<void>}) => {
  const workers:Fake[]=[],asks:Ask[]=[],lines:string[]=[],decisions:string[]=[];let underfunded=false;
- const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:options.maximum??2,reaper:{reap:async()=>0,killNow:()=>0},graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:options.hostMegabytes,elasticity,unlearnedMegabytes:2048,
-  planGuard:{...guard,settleWaitMilliseconds:20},growth:{...growth,patientDenials:0,...options.waitMilliseconds===undefined?{}:{admissionWaitMilliseconds:options.waitMilliseconds}},hostPressure:()=>"normal",wardenHold:()=>undefined,report:(line:string)=>{lines.push(line);},claims:{claim:()=>undefined,release:()=>undefined},
+ const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:options.maximum??2,reaper:{reap:async()=>0,killNow:()=>0},graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:options.hostMegabytes,elasticity:options.growthExpiryMilliseconds===undefined?elasticity:{...elasticity,minimumMegabytes:options.capMegabytes},unlearnedMegabytes:2048,
+  planGuard:{...guard,settleWaitMilliseconds:20},growth:{...growth,patientDenials:0,...options.waitMilliseconds===undefined?{}:{admissionWaitMilliseconds:options.waitMilliseconds},...options.growthExpiryMilliseconds===undefined?{}:{waitMilliseconds:options.growthExpiryMilliseconds}},...options.growthExpiryMilliseconds===undefined?{}:{cutPolicy:{...GRAPH_CUT_POLICY_V1,levels:0}},hostPressure:()=>"normal",wardenHold:()=>undefined,report:(line:string)=>{lines.push(line);},claims:{claim:()=>undefined,release:()=>undefined},
   headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:8000*MiB}),
-  reserve:async(ask:Ask)=>{asks.push(ask);if(options.refuse!==undefined)throw options.refuse;await options.beforeReserve?.(ask);if(underfunded&&(ask.minimumMegabytes??0)<=options.capMegabytes)await options.exclusiveDelay?.(ask.signal);if((ask.minimumMegabytes??0)>options.capMegabytes){underfunded=true;throw new Error("the broker can give at most "+options.capMegabytes+" MB");}return{megabytes:Math.min(ask.megabytes,options.capMegabytes),attach:()=>undefined,grow:async()=>{throw new Error("the broker has no more");},release:()=>undefined};},
+  reserve:async(ask:Ask)=>{asks.push(ask);if(options.refuse!==undefined)throw options.refuse;await options.beforeReserve?.(ask);if(underfunded&&(ask.minimumMegabytes??0)<=options.capMegabytes)await options.exclusiveDelay?.(ask.signal);if((ask.minimumMegabytes??0)>options.capMegabytes){underfunded=true;throw new Error("the broker can give at most "+options.capMegabytes+" MB");}return{megabytes:Math.min(ask.megabytes,options.capMegabytes),attach:()=>undefined,grow:async(growthAsk:Ask)=>{
+   if(options.growthExpiryMilliseconds===undefined)throw new Error("the broker has no more");
+   return new Promise<never>((_,reject)=>growthAsk.signal?.addEventListener("abort",()=>reject(growthAsk.signal?.reason),{once:true}));
+  },release:()=>undefined};},
   observe:async()=>options.footprint,
   createWorker:(_url:unknown,data:{root:string},env:Record<string,string|undefined>)=>{const listeners:Record<string,(...values:unknown[])=>void>={},calls:string[]=[],fake:Fake={root:data.root,emit:(event,...values)=>listeners[event]?.(...values),env,calls};workers.push(fake);
    return{pid:4242,on:(event:string,listener:(...values:unknown[])=>void)=>{listeners[event]=listener;},send:(message:{type:string})=>{if(message.type==="settle")queueMicrotask(()=>fake.emit("message",{type:"settled"}));return true;},suspend:()=>{calls.push("suspend");},resume:()=>{calls.push("resume");},terminate:async()=>{calls.push("terminate");return 0;}};}});
@@ -34,6 +39,8 @@ test("the verdict equals an independent Python oracle on every language-agnostic
  const expected=JSON.parse(run.stdout) as unknown[];
  fixture.verdicts.forEach((row,index)=>{
   const got=sliceRunAloneV1({...row.input,...fixture.policy});
+  const wanted=new Decimal(row.input.peakMegabytes).mul(fixture.policy.headroomBasisPoints).div(10000).ceil().toNumber();
+  expect(got.wantedMegabytes,row.id+" (decimal.js)").toBe(wanted);
   expect<unknown>(got,row.id).toEqual({alone:row.alone,reason:row.reason,ceilingMegabytes:row.ceilingMegabytes,wantedMegabytes:row.wantedMegabytes});
   expect<unknown>(got,row.id+" (oracle)").toEqual(expected[index]);
  });
@@ -44,6 +51,22 @@ test("the policy numbers live in the schema and the run-alone message is the sam
  const text=renderBothV1("host-slice-run-alone",{peak:fixture.messages.peak,cap:fixture.messages.cap,ceiling:fixture.messages.ceiling})!;
  expect(text.en).toBe(fixture.messages.en);expect(text.de).toBe(fixture.messages.de);
 });
+
+test("the smallest slice retains its measured peak when growth times out without an offered grant",async()=>{
+ const row=fixture.growthExpiry,controller=new AbortController();
+ const{pool,workers,lines,asks}=harness({...row,growthExpiryMilliseconds:row.milliseconds});
+ const run=pool.run({root:"/tmp/run-alone-growth-expiry"},{signal:controller.signal});
+ const settled=run.catch(error=>error);
+ try{
+  for(let tries=0;!lines.some(line=>line.includes("runs alone now"))&&tries<100;tries++)await wait(10);
+  const reason=await Promise.race([settled,wait(10).then(()=>null)]);
+  expect(lines.some(line=>line.includes(`measured ${row.footprint} MB`)&&line.includes("runs alone now")),JSON.stringify({reason:String(reason),lines,workers:workers.map(worker=>worker.calls),stats:pool.stats()})).toBe(true);
+  expect(asks.at(-1)!.megabytes).toBeGreaterThanOrEqual(Math.ceil(row.footprint*fixture.policy.headroomBasisPoints/10000));
+  expect(workers.at(-1)!.calls).not.toContain("terminate");
+  workers.at(-1)!.emit("message",{type:"done",graph:{ok:true}});
+  expect(await run).toEqual({graph:{ok:true}});
+ }finally{controller.abort();await settled;await pool.close();}
+},5000);
 
 test("a minimal load measured above what the broker can give runs alone with the largest grant, is not ended for outgrowing it, and the decision is reported in English and German",async()=>{
  const{pool,workers,asks,lines}=harness({hostMegabytes:16384,capMegabytes:3480,footprint:4127}),run=pool.run({root:"/tmp/run-alone"},{});

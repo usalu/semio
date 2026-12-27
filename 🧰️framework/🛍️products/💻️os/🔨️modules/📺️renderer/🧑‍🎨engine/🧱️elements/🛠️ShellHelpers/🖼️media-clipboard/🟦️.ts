@@ -5,7 +5,7 @@
  * @see {@link https://w3c.github.io/clipboard-apis/ Clipboard API and events} */
 import type { AppDefinition, Effect } from "@semio-tech/framework";
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
-import { MEDIA_CLIPBOARD_BYTES_ARG, MEDIA_CLIPBOARD_TYPES_ARG, MEDIA_SNIFF_BYTES_V1, groupMediaRoutesV1, mediaPortsV1, routeMediaFileV1, type MediaPortCommandV1, type MediaPortV1 } from "./🧭️route/🟦️.ts";
+import { MEDIA_CLIPBOARD_BYTES_ARG, MEDIA_CLIPBOARD_TYPES_ARG, MEDIA_SNIFF_BYTES_V1, groupMediaRoutesV1, mediaFileMaximumBytesV1, mediaPortsV1, routeMediaFileV1, type MediaFileRouteV1, type MediaPortCommandV1, type MediaPortV1 } from "./🧭️route/🟦️.ts";
 
 export { MEDIA_CLIPBOARD_BYTES_ARG, MEDIA_CLIPBOARD_TYPES_ARG, type MediaPortV1 };
 /** 🎟️ The paste argument naming the files one native paste event carried. */
@@ -76,15 +76,15 @@ const headBytes = async (file: File): Promise<Uint8Array> => {
 
 /** 🚏️ Routes each file by {@link routeMediaFileV1}; a placed file carries the media type of its content. */
 export async function routeMediaFilesV1(ports: readonly MediaPortV1[], files: readonly File[]): Promise<RoutedMediaFilesV1> {
-  const routes = [];
+  const routes: MediaFileRouteV1[] = [];
   for (const file of files) routes.push(routeMediaFileV1(ports, { declaredType: file.type, size: file.size, head: ports.length === 0 ? new Uint8Array() : await headBytes(file) }));
   const sorted = groupMediaRoutesV1(routes);
   const typed = (index: number): File => routes[index]!.mimeType === files[index]!.type ? files[index]! : new File([files[index]!], files[index]!.name, { type: routes[index]!.mimeType });
   return {
     groups: sorted.groups.map((group) => ({ port: group.port, files: group.files.map(typed) })),
-    refused: sorted.refused.map((index) => {
-      const { port, mimeType } = routes[index] as { port: MediaPortV1; mimeType: string };
-      return { file: files[index]!, maximumBytes: (mimeType.startsWith("image/") ? port.pictureMaximumBytes : undefined) ?? port.maximumBytes };
+    refused: sorted.refused.flatMap((index) => {
+      const route = routes[index];
+      return route?.kind === "too-large" ? [{ file: files[index]!, maximumBytes: mediaFileMaximumBytesV1(route.port, route.mimeType) }] : [];
     }),
     unrouted: sorted.unrouted.map((index) => files[index]!),
   };

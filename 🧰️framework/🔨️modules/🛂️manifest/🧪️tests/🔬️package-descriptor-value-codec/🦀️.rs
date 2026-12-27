@@ -7,8 +7,9 @@ fn descriptor() -> PackageDescriptor {
         package_id: "semio:value-codec-fixture".into(),
         role: PackageRole::Plugin,
         manifest: PluginManifest {
+            tags: Vec::new(),
             plugin_id: "value-codec-fixture".into(),
-            label: "Value Codec Fixture".into(),
+            label: LocalizedLabel::data("Value Codec Fixture"),
             version: "1.0.0".into(),
             apps: Vec::new(),
             examples: Vec::new(),

@@ -31,5 +31,10 @@ def notice(row):
     if key is None:return {"en":"","de":""}
     values={"count":o["count"],"bytes":size(o["bytes"]),"reason":o.get("reason","")}
     return {lang:line(lang,key,**values) for lang in("en","de")}
+AREAS=set(json.load(open(sys.argv[4],encoding="utf8"))["properties"]["policy"]["properties"]["collectingAreas"]["const"])
+def languages(command):
+    only,excepted=command["only"],command["except"]
+    wanted=command["operation"]=="gc" and (AREAS&set(only) if only is not None else "products" not in (excepted or []))
+    return ([command["language"]] if command["language"] else ["en","de"]) if wanted else []
 data=json.load(sys.stdin)
-print(json.dumps({"verdicts":[decide(case["facts"]) for case in data["cases"]],"notices":[notice(row) for row in data["notices"]]}))
+print(json.dumps({"verdicts":[decide(case["facts"]) for case in data["cases"]],"notices":[notice(row) for row in data["notices"]],"selections":[languages(row["command"]) for row in data["selections"]]}))

@@ -16,6 +16,7 @@ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../.
 import { advanceScriptInvocation, scriptInvocationEnvironment } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { readNativeOwnerCapabilities, nativeChildDeadlinePolicyV1,sameCallerCheckoutV1,callerSourceCommandArgumentsV1 } from "./📥️invocation/🟦️.ts";
 import { CARGO_RELAY_BUDGET_ENV, cargoStreamingStatus, runCmdStatus, withRetainedCargoCheckV1 } from "../../../🏃️process/🟦️.ts";
+import {RetainedCargoCheckFailureV1} from "../../../🏃️process/🦀️cargo/📸️retained-check/🟦️.ts";
 import {repositoryCargoTestPolicyV1} from "../../../🏃️process/🦀️cargo/🔣️policy/🟦️.ts";
 import { runOwnedCommand } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { runRepositoryCommand } from "../../../🏃️process/🎛️owned-execution/🟦️.ts";
@@ -66,7 +67,7 @@ export function runRepositoryRetainedCargoCheckV1(workspace:string,request:unkno
   return requireRanHereV1(await withBuildCapacityV1(admission,environment,async({signal,handle})=>{
    const signals=[signal,handle?.preempted].filter((value):value is AbortSignal=>value!==undefined);
    const admitted=signals.length===0?control:createRequestedIssuedResourceControlV1(control,0,AbortSignal.any(signals));
-   exitCode=await runCargoRelayV1({invocation,control:admitted,originalRoot:workspace,workspace,sourceRoot:cwd,cwd,manifest,args,environment,budgetMs:scriptInvocationBudget(invocation,0),recoverPriorLane:true},run);
+   try{exitCode=await runCargoRelayV1({invocation,control:admitted,originalRoot:workspace,workspace,sourceRoot:cwd,cwd,manifest,args,environment,budgetMs:scriptInvocationBudget(invocation,0),recoverPriorLane:true},run);}catch(error){if(error instanceof RetainedCargoCheckFailureV1)exitCode=error.status;throw error;}
    if(exitCode!==0)throw Error(`Held Cargo check failed with exit ${exitCode}`);
    return exitCode;
   },{control,cwd,repositoryRoot:workspace,exitCode:()=>exitCode}));

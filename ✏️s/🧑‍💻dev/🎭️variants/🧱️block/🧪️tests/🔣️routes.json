@@ -1,0 +1,5 @@
+[
+  { "variant": "block2d", "app": "s.block.block2d@1/*#editor" },
+  { "variant": "block3d", "app": "s.block.block3d@1/*#editor" },
+  { "variant": "block5d", "app": "s.block.block5d@1/*#editor" }
+]

@@ -354,6 +354,8 @@ fn commit_shape(ctx: &mut DrawingToolContext, event: Option<&canvas_tool::Event>
     let Some(canvas_tool::Event::PointerUp(release)) = event else { return };
     ctx.cursor = release.pointer.world;
     let (start, end) = constrain_drag(&ctx.utility, ctx.start, release.pointer.world, release.pointer.shift, release.pointer.alt);
+    let pixel = release.threshold / DRAWING_MARQUEE_THRESHOLD_PX;
+    if ctx.utility != "shapeLine" && ((end[0] - start[0]).abs() < pixel || (end[1] - start[1]).abs() < pixel) { return; }
     if let Some(layer) = release.identity.as_ref().and_then(|identity|shape_drag_layer(&release.base.document,&ctx.utility,start,end,release.options,identity.clone())) {
         sink.push(Command::Effect(ToolYield::upsert(DRAWING_TOOL_LEAF_KEY, layer)));
         sink.push(Command::Effect(ToolYield::Commit));

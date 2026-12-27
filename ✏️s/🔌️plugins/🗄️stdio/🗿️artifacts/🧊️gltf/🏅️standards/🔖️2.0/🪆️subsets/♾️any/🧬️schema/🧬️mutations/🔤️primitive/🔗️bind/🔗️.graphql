@@ -4,5 +4,6 @@ input GltfBindPrimitiveAttributePayloadV1 {
   primitive: Int!
   semantic: String!
   accessor: Int!
+  restoring: Boolean
 }
 type GltfBindPrimitiveAttributeMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

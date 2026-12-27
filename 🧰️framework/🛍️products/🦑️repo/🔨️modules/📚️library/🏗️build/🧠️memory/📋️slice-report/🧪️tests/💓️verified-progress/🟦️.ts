@@ -30,3 +30,9 @@ test("inference scalar samples continue while the ledger is stationary",async()=
  const remove=registerSliceReportSourceV1("owners",()=>({ledger:{done:2,total:10},inference})),stop=startSliceProgressV1({emit:event=>progress.push(event),onInference:value=>summaries.push(value),milliseconds:10});
  try{await pause(60);expect(summaries.length).toBeGreaterThan(1);expect(summaries[0]).toEqual(inference);expect(progress).toHaveLength(1);}finally{stop();remove();}
 });
+
+test("the semantic witness moves only when verified facts advance",async()=>{
+ let done=1,verified=0,work=0;
+ const stop=startSliceProgressV1({emit:()=>{},onWork:()=>work++,read:()=>({ledger:{done,total:10},presence:{verified:{remembered:verified}}}),milliseconds:10});
+ try{await pause(40);expect(work).toBe(0);done=2;await pause(40);expect(work).toBe(1);await pause(40);expect(work).toBe(1);done=1;await pause(20);done=2;await pause(30);expect(work).toBe(1);verified=1;await pause(40);expect(work).toBe(2);}finally{stop();}
+});

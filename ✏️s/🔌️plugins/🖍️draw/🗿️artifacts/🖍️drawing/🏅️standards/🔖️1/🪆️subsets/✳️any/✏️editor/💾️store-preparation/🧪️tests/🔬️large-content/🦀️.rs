@@ -18,10 +18,10 @@ fn mutation(value: Value) -> DrawingMutation {
 
 fn image_gesture(f: &Value) -> (Vec<DrawingMutation>, Vec<DrawingMutation>) {
     let image = &f["image"];
-    let (width, height) = (image["width"].as_u64().unwrap(), image["height"].as_u64().unwrap());
-    let samples = vec![image["pixel"].clone(); (width * height) as usize];
+    let data = "AAAA".repeat((image["sourceBytes"].as_u64().unwrap() / 3) as usize);
+    let asset = json!({"width":image["width"],"height":image["height"],"mediaType":image["mediaType"],"source":{"kind":"inline","hash":"0".repeat(64),"data":data}});
     (
-        vec![mutation(json!({"mutation":"importImageAsset","assetId":"photo","asset":{"width":width,"height":height,"samples":samples}}))],
+        vec![mutation(json!({"mutation":"importImageAsset","assetId":"photo","asset":asset}))],
         vec![mutation(json!({"mutation":"removeImageAsset","assetId":"photo"}))],
     )
 }
@@ -98,8 +98,7 @@ fn publish(f: &Value, edit: protocol::Edit<DrawingMutation>) -> Result<usize, St
 fn real_codec_sizes_of_the_large_gestures() {
     let f = fixture();
     let image = image_gesture(&f).0[0].encode_op().unwrap().len();
-    let pixels = (f["image"]["width"].as_u64().unwrap() * f["image"]["height"].as_u64().unwrap()) as usize;
-    assert!(image >= pixels * f["image"]["minimumEncodedBytesPerPixel"].as_u64().unwrap() as usize);
+    assert!(image >= f["image"]["sourceBytes"].as_u64().unwrap() as usize, "the operation carries the whole file");
     let (forwards, inverse) = paste_gesture(&f);
     let payload: usize = forwards.iter().chain(&inverse).map(|operation| operation.encode_op().unwrap().len()).sum();
     eprintln!("image operation bytes={image}; paste payload bytes={payload}; bound={}", f["batchMaximumBytes"]);

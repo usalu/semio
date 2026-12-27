@@ -1,0 +1,28 @@
+{
+  "owner": {
+    "documentId": "survey",
+    "spaceId": "forms",
+    "clientInstanceId": "client-a",
+    "requestId": "close-1"
+  },
+  "cases": [
+    {
+      "status": "ready",
+      "persisted": true,
+      "replaced": false,
+      "admitsAfter": false
+    },
+    {
+      "status": "unsaved",
+      "persisted": false,
+      "replaced": false,
+      "admitsAfter": true
+    },
+    {
+      "status": "stale",
+      "persisted": true,
+      "replaced": true,
+      "admitsAfter": true
+    }
+  ]
+}

@@ -4,9 +4,9 @@ import {join} from "node:path";
 import {nativeKeptV1,nativePublicationV1,nativeRecordsBoundedV1,nativeRecordsV1,nativeUpgradeV1,nativeWithdrawalHoldsV1,nativeWithdrawalTextV1,promoteNativeV1,promoteVerifiedNativeV1,publishNativeV1,withdrawNativeV1} from "../🟨️.mjs";
 import nativeSchema from "../../🔄️native/🧬️schema/🔣️.json" with {type:"json"};
 import nativeFixture from "../../🔄️native/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
-import {cleanEnvironment,sandbox,scratch,sha,sourceDirectory} from "./🧰️support.ts";
+import {cleanEnvironment,endSandboxesV1,sandbox,scratch,sha,sourceDirectory} from "./🧰️support.ts";
 
-afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+afterAll(endSandboxesV1);
 
 const target="darwin-aarch64";
 

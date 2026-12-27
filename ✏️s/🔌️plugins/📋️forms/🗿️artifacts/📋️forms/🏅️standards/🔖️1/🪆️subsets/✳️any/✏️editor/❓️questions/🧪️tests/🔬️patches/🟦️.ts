@@ -30,6 +30,7 @@ export function testFormsQuestionPatches(): void {
   }
   const validate = new Ajv().compile(choiceSchema);
   for (const item of choices.cases) {
+    const original = structuredClone(item.before);
     const before = parseFormsJsonQuestion(item.before);
     const edit = { option: item.option, field: item.field, value: item.value };
     assert.equal(validate(edit), true, JSON.stringify(validate.errors));
@@ -39,6 +40,7 @@ export function testFormsQuestionPatches(): void {
       assert.deepEqual(formsQuestionJson(actual), item.after, item.name);
       assert.deepEqual(formsQuestionJson(actual), applyPatch(structuredClone(item.before), compare(item.before, item.after)).newDocument, item.name);
     }
-    assert.deepEqual(formsQuestionJson(before), item.before, "choice edit leaves source untouched");
+    assert.deepEqual(formsQuestionJson(before), original, "choice edit leaves the parsed input untouched");
+    assert.deepEqual(item.before, original, "choice edit leaves the JSON input untouched");
   }
 }

@@ -6,7 +6,7 @@ import vectors from "./🔣️.json" with {type:"json"};
 import offload from "../../../../🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json" with {type:"json"};
 
 const python=testPythonV1(),oracle=join(import.meta.dir,"🐍️.py"),policy=REMOTE_CACHE_ADMISSION_POLICY_V1;
-type EventV1={at:number;op:string;id?:string;peer?:string;bulk?:boolean;status?:boolean;priority?:"foreground"|"background"};
+type EventV1={at:number;op:string;id?:string;peer?:string;bulk?:boolean;write?:boolean;status?:boolean;priority?:"foreground"|"background"};
 type ScenarioV1={name:string;ceiling:number;random?:number[];policy?:Record<string,number>;events:EventV1[]};
 type RowV1=Record<string,unknown>;
 
@@ -19,7 +19,7 @@ async function play(scenario:ScenarioV1):Promise<RowV1[]>{
  for(const event of scenario.events){
   await advance(event.at);
   if(event.op==="release"){held.get(event.id!)?.release();await settle();}
-  else if(event.op==="enter"){void admission.enter({peer:event.peer??"",bulk:event.bulk===true,status:event.status===true,...event.priority===undefined?{}:{priority:event.priority}}).then(answer=>{if(answer.admitted){held.set(event.id!,answer);rows.push({id:event.id,at:now,admitted:true,waited:answer.waitedMilliseconds});}else rows.push({id:event.id,at:now,admitted:false,reason:answer.reason,retryAfterSeconds:answer.retryAfterSeconds});});await settle();}
+  else if(event.op==="enter"){void admission.enter({peer:event.peer??"",bulk:event.bulk===true,write:event.write===true,status:event.status===true,...event.priority===undefined?{}:{priority:event.priority}}).then(answer=>{if(answer.admitted){held.set(event.id!,answer);rows.push({id:event.id,at:now,admitted:true,waited:answer.waitedMilliseconds});}else rows.push({id:event.id,at:now,admitted:false,reason:answer.reason,retryAfterSeconds:answer.retryAfterSeconds});});await settle();}
  }
  return rows;
 }
@@ -36,7 +36,7 @@ test.skipIf(!python)("the admission equals an independent Python model on the ve
   for(let step=0;step<60;step++){
    at+=Math.floor(next()*900);
    if(open.length>0&&next()<0.4){const index=Math.floor(next()*open.length);events.push({at,op:"release",id:open.splice(index,1)[0]!});}
-   else{const id="r"+serial++;open.push(id);events.push({at,op:"enter",id,peer:"p"+Math.floor(next()*5),bulk:next()<0.3,status:next()<0.05,priority:next()<0.4?"background":"foreground"});}
+   else{const id="r"+serial++;open.push(id);events.push({at,op:"enter",id,peer:"p"+Math.floor(next()*5),bulk:next()<0.3,write:next()<0.5,status:next()<0.05,priority:next()<0.4?"background":"foreground"});}
   }
   events.push({at:at+5000,op:"advance"});
   scenarios.push({name:"seeded "+count,ceiling,random:Array.from({length:7},next),events});
@@ -47,10 +47,10 @@ test.skipIf(!python)("the admission equals an independent Python model on the ve
  for(const [index,scenario] of scenarios.entries()){const own=await play(scenario);expect({name:scenario.name,rows:own}).toEqual({name:scenario.name,rows:model[index]});}
 });
 
-test("the limits follow the ceiling: a peer holds a quarter but at least eight (enforced from three quarters of the ceiling running), bulk 40 %, the queue three times the ceiling",()=>{
- expect(remoteCacheAdmissionLimitsV1(614)).toEqual({peer:154,peerContention:461,bulk:245,background:307,queue:1842});
- expect(remoteCacheAdmissionLimitsV1(16)).toEqual({peer:8,peerContention:12,bulk:6,background:8,queue:48});
- expect(remoteCacheAdmissionLimitsV1(1)).toEqual({peer:1,peerContention:1,bulk:1,background:1,queue:3});
+test("the limits follow the ceiling: a peer holds a quarter but at least eight (enforced from three quarters of the ceiling running), bulk 40 %, writes 75 % of slots and queue, the queue three times the ceiling",()=>{
+ expect(remoteCacheAdmissionLimitsV1(614)).toEqual({peer:154,peerContention:461,bulk:245,background:307,queue:1842,write:460,writeQueue:1381});
+ expect(remoteCacheAdmissionLimitsV1(16)).toEqual({peer:8,peerContention:12,bulk:6,background:8,queue:48,write:12,writeQueue:36});
+ expect(remoteCacheAdmissionLimitsV1(1)).toEqual({peer:1,peerContention:1,bulk:1,background:1,queue:3,write:1,writeQueue:2});
 });
 
 test("a crowd refused together comes back spread over the retry-after span (one and two seconds), never all in the same second, and the span never exceeds what the offload client honours",async()=>{

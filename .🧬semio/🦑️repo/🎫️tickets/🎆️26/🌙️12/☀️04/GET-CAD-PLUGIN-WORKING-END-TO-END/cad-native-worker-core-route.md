@@ -1,0 +1,9 @@
+# Native CAD worker core route
+
+The renderer diagnostic `777af0aedc7b` had a successful native split-core route and a redundant worker request for `/r/777af0aedc7b/🧾️packed.json`, which returned 404 in run `20261226T181824749Z-29120-qhkqv2`. The native static packer installs the fetch route in the emitted worker and marks that exact scope with `__semioRoutes`. This route verifies compressed content-addressed parts and exposes the reconstructed core as a Wasm response.
+
+The worker now uses that installed fetch for a same-origin core when the marker is present. A foreign core still checks its generic packed manifest, as do unmarked versioned and unversioned workers. Raw streaming and the existing gzip fallback stage remain on the usual fetch path. The changed producer file has SHA-256 `2b91ecb8a0771f53c0fe9da682d17ac627eeed3b6df3385771df594b2b793745`. [Worker core loader](/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts:138)
+
+The language-neutral fixture exercises native same-origin loading with and without a release prefix, marked foreign loading, generic versioned loading, and generic unversioned gzip. The test executes the emitted worker code with the real static route installer. Node's gzip writer makes the part bytes and WebAssembly compilation and instantiation independently check the loaded module. Before the fix both native cases recorded the extra 404 request, while the other three passed (`20261226T182305055Z-42299-mra2pb`). After the fix all five cases and the existing generated worker/component suite passed, eight tests and 47 expectations (`20261226T182334872Z-44019-zwvekm`).
+
+No browser, renderer build, snapshot, or Pages operation was performed during this change. Browser qualification of the rebuilt packed worker remains separate.

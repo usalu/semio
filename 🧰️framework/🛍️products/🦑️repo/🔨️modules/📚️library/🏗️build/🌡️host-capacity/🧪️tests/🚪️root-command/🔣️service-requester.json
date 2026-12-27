@@ -1,0 +1,12 @@
+[
+  {
+    "service": true,
+    "staleRequester": true,
+    "admitted": true
+  },
+  {
+    "service": false,
+    "staleRequester": true,
+    "admitted": false
+  }
+]

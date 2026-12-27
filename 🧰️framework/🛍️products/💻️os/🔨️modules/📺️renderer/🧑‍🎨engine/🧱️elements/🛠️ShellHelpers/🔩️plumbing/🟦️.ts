@@ -58,17 +58,30 @@ export type ShellHistoryProjectionV1 = {
   readonly timeTravel: HistoryTimeTravel | null;
   readonly reprojection: HistoryReprojection | null;
   readonly editCount: number;
+  readonly historyFullPercent: number;
+  readonly historyPeersRefused: boolean;
+  readonly historyReadOnly: boolean;
 };
 
 /** 🧾️ What a program whose history has not been read yet projects: no rows, no session. */
-export const EMPTY_SHELL_HISTORY_PROJECTION_V1: ShellHistoryProjectionV1 = { cursor: 0, entries: {}, canUndo: false, canRedo: false, currentCheckpointId: undefined, activeAlternativeId: undefined, timeTravel: null, reprojection: null, editCount: 0 };
+export const EMPTY_SHELL_HISTORY_PROJECTION_V1: ShellHistoryProjectionV1 = { cursor: 0, entries: {}, canUndo: false, canRedo: false, currentCheckpointId: undefined, activeAlternativeId: undefined, timeTravel: null, reprojection: null, editCount: 0, historyFullPercent: 0, historyPeersRefused: false, historyReadOnly: false };
+
+/** 🚧️ The history notice code that says why `verb` has nothing to act on for this actor, `null` while it has a step or
+ * the program's history was never read. The guest answers `canUndo`/`canRedo` per actor; applied rows of another author
+ * the actor cannot revert name them. */
+export function historyStepBlockV1(projection: ShellHistoryProjectionV1, verb: "undo" | "redo"): "history.nothing-to-undo" | "history.undo-of-another-author" | "history.nothing-to-redo" | null {
+  if (projection === EMPTY_SHELL_HISTORY_PROJECTION_V1) return null;
+  if (verb === "redo") return projection.canRedo ? null : "history.nothing-to-redo";
+  if (projection.canUndo) return null;
+  return Object.values(projection.entries).some((entry) => entry.applied === true && entry.editId !== undefined && entry.author !== undefined && entry.revertible !== true) ? "history.undo-of-another-author" : "history.nothing-to-undo";
+}
 
 /** 🧾️ `current` after one admitted patch ({@link historyPatchShouldApplyV1}): a snapshot replaces the rows, a delta
  * upserts them. Every other field is the patch's own: one without a session closes it, one without an alternative shows the main line. */
 export function shellHistoryProjectionAfterPatchV1(current: ShellHistoryProjectionV1, patch: HistoryPatch, replace: boolean): ShellHistoryProjectionV1 {
   const entries: Record<string, HistoryEntry> = replace ? {} : { ...current.entries };
   for (const entry of patch.upserts ?? []) entries[historyEntryKey(entry)] = entry;
-  return { cursor: patch.cursor, entries, canUndo: patch.canUndo ?? false, canRedo: patch.canRedo ?? false, currentCheckpointId: patch.currentCheckpointId, activeAlternativeId: patch.activeAlternativeId, timeTravel: patch.timeTravel ?? null, reprojection: patch.reprojection ?? null, editCount: patch.editCount ?? 0 };
+  return { cursor: patch.cursor, entries, canUndo: patch.canUndo ?? false, canRedo: patch.canRedo ?? false, currentCheckpointId: patch.currentCheckpointId, activeAlternativeId: patch.activeAlternativeId, timeTravel: patch.timeTravel ?? null, reprojection: patch.reprojection ?? null, editCount: patch.editCount ?? 0, historyFullPercent: patch.historyFullPercent ?? 0, historyPeersRefused: patch.historyPeersRefused ?? false, historyReadOnly: patch.historyReadOnly ?? false };
 }
 
 /** 🚛️ One program's projection while its document loads in steps: the host's own polled progress as the `load`

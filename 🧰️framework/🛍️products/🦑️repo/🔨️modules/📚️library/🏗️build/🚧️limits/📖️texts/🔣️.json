@@ -14,6 +14,18 @@
       "en": "{status} unit {subject}: recorded peak {value} MB of the {limit} MB ceiling ({percent} %, seen on {origin}) - carve the unit before it is refused",
       "de": "{status} Einheit {subject}: aufgezeichneter Spitzenwert {value} MB der {limit} MB Obergrenze ({percent} %, gesehen auf {origin}) - die Einheit aufteilen, bevor sie abgelehnt wird"
     },
+    "status.inherited": {
+      "en": "INHERITED",
+      "de": "ÜBERNOMMEN"
+    },
+    "base.missing": {
+      "en": "Limits: no replica store on this machine, so no base is known and every finding counts as new; name one with --base=<folder>.",
+      "de": "Grenzen: Auf diesem Rechner gibt es keinen Replikat-Speicher, daher ist kein Ausgangsstand bekannt und jeder Befund gilt als neu; mit --base=<Ordner> einen benennen."
+    },
+    "base.unknown": {
+      "en": "Limits: the former content of {paths} is not in the store, so their findings count as new.",
+      "de": "Grenzen: Der frühere Inhalt von {paths} liegt nicht im Speicher, daher gelten ihre Befunde als neu."
+    },
     "status.near": {
       "en": "NEAR",
       "de": "NAHE"
@@ -39,8 +51,8 @@
       "de": "Grenzen: Die Prüfung hat eine Inventar- oder Ausgabegrenze erreicht. Für eine vollständige Prüfung weniger Pfade wählen."
     },
     "usage": {
-      "en": "Expected: repo limits [--all | <path>... | --watch] [--page <number>] [--strict] [--json] [--language en|de] (a path is a file or a folder; --all looks at every source and manifest of the checkout, crates 200 at a time by --page; --watch stays resident and warns about what this machine saves)",
-      "de": "Erwartet: repo limits [--all | <Pfad>... | --watch] [--page <Nummer>] [--strict] [--json] [--language en|de] (ein Pfad ist eine Datei oder ein Ordner; --all prüft jede Quelle und jedes Manifest des Checkouts, Crates seitenweise mit --page; --watch bleibt aktiv und warnt vor dem, was diese Maschine speichert)"
+      "en": "Expected: repo limits [--all | --gate <path>... | <path>... | --watch] [--page <number>] [--strict] [--json] [--language en|de] (a path is a file or a folder; --gate is the check before publishing a change set, deleted files may be named; it refuses only what the change causes or enlarges, compared with --base=<folder> or with what the replica journal held at --since=<time>, by default an hour ago; --all looks at every source and manifest of the checkout, crates 200 at a time by --page; --watch stays resident and warns about what this machine saves)",
+      "de": "Erwartet: repo limits [--all | --gate <Pfad>... | <Pfad>... | --watch] [--page <Nummer>] [--strict] [--json] [--language en|de] (ein Pfad ist eine Datei oder ein Ordner; --gate ist die Prüfung vor dem Veröffentlichen eines Änderungssatzes, gelöschte Dateien dürfen genannt werden; abgelehnt wird nur, was die Änderung verursacht oder vergrößert, verglichen mit --base=<Ordner> oder mit dem Stand des Replikat-Journals zu --since=<Zeit>, sonst vor einer Stunde; --all prüft jede Quelle und jedes Manifest des Checkouts, Crates seitenweise mit --page; --watch bleibt aktiv und warnt vor dem, was diese Maschine speichert)"
     },
     "path.missing": {
       "en": "Limits: {path} does not exist.",
@@ -137,6 +149,26 @@
     "lock.path": {
       "en": "{status} {file}: {item} - {package} declares the path dependency {dependency} at {path} but {target} does not exist. Fix: restore the crate there or correct the path",
       "de": "{status} {file}: {item} - {package} deklariert die Pfadabhängigkeit {dependency} unter {path}, aber {target} existiert nicht. Behebung: das Crate dort wiederherstellen oder den Pfad korrigieren"
+    },
+    "reference.crate-undeclared": {
+      "en": "{status} {file}:{line}: {item} is used but {manifest} does not declare it, so {crate} does not compile. Fix: add the dependency to the manifest",
+      "de": "{status} {file}:{line}: {item} wird verwendet, aber {manifest} deklariert es nicht, daher lässt sich {crate} nicht übersetzen. Behebung: die Abhängigkeit im Manifest eintragen"
+    },
+    "reference.name-duplicate": {
+      "en": "{status} {file}:{line}: {item} is declared twice in one module of {crate}. Fix: remove or rename one of the two",
+      "de": "{status} {file}:{line}: {item} ist in einem Modul von {crate} zweimal deklariert. Behebung: eine der beiden entfernen oder umbenennen"
+    },
+    "reference.function-undefined": {
+      "en": "{status} {file}:{line}: {item}() is called but no source of {crate} declares or imports it. Fix: publish the file that declares it, import it or correct the name",
+      "de": "{status} {file}:{line}: {item}() wird aufgerufen, aber keine Quelle von {crate} deklariert oder importiert es. Behebung: die deklarierende Datei mit veröffentlichen, es importieren oder den Namen korrigieren"
+    },
+    "reference.function-removed": {
+      "en": "{status} {file}:{line}: {dependant} calls {item}() of {crate}, which no source of {crate} declares any more. Fix: change the call or publish the declaration",
+      "de": "{status} {file}:{line}: {dependant} ruft {item}() aus {crate} auf, das keine Quelle von {crate} mehr deklariert. Behebung: den Aufruf ändern oder die Deklaration mit veröffentlichen"
+    },
+    "dependants.unread": {
+      "en": "Limits: {unread} direct dependants were not read (too many for a quick check).",
+      "de": "Grenzen: {unread} direkte Abhängige wurden nicht gelesen (zu viele für eine schnelle Prüfung)."
     },
     "module.path-missing": {
       "en": "{status} {file}:{line}: mod {module} is mounted with #[path = \"{item}\"] but none of {target} exists, so the crate does not compile. Fix: restore or move the file there, correct the path attribute or remove the module",

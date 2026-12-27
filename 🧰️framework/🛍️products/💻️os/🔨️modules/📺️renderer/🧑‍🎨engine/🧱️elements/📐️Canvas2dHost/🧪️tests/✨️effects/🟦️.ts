@@ -76,6 +76,7 @@ it("shows a reduced result at once and the exact one later without canvas filter
   expect(shown).not.toBeNull();
   expect(refined).not.toHaveBeenCalled();
   expect(created[2]!.canvas.width * created[2]!.canvas.height).toBeLessThan(70000);
+  expect(created[1]!.drawImage).toHaveBeenCalledWith(created[2]!.canvas, 0, 0, expect.any(Number), expect.any(Number));
   vi.runAllTimers();
   expect(refined).toHaveBeenCalledOnce();
   expect(created[1]!.putImageData).toHaveBeenCalledOnce();

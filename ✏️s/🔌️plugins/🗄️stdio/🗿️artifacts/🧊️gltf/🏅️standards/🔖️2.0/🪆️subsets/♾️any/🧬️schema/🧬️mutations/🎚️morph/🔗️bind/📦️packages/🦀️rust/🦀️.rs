@@ -45,7 +45,7 @@ pub mod standards {
                         #[path = "../../../../💎️material/🔀️reorder/🦀️.rs"]
                         pub mod reorder_materials;
                         #[path = "../../../../🕸️mesh/🔀️reorder/🦀️.rs"]
-                        pub mod reorder_meshs;
+                        pub mod reorder_meshes;
                         #[path = "../../../🔀️reorder/🦀️.rs"]
                         pub mod reorder_morph_target_attributes;
                         #[path = "../../../../🧬️morph/🔀️reorder/🦀️.rs"]

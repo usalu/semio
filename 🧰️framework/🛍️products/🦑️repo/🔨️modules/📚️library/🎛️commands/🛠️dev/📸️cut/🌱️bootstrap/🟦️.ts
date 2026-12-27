@@ -24,8 +24,8 @@ export function heldRuntimePlaygroundRequestV1(argv:readonly string[]):boolean{
  const row=rootDevPlaygroundRequestV1(argv);return !!row&&row.renderer===protocol.renderer&&row.profile===protocol.profile&&typeof row.sourceCutDigest==="string"&&new RegExp(protocol.digestPattern,"u").test(row.sourceCutDigest);
 }
 
-/** 🚦️ Selects the held parent or framed child only for an exact retained request. */
-export function heldRuntimePlaygroundEntryV1(argv:readonly string[],snapshot:boolean,child:boolean):"parent"|"bound"|"ordinary"{return !heldRuntimePlaygroundRequestV1(argv)?"ordinary":child?"bound":snapshot?"parent":"ordinary";}
+/** 🚦️ Selects the held parent or framed child only for an exact retained request. A launch that something `invoked` is never a parent: the overlay child of a sealed cut carries the receipt of the cut and takes the ordinary route to its parent's frame. */
+export function heldRuntimePlaygroundEntryV1(argv:readonly string[],snapshot:boolean,child:boolean,invoked:boolean=false):"parent"|"bound"|"ordinary"{return !heldRuntimePlaygroundRequestV1(argv)?"ordinary":child?"bound":snapshot&&!invoked?"parent":"ordinary";}
 
 /** 🎛️ Selects only the repository's declared exec operation with an actual command. */
 export async function heldRuntimeExecRequestV1(argv:readonly string[],environment:NodeJS.ProcessEnv):Promise<boolean>{

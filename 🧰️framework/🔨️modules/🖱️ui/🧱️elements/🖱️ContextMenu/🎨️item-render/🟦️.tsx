@@ -49,8 +49,7 @@ function renderContextMenuColor(color: string | undefined): React.ReactNode {
   return <span aria-hidden data-slot="context-menu-color-swatch" className="size-small shrink-0" style={{ background: color, outline: "var(--stroke-hairline) solid var(--border)", outlineOffset: "calc(-1 * var(--stroke-hairline))" }} />;
 }
 
-function renderContextMenuIcon(icon: ContextMenuItem["icon"], required = false): React.ReactNode {
-  const resolved = icon ?? (required ? "circle-dot" : undefined);
+function renderContextMenuIcon(resolved: ContextMenuItem["icon"]): React.ReactNode {
   if (!resolved) {
     return null;
   }
@@ -65,7 +64,7 @@ export function renderContextMenuLeading(item: ContextMenuItem): React.ReactNode
       {renderContextMenuColor(item.color)}
       {requiredIcon ? (
         <span data-slot="context-menu-icon" className="flex size-small shrink-0 items-center justify-center">
-          {renderContextMenuIcon(item.icon, true)}
+          {renderContextMenuIcon(item.icon)}
         </span>
       ) : (
         renderContextMenuIcon(item.icon)

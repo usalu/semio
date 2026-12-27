@@ -3,11 +3,25 @@ import { expect, test, spyOn } from "bun:test";
 import Ajv from "ajv";
 import { produce } from "immer";
 import { Vector4 } from "three";
-import { editFill } from "../../🟦️.ts";
+import { editFill, placeGradient } from "../../🟦️.ts";
+import fit from "../../../../🧪️tests/🧫️fixtures/🎨️fill/📐️fit/🔣️.json";
 import type { FillEdit } from "../../🟦️.ts";
 import type { Fill } from "../../🖌️paint-model/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
 import cases from "../../../../🧪️tests/🧫️fixtures/🎨️fill/🔣️.json";
+test("a new gradient spans its layer and a changed type keeps its geometry, as librsvg draws the bounding-box gradient", async () => {
+  for (const row of fit) {
+    const [x,y,width,height]=row.bounds as [number,number,number,number];
+    const previous=(row.previous??{kind:"solid",color:[0,0,0,1]}) as Fill;
+    const fitted=placeGradient(previous,editFill(previous,{kind:"type",value:row.kind as "linearGradient"}) as Fill,[x,y,width,height]);
+    for (const [key,value] of Object.entries(row.expect)) if (typeof value==="number") expect((fitted as unknown as Record<string,number>)[key],`${row.kind} ${key}`).toBeCloseTo(value,9); else expect((fitted as unknown as Record<string,unknown>)[key]).toBe(value);
+    if (fitted.kind!=="linearGradient"||row.previous) continue;
+    const draw=async(attributes:string)=>(await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><linearGradient id="g" ${attributes}><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><rect x="${x}" y="${y}" width="${width}" height="${height}" fill="url(#g)"/></svg>`)).raw().toBuffer());
+    const [ours,theirs]=[await draw(`gradientUnits="userSpaceOnUse" x1="${fitted.x1}" y1="${fitted.y1}" x2="${fitted.x2}" y2="${fitted.y2}"`),await draw("")];
+    expect(Math.max(...Array.from(ours,(value,at)=>Math.abs(value-theirs[at]!)))).toBeLessThanOrEqual(2);
+  }
+});
+
 test("fill editing preserves stops, geometry, alpha and source on rejection", () => {
   const validate = new Ajv({strict:true}).compile(schema);
   for (const entry of cases) {
@@ -47,6 +61,14 @@ import { retireSchema as retirementSchema } from "@semio-tech/framework/2d/retir
 import samplingCases from "../../../../🧪️tests/🧫️fixtures/🎨️fill/🎨️sampling/🔣️.json";
 
 /** 🧭️ SVG 1.1 degenerate gradients use their last stop; normalize these before the librsvg oracle. */
+/** 🥧️ SVG has no conic gradient: half-degree wedges, clockwise from the start angle, each in the colour of its middle, for librsvg to rasterise without seams. */
+function conicWedges(fill:Extract<Fill,{kind:"conicGradient"}>,rgb:(color:number[])=>string):string{
+  const stops=[...fill.stops].sort((a,b)=>a.offset-b.offset),steps=720,reach=1000;
+  const at=(t:number)=>{const after=stops.findIndex(stop=>stop.offset>t),left=stops[after<0?stops.length-1:Math.max(0,after-1)]!,right=stops[after<0?stops.length-1:after]!,share=right.offset>left.offset?(t-left.offset)/(right.offset-left.offset):0;return left.color.map((value,channel)=>value+(right.color[channel]!-value)*Math.min(1,Math.max(0,share)));};
+  const corner=(step:number)=>{const angle=fill.angle+step/steps*Math.PI*2;return `${fill.cx+reach*Math.cos(angle)},${fill.cy+reach*Math.sin(angle)}`;};
+  return Array.from({length:steps},(_,step)=>{const color=at((step+.5)/steps);return `<polygon shape-rendering="crispEdges" points="${fill.cx},${fill.cy} ${corner(step)} ${corner(step+1)}" fill="${rgb(color)}" fill-opacity="${color[3]}"/>`;}).join("");
+}
+
 function referencePaint(fill:Fill,box:readonly number[]=[0,0,120,24]):string {
   if(fill.kind!=="solid" && (fill.kind==="linearGradient" ? fill.x1===fill.x2&&fill.y1===fill.y2 : fill.r===0)) {
     const last=[...fill.stops].sort((a,b)=>a.offset-b.offset).at(-1);
@@ -55,6 +77,7 @@ function referencePaint(fill:Fill,box:readonly number[]=[0,0,120,24]):string {
   const bounds=`x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}"`;
   const rgb=(color:number[])=>`rgb(${color.slice(0,3).map(value=>value*255).join(",")})`;
   if(fill.kind==="solid") return `<rect ${bounds} fill="${rgb(fill.color)}" fill-opacity="${fill.color[3]}"/>`;
+  if(fill.kind==="conicGradient") return conicWedges(fill,rgb);
   const tag=fill.kind==="linearGradient" ? "linearGradient" : "radialGradient";
   const coordinates=fill.kind==="linearGradient" ? `x1="${fill.x1}" y1="${fill.y1}" x2="${fill.x2}" y2="${fill.y2}"` : `cx="${fill.cx}" cy="${fill.cy}" r="${fill.r}"`;
   const stops=[...fill.stops].sort((a,b)=>a.offset-b.offset).map(stop=>`<stop offset="${stop.offset}" stop-color="${rgb(stop.color)}" stop-opacity="${stop.color[3]}"/>`).join("");

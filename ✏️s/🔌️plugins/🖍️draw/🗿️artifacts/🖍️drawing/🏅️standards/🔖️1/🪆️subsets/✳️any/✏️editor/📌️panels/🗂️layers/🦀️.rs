@@ -133,6 +133,30 @@ pub fn matching_layers(document: &DrawingSnapshot, labels: &DrawingPlayLabels, q
     Some(kept)
 }
 
+/// 👁️ The eye and lock toggles of one layer row, both on the row's one target so a drag across rows joins their ids.
+fn flag_buttons(mut item: semio_ui_contract::TreeItemBuilder, labels: &DrawingPlayLabels, base: &semio_s_artifact_draw_drawing_model::DrawingLayerBase) -> UiAssemblyResult<semio_ui_contract::TreeItemBuilder> {
+    let failed = || PluginAssemblyError::new("ui.layer.flags", "fixed layer flag button admission failed");
+    let (action, _) = drawing_play_action("toggleLayerVisible", None)?;
+    let semio_plugin::UiValue::Map(args) = ui_value_map([("ids", ui_value_list([ui_value_text(&base.id)?])?)])? else { return Err(failed()) };
+    let buttons = [
+        (if base.visible { "eye" } else { "eye-off" }, labels.layer_hidden.as_str(), "toggleLayerVisible", !base.visible),
+        (if base.locked { "lock" } else { "lock-open" }, labels.layer_locked.as_str(), "toggleLayerLocked", base.locked),
+    ];
+    for (icon, label, verb, pressed) in buttons {
+        let button = semio_ui_contract::RowAction {
+            icon: ui_key(icon, "fixed layer flag icon admission failed")?,
+            label: Some(semio_ui_contract::Label(ui_key(label, "fixed layer flag label admission failed")?)),
+            verb: ui_key(verb, "fixed layer flag verb admission failed")?,
+            placement: semio_ui_contract::RowActionPlacement::Row,
+            disabled: false,
+            reason: None,
+            pressed: Some(pressed),
+        };
+        item = item.try_row_action(button).map_err(|_| failed())?;
+    }
+    Ok(item.target(semio_ui_contract::RowTarget { scope: action.scope.clone(), version: action.version, args: Some(args), activation: None }))
+}
+
 /// 🕹️ No per-row selection `action` and no argument map: the tree carries the ONE `interactionSelect`
 /// binding `.interaction_domain(...)?` stamps and this row declares only its `granularity`, keyed by
 /// the layer's own id, the identity `drawing_interaction_topology` knows — never declare a select action here
@@ -164,6 +188,7 @@ fn layer_tree_item(windows: &TreeWindows<'_>, doc: &DrawingSnapshot, labels: &Dr
         .draggable(true)
         .drag_data(drag_data)
         .dimmed(!base.visible);
+    let item = flag_buttons(item, labels, base)?;
     let (action, args) = edit_binding("renameLayer", &[row_id.as_str()], &base.name.to_string())?;
     let item = item.try_on_with(Trigger::Commit, action, args).map_err(|_| PluginAssemblyError::new("ui.layer.rename", "fixed layer rename binding admission failed"))?;
     match layer {
@@ -194,6 +219,7 @@ fn boolean_child_item(doc: &DrawingSnapshot, labels: &DrawingPlayLabels, boolean
         .description(ui_key(&semio_s_artifact_draw_drawing_model::layer_kind_label(child), "fixed layer description admission failed")?)
         .icon(ui_key(layer_icon(child), "fixed layer icon admission failed")?)
         .draggable(false);
+    let item = flag_buttons(item, labels, base)?;
     let (action, args) = edit_binding("renameLayer", &[&base.id.to_string()], &base.name.to_string())?;
     let item = item.try_on_with(Trigger::Commit, action, args).map_err(|_| PluginAssemblyError::new("ui.layer.rename", "fixed layer rename binding admission failed"))?;
     item.try_build().map_err(|_| PluginAssemblyError::new("ui.layer.operand", "fixed operand row admission failed"))
@@ -213,7 +239,7 @@ pub fn render(document: &DrawingSnapshot, labels: &DrawingPlayLabels, windows: &
     let mut rows = layers_rows(document);
     if let Some(kept) = &kept { rows.retain(|row| matches!(row, LayersRow::Layer(layer) if kept.contains(&layer_base(layer).id.to_string_owner()))); }
     let (search, search_args) = edit_binding("searchLayers", &[], query)?;
-    let section = semio_ui_contract::Label::try_from(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL).map_err(|_| PluginAssemblyError::new("ui.layer.section-label", "fixed layer section label admission failed"))?;
+    let section = semio_ui_contract::Label::try_from(labels.artifact_section.as_str()).map_err(|_| PluginAssemblyError::new("ui.layer.section-label", "fixed layer section label admission failed"))?;
     PanelTreeBuilder::new("drawing-play-layers")?
         .search_field(labels.find_layers.as_str(), query, search, search_args)?
         .window_section(windows, "drawing-play-layers", Some(section), true, &rows, |row| match row {
@@ -225,4 +251,8 @@ pub fn render(document: &DrawingSnapshot, labels: &DrawingPlayLabels, windows: &
         .build()
 }
 //#endregion 🔖️Render
+
+#[cfg(test)]
+#[path="🧪️tests/🏋️bench/🦀️.rs"]
+mod panel_bench;
 

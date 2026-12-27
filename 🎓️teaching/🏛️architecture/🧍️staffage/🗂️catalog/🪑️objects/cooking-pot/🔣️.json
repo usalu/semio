@@ -7084,7 +7084,7 @@
             "kind": "extrude",
             "bone": "pot",
             "material": "stainless",
-            "role": "body",
+            "role": "ground",
             "tone": 0.4,
             "profile": [
               [0.0808, 0.0],
@@ -7399,7 +7399,8 @@
             "transform": {
               "scale": [1, 0.1, 0.1]
             },
-            "region": "wall"
+            "region": "wall",
+            "layer": "wall-skin"
           },
           {
             "id": "th-water",
@@ -7630,7 +7631,7 @@
             "material": "water",
             "role": "detail",
             "tone": 0.15,
-            "radii": [0.16, 0.16, 0.16],
+            "radii": [0.249, 0.249, 0.249],
             "transform": {
               "scale": [0.1, 0.1, 0.1],
               "translation": [0.025, 0.0, 0.0]

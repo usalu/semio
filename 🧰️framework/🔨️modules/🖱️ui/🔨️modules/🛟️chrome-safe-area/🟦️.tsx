@@ -255,8 +255,8 @@ export function chromePanelSafeArea(affordance: SafeAreaBox, host: SafeAreaBox, 
 export const CHROME_OPEN_PANE_MIN_WIDTH_PX = 120;
 
 /** 🧱️ The shift an OPEN pane's whole body needs to stay reachable: its header is graded against every panel ({@link chromePanelSafeArea} on {@link chromePanelHeadBox}), its body only against the docks that cover at least `minShare` of the host's height — the ones that claim the viewport's side — so short chip rows and bands the tall body merely grazes never pin it. The wider of the two shifts wins. A pane whose full width does not fit beside such a dock still moves there while {@link CHROME_OPEN_PANE_MIN_WIDTH_PX} are left, and narrows itself to that room. */
-export function chromePanelOpenSafeArea(affordance: SafeAreaBox, host: SafeAreaBox, anchor: Anchor, panels: readonly SafeAreaBox[], yieldAxis: SafeAreaYield, gapPx: number, headPx: number, minShare: number): ChromePanelSafeArea {
-  const head = chromePanelSafeArea(chromePanelHeadBox(affordance, anchor, headPx), host, anchor, panels, yieldAxis, gapPx);
+export function chromePanelOpenSafeArea(affordance: SafeAreaBox, host: SafeAreaBox, anchor: Anchor, panels: readonly SafeAreaBox[], yieldAxis: SafeAreaYield, gapPx: number, headPx: number, minShare: number, priorityHead?: { readonly bounds: SafeAreaBox; readonly obstacle: SafeAreaBox }): ChromePanelSafeArea {
+  const head = chromePanelSafeArea(priorityHead?.bounds ?? chromePanelHeadBox(affordance, anchor, headPx), host, anchor, priorityHead ? [...panels, priorityHead.obstacle] : panels, yieldAxis, gapPx);
   const tall = panels.filter((panel) => panel.bottom - panel.top >= (host.bottom - host.top) * minShare);
   const body = chromePanelSafeArea(affordance, host, anchor, tall, yieldAxis, gapPx);
   const fitted = body.inlinePx + body.blockPx > head.inlinePx + head.blockPx ? body : head;
@@ -307,6 +307,7 @@ export function useChromePanelSafeArea({
   enabled = true,
   headPx,
   openBodyShare,
+  priorityPane,
 }: {
   readonly hostRef: React.RefObject<HTMLElement | null>;
   readonly affordanceRef: React.RefObject<HTMLElement | null>;
@@ -316,6 +317,7 @@ export function useChromePanelSafeArea({
   readonly enabled?: boolean;
   readonly headPx?: number;
   readonly openBodyShare?: number;
+  readonly priorityPane?: HTMLElement;
 }): ChromePanelSafeArea {
   const shellScope = useShellScopeOptional();
   const panels = useShellChromePanelBoxes(shellScope?.rootRef.current ?? undefined);
@@ -331,31 +333,44 @@ export function useChromePanelSafeArea({
       appliedRef.current = next;
       setSafeArea(next);
     };
-    if (!enabled || !host || !affordance || panels.length === 0) {
+    if (!enabled || !host || !affordance || (panels.length === 0 && !priorityPane)) {
       commit(CHROME_PANEL_SAFE_AREA_CLEAR);
       return;
     }
     const boxes = panels.map((panel) => panel.box);
+    const priorityToggle = priorityPane?.querySelector('[data-slot="window-pane-chrome-toggle"]');
     const vertical = anchorVertical(anchor);
     const horizontal = anchorHorizontal(anchor);
     const sync = () => {
       const applied = appliedRef.current;
-      const rect = affordance.getBoundingClientRect();
       const blockShift = vertical === "top" ? -applied.blockPx : vertical === "bottom" ? applied.blockPx : 0;
       const inlineShift = horizontal === "right" ? applied.inlinePx : horizontal === "left" ? -applied.inlinePx : 0;
-      const unreserved: SafeAreaBox = { left: rect.left + inlineShift, top: rect.top + blockShift, right: rect.right + inlineShift, bottom: rect.bottom + blockShift };
-      const hostBox = safeAreaBoxFromRect(host.getBoundingClientRect());
-      commit(openBodyShare !== undefined && headPx !== undefined ? chromePanelOpenSafeArea(unreserved, hostBox, anchor, boxes, yieldAxis, gapPx, headPx, openBodyShare) : chromePanelSafeArea(headPx === undefined ? unreserved : chromePanelHeadBox(unreserved, anchor, headPx), hostBox, anchor, boxes, yieldAxis, gapPx));
+      const unshift = (rect: SafeAreaBox): SafeAreaBox => ({ left: rect.left + inlineShift, top: rect.top + blockShift, right: rect.right + inlineShift, bottom: rect.bottom + blockShift });
+      const unreserved = unshift(affordance.getBoundingClientRect());
+      const hostBox = host.getBoundingClientRect();
+      const obstacle = (priorityPane?.dataset.folded === "true" ? priorityToggle : priorityPane)?.getBoundingClientRect();
+      if (openBodyShare !== undefined && headPx !== undefined) {
+        const toggle = obstacle && affordance.querySelector('[data-slot="window-pane-chrome-toggle"]');
+        const priorityHead = obstacle ? { bounds: toggle ? unshift(toggle.getBoundingClientRect()) : chromePanelHeadBox(unreserved, anchor, headPx), obstacle } : undefined;
+        commit(chromePanelOpenSafeArea(unreserved, hostBox, anchor, boxes, yieldAxis, gapPx, headPx, openBodyShare, priorityHead));
+      } else {
+        commit(chromePanelSafeArea(headPx === undefined ? unreserved : chromePanelHeadBox(unreserved, anchor, headPx), hostBox, anchor, obstacle ? [...boxes, obstacle] : boxes, yieldAxis, gapPx));
+      }
     };
     sync();
     const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(sync) : null;
     resizeObserver?.observe(host);
     resizeObserver?.observe(affordance);
+    if (priorityPane) resizeObserver?.observe(priorityPane);
+    if (priorityToggle) resizeObserver?.observe(priorityToggle);
+    const positionObserver = priorityPane && typeof MutationObserver !== "undefined" ? new MutationObserver(sync) : null;
+    if (priorityPane) positionObserver?.observe(priorityPane, { attributes: true, attributeFilter: ["style", "data-folded"] });
     window.addEventListener("resize", sync);
     return () => {
       resizeObserver?.disconnect();
+      positionObserver?.disconnect();
       window.removeEventListener("resize", sync);
     };
-  }, [affordanceRef, anchor, attached, enabled, gapPx, headPx, hostRef, openBodyShare, panels, yieldAxis]);
+  }, [affordanceRef, anchor, attached, enabled, gapPx, headPx, hostRef, openBodyShare, panels, priorityPane, yieldAxis]);
   return safeArea;
 }

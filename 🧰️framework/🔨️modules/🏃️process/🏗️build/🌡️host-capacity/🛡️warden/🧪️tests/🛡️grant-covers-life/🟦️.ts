@@ -5,7 +5,7 @@ import{mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync}from"
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{unadmittedWardenRootsV1,type HostWardenRowV1,type HostWardenSubjectV1}from"../../🟦️.ts";
-import{admitUnadmittedTreeV1,wardenAdoptionDispositionV1,explicitGrantCoversWardenV1,wardenProcessStartV1}from"../../🔁️loop/🟦️.ts";
+import{admitUnadmittedTreeV1,releaseUnadmittedTreeV1,wardenAdoptionDispositionV1,explicitGrantCoversWardenV1,wardenProcessStartV1}from"../../🔁️loop/🟦️.ts";
 import{readDarwinBootTimeV1,readProcessStartV1}from"../../../../../🔖️identity/🟦️.ts";
 import{readHostCapacityPolicyV1,type HostRequestV1,type HostSampleV1}from"../../../📏️decision/🟦️.ts";
 import{newHostCapacityIdV1,tryHoldHostCapacityV1}from"../../../🎫️gate/🟦️.ts";
@@ -99,6 +99,28 @@ test("the warden keeps its synthetic grant while its exact spawned holder lives 
   for(let turn=0;turn<40&&readdirSync(grants).length>0;turn++)await Bun.sleep(5);
   expect(readdirSync(grants)).toEqual([]);
  }finally{child.stdin.end();other.stdin.end();await Promise.all([child.exited,other.exited]);wake();rmSync(directory,{recursive:true,force:true});}
+});
+
+test.skipIf(process.platform!=="darwin"||!process.versions.bun)("concurrent reuse and refusal cannot replace the acquiring hold's release controller",async()=>{
+ const {reservedMegabytes,largerMegabytes,concurrentAttempts}=fixture.holdCustody,policy=readHostCapacityPolicyV1(decisionFixture.policy);
+ const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_ROOT??tmpdir(),"warden-custody-"));
+ const child=Bun.spawn([process.execPath,"--eval","await Bun.stdin.text()"],{stdin:"pipe",stdout:"ignore",stderr:"ignore"});
+ const pid=child.pid,start=wardenProcessStartV1(pid),request={pid,start,kind:"bun-eval",megabytes:reservedMegabytes,label:"test"};
+ const sample=async()=>({host:{...decisionFixture.cases[0]!.host as HostSampleV1,atMs:Date.now(),totalMegabytes:65536,availableMegabytes:49152},swappedOutMegabytes:null});
+ try{
+  const outcomes=await Promise.all(Array.from({length:concurrentAttempts},()=>admitUnadmittedTreeV1(request,{hostPolicy:policy,directory,sample})));
+  expect(outcomes).toContain("granted");
+  const reuse=await admitUnadmittedTreeV1(request,{hostPolicy:policy,directory,sample}),refused=await admitUnadmittedTreeV1({...request,megabytes:largerMegabytes},{hostPolicy:policy,directory,sample});
+  const released=releaseUnadmittedTreeV1({pid,start}),again=releaseUnadmittedTreeV1({pid,start}),actual=[reuse,refused,released,again];
+  expect(actual).toEqual(fixture.holdCustody.outcomes);
+  using database=new Database(":memory:");
+  const model=database.query("select case when ?1>=?1 then 'granted' else 'refused' end reuse, case when ?1>=?2 then 'granted' else 'refused' end refused, 1 released, 0 again").get(reservedMegabytes,largerMegabytes) as {reuse:string;refused:string;released:number;again:number};
+  expect(actual).toEqual([model.reuse,model.refused,Boolean(model.released),Boolean(model.again)]);
+  const grants=join(directory,"grants");
+  for(let turn=0;turn<100&&readdirSync(grants).some(name=>name.endsWith(".json"));turn++)await Bun.sleep(10);
+  expect(readdirSync(grants).filter(name=>name.endsWith(".json"))).toEqual([]);
+  expect(child.exitCode).toBeNull();
+ }finally{releaseUnadmittedTreeV1({pid,start});child.stdin.end();await child.exited;rmSync(directory,{recursive:true,force:true});}
 });
 
 test("only an exact active explicit owner covers a Warden adoption",()=>{

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { blake3 } from "@noble/hashes/blake3.js";
 import Ajv from "ajv";
-import { BYTE_CHUNK_BYTES, BYTE_NODE_CHILDREN, byteFileUrl, byteLink, byteLinks, parseByteFileUrl, isBlobReference, parseStoredReferenceLine, readByteFile, storedReferenceLine, writeByteFile, type ByteTreeLink } from "../🟦️.ts";
+import { BYTE_CHUNK_BYTES, BYTE_NODE_CHILDREN, byteFileUrl, byteLink, byteLinks, parseByteFileUrl, isBlobReference, parseStoredReferenceLine, readByteFile, storedReferenceLine, visitByteFileBlobs, writeByteFile, type ByteTreeLink } from "../🟦️.ts";
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const fixture = read("./🧫️fixtures/🔣️.json");
@@ -72,6 +72,37 @@ test("a missing blob, a damaged blob and a cancelled read refuse the whole file"
   const cancel = new AbortController();
   cancel.abort();
   await assert.rejects(readByteFile(file, async (hash) => blobs.get(hash), { signal: cancel.signal }), { name: "AbortError" });
+});
+
+test("the byte-file visitor emits only verified blobs and leaves chunks in file order", async () => {
+  for (const row of fixture.files) {
+    const { bytes, blobs, root } = tree(row.byteSize, row.seed);
+    const seen: string[] = [];
+    const chunks: Uint8Array[] = [];
+    await visitByteFileBlobs({ root, byteSize: row.byteSize }, async (hash) => blobs.get(hash), async (link, blob) => {
+      assert.equal(link.hash, hex(blake3(blob)), row.name);
+      seen.push(link.hash);
+      if (link.kind === "chunk") chunks.push(blob);
+    });
+    assert.equal(seen[0], row.root, row.name);
+    assert.equal(seen.length, row.blobs, row.name);
+    assert.deepEqual(new Set(seen), new Set(blobs.keys()), row.name);
+    assert.deepEqual(Buffer.concat(chunks), bytes, row.name);
+  }
+});
+
+test("the byte-file visitor withholds damaged bytes and observes cancellation between blobs", async () => {
+  const byteSize = BYTE_CHUNK_BYTES + 1;
+  const { root, blobs } = tree(byteSize, 1);
+  const file = { root, byteSize };
+  const cancellation = new AbortController();
+  const seen: string[] = [];
+  await assert.rejects(visitByteFileBlobs(file, async () => new Uint8Array(64), () => assert.fail("damaged blob exposed")), { code: "blob.hash-mismatch" });
+  await assert.rejects(visitByteFileBlobs(file, async (hash) => blobs.get(hash), (link) => {
+    seen.push(link.hash);
+    cancellation.abort();
+  }, cancellation.signal), { name: "AbortError" });
+  assert.deepEqual(seen, [root]);
 });
 
 test("a damaged blob and an inadmissible length are refused", () => {

@@ -34,6 +34,15 @@ function imagesOf(document: object): Images {
   return held;
 }
 
+/** 🧷️ The blob store these images live in. */
+export const folderImageBlobs = store;
+
+/** 🧾️ Every reference line remembered for `document`. */
+export function folderImageLines(document: object): readonly string[] {
+  const held = imagesOf(document);
+  return [...held.lines, ...held.archive];
+}
+
 /** 🗃️ Remembers the reference lines of the newest whole archive of `document`, replacing those of an older one. */
 export function noteArchiveImages(document: object, lines: readonly string[]): void {
   imagesOf(document).archive = lines;

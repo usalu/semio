@@ -1,7 +1,12 @@
 import{expect,test}from"bun:test";
 import{spawn}from"node:child_process";
 import{createHash}from"node:crypto";
-import{existsSync,readFileSync,statSync}from"node:fs";
+import{existsSync,readFileSync,statSync,rmSync,writeFileSync}from"node:fs";
+import{adoptCapturedBuildCommandV1,adoptedCapturedBuildLaunchV1}from"../../../../../../📥️source/🔏️closure/🚪️command/🟦️.ts";
+import lifecycle from"./🔣️loader-lifetime.json";
+import lifecycleSchema from"./🧬️loader-lifetime.json";
+import{Database}from"bun:sqlite";
+import Ajv2020 from"ajv/dist/2020";
 import{mkdtemp,rm,writeFile}from"node:fs/promises";
 import{isAbsolute,join}from"node:path";
 import{capturedLoaderArgumentsV1}from"../../../../../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
@@ -53,3 +58,20 @@ test("two worker starts of one generation load the original bytes of the loader 
   expect(row(second),"the second worker sees neither edit").toEqual(row(first));
  }finally{await rm(area,{recursive:true,force:true});}
 }),90000);
+
+test("adopted worker launches restore a removed or replaced loader from authenticated bytes",async()=>{
+ const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts||!isAbsolute(artifacts))throw Error("Issued worker fixture artifacts required");
+ expect(new Ajv2020({strict:true}).validate(lifecycleSchema,lifecycle)).toBe(true);
+ const db=new Database(":memory:"),equal=db.query("select ? = ? as ok");
+ const area=await mkdtemp(join(artifacts,"loader-")),prior={TMPDIR:process.env.TMPDIR,TEMP:process.env.TEMP,TMP:process.env.TMP};
+ try{
+  Object.assign(process.env,{TMPDIR:area,TEMP:area,TMP:area});
+  const text='{"version":1}',sha256=digest(text);adoptCapturedBuildCommandV1({version:1,root:process.cwd(),snapshot:null,sha256,loaderSha256:digest(buildSourceClosureStreamLoaderV1),recheck:()=>{},text:()=>text,contents:()=>area});
+  const captured=adoptedCapturedBuildLaunchV1()!;
+  for(const action of lifecycle.actions){
+   const first=capturedSliceLaunchV1(captured),file=first.module;
+   rmSync(file);if(action==="replace")writeFileSync(file,"tampered");
+   const next=capturedSliceLaunchV1(captured);expect(next.module).toBe(file);expect(digest(readFileSync(file,"utf8"))).toBe(digest(buildSourceClosureStreamLoaderV1));expect((equal.get(digest(readFileSync(file,"utf8")),digest(buildSourceClosureStreamLoaderV1))as{ok:number}).ok).toBe(1);expect(next.arguments).toEqual([sha256,SLICE_WORKER_ROLE_V1]);
+  }
+ }finally{db.close();for(const [key,value]of Object.entries(prior))if(value===undefined)delete process.env[key];else process.env[key]=value;await rm(area,{recursive:true,force:true});}
+});

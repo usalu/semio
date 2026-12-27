@@ -15,7 +15,7 @@ pub fn decode_native_snapshot_record<T>(payload:NativeSnapshotInput<'_>,envelope
  control.checkpoint()?;
  let spec=spec.decode(control)?;
  let record=match payload {
-  NativeSnapshotInput::Binary(bytes)=>{let body=semio_os_semio::unwrap_binary_controlled(bytes,envelope_id,semio_os_semio::Component::Pack,1,control)?;pack::record::decode_document_controlled(body,&spec,&pack::record::DecodeOptions::default(),control).map_err(semio_os_pack::PackRefusal::into_value_error)?.0}
+  NativeSnapshotInput::Binary(bytes)=>{let body=semio_os_semio::unwrap_binary_controlled(bytes,envelope_id,semio_os_semio::Component::Pack,1,control)?;pack::record::decode_document_controlled(body,&spec,&pack::record::DecodeOptions::default(),control).and_then(|(record,report)|report.refuse_newer().map(|()|record)).map_err(semio_os_pack::PackRefusal::into_value_error)?}
   NativeSnapshotInput::Text(text)=>{let body=semio_os_semio::split_text_preamble_controlled(text,envelope_id,semio_os_semio::Component::Dsl,1,control).map_err(semio_os_semio::SemioError::into_value_error)?;semio_framework_dsl_record::parse_exact_controlled(body,&spec,&semio_framework_dsl_record::ParseOptions{limits:semio_framework_diagnostic::Limits{max_bytes:control.maximum_bytes(),..Default::default()},mode:semio_framework_dsl_record::SourceMode::Document},control).map_err(|error|ValueError::new(error.kind,error.message))?}
  };
  let result=construct(&record,control)?;

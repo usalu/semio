@@ -1,3 +1,6 @@
+import { readNativeCallerAuthorityV1 } from "@semio-tech/repo-lib/artifacts";
+import { readCutScopedPluginRosterV1, readScopedPluginRosterV1 } from "../../../../🔌️plugin/📇️registry/🎮️playground/🧭️session/📇️live-catalog/👓️.ts";
+import { registerScopedPluginRosterV1 } from "../../../../🔌️plugin/📇️registry/🎮️playground/🧭️session/📇️live-catalog/📡️stream.ts";
 import { activationFailureDetailsV1 } from "./🔎️diagnostic/🟦️.ts";
 import {activationCutSourceRootV1,materializeCutClosureV1,requestCutComponentV1} from "../📨️demand/🟦️.ts";
 import { activationReceiptDeltaV1 } from "../🔖️receipt/🟦️.ts";
@@ -85,6 +88,7 @@ export function activateServer(server: ActivationServer, options: ActivationVite
   let dispose = (): void => {};
   const mux = devStreamMuxServer(server.httpServer);
   let previous: ActivationReceipt | undefined;
+  let refreshRoster = (): void => {};
   const owned = new Map<string, string>();
   const identity = (row: ActivationReceipt["plugins"][number]): string => JSON.stringify([row.artifactSha256, row.sourceContentSha256, row.rebuiltAt]);
   const markOwned = (receipt: ActivationReceipt, id: string): void => { if (options.prefetchMissingComponents !== false) return; const row = receipt.plugins.find(item => item.pluginId === id); if (row) owned.set(id, identity(row)); };
@@ -110,6 +114,7 @@ export function activateServer(server: ActivationServer, options: ActivationVite
         }
       }
       previous = receipt;
+      refreshRoster();
     };
     if (!server.httpServer?.listening) {
       previous = receipt;
@@ -142,6 +147,21 @@ export function activateServer(server: ActivationServer, options: ActivationVite
     const closed = new Promise<void>((done) => { releaseServerOwner = done; });
     receiveScriptProcessInvocation(process.env, (original) => { resolveOwner(original); return closed; }).catch(rejectOwner).finally(leaveService);
   });
+  const roster = options.instance && options.replaySourceRoot === undefined && (options.cutDemand === undefined ? options.cutChannel === undefined : !!options.cutChannel && !!options.cutDigest && !!options.cutSourceRoot) ? registerScopedPluginRosterV1(mux, async signal => {
+    signal.throwIfAborted();
+    const original = await serverInvocation();
+    signal.throwIfAborted();
+    if (readNativeCallerAuthorityV1(original.capabilities).original.buildMode !== options.instance!.profile) throw Error("scoped roster profile differs from issued server");
+    const result = await withHandledScriptInvocationSignalV1(original, signal, async child => {
+      const control = scriptCompilerAdmissionControlV1(child, "vite:scoped-plugin-roster", 0);
+      return options.cutDemand === undefined
+        ? readScopedPluginRosterV1(REPO_ROOT, child, options.instance!.variant, control)
+        : readCutScopedPluginRosterV1(child, options.instance!.variant, options.cutChannel!, REPO_ROOT, { sourceRoot: options.cutSourceRoot!, sourceDigest: options.cutDigest! }, control);
+    });
+    if (result.status === "cancelled") throw signal.reason;
+    return result.value;
+  }) : undefined;
+  refreshRoster = () => roster?.refresh();
   const profile: "prototype" | "release" = /(?:^|\/)release(?:\/|$)/.test(options.moduleRoot.replaceAll("\\", "/")) ? "release" : "prototype";
 
   const installed = async (component: ActivationComponentSpec, row: ActivationReceipt["plugins"][number], source: string, signal?: AbortSignal): Promise<boolean> => {
@@ -270,8 +290,9 @@ export function activateServer(server: ActivationServer, options: ActivationVite
           try{
             const control=scriptCompilerAdmissionControlV1(child,"vite:lazy-activate:"+pluginId,0);
             if(options.cutDemand!==undefined){
-              const closure=closureFor(pluginId),sourceRoot=options.instance?.sourceModuleRoot??options.moduleRoot,channel=options.cutDemand;
-              await materializeCutClosureV1(closure,id=>requestCutComponentV1(channel,id,control.signal),id=>{checkResourceLeaseControl(control);return prepared(sourceRoot,id);},id=>served(id,control.signal),async id=>{checkResourceLeaseControl(control);await publishOne(id,child,control.signal);});
+              const closure=closureFor(pluginId),sourceRoot=options.instance?.sourceModuleRoot??options.moduleRoot,channel=options.cutDemand,revision=options.cutDigest;
+              if(!revision)throw Error("Cut demand requires its exact source revision");
+              await materializeCutClosureV1(closure,id=>requestCutComponentV1(channel,id,revision,control.signal),id=>{checkResourceLeaseControl(control);return prepared(sourceRoot,id);},id=>served(id,control.signal),async id=>{checkResourceLeaseControl(control);await publishOne(id,child,control.signal);});
               checkResourceLeaseControl(control);
               if (!(await Promise.all(closure.map(id=>served(id,control.signal)))).every(Boolean)) throw Error(`Cut component publication incomplete: ${pluginId}`);
               return;
@@ -367,6 +388,7 @@ export function activateServer(server: ActivationServer, options: ActivationVite
   const priorDispose = dispose;
   dispose = (): void => {
     unrouteActivation();
+    roster?.close();
     for (const job of jobs.values()) job.controller.abort(new Error("dev server closing"));
     jobs.clear();
     releaseServerOwner();

@@ -461,14 +461,28 @@ pub use semio_os_kernel::os_vcs::io::binary::entity_identity::testing::fixture_i
 pub const LAW_DOCUMENT_LOAD_OPERATION: u64 = 1 << 61;
 
 /// 🛬️ Admits one whole-document archive load under `operation`, renewing fixture turns until the original admission has funded every step of its handoff.
-pub fn admit_document_archive_load<P: PluginApp>(app: &mut P, operation: u64, mut archive: protocol::DocumentArchivePack, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+pub fn admit_document_archive_load<P: PluginApp>(app: &mut P, operation: u64, archive: protocol::DocumentArchivePack, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+    admit_archive_replacement(app, operation, archive, false, cx)
+}
+
+/// 🪪️ Admits a copied archive into the fixture's distinct destination identity.
+pub fn admit_document_archive_copy<P: PluginApp>(app: &mut P, operation: u64, archive: protocol::DocumentArchivePack, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+    admit_archive_replacement(app, operation, archive, true, cx)
+}
+
+fn admit_archive_replacement<P: PluginApp>(app: &mut P, operation: u64, mut archive: protocol::DocumentArchivePack, copy: bool, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
     let mut admission = semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission::empty();
     next_archive_host_event(cx)?;
     let fresh = OriginalFixtureCaller::turn_fuel();
     let (fresh_grant, _) = cx.original_turn_ceiling();
     for _ in 0..OriginalFixtureCaller::maximum_turns() {
         fixture_renew_turn(cx, fresh, fresh_grant)?;
-        if PluginApp::begin_document_archive_load(app, operation, &mut archive, &mut admission, cx)? { return Ok(()) }
+        let admitted = if copy {
+            PluginApp::begin_document_archive_copy(app, operation, &mut archive, None, &mut admission, cx)?
+        } else {
+            PluginApp::begin_document_archive_load(app, operation, &mut archive, &mut admission, cx)?
+        };
+        if admitted { return Ok(()) }
     }
     Err(semio_framework_value::ValueError::invariant("the archive admission exceeded its original caller bound").into())
 }

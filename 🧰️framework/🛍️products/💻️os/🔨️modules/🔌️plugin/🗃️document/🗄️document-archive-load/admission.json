@@ -29,6 +29,13 @@
       "accepted": true
     },
     {
+      "name": "reverse-order roster",
+      "ordinals": [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+      "expected": [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+      "accepted": true,
+      "orderingTurnLimit": 19
+    },
+    {
       "name": "duplicate",
       "ordinals": [
         0,

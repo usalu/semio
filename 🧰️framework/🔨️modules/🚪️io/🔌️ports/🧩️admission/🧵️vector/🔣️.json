@@ -8,7 +8,7 @@
     "Binary64 opacity, solid/linear/radial paint, gradient stops and stroke dashes",
     "Exact path commands and primitive shape intents",
     "Explicit font family and size",
-    "Original unsigned RGBA samples and dimensions",
+    "Imported picture files with their upright dimensions and media type, shared and undecoded",
     "Group ownership plus boolean references and trace authored intents"
   ],
   "forbidden": [

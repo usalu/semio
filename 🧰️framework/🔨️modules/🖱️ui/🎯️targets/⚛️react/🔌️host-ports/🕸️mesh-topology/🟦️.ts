@@ -572,7 +572,8 @@ export class MeshTopologyBuilder {
 
 /** 🕸️ The edge stretches of a mesh welded by exact position, each with its faces in flat arrays. */
 export class MeshTopology {
-  constructor(private readonly tables: Tables) {}
+  private readonly tables: Tables;
+  constructor(tables: Tables) { this.tables = tables; }
 
   get faces(): number {
     return this.tables.faces.corners.length / 3;

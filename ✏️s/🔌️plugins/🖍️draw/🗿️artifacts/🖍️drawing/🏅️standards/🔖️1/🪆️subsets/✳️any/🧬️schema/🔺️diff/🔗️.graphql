@@ -130,4 +130,4 @@ enum DrawingFontFamily { anta kellySlab shareTechMono notoEmoji libertinusSerif 
 enum TextAlignment { start center end }
 type DrawingImageCrop { x: Float! y: Float! width: Float! height: Float! }
 type DrawingImageCropPatch { value: DrawingImageCrop }
-type DrawingTextTypography { align: TextAlignment boxWidth: Float lineHeight: Float letterSpacing: Float italic: Boolean }
+type DrawingTextTypography { align: TextAlignment boxWidth: Float lineHeight: Float letterSpacing: Float italic: Boolean weight: Int }

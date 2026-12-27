@@ -1,0 +1,72 @@
+{
+  "cases": [
+    {
+      "args": [
+        "gis2d",
+        "react",
+        "release"
+      ],
+      "actual": "release",
+      "workspace": true,
+      "accepted": true
+    },
+    {
+      "args": [
+        "gis3d",
+        "react",
+        "release"
+      ],
+      "actual": "release",
+      "workspace": true,
+      "accepted": true
+    },
+    {
+      "args": [
+        "gis3d",
+        "react",
+        "prototype"
+      ],
+      "actual": "release",
+      "workspace": true,
+      "accepted": false
+    },
+    {
+      "args": [
+        "gis2d",
+        "react",
+        "release"
+      ],
+      "actual": "release",
+      "workspace": false,
+      "accepted": false
+    },
+    {
+      "args": [
+        "GIS",
+        "react",
+        "release"
+      ],
+      "actual": "release",
+      "workspace": true,
+      "accepted": false
+    },
+    {
+      "args": [
+        "gis2d",
+        "native",
+        "release"
+      ],
+      "actual": "release",
+      "workspace": true,
+      "accepted": false
+    }
+  ],
+  "staticCases": [
+    {
+      "site": true
+    },
+    {
+      "site": false
+    }
+  ]
+}

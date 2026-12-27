@@ -6,5 +6,6 @@
   "../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🟦️.ts",
   "../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🪟️policy/🟦️.ts",
   "../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧬️schema/🔣️.json",
-  "🕸️graph/🚪️admission/💰️budget/🧬️schema/🔣️.json"
+  "🕸️graph/🚪️admission/💰️budget/🧬️schema/🔣️.json",
+  "🌡️host-capacity/🟦️.ts"
 ]

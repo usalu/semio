@@ -9,8 +9,9 @@ pub trait VectorPathSourceV1:Sync{fn segment_count(&self)->usize;fn segment(&sel
 pub trait VectorPolygonSourceV1:Sync{fn point_count(&self)->usize;fn point(&self,index:usize)->Option<[f64;2]>;}
 pub enum VectorShapeRef<'a>{Rect{x:f64,y:f64,width:f64,height:f64},Ellipse{cx:f64,cy:f64,rx:f64,ry:f64},Circle{cx:f64,cy:f64,r:f64},Line{x1:f64,y1:f64,x2:f64,y2:f64},Polygon(&'a dyn VectorPolygonSourceV1)}
 pub trait VectorShapeSourceV1:Sync{fn primitive(&self)->Option<VectorShapeRef<'_>>;}
-pub trait VectorRgbaSourceV1:Sync{fn width(&self)->u32;fn height(&self)->u32;fn sample_count(&self)->usize;fn sample(&self,index:usize)->Option<[u8;4]>;}
-pub struct VectorAssetRef<'a>{pub identity:usize,pub key:&'a (dyn Utf8Text+Sync),pub samples:&'a dyn VectorRgbaSourceV1}
+/// 🖼️ An embedded picture as its imported file: the upright authored extent, the media type and the file, shared and never decoded by the source. A consumer that needs pixels decodes the file with its own jobs.
+pub trait VectorPictureSourceV1:Sync{fn width(&self)->u32;fn height(&self)->u32;fn media_type(&self)->&'static str;fn original(&self)->std::sync::Arc<[u8]>;}
+pub struct VectorAssetRef<'a>{pub identity:usize,pub key:&'a (dyn Utf8Text+Sync),pub picture:&'a dyn VectorPictureSourceV1}
 pub enum VectorContentRef<'a>{Path(&'a dyn VectorPathSourceV1),Shape(&'a dyn VectorShapeSourceV1),Text{content:&'a (dyn Utf8Text+Sync),x:f64,y:f64,size:f64,font_family:&'static str},Image{key:&'a (dyn Utf8Text+Sync),width:f64,height:f64,crop:Option<[f64;4]>},Group{isolation:bool},Boolean{operation:&'a (dyn Utf8Text+Sync)},Trace{key:&'a (dyn Utf8Text+Sync),threshold:f64,simplify_epsilon:f64}}
 pub struct VectorNodeRef<'a>{pub identity:usize,pub id:&'a (dyn Utf8Text+Sync),pub name:&'a (dyn Utf8Text+Sync),pub transform:[f64;6],pub opacity:f64,pub blend_mode:&'a (dyn Utf8Text+Sync),pub visible:bool,pub locked:bool,pub paint:&'a dyn VectorPaintSourceV1,pub content:VectorContentRef<'a>}
 pub trait VectorNodeSourceV1:Sync{fn descriptor(&self)->VectorNodeRef<'_>;fn child_count(&self)->usize;fn child(&self,index:usize)->Option<&dyn VectorNodeSourceV1>;fn reference_count(&self)->usize;fn reference(&self,index:usize)->Option<&(dyn Utf8Text+Sync)>;}

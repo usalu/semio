@@ -356,7 +356,7 @@ pub fn lowpoly_paint_step(
     operation: &AppOperationContext,
 ) -> Result<ArtifactCommandWorkStep<EditorApp<LowpolyPlayApp>>, Fault> {
     let phase = GesturePhase::parse(phase, reason).ok_or_else(|| Fault::from("lowpoly.paint.phase-unknown"))?;
-    let armed = armed_config(config, context.view_state.as_deref().and_then(|view| view.active_utility_id.as_deref()));
+    let armed = armed_config(config, context.view_state.as_deref().and_then(|view| view.active_tool_id.as_deref()));
     let config = armed.as_ref();
     let window = lowpoly_paint_window(context);
     if phase == GesturePhase::Stream && !opens && context.transient.paint(&window).is_none() {

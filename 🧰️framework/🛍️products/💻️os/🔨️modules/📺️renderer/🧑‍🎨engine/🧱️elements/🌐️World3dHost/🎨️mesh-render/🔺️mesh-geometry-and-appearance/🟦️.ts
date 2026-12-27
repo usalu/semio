@@ -1,52 +1,105 @@
 /** 🔺️ Mesh geometry and appearance: the buffer geometry of a mesh, the vertex pick data, the world surface material and appearance, the mesh visuals and the edge, face and vertex overlay geometry. */
-import { BufferAttribute, BufferGeometry, DoubleSide, EdgesGeometry, MeshStandardMaterial, Texture, ClampToEdgeWrapping, RepeatWrapping, MirroredRepeatWrapping, NearestFilter, LinearFilter, NearestMipmapNearestFilter, LinearMipmapNearestFilter, NearestMipmapLinearFilter, LinearMipmapLinearFilter, TextureLoader, FrontSide, SRGBColorSpace, NoColorSpace } from "@semio-tech/ui-react";
+import { BufferAttribute, BufferGeometry, EdgesGeometry, MeshStandardMaterial, type Material, Texture, ClampToEdgeWrapping, RepeatWrapping, MirroredRepeatWrapping, NearestFilter, LinearFilter, NearestMipmapNearestFilter, LinearMipmapNearestFilter, NearestMipmapLinearFilter, LinearMipmapLinearFilter, TextureLoader, SRGBColorSpace, NoColorSpace } from "@semio-tech/ui-react";
 import { type WorldMeshAttribute, type WorldMeshData, type WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
 import { surfaceAttributes, surfaceSample, surfaceTuple } from "../🧱️mesh-parsing-and-residency/🟦️.ts";
+import { sameWorldMeshGeometry } from "../📦️mesh-body/🟦️.ts";
+import { WORLD_IMAGE_STORE, type WorldImageSource, type WorldImageStore, type WorldTextureLease } from "../🖼️image-store/🟦️.ts";
+import { WORLD_EXTENSION_TEXTURE_SLOTS, WORLD_MATERIAL_MAP_LIMIT, WORLD_TEXTURE_ROLES, WORLD_TEXTURE_SLOTS, worldStrokeMaterial, worldSurfaceMaterial, worldTextureSet } from "../🧶️surface-material/🟦️.ts";
 import { splitWorldBlendedGroups, WORLD_SURFACE_DEPTH_OFFSET } from "../🪟️surface-look/🟦️.ts";
+
+import { bindWorldComponentVertices } from "../../🧱️instance-layers/🧬️component-preview/🟦️.ts";
 
 //#region 🔖️World3dHost
 //#region WorldSceneParsing
-/** 🎨️ Builds authored draw samples while retaining triangle order and original picking identities. */
+const everyFinite = (values: ArrayLike<number>): boolean => {
+  for (let index = 0; index < values.length; index += 1) if (!Number.isFinite(values[index]!)) return false;
+  return true;
+};
+
+const everyIndex = (values: ArrayLike<number>, count: number): boolean => {
+  for (let index = 0; index < values.length; index += 1) {
+    const value = values[index]!;
+    if (!(value >= 0 && value < count && (value | 0) === value)) return false;
+  }
+  return true;
+};
+
+/** 🧺️ `buffer` as `Float32Array` in the draw order: untouched for a typed indexed body, gathered per corner for an expanded one. */
+function ordered(buffer: ArrayLike<number>, width: number, order: ArrayLike<number> | null): Float32Array {
+  if (!order) return buffer instanceof Float32Array ? buffer : Float32Array.from(buffer);
+  const values = new Float32Array(order.length * width);
+  for (let corner = 0; corner < order.length; corner += 1) {
+    const source = order[corner]! * width;
+    for (let axis = 0; axis < width; axis += 1) values[corner * width + axis] = buffer[source + axis]!;
+  }
+  return values;
+}
+
+/** 🎨️ Builds authored draw samples while retaining triangle order and original picking identities. Typed buffers are
+ * handed to the GPU as they are; only a body with per-corner or per-face attributes is expanded. */
 export function geometryFromMesh(mesh: WorldMeshData) {
-  if (mesh.positions.length % 3 || mesh.indices.length % 3 || mesh.positions.some(value => !Number.isFinite(value)) || mesh.indices.some(value => !Number.isInteger(value) || value < 0 || value >= mesh.positions.length / 3)) throw new Error("surface mesh has invalid positions or triangle indices");
+  const mode = mesh.mode ?? "triangles";
+  const stride = mode === "lines" ? 2 : mode === "points" ? 1 : 3;
+  const vertexCount = mesh.positions.length / 3;
+  if (mesh.positions.length % 3 || mesh.indices.length % stride || !everyFinite(mesh.positions) || !everyIndex(mesh.indices, vertexCount)) throw new Error("surface mesh has invalid positions or triangle indices");
   const normal = surfaceAttributes(mesh,"normal")[0]?.[1];
   const color = surfaceAttributes(mesh,"color")[0]?.[1];
   const tangent=mesh.attributes?.tangent;
   const uv = surfaceAttributes(mesh,"uv");
   const channels = [normal,color,tangent,...uv.map(([,attribute])=>attribute)].filter((value):value is WorldMeshAttribute=>Boolean(value));
   for(const attribute of channels){
-    const count=attribute.domain === "vertex" ? mesh.positions.length/3 : attribute.domain === "face" ? mesh.indices.length/3 : mesh.indices.length;
+    const count=attribute.domain === "vertex" ? vertexCount : attribute.domain === "face" ? mesh.indices.length/3 : mesh.indices.length;
     if(!["vertex","corner","face"].includes(attribute.domain)||(attribute.indices?.length ?? attribute.values.length)!==count||attribute.indices?.some(index=>!Number.isInteger(index)||index<0||index>=attribute.values.length))throw new Error("surface attribute cardinality differs from its domain");
   }
   const geometry = new BufferGeometry();
   const expanded = channels.some(attribute=>attribute.domain !== "vertex");
-  const corners = expanded ? mesh.indices.length : mesh.positions.length / 3;
-  const positions = expanded ? mesh.indices.flatMap(vertex=>mesh.positions.slice(vertex*3,vertex*3+3)) : mesh.positions;
-  geometry.setAttribute("position",new BufferAttribute(new Float32Array(positions),3));
-  if (!expanded && mesh.indices.length) geometry.setIndex([...mesh.indices]);
-  const bind = (name:string,attribute:WorldMeshAttribute|undefined,width:number,fallback:readonly number[]|undefined)=>{
+  const order = expanded ? mesh.indices : null;
+  const corners = expanded ? mesh.indices.length : vertexCount;
+  geometry.setAttribute("position",new BufferAttribute(ordered(mesh.positions,3,order),3));
+  if (mesh.vertexIds?.length === vertexCount) bindWorldComponentVertices(geometry, expanded ? Array.from(mesh.indices, index => mesh.vertexIds![index]!) : mesh.vertexIds);
+  if (!expanded && mesh.indices.length) geometry.setIndex(mesh.indices instanceof Uint32Array ? new BufferAttribute(mesh.indices,1) : [...mesh.indices]);
+  const channel = (name:string,buffer:ArrayLike<number>,width:number)=>{
+    if (buffer.length !== vertexCount*width) throw new Error(`${name} buffer cardinality differs from the vertex count`);
+    return new BufferAttribute(ordered(buffer,width,order),width);
+  };
+  const bind = (name:string,attribute:WorldMeshAttribute|undefined,width:number,fallback:ArrayLike<number>|undefined)=>{
     if (attribute) {
-      const values:number[]=[];
+      const values=new Float32Array(corners*width);
       for(let index=0;index<corners;index++){
         const value=expanded ? surfaceSample(attribute,mesh,index) : attribute.values[attribute.indices?.[index] ?? index];
-        const tuple=surfaceTuple(value,width,name);if(name === "normal" && tuple.every(value=>value === 0))throw new Error("surface normal cannot be zero");values.push(...tuple);
+        const tuple=surfaceTuple(value,width,name);if(name === "normal" && tuple.every(value=>value === 0))throw new Error("surface normal cannot be zero");values.set(tuple,index*width);
       }
-      geometry.setAttribute(name,new BufferAttribute(new Float32Array(values),width));
-    } else if (fallback?.length) {
-      if (fallback.length !== mesh.positions.length/3*width) throw new Error(`${name} buffer cardinality differs from the vertex count`);
-      const values=expanded ? mesh.indices.flatMap(vertex=>fallback.slice(vertex*width,vertex*width+width)) : fallback;
-      geometry.setAttribute(name,new BufferAttribute(new Float32Array(values),width));
-    }
+      geometry.setAttribute(name,new BufferAttribute(values,width));
+    } else if (fallback?.length) geometry.setAttribute(name,channel(name,fallback,width));
   };
   try {
     bind("normal",normal,3,mesh.normals);
     bind("color",color,4,mesh.colors);
-    bind("tangent",tangent,4,undefined);
+    bind("tangent",tangent,4,mesh.tangents);
     if(tangent){const values=geometry.getAttribute("tangent");for(let i=0;i<values.count;i++){if(values.getW(i)!==1 && values.getW(i)!==-1 || values.getX(i)===0 && values.getY(i)===0 && values.getZ(i)===0)throw new Error("surface tangent requires a nonzero direction and signed handedness");}}
     if (uv.length) uv.forEach(([name,attribute],index)=>{const declared=/^uv(\d+)?$/.exec(name);const set=declared ? Number(declared[1] ?? 0) : index;bind(set ? `uv${set}` : "uv",attribute,2,undefined);});
-    else bind("uv",undefined,2,mesh.uvs);
-    if (geometry.hasAttribute("uv") && !geometry.hasAttribute("uv1")) geometry.setAttribute("uv1",geometry.getAttribute("uv").clone());
-    if (!geometry.hasAttribute("normal")) geometry.computeVertexNormals();
+    else {
+      bind("uv",undefined,2,mesh.uvs);
+      mesh.uvSets?.forEach((set,index)=>bind(`uv${index+1}`,undefined,2,set));
+    }
+    if (geometry.hasAttribute("uv") && !geometry.hasAttribute("uv1")) geometry.setAttribute("uv1",mesh.positions instanceof Float32Array ? geometry.getAttribute("uv") : geometry.getAttribute("uv").clone());
+    if (mesh.joints?.length && mesh.weights?.length) {
+      if (mesh.joints.length !== vertexCount*4 || !everyIndex(mesh.joints,0x10000)) throw new Error("surface joints require four 16-bit indices per vertex");
+      const joints=new Uint16Array(corners*4);
+      for(let corner=0;corner<corners;corner++){const source=(order ? order[corner]! : corner)*4;for(let axis=0;axis<4;axis++)joints[corner*4+axis]=mesh.joints[source+axis]!;}
+      geometry.setAttribute("skinIndex",new BufferAttribute(joints,4));
+      geometry.setAttribute("skinWeight",channel("weights",mesh.weights,4));
+    }
+    if (mesh.morphs?.length) {
+      const still=new Float32Array(vertexCount*3);
+      geometry.morphAttributes.position=mesh.morphs.map(morph=>channel("morph positions",morph.positions ?? still,3));
+      if (mesh.morphs.some(morph=>morph.normals)) geometry.morphAttributes.normal=mesh.morphs.map(morph=>channel("morph normals",morph.normals ?? still,3));
+      geometry.morphTargetsRelative=true;
+    }
+    if (mode === "triangles" && !geometry.hasAttribute("normal")) {
+      if (mesh.positions instanceof Float32Array) geometry.userData.world3dFlat = true;
+      geometry.computeVertexNormals();
+    }
     return geometry;
   } catch(error) {geometry.dispose();throw error;}
 }
@@ -71,120 +124,225 @@ export function buildVertexPickData(mesh: WorldMeshData): VertexPickData | null 
   if (!positions.length) return null;
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
+  bindWorldComponentVertices(geometry, vertexIds);
   return { geometry, vertexIds };
 }
 
 export type WorldMeshAppearance = {
-  readonly materials: MeshStandardMaterial[];
+  readonly materials: Material[];
   readonly textures: Map<string, Texture>;
   readonly urls: Set<string>;
+  readonly leases: WorldTextureLease[];
   readonly listeners: Set<()=>void>;
   pending: number;
   fault?: string;
   closed: boolean;
 };
 
-/** 🖍️ Applies owned material coefficients using glTF alpha and color-space conventions. */
-export function worldSurfaceMaterial(name:string,source:Record<string,unknown>,vertexColors:boolean):MeshStandardMaterial {
-  const base=surfaceTuple(source.baseColor ?? [1,1,1,1],4,"baseColor");
-  const emissive=surfaceTuple(source.emissive ?? [0,0,0],3,"emissive");
-  const alpha=source.alphaMode ?? "OPAQUE";
-  if (!["OPAQUE","MASK","BLEND"].includes(String(alpha))) throw new Error("surface material has an invalid alpha mode");
-  const coefficient=(name:string,defaultValue:number,maximum=1)=>{const value=source[name]??defaultValue;if(typeof value!=="number"||!Number.isFinite(Math.fround(value))||value<0||value>maximum)throw new Error(`surface material ${name} requires a coefficient in [0,${maximum}]`);return value;};
-  if(base.some(value=>value<0||value>1)||emissive.some(value=>value<0))throw new Error("surface color coefficients are outside their domain");
-  const normalScale=surfaceTuple(Array.isArray(source.normalScale)?source.normalScale:[source.normalScale ?? 1,source.normalScale ?? 1],2,"normalScale");if(normalScale.some(value=>Math.abs(value)>3.4028234663852886e38))throw new Error("surface material normalScale requires finite coefficients");
-  const occlusionStrength=coefficient("occlusionStrength",1);
-  const coordinates=source.textureCoordinates;if(coordinates!==undefined && (typeof coordinates!=="object"||coordinates===null||Array.isArray(coordinates)||Object.entries(coordinates).some(([key,value])=>!["baseColorTexture","metallicRoughnessTexture","normalTexture","occlusionTexture","emissiveTexture"].includes(key)||!Number.isInteger(value)||(value as number)<0||(value as number)>63)))throw new Error("surface material has invalid UV selectors");
-  const material=new MeshStandardMaterial({...WORLD_SURFACE_DEPTH_OFFSET,name,vertexColors,metalness:coefficient("metallic",1),roughness:coefficient("roughness",1),opacity:alpha === "OPAQUE" ? 1 : base[3],transparent:alpha === "BLEND",alphaTest:alpha === "MASK" ? coefficient("alphaCutoff",.5,3.4028234663852886e38) : 0,depthWrite:alpha !== "BLEND",side:source.doubleSided === true ? DoubleSide : FrontSide});
-  material.color.setRGB(base[0]!,base[1]!,base[2]!);
-  material.emissive.setRGB(emissive[0]!,emissive[1]!,emissive[2]!);
-  material.normalScale.set(normalScale[0]!,normalScale[1]!);material.aoMapIntensity=occlusionStrength;
-  const extra=[...new Set(Object.values((coordinates ?? {}) as Record<string,number>).filter(set=>set>3))].sort((a,b)=>a-b);
-  if(extra.length){material.onBeforeCompile=shader=>{shader.vertexShader=extra.map(set=>`attribute vec2 uv${set};`).join("\n")+"\n"+shader.vertexShader;};material.customProgramCacheKey=()=>`surface-uv:${extra.join(",")}`;}
-  return material;
+
+const SAMPLER_VALUES: Readonly<Record<string, readonly number[]>> = { wrapS: [33071, 33648, 10497], wrapT: [33071, 33648, 10497], magFilter: [9728, 9729], minFilter: [9728, 9729, 9984, 9985, 9986, 9987] };
+
+/** 🖼️ The pictures a mesh may name, by record id (`image-{i}`). */
+export type WorldImageSources = ReadonlyMap<string, WorldImageSource>;
+
+const NO_IMAGES: WorldImageSources = new Map();
+
+/** 🎨️ The materials a record draws with: its one `material` if it has one, else its named materials over the body's. */
+export function worldMeshMaterials(record: WorldMeshRecord): Record<string, Record<string, unknown>> {
+  if (record.material) return { [record.id]: record.material };
+  return { ...record.data?.materials, ...record.materials };
 }
 
-function buildWorldMeshAppearance(mesh:WorldMeshData,geometry:BufferGeometry):WorldMeshAppearance|null {
-  const assignments=surfaceAttributes(mesh,"material")[0]?.[1];
-  if (!assignments && !Object.keys(mesh.materials ?? {}).length) return null;
-  const appearance:WorldMeshAppearance={materials:[],textures:new Map(),urls:new Set(),listeners:new Set(),pending:0,closed:false};
+/** 🔑️ The identity of every picture a record names, so a changed picture rebuilds only the appearance. */
+export function worldMeshImageSignature(record: WorldMeshRecord, images: WorldImageSources): string {
+  if (images.size === 0 || !record.data) return "";
+  const keys: string[] = [];
+  for (const material of Object.values(worldMeshMaterials(record))) for (const slot of WORLD_TEXTURE_SLOTS) {
+    const image = images.get(material[slot] as string);
+    if (image) keys.push(image.key);
+  }
+  return keys.join("|");
+}
+
+function buildWorldMeshAppearance(record:WorldMeshRecord,geometry:BufferGeometry,images:WorldImageSources,store:WorldImageStore):WorldMeshAppearance|null {
+  const mesh=record.data!;const materials=worldMeshMaterials(record);
+  const assignments=record.material ? undefined : surfaceAttributes(mesh,"material")[0]?.[1];
+  if (!assignments && !Object.keys(materials).length) return null;
+  const appearance:WorldMeshAppearance={materials:[],textures:new Map(),urls:new Set(),leases:[],listeners:new Set(),pending:0,closed:false};
   const names:string[]=[];
+  const notify=()=>{for(const listener of appearance.listeners)listener();};
+  const mode=mesh.mode ?? "triangles";
+  const vertexColors=geometry.hasAttribute("color");
   try {
-    for(let corner=0;corner<mesh.indices.length;corner+=3){
-      const name=assignments ? surfaceSample(assignments,mesh,corner) : Object.keys(mesh.materials!)[0];
-      if (typeof name !== "string" || !mesh.materials?.[name]) throw new Error("face material references an unowned material");
+    geometry.clearGroups();
+    const create=(name:string)=>{names.push(name);appearance.materials.push(mode === "triangles" ? Object.assign(worldSurfaceMaterial(name,materials[name]!,vertexColors),WORLD_SURFACE_DEPTH_OFFSET) : worldStrokeMaterial(name,materials[name]!,mode,vertexColors));};
+    if (!assignments) {
+      const name=Object.keys(materials)[0]!;
+      create(name);
+      geometry.addGroup(0,mesh.indices.length,0);
+    } else for(let corner=0;corner<mesh.indices.length;corner+=3){
+      const name=surfaceSample(assignments,mesh,corner);
+      if (typeof name !== "string" || !materials[name]) throw new Error("face material references an unowned material");
       let index=names.indexOf(name);
-      if(index<0){index=names.length;names.push(name);appearance.materials.push(worldSurfaceMaterial(name,mesh.materials[name]!,geometry.hasAttribute("color")));}
+      if(index<0){index=names.length;create(name);}
       const previous=geometry.groups.at(-1);
       if(previous?.materialIndex===index) previous.count+=3;
       else geometry.addGroup(corner,3,index);
     }
+    if (mode !== "triangles") return appearance;
     for(const [index,name] of names.entries()){
-      const source=mesh.materials![name]!;const material=appearance.materials[index]!;
-      for(const [field,roles,srgb] of [["baseColorTexture",["map"],true],["metallicRoughnessTexture",["metalnessMap","roughnessMap"],false],["normalTexture",["normalMap"],false],["occlusionTexture",["aoMap"],false],["emissiveTexture",["emissiveMap"],true]] as const){
-        const id=source[field];if(id===undefined)continue;
-        if(typeof id!=="string"||!mesh.textures?.[id])throw new Error(`${field} references an unowned texture`);
-        const coordinates=source.textureCoordinates as Record<string,number>|undefined;const set=coordinates?.[field] ?? 0;
-        if(!geometry.hasAttribute(set ? `uv${set}` : "uv"))throw new Error(`${field} references an absent UV set`);
-        const sampler=(source.textureSamplers as Record<string,Record<string,number>>|undefined)?.[field] ?? {};
-        if(Object.entries(sampler).some(([field,value])=>!({wrapS:[33071,33648,10497],wrapT:[33071,33648,10497],magFilter:[9728,9729],minFilter:[9728,9729,9984,9985,9986,9987]} as Record<string,number[]>)[field]?.includes(value)))throw new Error("surface material texture sampler is invalid");
-        const owned=mesh.textures[id]!;const key=`${id}:${srgb ? "srgb" : "linear"}:${set}:${sampler.wrapS ?? 10497}:${sampler.wrapT ?? 10497}:${sampler.magFilter ?? 9729}:${sampler.minFilter ?? 9729}`;
-        let texture=appearance.textures.get(key);
-        if(!texture){
-          if(!["image/png","image/jpeg"].includes(owned.mime)||owned.bytes.length>16_000_000||owned.bytes.some(value=>!Number.isInteger(value)||value<0||value>255))throw new Error("surface texture requires bounded owned PNG/JPEG bytes");
-          texture=new Texture();texture.colorSpace=srgb ? SRGBColorSpace : NoColorSpace;texture.channel=set;texture.flipY=false;
-          const wraps={33071:ClampToEdgeWrapping,33648:MirroredRepeatWrapping,10497:RepeatWrapping};const filters={9728:NearestFilter,9729:LinearFilter,9984:NearestMipmapNearestFilter,9985:LinearMipmapNearestFilter,9986:NearestMipmapLinearFilter,9987:LinearMipmapLinearFilter};
-          texture.wrapS=wraps[(sampler.wrapS ?? 10497) as keyof typeof wraps];texture.wrapT=wraps[(sampler.wrapT ?? 10497) as keyof typeof wraps];texture.magFilter=filters[(sampler.magFilter ?? 9729) as 9728|9729];texture.minFilter=filters[(sampler.minFilter ?? 9729) as keyof typeof filters];appearance.textures.set(key,texture);
-          if(typeof URL.createObjectURL==="function"){
-            const url=URL.createObjectURL(new Blob([Uint8Array.from(owned.bytes)],{type:owned.mime}));appearance.urls.add(url);appearance.pending++;
-            const target=texture;
-            new TextureLoader().load(url,loaded=>{URL.revokeObjectURL(url);appearance.urls.delete(url);if(!appearance.closed){target.image=loaded.image;target.needsUpdate=true;appearance.pending--;for(const listener of appearance.listeners)listener();}loaded.dispose();},undefined,()=>{URL.revokeObjectURL(url);appearance.urls.delete(url);if(!appearance.closed){appearance.pending--;appearance.fault=`texture ${id} could not be decoded`;for(const listener of appearance.listeners)listener();}});
-          }
-        }
-        for(const role of roles)material[role]=texture;
+      const source=materials[name]!;const material=appearance.materials[index]! as MeshStandardMaterial;
+      if(geometry.userData.world3dFlat === true && "flatShading" in material)material.flatShading=true;
+      if(!geometry.hasAttribute("tangent")){
+        if(material.normalScale)material.normalScale.y*=-1;
+        const coat=(material as unknown as {clearcoatNormalScale?:{y:number}}).clearcoatNormalScale;if(coat)coat.y*=-1;
+      }
+      const skip=(reason:string)=>{appearance.fault=reason;};
+      let maps=0;
+      for(const field of WORLD_TEXTURE_SLOTS){
+        const id=source[field];if(id===undefined || id===null)continue;
+        const [roles,srgb]=WORLD_TEXTURE_ROLES[field];
+        const extension=(WORLD_EXTENSION_TEXTURE_SLOTS as readonly string[]).includes(field);
+        if(source.unlit === true && field !== "baseColorTexture")continue;
+        const owned=typeof id==="string" ? mesh.textures?.[id] : undefined;
+        const shared=typeof id==="string" ? images.get(id) : undefined;
+        if(extension && (!owned && !shared || maps+roles.length>WORLD_MATERIAL_MAP_LIMIT))continue;
+        if(!owned && !shared){skip(`${field} references an unowned texture`);continue;}
+        const set=worldTextureSet(source.textureCoordinates,field);
+        if(!geometry.hasAttribute(set ? `uv${set}` : "uv")){if(!extension)skip(`${field} references an absent UV set`);continue;}
+        maps+=roles.length;
+        const sampler=Object.fromEntries(Object.entries((source.textureSamplers as Record<string,Record<string,number>>|undefined)?.[field] ?? {}).filter(([member,value])=>SAMPLER_VALUES[member]?.includes(value))) as Record<string,number>;
+        const transform=(source.textureTransforms as Record<string,{offset?:[number,number];rotation?:number;scale?:[number,number]}>|undefined)?.[field];
+        const assign=(texture:Texture)=>{for(const role of roles){(material as unknown as Record<string,Texture>)[role]=texture;}material.needsUpdate=true;};
+        if(owned){assign(legacyTexture(appearance,id as string,owned,srgb,set,sampler,notify));continue;}
+        const lease=store.acquire(shared!,{srgb,channel:set,...sampler,...transform});
+        appearance.leases.push(lease);
+        appearance.pending++;
+        lease.whenReady(fault=>{
+          appearance.pending--;
+          if(appearance.closed)return;
+          if(fault)appearance.fault=`texture ${id as string} could not be decoded`;
+          else assign(lease.texture);
+          notify();
+        });
       }
     }
     return appearance;
   }catch(error){disposeWorldMeshAppearance(appearance);throw error;}
 }
 
+/** 📄️ A picture a body carries itself as a byte array. */
+function legacyTexture(appearance:WorldMeshAppearance,id:string,owned:{readonly mime:string;readonly bytes:readonly number[]},srgb:boolean,set:number,sampler:Record<string,number>,notify:()=>void):Texture {
+  const key=`${id}:${srgb ? "srgb" : "linear"}:${set}:${sampler.wrapS ?? 10497}:${sampler.wrapT ?? 10497}:${sampler.magFilter ?? 9729}:${sampler.minFilter ?? 9729}`;
+  const held=appearance.textures.get(key);
+  if(held)return held;
+  if(!["image/png","image/jpeg","image/webp"].includes(owned.mime)||owned.bytes.length>16_000_000||owned.bytes.some(value=>!Number.isInteger(value)||value<0||value>255))throw new Error("surface texture requires bounded owned PNG, JPEG or WebP bytes");
+  const texture=new Texture();texture.colorSpace=srgb ? SRGBColorSpace : NoColorSpace;texture.channel=set;texture.flipY=false;
+  const wraps={33071:ClampToEdgeWrapping,33648:MirroredRepeatWrapping,10497:RepeatWrapping};const filters={9728:NearestFilter,9729:LinearFilter,9984:NearestMipmapNearestFilter,9985:LinearMipmapNearestFilter,9986:NearestMipmapLinearFilter,9987:LinearMipmapLinearFilter};
+  texture.wrapS=wraps[(sampler.wrapS ?? 10497) as keyof typeof wraps];texture.wrapT=wraps[(sampler.wrapT ?? 10497) as keyof typeof wraps];texture.magFilter=filters[(sampler.magFilter ?? 9729) as 9728|9729];texture.minFilter=filters[(sampler.minFilter ?? 9729) as keyof typeof filters];appearance.textures.set(key,texture);
+  if(typeof URL.createObjectURL==="function"){
+    const url=URL.createObjectURL(new Blob([Uint8Array.from(owned.bytes)],{type:owned.mime}));appearance.urls.add(url);appearance.pending++;
+    new TextureLoader().load(url,loaded=>{URL.revokeObjectURL(url);appearance.urls.delete(url);if(!appearance.closed){texture.image=loaded.image;texture.needsUpdate=true;appearance.pending--;notify();}loaded.dispose();},undefined,()=>{URL.revokeObjectURL(url);appearance.urls.delete(url);if(!appearance.closed){appearance.pending--;appearance.fault=`texture ${id} could not be decoded`;notify();}});
+  }
+  return texture;
+}
+
+/** 🔁️ Hands the pictures that have arrived on `sources` to their drawn copies, which were made before. */
+export function syncWorldSurfaceMaps(sources: readonly Material[], copies: readonly Material[]): void {
+  const roles = Object.values(WORLD_TEXTURE_ROLES).flatMap(([names]) => names);
+  copies.forEach((copy, index) => {
+    const source = sources[index] as unknown as Record<string, unknown> | undefined;
+    const target = copy as unknown as Record<string, unknown>;
+    if (!source) return;
+    for (const role of roles) if (source[role] && target[role] !== source[role]) {
+      target[role] = source[role];
+      copy.needsUpdate = true;
+    }
+  });
+}
+
+/** 📊️ How many texture loads of these visuals are done, counting shared pictures and pictures a body carries. */
+export function worldTextureProgress(visuals: Iterable<Pick<MeshVisuals, "appearance">>): { readonly done: number; readonly total: number } {
+  let total = 0, pending = 0;
+  for (const { appearance } of visuals) {
+    if (!appearance || appearance.closed) continue;
+    total += appearance.leases.length + appearance.textures.size;
+    pending += appearance.pending;
+  }
+  return { done: Math.max(total - pending, 0), total };
+}
+
+/** 🔔️ Asks for a frame whenever a picture of the appearance arrives; surfaces draw on demand. Returns the unsubscribe. */
+export function worldAppearanceRedraw(appearance: WorldMeshAppearance | null, redraw: () => void): () => void {
+  if (!appearance) return () => {};
+  appearance.listeners.add(redraw);
+  redraw();
+  return () => void appearance.listeners.delete(redraw);
+}
+
 export function disposeWorldMeshAppearance(appearance:WorldMeshAppearance):void {
   if(appearance.closed)return;appearance.closed=true;for(const listener of appearance.listeners)listener();appearance.listeners.clear();
   for(const material of appearance.materials)material.dispose();
   for(const texture of appearance.textures.values())texture.dispose();
+  for(const lease of appearance.leases)lease.release();
   for(const url of appearance.urls)URL.revokeObjectURL(url);appearance.urls.clear();
 }
 
-/** 🧊️ One existing mesh visual lease owns every draw buffer, material and decoded texture. The crease outline `border` is built the first time it is read, so a large document pays for it in the slices that draw it. */
-export type MeshVisuals = { readonly record:WorldMeshRecord;readonly geometry:BufferGeometry|null;readonly border:EdgesGeometry|null;readonly vertexPick:VertexPickData|null;readonly edge:BufferGeometry|null;readonly appearance:WorldMeshAppearance|null;readonly fault?:string;closed:boolean; };
+/** 🧊️ The vertex buffers of one body, shared by every visual that draws the same ones; outlines and pick dots are built when first shown. */
+type WorldGeometryLease = { readonly geometry: BufferGeometry; readonly edge: BufferGeometry | null; refs: number; border?: EdgesGeometry; vertexPick?: VertexPickData | null };
 
-const BUILT_BORDERS = new WeakMap<MeshVisuals, EdgesGeometry>();
+/** 🧊️ One existing mesh visual lease owns every draw buffer, material and decoded texture. */
+export type MeshVisuals = { readonly record:WorldMeshRecord;readonly geometry:BufferGeometry|null;readonly border:EdgesGeometry|null;readonly vertexPick:VertexPickData|null;readonly edge:BufferGeometry|null;readonly appearance:WorldMeshAppearance|null;readonly fault?:string;readonly images?:string;closed:boolean; };
 
-/** 🧊️ Builds authored visuals at the existing retained record boundary. */
-export function buildMeshVisuals(record:WorldMeshRecord):MeshVisuals {
-  if(!record.data)return {record,geometry:null,border:null,vertexPick:null,edge:null,appearance:null,closed:false};
-  const geometry=geometryFromMesh(record.data);
-  if(record.data.heatmap)geometry.userData.world3dHeatmap=true;
-  let vertexPick:VertexPickData|null=null;let edge:BufferGeometry|null=null;let appearance:WorldMeshAppearance|null=null;
+const LEASES = new WeakMap<MeshVisuals, WorldGeometryLease>();
+
+/** 🚫️ The visuals of a record that draws nothing: no body yet, or one that failed. */
+export function emptyMeshVisuals(record: WorldMeshRecord, fault?: string): MeshVisuals {
+  return { record, geometry: null, border: null, vertexPick: null, edge: null, appearance: null, fault, closed: false };
+}
+
+/** 🧊️ Builds authored visuals at the existing retained record boundary. `previous` hands over its vertex buffers when the body's are unchanged. */
+export function buildMeshVisuals(record:WorldMeshRecord,images:WorldImageSources=NO_IMAGES,previous?:MeshVisuals,store:WorldImageStore=WORLD_IMAGE_STORE):MeshVisuals {
+  const data=record.data;
+  if(!data)return emptyMeshVisuals(record);
+  const held=previous && !previous.closed && sameWorldMeshGeometry(previous.record.data,data) ? LEASES.get(previous) : undefined;
+  const lease:WorldGeometryLease=held ?? { geometry: geometryFromMesh(data), edge: null, refs: 0 };
+  let appearance:WorldMeshAppearance|null=null;
   try {
-    appearance=buildWorldMeshAppearance(record.data,geometry);if(!appearance)splitWorldBlendedGroups(geometry);vertexPick=buildVertexPickData(record.data);edge=buildEdgeGeometry(record.data);
-    const visuals:MeshVisuals={record,geometry,vertexPick,edge,appearance,closed:false,get border(){let border=BUILT_BORDERS.get(visuals);if(!border&&!visuals.closed)BUILT_BORDERS.set(visuals,border=new EdgesGeometry(geometry));return border??null;}};
-    return visuals;
-  }
-  catch(error){geometry.dispose();vertexPick?.geometry.dispose();edge?.dispose();if(appearance)disposeWorldMeshAppearance(appearance);throw error;}
+    if(!held){
+      if(data.heatmap)lease.geometry.userData.world3dHeatmap=true;
+      (lease as { edge: BufferGeometry | null }).edge=buildEdgeGeometry(data);
+    }
+  } catch(error){if(!held){lease.geometry.dispose();lease.edge?.dispose();}throw error;}
+  let fault:string|undefined;
+  try {
+    appearance=buildWorldMeshAppearance(record,lease.geometry,images,store);
+  } catch(error){fault=error instanceof Error ? error.message : String(error);}
+  if(!appearance && (data.mode ?? "triangles") === "triangles"){lease.geometry.clearGroups();splitWorldBlendedGroups(lease.geometry);}
+  lease.refs+=1;
+  const visuals:MeshVisuals={
+    record,geometry:lease.geometry,edge:lease.edge,appearance,fault,images:worldMeshImageSignature(record,images),closed:false,
+    get border(){ if(visuals.closed)return null; return (lease.border ??= new EdgesGeometry(lease.geometry)); },
+    get vertexPick(){ if(visuals.closed)return null; return lease.vertexPick === undefined ? (lease.vertexPick = buildVertexPickData(data)) : lease.vertexPick; },
+  };
+  LEASES.set(visuals,lease);
+  return visuals;
 }
 
 /** 🧹️ Retires each visual-owned resource exactly once; loader-shared GLB assets remain owned by their loader. */
 export function disposeMeshVisuals(visuals:MeshVisuals):void {
   if(visuals.closed)return;visuals.closed=true;
-  visuals.geometry?.dispose();BUILT_BORDERS.get(visuals)?.dispose();visuals.vertexPick?.geometry.dispose();visuals.edge?.dispose();
   if(visuals.appearance)disposeWorldMeshAppearance(visuals.appearance);
+  const lease=LEASES.get(visuals);
+  if(!lease || --lease.refs > 0)return;
+  lease.geometry.dispose();lease.border?.dispose();lease.vertexPick?.geometry.dispose();lease.edge?.dispose();
 }
 
 function buildEdgeGeometry(mesh: WorldMeshData): BufferGeometry | null {
   if (!mesh.edgePositions?.length) return null;
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(mesh.edgePositions), 3));
+  bindWorldComponentVertices(geometry, mesh.edgeVertexIds);
   return geometry;
 }
 
@@ -197,6 +355,7 @@ export function buildFaceOverlayGeometry(mesh: WorldMeshData, faceIds: ReadonlyS
   if (!mesh.faceIds?.length || !mesh.indices.length || faceIds.size === 0) return null;
   const positions: number[] = [];
   const normals: number[] = [];
+  const vertices: number[] = [];
   for (let faceIndex = 0; faceIndex < mesh.faceIds.length; faceIndex += 1) {
     const faceId = mesh.faceIds[faceIndex]!;
     if (!faceIds.has(faceId)) continue;
@@ -205,6 +364,7 @@ export function buildFaceOverlayGeometry(mesh: WorldMeshData, faceIds: ReadonlyS
     const i2 = mesh.indices[faceIndex * 3 + 2] ?? 0;
     for (const index of [i0, i1, i2]) {
       positions.push(mesh.positions[index * 3]!, mesh.positions[index * 3 + 1]!, mesh.positions[index * 3 + 2]!);
+      if (mesh.vertexIds) vertices.push(mesh.vertexIds[index]!);
       normals.push(mesh.normals[index * 3]!, mesh.normals[index * 3 + 1]!, mesh.normals[index * 3 + 2]!);
     }
   }
@@ -212,6 +372,7 @@ export function buildFaceOverlayGeometry(mesh: WorldMeshData, faceIds: ReadonlyS
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
   geometry.setAttribute("normal", new BufferAttribute(new Float32Array(normals), 3));
+  bindWorldComponentVertices(geometry, vertices);
   return geometry;
 }
 
@@ -252,14 +413,17 @@ export function faceExtentFromMesh(mesh: WorldMeshData, faceId: number): readonl
 export function buildEdgeOverlayGeometry(mesh: WorldMeshData, edgeIds: ReadonlySet<number>): BufferGeometry | null {
   if (!mesh.edgeIds?.length || !mesh.edgePositions?.length || edgeIds.size === 0) return null;
   const positions: number[] = [];
+  const vertices: number[] = [];
   for (let edgeIndex = 0; edgeIndex < mesh.edgeIds.length; edgeIndex += 1) {
     if (!edgeIds.has(mesh.edgeIds[edgeIndex]!)) continue;
     const base = edgeIndex * 6;
+    if (mesh.edgeVertexIds) vertices.push(mesh.edgeVertexIds[edgeIndex * 2]!, mesh.edgeVertexIds[edgeIndex * 2 + 1]!);
     positions.push(mesh.edgePositions[base]!, mesh.edgePositions[base + 1]!, mesh.edgePositions[base + 2]!, mesh.edgePositions[base + 3]!, mesh.edgePositions[base + 4]!, mesh.edgePositions[base + 5]!);
   }
   if (!positions.length) return null;
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
+  bindWorldComponentVertices(geometry, vertices);
   return geometry;
 }
 
@@ -269,14 +433,17 @@ export function buildVertexOverlayGeometry(mesh: WorldMeshData, vertexIds: Reado
   const remaining = new Set(vertexIds);
   remaining.delete(0xffff_ffff);
   const positions: number[] = [];
+  const vertices: number[] = [];
   for (let index = 0; index < authoredIds.length && remaining.size > 0; index += 1) {
     if (!remaining.delete(authoredIds[index]!)) continue;
+    vertices.push(authoredIds[index]!);
     const offset = index * 3;
     positions.push(mesh.positions[offset]!, mesh.positions[offset + 1]!, mesh.positions[offset + 2]!);
   }
   if (!positions.length) return null;
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
+  bindWorldComponentVertices(geometry, vertices);
   return geometry;
 }
 //#endregion WorldSceneParsing

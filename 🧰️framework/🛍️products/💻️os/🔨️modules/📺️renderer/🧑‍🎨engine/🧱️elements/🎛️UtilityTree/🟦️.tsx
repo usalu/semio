@@ -178,7 +178,6 @@ export function findPressedUtilityLeafId(nodes: readonly UtilityNode[]): string 
   return undefined;
 }
 
-/** 🧰️ First `setActiveUtility` descriptor in a utility tree — used to deactivate when a collection that owns the pressed leaf is collapsed. */
 /** 🔢️ The register generation the tree's own `setActiveUtility` descriptors were stamped with (`expectedGeneration`), so the method picker presses against the same register the chips rendered. */
 function expectedGenerationOf(template: ActionDescriptor | undefined): number | undefined {
   const args = template?.args;
@@ -186,12 +185,12 @@ function expectedGenerationOf(template: ActionDescriptor | undefined): number | 
   return typeof raw === "number" && Number.isSafeInteger(raw) && raw >= 0 ? raw : undefined;
 }
 
-function findSetActiveUtilityDescriptor(nodes: readonly UtilityNode[]): ActionDescriptor | undefined {
+function findSetActiveUtilityDescriptor(nodes: readonly UtilityNode[], id: string): ActionDescriptor | undefined {
   for (const node of nodes) {
     if (node.kind === "collection") {
-      const nested = findSetActiveUtilityDescriptor(node.children);
+      const nested = findSetActiveUtilityDescriptor(node.children, id);
       if (nested) return nested;
-    } else if (node.kind === "toggle" && "onChange" in node && node.onChange.action === SET_ACTIVE_UTILITY_ACTION_ID) {
+    } else if (node.id === id && node.kind === "toggle" && "onChange" in node && node.onChange.action === SET_ACTIVE_UTILITY_ACTION_ID) {
       return node.onChange;
     }
   }
@@ -345,8 +344,8 @@ export function UtilityTree({ utilities, onAction, id = "ui.utilities", directio
   const collapsePicker = (depth: number, collectionId: string): void => {
     const pressedId = findPressedUtilityLeafId(utilities);
     const pressedPath = pressedId ? findUtilityGroupPath(utilities, pressedId) : null;
-    if (pressedPath && pressedPath.length > depth && pressedPath[depth] === collectionId) {
-      const template = findSetActiveUtilityDescriptor(utilities);
+    if (pressedId && pressedPath && pressedPath.length > depth && pressedPath[depth] === collectionId) {
+      const template = findSetActiveUtilityDescriptor(utilities, pressedId);
       if (template) onAction({ ...template, args: { ...(template.args as object | undefined), utilityId: "" } });
     }
     setActivePath(activePath.slice(0, depth));
@@ -426,7 +425,7 @@ export function UtilityTree({ utilities, onAction, id = "ui.utilities", directio
       content: (
         <RibbonZone variableHeight className="w-full max-w-full items-start">
           <RibbonItem className="h-auto w-full max-w-full items-start">
-            {renderSelectionOptions({ activeUtilityId: activeSelectionUtility.id, windowId, generation: expectedGenerationOf(findSetActiveUtilityDescriptor(utilities)) })}
+            {renderSelectionOptions({ activeUtilityId: activeSelectionUtility.id, windowId, generation: expectedGenerationOf(findSetActiveUtilityDescriptor(utilities, activeSelectionUtility.id)) })}
           </RibbonItem>
         </RibbonZone>
       ),

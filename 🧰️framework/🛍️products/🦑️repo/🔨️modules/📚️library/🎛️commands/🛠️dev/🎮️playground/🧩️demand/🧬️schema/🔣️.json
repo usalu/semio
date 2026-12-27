@@ -4,7 +4,8 @@
   "additionalProperties": false,
   "required": [
     "version",
-    "id"
+    "id",
+    "revision"
   ],
   "properties": {
     "version": {
@@ -15,6 +16,10 @@
       "minLength": 1,
       "maxLength": 128,
       "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
   },
   "definitions": {

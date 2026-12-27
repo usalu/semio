@@ -1,4 +1,5 @@
 import {createHash,randomUUID} from "node:crypto";
+import {casReaderReadsPackedV1} from "../🗜️packed/🎓️reader/🟦️.ts";
 import {constants} from "node:fs";
 import {observeCasVolumeV1,casVolumeTextV1} from "../🧊️volume/🟦️.ts";
 import {chmod,copyFile,link,lstat,mkdir,open,readFile,rename,rm,unlink} from "node:fs/promises";
@@ -121,11 +122,11 @@ export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
   if(!outcome&&expect.size!==undefined&&size!==expect.size)outcome="length-mismatch";
   if(!outcome&&expect.hash!==undefined&&digest!==expect.hash)outcome="digest-mismatch";
   if(outcome){await unlink(temporary).catch(()=>undefined);return{outcome};}
-  const target=objectPath(digest),existed=expect.pack===true?await casStoredV1(target)!==undefined:await exists(target);
+  const target=objectPath(digest),packs=expect.pack===true&&casReaderReadsPackedV1(),existed=packs?await casStoredV1(target)!==undefined:await exists(target);
   if(existed)await unlink(temporary).catch(()=>undefined);
   else{
    let kept=size;
-   if(expect.pack===true){
+   if(packs){
     const packing=await staged("z");
     let packed:number|undefined;try{packed=await packCasFileV1(temporary,packing,size,signal);}catch(error){await unlink(temporary).catch(()=>undefined);guard.relieve(error);throw error;}
     if(packed===undefined)await place(temporary,digest);

@@ -190,6 +190,7 @@ pub use app_assembly::create_flow_app;
 
 //#region 🔖️Commands
 pub use semio_s_artifact_flow_flow_editor_retained::FlowCommand;
+use semio_s_artifact_flow_flow_editor_retained::set_preview_outline_page;
 //#endregion 🔖️Commands
 
 //#region 🧵️HostOnlyRetainedRoutes

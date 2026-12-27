@@ -65,7 +65,7 @@ accessor-type-opt = "[" "0" "]" | "[" "1" "," accessor-type "]"
 alpha-mode = "OPAQUE" | "MASK" | "BLEND"
 alpha-mode-opt = "[" "0" "]" | "[" "1" "," alpha-mode "]"
 interpolation = "LINEAR" | "STEP" | "CUBICSPLINE"
-animation-path = "translation" | "rotation" | "scale" | "weights"
+animation-path = "translation" | "rotation" | "scale" | "weights" | "pointer"
 source-form = "json" | "glb"
 source-form-opt = "[" "0" "]" | "[" "1" "," source-form "]"
 #endregion

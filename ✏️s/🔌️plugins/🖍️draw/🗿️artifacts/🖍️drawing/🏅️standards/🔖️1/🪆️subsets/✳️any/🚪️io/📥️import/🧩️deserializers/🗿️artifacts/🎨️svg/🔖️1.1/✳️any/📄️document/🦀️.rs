@@ -1,6 +1,7 @@
 //! 📄️ Incremental SVG hierarchy construction with retained progress and cancellation; what Draw cannot represent is left out and counted.
 use std::collections::BTreeMap;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
+use semio_s_artifact_draw_drawing_model::picture_pixels::AdmissionJob;
 use semio_s_artifact_draw_drawing_model::typography::{DrawingTextTypography, TextAlignment};
 use semio_s_artifact_draw_drawing_model::{DrawingLayerNode, DrawingLayerBase, DrawingGroupBody, DrawingPathBody, DrawingTextBody, DrawingImageBody, DrawingImageAsset, DrawingAttributes, FillStyle, StrokeStyle, PathSegment};
 use semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily;
@@ -452,9 +453,14 @@ fn runs(definitions:&Definitions,root:usize,style:&SvgStyle,viewport:[f64;2],dro
     if result.len()>1{result.retain(|run|!run.content.trim().is_empty());}
     Ok(result)
 }
+/// ⚖️ Whether the style asks for bold in a family that ships a bold face.
+fn bold(style:&SvgStyle)->bool {
+    let mut missing=false;
+    matches!(style.get("font-weight").map(String::as_str),Some("bold"|"700"))&&family(style.get("font-family"),&mut missing).has_face(700,false)
+}
 fn formatted(style:&SvgStyle)->bool {
     let other=|key:&str,plain:&[&str]|style.get(key).is_some_and(|value|!plain.contains(&value.as_str()));
-    other("text-anchor",&["start","middle","end"])||other("font-weight",&["normal","400"])||other("font-style",&["normal","italic"])||other("word-spacing",&["normal","0"])||other("text-decoration",&["none"])
+    other("text-anchor",&["start","middle","end"])||other("font-weight",&["normal","400"])&&!bold(style)||other("font-style",&["normal","italic"])||other("word-spacing",&["normal","0"])||other("text-decoration",&["none"])
 }
 fn family(value:Option<&String>,missing:&mut bool)->DrawingFontFamily {
     let Some(value)=value else{return DrawingFontFamily::Anta;};
@@ -463,20 +469,51 @@ fn family(value:Option<&String>,missing:&mut bool)->DrawingFontFamily {
     }
     *missing=true;DrawingFontFamily::Anta
 }
-fn decode_image(data:&str,remaining:u64)->Option<DrawingImageAsset> {
-    let bytes=base64_codec::base64_standard_decode(data.strip_prefix("data:image/png;base64,")?).ok()?;
-    let side=|at:usize|bytes.get(at..at+4).and_then(|value|value.try_into().ok()).map(|value|u64::from(u32::from_be_bytes(value)));
-    if side(16)?.checked_mul(side(20)?)?>remaining{return None;}
-    let image=semio_framework_pixels::decode_png(&bytes).ok()?;
-    Some(DrawingImageAsset {width:image.width,height:image.height,samples:image.pixels.chunks_exact(4).map(|pixel|[pixel[0],pixel[1],pixel[2],pixel[3]]).collect()})
+/// 🧩️ Base64 characters one turn decodes; a multiple of four.
+const PICTURE_TEXT_STEP:usize=65_536;
+
+/// 📷️ The embedded pictures of one source, admitted a bounded turn at a time before the elements that show them are built.
+#[derive(Default)]
+struct Pictures {queue:Vec<String>,reading:Option<(String,Vec<u8>,usize)>,admitting:Option<(String,AdmissionJob)>,admitted:BTreeMap<String,DrawingImageAsset>}
+
+impl Pictures {
+    fn of(nodes:&[Node])->Self {
+        let mut queue=nodes.iter().filter(|node|node.tag()=="image"&&!node.foreign()).map(|node|node.reference().split_ascii_whitespace().collect::<String>()).filter(|data|data.starts_with("data:image/png;base64,")||data.starts_with("data:image/jpeg;base64,")).collect::<Vec<_>>();
+        queue.sort_unstable();queue.dedup();
+        Self {queue,..Default::default()}
+    }
+    fn left(&self)->usize {self.queue.len()+usize::from(self.reading.is_some())+usize::from(self.admitting.is_some())}
+    /// 👣️ One turn: a run of base64 or one admission step; `None` once no picture is left, `true` when this turn finished one.
+    fn turn(&mut self)->Option<bool> {
+        if let Some((data,mut job))=self.admitting.take() {
+            return Some(match job.advance() {
+                Ok(None)=>{self.admitting=Some((data,job));false}
+                Ok(Some(asset))=>{self.admitted.insert(data,asset);true}
+                Err(_)=>true
+            });
+        }
+        if let Some((data,mut bytes,at))=self.reading.take() {
+            let body=data.split_once(',').map_or("",|(_,body)|body).as_bytes();
+            let end=body.len().min(at+PICTURE_TEXT_STEP);
+            let Ok(run)=base64_codec::base64_standard_decode(&body[at..end]) else {return Some(true);};
+            bytes.extend_from_slice(&run);
+            if end<body.len() {self.reading=Some((data,bytes,end));return Some(false);}
+            return Some(match AdmissionJob::new(bytes) {Ok(job)=>{self.admitting=Some((data,job));false}Err(_)=>true});
+        }
+        let data=self.queue.pop()?;
+        self.reading=Some((data,Vec::new(),0));
+        Some(false)
+    }
 }
 struct Element {node:usize,style:SvgStyle,id:String,depth:usize,viewport:[f64;2],uses:Vec<usize>,used:Option<[Option<String>;2]>,wrapped:usize,clip:bool}
 /// ✂️ The content of a referenced clip path or mask, placed in the user space of the element that names it.
 struct Source {node:usize,mode:DrawingMaskMode,id:String,matrix:[f64;6],depth:usize,viewport:[f64;2],uses:Vec<usize>}
-enum Work {Element(Box<Element>),Source(Box<Source>),FinishGroup}
+/// 🛤️ A path layer whose data is still being converted, one command per turn.
+struct PathWork {cursor:super::path::EditableSvgPathCursor,base:DrawingLayerBase,style:SvgStyle,viewport:[f64;2],id:String,malformed:bool}
+enum Work {Element(Box<Element>),Source(Box<Source>),Path(Box<PathWork>),FinishGroup}
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct SvgImportProgress {pub completed:usize,pub pending:usize,pub done:bool}
-pub struct SvgImportJob {definitions:Definitions,root_id:String,dropped:SvgDropped,images:BTreeMap<String,(String,[u32;2])>,pixels:u64,pending:Vec<Work>,groups:Vec<DrawingGroupBody>,completed:usize,document:Option<DrawingSnapshot>,cancelled:bool,failed:bool}
+pub struct SvgImportJob {definitions:Definitions,root_id:String,dropped:SvgDropped,images:BTreeMap<String,(String,[u32;2])>,pictures:Pictures,pixels:u64,pending:Vec<Work>,groups:Vec<DrawingGroupBody>,completed:usize,document:Option<DrawingSnapshot>,cancelled:bool,failed:bool}
 impl SvgImportJob {
     pub fn new(source:&str,id:&str)->Result<Self,String> {Self::rooted(source,id,"svg")}
     /// 🌱️ Imports with `root_id` as the root layer id, for content that joins an existing document.
@@ -514,20 +551,22 @@ impl SvgImportJob {
         let mut dropped=SvgDropped::new();
         let rules=svg_stylesheet(&css,&mut ||count(&mut dropped,Dropped::Style))?;
         let pending=vec![Work::Element(Box::new(Element {node:0,style:SvgStyle::new(),id:root_id.into(),depth:1,viewport:frame.inner,uses:Vec::new(),used:None,wrapped:0,clip:false}))];
-        Ok(Self {definitions:Definitions {nodes,ids,rules},root_id:root_id.into(),dropped,images:BTreeMap::new(),pixels:0,pending,groups:Vec::new(),completed:0,document:Some(document),cancelled:false,failed:false})
+        let pictures=Pictures::of(&nodes);
+        Ok(Self {definitions:Definitions {nodes,ids,rules},root_id:root_id.into(),dropped,pictures,images:BTreeMap::new(),pixels:0,pending,groups:Vec::new(),completed:0,document:Some(document),cancelled:false,failed:false})
     }
     /// 📢️ What the source holds that the built drawing does not, counted by kind.
     pub fn dropped(&self)->&SvgDropped {&self.dropped}
-    fn release(&mut self){self.pending.clear();self.groups.clear();self.definitions.nodes.clear();self.definitions.ids.clear();self.images.clear();}
+    fn release(&mut self){self.pending.clear();self.groups.clear();self.definitions.nodes.clear();self.definitions.ids.clear();self.images.clear();self.pictures=Pictures::default();}
     pub fn cancel(&mut self){self.cancelled=true;self.release();self.document=None;}
     pub fn step(&mut self,budget:usize)->Result<SvgImportProgress,String> {
         if self.cancelled||self.failed||self.document.is_none(){return Err("SVG import is not available".into());}
         if budget==0{return Err("SVG import budget must be positive".into());}
         for _ in 0..budget {
+            if let Some(admitted)=self.pictures.turn(){self.completed+=usize::from(admitted);break;}
             let Some(work)=self.pending.pop() else{break;};
             if let Err(error)=self.visit(work){self.failed=true;self.release();self.document=None;return Err(error);}
         }
-        Ok(SvgImportProgress {completed:self.completed,pending:self.pending.len(),done:self.pending.is_empty()})
+        Ok(SvgImportProgress {completed:self.completed,pending:self.pending.len()+self.pictures.left(),done:self.pending.is_empty()})
     }
     pub fn take(&mut self)->Result<DrawingSnapshot,String> {
         if self.cancelled||self.failed||!self.pending.is_empty(){return Err("SVG import is incomplete".into());}
@@ -540,6 +579,7 @@ impl SvgImportJob {
         let element=match work {
             Work::Element(element)=>element,
             Work::Source(source)=>{self.count_element()?;return self.source(*source);},
+            Work::Path(path)=>{let root=path.id==self.root_id;return match self.path(path) {Err(error) if root||error.contains("limit")||error.contains("too many")=>Err(error),Err(_)=>{count(&mut self.dropped,Dropped::InvalidGeometry);Ok(())},Ok(())=>Ok(())};},
             Work::FinishGroup=>{let group=self.groups.pop().ok_or("Missing SVG group")?;self.append(DrawingLayerNode::Group(group));return Ok(());}
         };
         self.count_element()?;
@@ -649,10 +689,24 @@ impl SvgImportJob {
         }
         if tag=="image"{return self.image(index,&style,base,matrix,outer);}
         if tag=="text"{return self.text(index,&style,base,outer);}
-        let segments=geometry(node,&style,outer)?;
         let malformed=matches!(node.typed(if tag=="path"{"d"}else{"points"}),Some(SvgAttributeValue::Text(_)))&&["path","polyline","polygon"].contains(&tag);
+        if tag=="path" {
+            let commands=match node.typed("d"){None=>Vec::new(),Some(SvgAttributeValue::PathData(commands))=>commands.to_vec(),Some(SvgAttributeValue::Text(source))=>path_data_prefix(source),_=>return Err("SVG path requires decoded commands".into())};
+            self.pending.push(Work::Path(Box::new(PathWork {cursor:super::path::EditableSvgPathCursor::new(commands),base,style,viewport:outer,id,malformed})));
+            return Ok(());
+        }
+        let segments=geometry(node,&style,outer)?;
+        self.outline(base,&style,segments,outer,&id,malformed)
+    }
+    fn path(&mut self,mut path:Box<PathWork>)->Result<(),String> {
+        if !path.cursor.advance(1)? {self.pending.push(Work::Path(path));return Ok(());}
+        let segments=path.cursor.finish()?;
+        let PathWork {base,style,viewport,id,malformed,..}=*path;
+        self.outline(base,&style,segments,viewport,&id,malformed)
+    }
+    fn outline(&mut self,mut base:DrawingLayerBase,style:&SvgStyle,segments:Vec<PathSegment>,viewport:[f64;2],id:&str,malformed:bool)->Result<(),String> {
         if malformed{count(&mut self.dropped,Dropped::InvalidGeometry);if segments.is_empty(){return Ok(());}}
-        self.painted(&mut base.attributes,&style,Some(&segments),outer,&id)?;
+        self.painted(&mut base.attributes,style,Some(&segments),viewport,id)?;
         self.append(DrawingLayerNode::Path(DrawingPathBody {base,segments:segments.into()}));
         Ok(())
     }
@@ -782,12 +836,12 @@ impl SvgImportJob {
         Ok(())
     }
     /// 🗃️ The stored asset of one embedded PNG, kept only when `accept` takes its size; every decode is charged against the pixel budget.
-    fn asset(&mut self,data:String,fresh:String,accept:impl Fn([u32;2])->bool)->Option<(String,[u32;2])> {
+    fn asset(&mut self,data:String,_fresh:String,accept:impl Fn([u32;2])->bool)->Option<(String,[u32;2])> {
         if let Some(found)=self.images.get(&data){return accept(found.1).then(||found.clone());}
-        let asset=decode_image(&data,IMAGE_PIXELS-self.pixels)?;
+        let asset=self.pictures.admitted.get(&data).filter(|asset|u64::from(asset.width)*u64::from(asset.height)<=IMAGE_PIXELS-self.pixels)?.clone();
         self.pixels+=u64::from(asset.width)*u64::from(asset.height);
         if !accept([asset.width,asset.height]){return None;}
-        let found=(fresh,[asset.width,asset.height]);
+        let found=(semio_s_artifact_draw_drawing_model::picture_pixels::asset_name(&asset),[asset.width,asset.height]);
         if let Some(document)=self.document.as_mut(){document.assets.insert(found.0.clone(),asset);}
         self.images.insert(data,found.clone());
         Some(found)
@@ -856,7 +910,7 @@ impl SvgImportJob {
             let align=match run.style.get("text-anchor").map(String::as_str){Some("middle")=>Some(TextAlignment::Center),Some("end")=>Some(TextAlignment::End),_=>None};
             let letter_spacing=run.style.get("letter-spacing").and_then(|value|svg_length(value,outer[0],size));
             let italic=run.style.get("font-style").is_some_and(|value|value=="italic").then_some(true);
-            let typography=DrawingTextTypography {align,box_width:(box_width>0.0).then_some(box_width),line_height,letter_spacing,italic}.canonical();
+            let typography=DrawingTextTypography {align,box_width:(box_width>0.0).then_some(box_width),line_height,letter_spacing,italic,weight:bold(&run.style).then_some(700)}.canonical();
             if typography.is_some_and(|typography|!typography.valid()){return Err("drawing.import.invalid-svg-aspect-ratio".into());}
             let mut content=semio_framework_value::paged::PagedUtf8::default();content.try_push_str(&run.content).map_err(|error|error.into_message())?;
             layers.push(DrawingLayerNode::Text(DrawingTextBody {font_family:family(run.style.get("font-family"),&mut missing),base:own,x:run.x-box_width*align.unwrap_or_default().factor(),y:run.y-size,content,size,typography,path:None}));
@@ -886,7 +940,7 @@ impl SvgImportJob {
         let align=match own.get("text-anchor").map(String::as_str){Some("middle")=>Some(TextAlignment::Center),Some("end")=>Some(TextAlignment::End),_=>None};
         let letter_spacing=own.get("letter-spacing").and_then(|value|svg_length(value,outer[0],size));
         let italic=own.get("font-style").is_some_and(|value|value=="italic").then_some(true);
-        let typography=DrawingTextTypography {align,box_width:None,line_height:None,letter_spacing,italic}.canonical();
+        let typography=DrawingTextTypography {align,box_width:None,line_height:None,letter_spacing,italic,weight:bold(&own).then_some(700)}.canonical();
         if typography.is_some_and(|typography|!typography.valid()){return Err("drawing.import.invalid-svg-aspect-ratio".into());}
         let mut missing=false;
         let font_family=family(own.get("font-family"),&mut missing);
@@ -908,3 +962,6 @@ impl SvgImportJob {
 #[cfg(test)]
 #[path="🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path="🧪️tests/🔬️unit/🧵️path-cursor.rs"]
+mod path_cursor_tests;

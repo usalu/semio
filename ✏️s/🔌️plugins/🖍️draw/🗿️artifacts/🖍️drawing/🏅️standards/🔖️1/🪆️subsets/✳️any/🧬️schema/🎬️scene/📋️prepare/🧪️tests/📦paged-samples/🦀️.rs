@@ -9,7 +9,8 @@ fn document() -> (DrawingSnapshot, Vec<[u8; 4]>) {
     let rows: Vec<Value> = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();
     let mut source = rows.into_iter().find(|row| row["name"] == "shared asset geometry").unwrap()["document"].clone();
     let samples: Vec<[u8; 4]> = (0..1025).map(|i| [(i % 251) as u8, ((i * 3) % 253) as u8, ((i * 7) % 255) as u8, 255]).collect();
-    source["assets"]["shared"] = json!({"width": 1025, "height": 1, "samples": samples});
+    let file = semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage { width: 1025, height: 1, pixels: samples.iter().flatten().copied().collect() }).unwrap();
+    source["assets"]["shared"] = json!({"width": 1025, "height": 1, "mediaType": "image/png", "source": {"kind": "inline", "hash": semio_s_artifact_draw_drawing_model::picture_pixels::content_hash(&file), "data": semio_framework_value::bytes::encode_base64(&file)}});
     (serde_json::from_value(source).unwrap(), samples)
 }
 

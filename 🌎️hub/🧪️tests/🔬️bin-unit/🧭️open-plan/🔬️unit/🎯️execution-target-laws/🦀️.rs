@@ -18,7 +18,7 @@ async fn execution_target_asset_routes_revalidate_scope_role_descriptor_and_cata
     let token = seed_author_token(&state).await;
     let (descriptor, _) = publish_openable_document_for_test(&state, &token, STUDIO, &document_id).await;
     let scope = DocumentScope::new(STUDIO, &document_id);
-    state.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor));
+    state.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor)));
     state.readiness = Arc::new(hub_readiness(HubMode::Development, "loopback", "00112233445566778899aabbccddeeff".into(), true, true, true, true, true, true, false, false, "trusted-catalog-never-published-in-this-data-root"));
     let authorization = format!("Bearer {token}");
     let headers = [("Authorization", authorization.as_str()), ("Content-Type", "application/json")];
@@ -41,7 +41,7 @@ async fn execution_target_asset_routes_revalidate_scope_role_descriptor_and_cata
     let fields: DocumentExecutionTargetLeaseFieldsV1 = semio_framework_pack_json::from_json_str(&manifest_text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("manifest JSON");
     fields.validate().expect("route manifest is a valid lease projection");
     assert_eq!(fields.scope, scope);
-    assert_eq!(fields.catalog.generation_id, state.openable_catalog.as_ref().expect("catalog").generation_id());
+    assert_eq!(fields.catalog.generation_id, state.catalog_generation().openable_catalog.as_ref().expect("catalog").generation_id());
     assert_eq!(fields.component.byte_length, TEST_EXECUTION_TARGET_COMPONENT_BYTES.len() as u64);
     assert_eq!(fields.descriptor.byte_length, TEST_EXECUTION_TARGET_DESCRIPTOR_BYTES.len() as u64);
 
@@ -74,7 +74,7 @@ async fn execution_target_asset_routes_revalidate_scope_role_descriptor_and_cata
     assert_eq!(descriptor_body.body, TEST_EXECUTION_TARGET_DESCRIPTOR_BYTES);
 
     let corpus: serde_json::Value = serde_json::from_str(semio_hub_testing::hub_source("../🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧪️tests/🧫️fixtures/🔏️document-execution-target-lease-v1/🔣️.json")).expect("closed actor neutral corpus");
-    let mut closed_selection = state.openable_catalog.as_ref().unwrap().resolve_document_open(&descriptor, Some("surface.test.editor"), true).unwrap();
+    let mut closed_selection = state.catalog_generation().openable_catalog.as_ref().unwrap().resolve_document_open(&descriptor, Some("surface.test.editor"), true).unwrap();
     closed_selection.surface.renderer_target = os_directory::DocumentOpenRendererTargetV1::Wasm;
     let mut actor_json = corpus["plan"]["browserActor"].clone();
     actor_json["sha256"] = serde_json::json!(os_directory::io::binary::artifact_hash::hex_lower(&Sha256::digest(b"abc")));
@@ -86,13 +86,13 @@ async fn execution_target_asset_routes_revalidate_scope_role_descriptor_and_cata
         .to_lease(os_directory::DocumentBrowserActorSourceV1 { component_sha256: &closed_selection.package.component_sha256, descriptor_byte_sha256: &closed_selection.package.descriptor_byte_sha256 }, "wasm", Some(3))
         .expect("closed actor lease");
     let mut closed_state = state.clone();
-    closed_state.openable_catalog = Some(Arc::new(TestDocumentOpenCatalog {
+    closed_state.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(Arc::new(TestDocumentOpenCatalog {
         generation_id: "88".repeat(32),
         open_targets: vec![closed_selection.clone()].into_boxed_slice(),
         component: TEST_EXECUTION_TARGET_COMPONENT_BYTES.into(),
         descriptor: TEST_EXECUTION_TARGET_DESCRIPTOR_BYTES.into(),
         browser_actor: Some(Arc::from(&b"abc"[..])),
-    }));
+    })));
     let closed_addr = spawn_server(closed_state.clone()).await;
     let closed_manifest = raw_http_request(closed_addr, "POST", &format!("{root}/manifest"), &headers, intent_body("surface.test.editor").as_bytes()).await;
     assert_eq!(closed_manifest.status, 200);
@@ -114,15 +114,15 @@ async fn execution_target_asset_routes_revalidate_scope_role_descriptor_and_cata
     let absent_actor = raw_http_request(addr, "POST", &format!("{root}/browser-actor"), &headers, intent_body("surface.test.editor").as_bytes()).await;
     assert_eq!(absent_actor.status, 503);
     assert_ne!(absent_actor.body, b"abc");
-    for (selection, browser_actor) in [(closed_selection, None), (state.openable_catalog.as_ref().unwrap().resolve_document_open(&descriptor, Some("surface.test.editor"), true).unwrap(), Some(Arc::from(&b"abc"[..])))] {
+    for (selection, browser_actor) in [(closed_selection, None), (state.catalog_generation().openable_catalog.as_ref().unwrap().resolve_document_open(&descriptor, Some("surface.test.editor"), true).unwrap(), Some(Arc::from(&b"abc"[..])))] {
         let mut invalid_state = state.clone();
-        invalid_state.openable_catalog = Some(Arc::new(TestDocumentOpenCatalog {
+        invalid_state.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(Arc::new(TestDocumentOpenCatalog {
             generation_id: "99".repeat(32),
             open_targets: vec![selection].into_boxed_slice(),
             component: TEST_EXECUTION_TARGET_COMPONENT_BYTES.into(),
             descriptor: TEST_EXECUTION_TARGET_DESCRIPTOR_BYTES.into(),
             browser_actor,
-        }));
+        })));
         let invalid_addr = spawn_server(invalid_state).await;
         let invalid = raw_http_request(invalid_addr, "POST", &format!("{root}/manifest"), &headers, intent_body("surface.test.editor").as_bytes()).await;
         assert_eq!(invalid.status, 503, "actor identity/body presence mismatch");
@@ -147,7 +147,7 @@ async fn execution_target_asset_routes_revalidate_scope_role_descriptor_and_cata
     }
 
     let mut rotated = state.clone();
-    rotated.openable_catalog = Some(document_open_catalog_for_descriptor_with_generation(&descriptor, "77".repeat(32)));
+    rotated.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(document_open_catalog_for_descriptor_with_generation(&descriptor, "77".repeat(32))));
     let rotated_addr = spawn_server(rotated.clone()).await;
     let rotated_manifest = raw_http_request(rotated_addr, "POST", &format!("{root}/manifest"), &headers, intent_body("surface.test.editor").as_bytes()).await;
     assert_eq!(rotated_manifest.status, 200);
@@ -156,7 +156,7 @@ async fn execution_target_asset_routes_revalidate_scope_role_descriptor_and_cata
     assert!(!same_lease_fields_v1(&rotated_fields, &fields));
 
     let mut unavailable = state.clone();
-    unavailable.openable_catalog = None;
+    unavailable.update_fixture_catalog(|generation, _| generation.openable_catalog = None);
     let unavailable_addr = spawn_server(unavailable).await;
     let denied = raw_http_request(unavailable_addr, "POST", &format!("{root}/component"), &headers, intent_body("surface.test.editor").as_bytes()).await;
     assert_eq!(denied.status, 503);
@@ -172,7 +172,7 @@ async fn execution_target_selection_final_fence_matches_neutral_races() {
         let document_id = artifact_document_id_for_test("execution-target-fence");
         let (descriptor, _) = publish_openable_document_for_test(&state, &token, STUDIO, &document_id).await;
         let scope = DocumentScope::new(STUDIO, document_id);
-        state.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor));
+        state.update_fixture_catalog(|generation, _| generation.openable_catalog = Some(document_open_catalog_for_descriptor(&descriptor)));
         state.readiness = Arc::new(hub_readiness(HubMode::Development, "loopback", "00112233445566778899aabbccddeeff".into(), true, true, true, true, true, true, false, false, "trusted-catalog-never-published-in-this-data-root"));
         let mut headers = bearer_headers(&token);
         headers.insert(axum::http::header::CONTENT_TYPE, "application/json".parse().expect("content type"));
@@ -267,7 +267,7 @@ async fn document_open_and_execution_target_refuse_descriptor_or_index_without_g
         assert!(state.document_open_plans.inner.lock().expect("plan ledger").records.is_empty(), "pre-genesis route refusal cannot mint a plan");
         if !indexed {
             let mut no_catalog = state.clone();
-            no_catalog.openable_catalog = None;
+            no_catalog.update_fixture_catalog(|generation, _| generation.openable_catalog = None);
             let no_catalog_addr = spawn_server(no_catalog).await;
             let denied = raw_http_request(no_catalog_addr, "POST", &format!("/spaces/{}/documents/{}/execution-target/manifest", scope.space_id, scope.document_id), &raw_headers, &body).await;
             assert_eq!(denied.status, 404, "checkpoint absence must be decided before catalog availability");

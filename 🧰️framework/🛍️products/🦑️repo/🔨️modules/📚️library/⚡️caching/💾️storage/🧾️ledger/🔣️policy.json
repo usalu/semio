@@ -242,13 +242,35 @@
       }
     },
     {
+      "id": "input-products",
+      "root": "native",
+      "kind": "tree",
+      "directory": "f/inputs",
+      "within": "fleet-state",
+      "budget": {
+        "bytes": 1610612736
+      },
+      "collect": {
+        "unusedAgeMs": 1209600000,
+        "quietMs": 900000,
+        "custody": "quiet"
+      },
+      "writers": [
+        "🧰️framework/🔨️modules/🏃️process/📦️artifacts/♻️input-store/🟦️.ts"
+      ],
+      "purpose": {
+        "en": "Built products stored by the digest of their inputs, shared by cuts and the live tree. 1.5 GiB from run-records: three engines (43 MB) and two components (up to 222 MB each), three generations each.",
+        "de": "Gebaute Produkte nach dem Digest ihrer Eingaben, für Schnitte und Arbeitsbaum. 1,5 GiB aus run-records: drei Engines (43 MB) und zwei Komponenten (je bis 222 MB) in je drei Generationen."
+      }
+    },
+    {
       "id": "run-records",
       "root": "native",
       "kind": "tree",
       "directory": "f/runs",
       "within": "fleet-state",
       "budget": {
-        "bytes": 8589934592
+        "bytes": 6979321856
       },
       "managed": {
         "owner": "run-record"
@@ -257,8 +279,8 @@
         "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts"
       ],
       "purpose": {
-        "en": "Run folders of finished and failed runs, pruned by age and size by the disk recovery.",
-        "de": "Lauf-Ordner beendeter und fehlgeschlagener Läufe, von der Speicherwiederherstellung nach Alter und Größe bereinigt."
+        "en": "Run folders of finished and failed runs, pruned by age and size by the disk recovery. 1.5 GiB of the former 8 GiB fund input-products.",
+        "de": "Ordner beendeter und fehlgeschlagener Läufe, nach Alter und Größe von der Speicherwiederherstellung bereinigt. 1,5 der früheren 8 GiB finanzieren input-products."
       }
     },
     {

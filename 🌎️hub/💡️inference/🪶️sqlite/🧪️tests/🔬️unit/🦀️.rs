@@ -383,3 +383,20 @@ fn a_ledger_stores_every_input_its_declared_bound_admits() {
         assert!(accepted.is_ok(), "an input of {length} bytes is within INPUT_MAX_BYTES, so the ledger stores it: {:?}", accepted.err());
     }
 }
+
+
+#[test]
+fn quiescence_refuses_active_jobs_and_connection_contention() {
+    let ledger = memory();
+    assert!(ledger.try_quiescent().unwrap());
+    { let _held = ledger.connection.lock().unwrap(); assert!(!ledger.try_quiescent().unwrap()); }
+    let data = fixture();
+    let identity = selected(&data);
+    let input = InferencePrivateBytesV1::new(data["input"].as_str().unwrap().as_bytes().to_vec(), INPUT_MAX_BYTES).unwrap();
+    let receipt = ledger.accept(&identity, &input, 1000).unwrap();
+    assert!(!ledger.try_quiescent().unwrap());
+    let claim = ledger.start(&receipt.job_id, &identity, 1001).unwrap().unwrap();
+    assert!(!ledger.try_quiescent().unwrap());
+    ledger.fail_run(&receipt.job_id, &reader(&identity), claim.run_epoch, 1002).unwrap();
+    assert!(ledger.try_quiescent().unwrap());
+}

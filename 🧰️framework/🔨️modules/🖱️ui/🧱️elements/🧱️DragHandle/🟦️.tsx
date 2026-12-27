@@ -44,6 +44,7 @@ export const DragHandle: React.FC<{
   <ChromeControlHint id={subject ? undefined : labelId} text={subjectHint} always>
     <span
       data-slot="drag-handle"
+      role="img"
       data-drag-role={iconKind === "move" ? "transfer" : "sort"}
       className={cn("inline-flex shrink-0 cursor-grab touch-none items-center justify-center transition-colors hover:text-emphasized active:cursor-grabbing", emphasized ? "text-emphasized" : "text-muted-foreground", className)}
       onPointerDown={onPointerDown}

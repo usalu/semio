@@ -74,6 +74,34 @@ fn canvas2d_scene_splits_into_the_declared_lanes_and_merges_back() {
 }
 
 #[test]
+fn canvas2d_outline_pages_preserve_the_drawing_lane() {
+    let contract = canvas2d_lane_contract();
+    let paging = &contract["outlinePaging"];
+    let layers = paging["layers"].as_str().expect("layers");
+    let base = Canvas2dScene::base(0.0, 0.0, 1.0, layers.into());
+    let (base_spine, _) = base.split_lanes();
+    for outline in paging["pages"].as_array().expect("outline pages") {
+        let text = serde_json::to_string(outline).expect("outline encodes");
+        let mut scene = base.clone();
+        scene.selection_outline_json = Some(text.clone());
+        assert_eq!(Canvas2dScene::decode_pack(&scene.encode_pack().unwrap()).unwrap(), scene);
+        assert_eq!(Canvas2dScene::from_value(scene.to_value()).unwrap(), scene);
+        let (mut spine, lanes) = scene.split_lanes();
+        assert_eq!(spine.lanes[0], base_spine.lanes[0]);
+        assert_eq!(spine.selection_outline_json, None);
+        assert_eq!(lanes.len(), 2);
+        assert_eq!(lanes[0].payload, layers);
+        assert_eq!(lanes[1].key, Canvas2dSceneLane::SelectionOutline.body_key());
+        assert_eq!(lanes[1].payload, text);
+        for lane in lanes {
+            assert!(spine.merge_lane(lane.key, lane.payload));
+        }
+        spine.lanes.clear();
+        assert_eq!(spine, scene);
+    }
+}
+
+#[test]
 fn canvas2d_diagram_layers_that_exceed_the_surface_doc_round_trip() {
     use std::hash::Hasher;
 

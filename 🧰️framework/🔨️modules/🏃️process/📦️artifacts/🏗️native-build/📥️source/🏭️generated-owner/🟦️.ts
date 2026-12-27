@@ -96,6 +96,13 @@ export async function generatedModuleOwnersV1(root: string, missing: string, con
   return ownersOfV1(base, missing, await projectsV1(base, (await inventoryV1(base, control)).manifests, control));
 }
 
+/** 🏭️ Resolves declared producer targets for a batch of missing owner files in one indexed scan. */
+export async function generatedFileOwnersV1(root: string, missing: readonly string[], control: GeneratedScanControlV1 = {}): Promise<readonly (readonly string[])[]> {
+  const base = resolve(root), projects = await projectsV1(base, (await inventoryV1(base, control)).manifests, control);
+  const targets = new Set(missing.flatMap(path => ownersOfV1(base, path, projects)));
+  return [...targets].sort().map(target => Object.freeze(["run", target]));
+}
+
 /** 🧱️ Neutral `run` requests, one per owning `project:target`, that must succeed before any Rust source closure of the workspace is read; the workspace is scanned once. */
 export async function generatedPrerequisiteArgumentsV1(root: string, control: GeneratedScanControlV1 = {}, allowedTargets?: ReadonlySet<string>): Promise<readonly (readonly string[])[]> {
   const base = resolve(root);

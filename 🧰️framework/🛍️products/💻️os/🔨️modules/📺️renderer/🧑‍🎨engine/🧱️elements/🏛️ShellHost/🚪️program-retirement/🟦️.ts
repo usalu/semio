@@ -61,18 +61,18 @@ export async function admitProgramRetirementV1<T>(ports: Readonly<{
 }
 
 /** 🪪️ Captures the exact main and spawned owners a host or plugin retirement removes. */
-export function captureProgramRetirementOwnersV1(loaded: readonly Readonly<{ handle: PluginWasmHandle; manifest: Readonly<{ apps: readonly AppDefinition[] }> }>[], host: ActiveSession | null, pluginId?: string): readonly ProgramRetirementOwnerV1[] {
+export function captureProgramRetirementOwnersV1(loaded: readonly Readonly<{ handle: PluginWasmHandle; manifest: Readonly<{ apps: readonly AppDefinition[] }> }>[], host: ActiveSession | null, pluginIds?: ReadonlySet<string>): readonly ProgramRetirementOwnerV1[] {
   if (host === null) return [];
   const owners: ProgramRetirementOwnerV1[] = [];
   const add = (session: ActiveSession, name: string): void => {
-    if (pluginId !== undefined && session.pluginId !== pluginId) return;
+    if (pluginIds !== undefined && !pluginIds.has(session.pluginId)) return;
     const handle = loaded.find(entry => entry.handle.pluginId === session.pluginId)?.handle;
     if (!handle) throw new Error("program-retirement.owner-unavailable");
     if (!owners.some(owner => owner.handle === handle && owner.session.instanceId === session.instanceId)) owners.push({ handle, session, name });
   };
   add(host, host.app.id);
   for (const spawned of parsePanelState(host.viewState)?.spawnedApps ?? []) {
-    if (pluginId !== undefined && spawned.pluginId !== pluginId) continue;
+    if (pluginIds !== undefined && !pluginIds.has(spawned.pluginId)) continue;
     const app = loaded.find(entry => entry.handle.pluginId === spawned.pluginId)?.manifest.apps.find(app => app.id === spawned.appId);
     if (!app) throw new Error("program-retirement.app-unavailable");
     add({ pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: host.viewState }, spawned.label);

@@ -520,6 +520,16 @@ pub trait PluginApp: Send + 'static {
         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "paged command archive loading is unavailable for this app").into())
     }
 
+    /// 📥️ Imports an archive into the target instance's new document identity.
+    fn begin_document_archive_copy(
+        &mut self, _operation: u64, _archive: &mut protocol::DocumentArchivePack,
+        _pages: Option<&mut protocol::channel::archive_ingress::DocumentArchiveParentPages>,
+        _admission: &mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,
+        _cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "document archive copying is unavailable for this app").into())
+    }
+
     /// 🎟️ Transfers one recursive archive owner into a fixed operation slot before decode.
     fn begin_document_archive_load(&mut self, _operation:u64, _archive:&mut protocol::DocumentArchivePack, _admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission, _cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "recursive document archive loading is unavailable for this app").into())

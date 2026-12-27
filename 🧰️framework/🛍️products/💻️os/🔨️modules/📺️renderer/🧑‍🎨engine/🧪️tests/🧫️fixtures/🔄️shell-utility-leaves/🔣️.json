@@ -4,8 +4,8 @@
     "panelId": "s-sync-status",
     "anchor": "bottom-left",
     "detachedLabel": {
-      "en": "Remote: detached",
-      "de": "Remote: getrennt"
+      "en": "Not connected",
+      "de": "Nicht verbunden"
     },
     "choiceIds": [
       "framework.sync.file",

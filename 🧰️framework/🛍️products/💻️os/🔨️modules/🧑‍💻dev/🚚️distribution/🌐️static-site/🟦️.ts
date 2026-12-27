@@ -7,8 +7,8 @@ import { gunzip } from "node:zlib";
 import { isCompressedBrowserCore } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️cores/🟦️.ts";
 import { staticSitePartDigestV1, type StaticSiteManifest } from "./🛰️routes/🟦️.ts";
 import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-rs/index";
-import { installPreparedStaticSiteV1, prepareStaticSiteInstallationV1, recoverStaticSite, withStaticSitePublicationLockV1 } from "./📤️installation/🟦️.ts";
-import { staticSiteStableRootsV1, type StaticSiteReleasePaths } from "./📦️pack/🏷️release/🟦️.ts";
+import { assertStaticSiteInstallationPathsV1, installPreparedStaticSiteV1, prepareStaticSiteInstallationV1, recoverStaticSite, withStaticSitePublicationLockV1 } from "./📤️installation/🟦️.ts";
+import { staticSitePathIsReleasedV1, staticSiteStableRootsV1, type StaticSiteReleasePaths } from "./📦️pack/🏷️release/🟦️.ts";
 export { recoverStaticSite } from "./📤️installation/🟦️.ts";
 import rules from "./📏️rules/🔣️.json" with { type: "json" };
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
@@ -26,6 +26,7 @@ export type StaticSitePublicationInput = Readonly<{
   image: Uint8Array;
   /** 📑️ Known checkout bytes to verify when admitting an existing installation without a receipt. */
   baseline?: StaticSiteReceipt;
+  verifiedPreview?: StaticSiteReceipt;
   /** 📌️ Independently confirmed deployed release to retain until a later publication advances it. */
   deployedRelease?: string;
   forbiddenWords?: readonly string[];
@@ -34,7 +35,7 @@ export type StaticSitePublicationInput = Readonly<{
   dryRun?: boolean;
   changes?: (changes: StaticSiteChanges) => void;
   signal?: AbortSignal;
-  progress?: (row: Readonly<{ phase: "stage" | "apply"; done: number; total: number; path: string }>) => void;
+  progress?: (row: Readonly<{ phase: "verify" | "stage" | "apply"; done: number; total: number; path: string }>) => void;
 }>;
 
 const decompressGzip = promisify(gunzip);
@@ -96,14 +97,16 @@ export function staticSiteOmits(omit: readonly string[], path: string): boolean 
 }
 
 /** 🌲️ Publishable files of a built site as sorted `/` paths; links and hidden entries other than `.nojekyll` refuse. */
-async function sourceFiles(root: string, applied: StaticSiteRules, omit: readonly string[], versioned: boolean, prefix = ""): Promise<string[]> {
+async function sourceFiles(root: string, applied: StaticSiteRules, omit: readonly string[], versioned: boolean, signal?: AbortSignal, prefix = ""): Promise<string[]> {
+  signal?.throwIfAborted();
   const files: string[] = [];
   for (const entry of await readdir(join(root, prefix), { withFileTypes: true })) {
+    signal?.throwIfAborted();
     const path = `${prefix}${entry.name}`;
     const logicalPath = versioned ? path.replace(/^r\/[a-f0-9]{12}\//u, "") : path;
     if (applied.skippedNames.includes(entry.name) || applied.skippedSuffixes.some(suffix => entry.name.endsWith(suffix)) || staticSiteOmits(omit, entry.isDirectory() ? `${logicalPath}/` : logicalPath)) continue;
     if (entry.name.startsWith(".") && path !== ".nojekyll") fail(`Hidden entry in the build: ${path}`, `Versteckter Eintrag im Build: ${path}`);
-    if (entry.isDirectory()) files.push(...await sourceFiles(root, applied, omit, versioned, `${path}/`));
+    if (entry.isDirectory()) files.push(...await sourceFiles(root, applied, omit, versioned, signal, `${path}/`));
     else if (entry.isFile()) files.push(path);
     else fail(`Only plain files can be published: ${path}`, `Nur gewöhnliche Dateien sind veröffentlichbar: ${path}`);
   }
@@ -111,7 +114,8 @@ async function sourceFiles(root: string, applied: StaticSiteRules, omit: readonl
 }
 
 /** 🧵️ Admits packed module entries and checks that every split file joins to its declared bytes. */
-async function packedFindings(source: string, built: readonly string[], manifest: StaticSiteManifest | undefined, forbiddenWords: readonly string[], applied: StaticSiteRules): Promise<string[]> {
+async function packedFindings(source: string, built: readonly string[], manifest: StaticSiteManifest | undefined, forbiddenWords: readonly string[], applied: StaticSiteRules, { signal, progress }: Pick<StaticSitePublicationInput, "signal" | "progress">): Promise<string[]> {
+  signal?.throwIfAborted();
   if (!manifest) return [];
   const findings: string[] = [];
   const paths = new Set(built.map(path => "/" + path));
@@ -121,13 +125,15 @@ async function packedFindings(source: string, built: readonly string[], manifest
     const path = typeof entry === "string" ? entry.split(/[?#]/u, 1)[0] : undefined;
     if (path === undefined || !modules.has(path)) findings.push(`semio-site.json: module entry omitted: ${typeof entry === "string" ? entry : "<invalid>"}`);
   }
-  for (const file of manifest.files) {
+  for (const [done, file] of manifest.files.entries()) {
+    progress?.({ phase: "verify", done, total: manifest.files.length, path: file.path });
+    signal?.throwIfAborted();
     const missing = file.parts.filter(part => !paths.has(part.path));
     if (missing.length) {
       findings.push(...missing.map(part => `${part.path}: parts: the site leaves out a part of ${file.path}`));
       continue;
     }
-    const parts = await Promise.all(file.parts.map(part => readFile(platformPath(source, part.path.slice(1))).catch(() => undefined)));
+    const parts = await Promise.all(file.parts.map(part => readFile(platformPath(source, part.path.slice(1)), { signal }).catch(() => { signal?.throwIfAborted(); return undefined; })));
     let bytes: Uint8Array | undefined;
     try {
       if (parts.every((part, index) => {
@@ -138,16 +144,20 @@ async function packedFindings(source: string, built: readonly string[], manifest
         bytes = file.encoding === "identity" ? joined : await decompressGzip(joined, { maxOutputLength: Math.min(file.bytes, applied.maximumTotalBytes) });
       }
     } catch { bytes = undefined; }
+    signal?.throwIfAborted();
     if (!bytes || bytes.length !== file.bytes || createHash("sha256").update(bytes).digest("hex") !== file.sha256) findings.push(`${file.path}: parts: they do not join to the file`);
     else {
       findings.push(...staticSiteFindings(bytes, forbiddenWords, applied).map(finding => `${file.path}: ${finding}`));
       if (isCompressedBrowserCore(file.path)) {
         const decoded = await decompressGzip(bytes, { maxOutputLength: applied.maximumTotalBytes }).catch(() => undefined);
+        signal?.throwIfAborted();
         if (decoded) findings.push(...staticSiteFindings(decoded, forbiddenWords, applied).map(finding => `${file.path}: ${finding}`));
         else findings.push(`${file.path}: compressed-core: invalid or exceeds the decoded size limit`);
       }
     }
   }
+  if (manifest.files.length) progress?.({ phase: "verify", done: manifest.files.length, total: manifest.files.length, path: manifest.files.at(-1)!.path });
+  signal?.throwIfAborted();
   return findings;
 }
 
@@ -162,6 +172,7 @@ async function requireCheckout(target: string, host: string): Promise<void> {
  * `.git`, `CNAME`, `README.md` and every file no earlier publication wrote stay untouched.
  * @see https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits */
 export async function publishStaticSite(input: StaticSitePublicationInput): Promise<StaticSiteReceipt> {
+  input.signal?.throwIfAborted();
   const source = resolve(input.source), target = resolve(input.target), site = requireDefinition<StaticSite>(input.site, "Site");
   if (source === target || source.startsWith(target + sep) || target.startsWith(source + sep)) fail("Source and target must be separate folders", "Quelle und Ziel müssen getrennte Ordner sein");
   await requireCheckout(target, site.host);
@@ -191,7 +202,7 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
   if (deployedRelease !== undefined && (!site.versioned || !/^[a-f0-9]{12}$/u.test(deployedRelease) || ![...owned].some(path => path.startsWith(`r/${deployedRelease}/`)))) {
     fail("The deployed release is missing from the checkout receipt", "Die bereitgestellte Veröffentlichung fehlt im Beleg der Arbeitskopie");
   }
-  const built = await sourceFiles(source, applied, site.omit ?? [], site.versioned !== undefined);
+  const built = await sourceFiles(source, applied, site.omit ?? [], site.versioned !== undefined, input.signal);
   if (!built.includes("index.html")) fail("The build has no index.html", "Dem Build fehlt index.html");
   const manifest: StaticSiteManifest | undefined = built.includes("semio-site.json")
     ? JSON.parse(await readFile(join(source, "semio-site.json"), "utf8")) : undefined;
@@ -201,7 +212,7 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
     const stable = site.versioned && staticSiteStableRootsV1(site.versioned);
     const available = new Set([...built, ...(manifest?.files.map(file => decodeURIComponent(file.path.slice(1))) ?? [])]);
     const missing = site.requiredFiles.map(file => typeof file === "string" ? [file] : file).filter(group => !group.some(path => {
-      const location = stable && !stable.has(path.split("/", 1)[0]!) ? `r/${release}/${path}` : path;
+      const location = site.versioned && (staticSitePathIsReleasedV1(path, site.versioned) || !stable?.has(path.split("/", 1)[0]!)) ? `r/${release}/${path}` : path;
       return available.has(location);
     }));
     if (missing.length) {
@@ -214,6 +225,7 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
   const index = staticSiteHtml(await readFile(join(source, "index.html"), "utf8"), site), encode = (text: string) => new TextEncoder().encode(text);
   const generated = new Map<string, Uint8Array>([["index.html", encode(index)], ["404.html", encode(staticSiteNotFoundHtml(index))], [".nojekyll", new Uint8Array()], [OG_IMAGE, input.image]]);
   const paths = [...new Set([...built.filter(path => path !== "CNAME"), ...generated.keys()])].sort();
+  assertStaticSiteInstallationPathsV1(target, [...paths, ...(previous?.files.map(file => file.path) ?? []), applied.receipt], applied.maximumPathUnits);
   const installation = input.dryRun ? undefined : await prepareStaticSiteInstallationV1(target);
   const work = installation?.work ?? await mkdtemp(join(tmpdir(), "static-site-plan-"));
   const staged = installation?.staged ?? join(work, "new"), files: StaticSiteReceipt["files"][number][] = [], written: string[] = [];
@@ -229,10 +241,10 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
       retained.set(file.path, file);
       total += file.bytes;
     }
-    const findings = await packedFindings(source, built, manifest, input.forbiddenWords ?? [], applied);
+    const findings = await packedFindings(source, built, manifest, input.forbiddenWords ?? [], applied, input);
     for (const [done, path] of paths.entries()) {
       input.signal?.throwIfAborted();
-      const bytes = generated.get(path) ?? await readFile(platformPath(source, path));
+      const bytes = generated.get(path) ?? await readFile(platformPath(source, path), { signal: input.signal });
       const sha256 = createHash("sha256").update(bytes).digest("hex"), carried = retained.get(path);
       if (carried && carried.sha256 !== sha256) fail(`A file at a stable URL changed: ${path}`, `Eine Datei unter einer stabilen URL wurde geändert: ${path}`);
       if (!carried) total += bytes.length;
@@ -249,13 +261,21 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
       if (!owned.has(path) && await exists(platformPath(target, path))) findings.push(`${path}: foreign-file: not written by an earlier publication`);
       if (!carried) {
         await mkdir(dirname(platformPath(staged, path)), { recursive: true });
-        await writeFile(platformPath(staged, path), bytes);
+        await writeFile(platformPath(staged, path), bytes, { signal: input.signal });
         written.push(path);
       }
       files.push({ path, bytes: bytes.length, sha256 });
       input.progress?.({ phase: "stage", done: done + 1, total: paths.length, path });
     }
     if (findings.length) fail(`Publication refused:\n${findings.join("\n")}`, `Veröffentlichung verweigert (${findings.length} Befunde)`);
+    if (input.verifiedPreview) {
+      const verified = requireDefinition<StaticSiteReceipt>(input.verifiedPreview, "Receipt");
+      const expected = new Map(verified.files.map(file => [file.path, file]));
+      if (verified.host !== site.host || verified.release !== release || expected.size !== verified.files.length || expected.size !== files.length || files.some(file => {
+        const previewed = expected.get(file.path);
+        return previewed?.sha256 !== file.sha256 || previewed.bytes !== file.bytes;
+      })) fail("Verified package changed after preview", "Das geprüfte Paket wurde nach der Vorschau geändert");
+    }
     const builtPaths = new Set(paths);
     files.push(...Array.from(retained.values()).filter(file => !builtPaths.has(file.path)));
     files.sort((a, b) => a.path < b.path ? -1 : Number(a.path > b.path));

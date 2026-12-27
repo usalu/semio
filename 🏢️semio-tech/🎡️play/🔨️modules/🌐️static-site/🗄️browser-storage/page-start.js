@@ -6,6 +6,10 @@ import { BOOT_PROGRESS_LANGUAGES, missingBootRequirements } from "../../../../..
 /** 🧳️ Self-contained, because its source text is written into the page. */
 export async function startPage(window, texts, load, fetchFirst, trees = [], missing = [], support = {}) {
   const { navigator, document, location, console } = window, store = navigator.serviceWorker, mark = "semio.site.reloaded";
+  const wanted = (navigator.languages ?? []).map(language => language.slice(0, 2).toLowerCase()).find(language => language === "en" || language === "de");
+  const languages = wanted ? [wanted] : ["en", "de"];
+  if (wanted) document.documentElement.lang = wanted;
+  else document.documentElement.removeAttribute("lang");
   const within = promise => Promise.race([promise, new Promise(resolve => window.setTimeout(resolve, 4000))]);
   const registration = await (store && within(store.register("/storage-worker.js", { scope: "/" })).catch(error => {
     if (!store.controller) console.error("[site] documents cannot be kept in this browser", error);
@@ -35,8 +39,6 @@ export async function startPage(window, texts, load, fetchFirst, trees = [], mis
       if (session.getItem(mark) === "1") return location.reload();
     }
   } catch {}
-  const wanted = (navigator.languages ?? []).map(language => language.slice(0, 2).toLowerCase()).find(language => language === "en" || language === "de");
-  const languages = wanted ? [wanted] : ["en", "de"];
   const element = (tag, attributes, text) => {
     const made = document.createElement(tag);
     for (const [name, value] of Object.entries(attributes)) made.setAttribute(name, value);

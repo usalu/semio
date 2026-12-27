@@ -20,6 +20,7 @@ where P: semio_os_spr::StoreState, M: semio_os_spr::StoreMutationFor<P> {
 enum AtomicStoreCandidate<M> {
     AwaitingDependencies,
     AlreadyApplied(semio_os_spr::MergeReport),
+    KeptOut(semio_os_spr::MergeReport),
     Ready { dag: MutationDag, edits: Vec<Edit<M>>, transitions: Vec<MutationEnvelope>, clock: semio_os_spr::HybridLogicalTimestamp },
 }
 
@@ -42,7 +43,7 @@ impl<M> AtomicStorePreparation<M> {
     where P: semio_os_spr::StoreState, M: semio_os_spr::StoreMutationFor<P> {
         match self.0 {
             AtomicStoreCandidate::AwaitingDependencies => Ok(AtomicStoreReceive::AwaitingDependencies),
-            AtomicStoreCandidate::AlreadyApplied(report) => Ok(AtomicStoreReceive::Finished(report)),
+            AtomicStoreCandidate::AlreadyApplied(report) | AtomicStoreCandidate::KeptOut(report) => Ok(AtomicStoreReceive::Finished(report)),
             AtomicStoreCandidate::Ready { dag, edits, transitions, clock } => {
                 let report = commit_ready_remote_batch(store, dag, edits, transitions, Some(authored)).await?;
                 if report.accepted { store.log.clock = clock; }
@@ -80,6 +81,16 @@ where P: semio_os_spr::StoreState, M: semio_os_spr::StoreMutationFor<P> {
         return Ok(AtomicStorePreparation(AtomicStoreCandidate::AlreadyApplied(semio_os_spr::MergeReport {
             policy: store.log.merge_policy, accepted: true, insertion_index: store.log.applied_edit_ids.len() as u32,
             replayed: Vec::new(), worst: None, conflict: None,
+        })));
+    }
+
+    if !store.log.peer_operations_fit(events) {
+        if store.log.dag.note_peer_refused() {
+            bump(store)?;
+        }
+        return Ok(AtomicStorePreparation(AtomicStoreCandidate::KeptOut(semio_os_spr::MergeReport {
+            policy: store.log.merge_policy, accepted: false, insertion_index: store.log.applied_edit_ids.len() as u32,
+            replayed: Vec::new(), worst: Some(semio_framework_diagnostic::Severity::Error), conflict: None,
         })));
     }
 

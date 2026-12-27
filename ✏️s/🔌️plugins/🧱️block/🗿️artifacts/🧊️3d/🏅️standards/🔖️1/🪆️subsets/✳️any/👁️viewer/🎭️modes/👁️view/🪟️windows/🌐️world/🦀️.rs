@@ -8,8 +8,7 @@
 //! vortex slot, and this window's whole point is representations AND rim vortices together.
 
 use semio_s_artifact_block_3d_model::{vortex_kinds_of, Block3dSnapshot};
-use semio_s_plugin_block::BlockRepresentation;
-use semio_plugin::{world3d_camera_projection_json, world3d_fit_json, world3d_mesh_id_from_url, World3dScene, world3d_selection_json, BuiltNode, UiAssemblyResult, WindowKindDefinition, WorldProjectionConfig};
+use semio_plugin::{world3d_camera_projection_json, world3d_fit_json, World3dScene, world3d_selection_json, BuiltNode, UiAssemblyResult, WindowKindDefinition, WorldProjectionConfig};
 use semio_ui_contract::SurfaceKind;
 // 🚧️ SDK GAP: `MeshWindowKit`/`WindowKit` (contract §2.6) are only reachable through the `app`
 // submodule they're declared in — not (yet) in `semio_plugin`'s curated crate-root
@@ -42,8 +41,8 @@ pub fn definition() -> WindowKindDefinition {
 pub fn render(document: &Block3dSnapshot, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
     let camera = &document.camera3d;
     let camera_json = world3d_camera_projection_json(camera.position, camera.target, None, camera.zoom, &WorldProjectionConfig::default());
-    let meshes_json = meshes_json(&document.representations);
-    let instances_json = instances_json(document, &document.representations);
+    let meshes_json = meshes_json(document);
+    let instances_json = instances_json(document);
     let selection_json = world3d_selection_json("rectangle", &[], None);
     let vortices_json = vortices_json(document);
     let mut scene = World3dScene::base(camera_json, meshes_json, instances_json, selection_json);
@@ -52,40 +51,25 @@ pub fn render(document: &Block3dSnapshot, locale: semio_ui_locale::Locale) -> Ui
     semio_plugin::scene_surface(SURFACE_ID, SurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "3D view", "3D-Ansicht"), None)
 }
 
-/// 👁️ Read-only twin of the editor `🌍️world` facet's `representation_mesh_id` — duplicated on purpose
-/// rather than imported through the sibling editor module, which `policyViewerPurityBreaches` forbids
-/// outright.
-fn representation_mesh_id(representation: &BlockRepresentation) -> String {
-    representation.mesh_url.as_deref().map_or_else(|| format!("block3d-rep-{}", representation.id), world3d_mesh_id_from_url)
-}
-
-fn meshes_json(representations: &[BlockRepresentation]) -> String {
-    let meshes: Vec<Value> = representations
-        .iter()
-        .filter_map(|representation| {
-            let url = representation.mesh_url.as_deref()?;
-            Some(json!({ "id": representation_mesh_id(representation), "url": url }))
-        })
-        .collect();
+fn meshes_json(document: &Block3dSnapshot) -> String {
+    let ids = semio_s_artifact_block_3d_model::block3d_mesh_ids(document);
+    let mut seen = std::collections::HashSet::new();
+    let meshes: Vec<Value> = document.representations.iter().zip(&ids).filter_map(|(representation, id)| {
+        let url = representation.mesh_url.as_deref()?;
+        let id = id.as_deref()?;
+        seen.insert(id).then(|| json!({ "id": id, "url": url }))
+    }).collect();
     to_string(&Value::from(meshes))
 }
 
-fn instances_json(document: &Block3dSnapshot, representations: &[BlockRepresentation]) -> String {
+fn instances_json(document: &Block3dSnapshot) -> String {
     let label = if document.object_kind.label.is_empty() { document.object_kind.name.clone() } else { document.object_kind.label.clone() };
-    let instances: Vec<Value> = representations
-        .iter()
-        .map(|representation| {
-            json!({
-                "id": representation.id.as_str(),
-                "meshId": representation_mesh_id(representation),
-                "position": [0.0, 0.0, 0.0],
-                "rotation": [0.0, 0.0, 0.0, 1.0],
-                "scale": [1.0, 1.0, 1.0],
-                "label": format!("{} — {}", label, representation.name),
-                "objectKind": document.object_kind.id.as_str(),
-            })
-        })
-        .collect();
+    let ids = semio_s_artifact_block_3d_model::block3d_mesh_ids(document);
+    let instances: Vec<Value> = document.representations.iter().zip(&ids).filter_map(|(representation, id)| Some(json!({
+        "id": representation.id.as_str(), "meshId": id.as_deref()?, "position": [0.0, 0.0, 0.0],
+        "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0],
+        "label": format!("{} — {}", label, representation.name), "objectKind": document.object_kind.id.as_str(),
+    }))).collect();
     to_string(&Value::from(instances))
 }
 

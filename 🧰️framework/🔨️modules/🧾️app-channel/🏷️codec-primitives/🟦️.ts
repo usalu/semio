@@ -91,7 +91,7 @@ export const APP_COMMAND_TAGS = {
   presence: 28, LocalInteractionQuery: 29, LoadWindowConfig: 30, ReadWindowConfigs: 31, LoadDocumentArchive: 32, ReadDocumentArchive: 33,
   PollDocumentArchiveLoad: 34, CancelDocumentArchiveLoad: 35, AcknowledgeDocumentArchiveLoad: 36,
   SubmitMediaExport: 37, PollMediaExport: 38, CancelMediaExport: 39, TakeMediaExportChunk: 40, ReadDocumentIdentity: 41, ReadChildHeads: 42, MergeDocumentArchive: 43,
-  BeginProjectionCapture: 44, PollProjectionCapture: 45, ReadProjectionCapturePage: 46, CancelProjectionCapture: 47, AcknowledgeProjectionCapture: 48,
+  CopyDocumentArchive: 52, BeginProjectionCapture: 44, PollProjectionCapture: 45, ReadProjectionCapturePage: 46, CancelProjectionCapture: 47, AcknowledgeProjectionCapture: 48,
   ReadDraft: 49, ApplyViewOps: 50, ReadState: 51,
 } as const;
 export const APP_FRAME_TAGS = {

@@ -367,7 +367,7 @@ impl Supervision {
                     Err(reason) => emit(notice("error", "supervise.native.failed", &[("reason", reason)])),
                 }
             }
-        } else if healthy && !retired && !self.restarting && self.managed && now.saturating_sub(self.boot_ms) >= self.config.timing.native_after && now >= self.native_at {
+        } else if healthy && !retired && !self.restarting && self.managed && now.saturating_sub(self.boot_ms) >= self.config.timing.native_after && now >= self.native_at && !semio_framework_replica_native::native_release_held(&self.worktree) {
             self.native_at = now.saturating_add(self.config.timing.native_every);
             let (entry_dir, store, limit, (sender, receiver)) = (self.config.entry.clone().unwrap_or_default(), self.store.clone(), Duration::from_millis(self.config.timing.self_check), channel());
             let hold = semio_framework_replica_native::Hold { uptime_ms: now.saturating_sub(self.boot_ms), rebaseline_age_ms: semio_framework_replica_native::rebaseline_age(&self.worktree, now) };

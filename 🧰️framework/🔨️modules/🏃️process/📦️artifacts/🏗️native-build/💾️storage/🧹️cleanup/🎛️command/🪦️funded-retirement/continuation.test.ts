@@ -1,10 +1,16 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {classifyPersistentFundedRetirementContinuationV1 as classify} from "./🟦️.ts";
-import cases from "./continuation.json" with {type:"json"};
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {join,dirname} from "node:path";
+import ts from "typescript";
+import rows from "./🔣️continuation.json";
 
-test("funded continuation requires authenticated unambiguous evidence",()=>{
- using db=new Database(":memory:");
- const oracle=db.query("select case when not ?1 or (?2 and ?3) or ?4='changed' or (?5 and ?4='absent' and ?6!='absent') or (not ?5 and ?4!='absent') or (?6='absent' and (?2 or ?3)) then 'refuse' when ?6='absent' then 'settle' when ?2 then 'quarantine' when ?3 then 'continue' else 'publish-absent' end result");
- for(const row of cases){const f=row.facts,expected=oracle.get(f.authenticated?1:0,f.original?1:0,f.quarantine?1:0,f.claim,f.claimRequired?1:0,f.phase) as {result:string};expect(expected.result,row.name).toBe(row.expected);expect(classify(f),row.name).toBe(row.expected);}
+test.each(rows)("actual funded continuation: $name",async row=>{
+ const tree=ts.createSourceFile("command.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),owner=tree.statements.find(value=>ts.isFunctionDeclaration(value)&&value.name?.text==="continuePersistentFundedRetirementV1");if(!owner)throw Error("continuation missing");
+ const code=ts.transpileModule(owner.getText(tree)+";return continuePersistentFundedRetirementV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,f=row.facts,bytes=Buffer.from("receipt"),digest=createHash("sha256").update(bytes).digest("hex"),directory="/work/child",quarantine=directory+".retired",id={dev:"1",ino:"2",mode:16832},roster=[{name:"",kind:"directory",device:id.dev,inode:id.ino,mode:id.mode},{name:"m",kind:"directory",device:id.dev,inode:id.ino,mode:id.mode},{name:"fixed.dmg",kind:"file",device:id.dev,inode:"3",mode:33152},{name:"image.json",kind:"file",device:id.dev,inode:"4",mode:33152}],intent={phase:f.phase,request:{directory},claim:f.claimRequired?{directory:id,root:id}:null,roster,stageSha256:null,receiptSha256:digest};
+ const ports={join,dirname,createHash,fundedRetirementProtocolV1:{quarantineSuffix:".retired"},requirePersistentFundedRetirementProjectedPathsV1:()=>{},bindCreatorRetirementIdentitiesV1:()=>true,lstatSync:(p:string)=>p===directory&&f.original||p===quarantine&&f.quarantine?{}:undefined,nativeCreatorClaimAbsentV1:async()=>f.claim==="absent",verifyRecoveredNativeCreatorClaimWitnessV1:async()=>{if(f.claim==="changed")throw Error("changed claim")},capturePersistentFundedRetirementRosterV1:()=>roster,classifyPersistentFundedRetirementRosterV1:()=>"fixed.dmg",readNativeImageRetirementFileV1:()=>({bytes}),readNativeImageCustodyRecordV1:()=>{},withNativeStorageSelectionAtV1:(_a:unknown,_b:unknown,run:Function)=>run(),nativeStorageMappedV1:async()=>false,requireNativeInactiveCapsuleReadersV1:async()=>{},requireArtifactDescriptorClosureV1:()=>{},renameSync:()=>{throw Error("quarantine")},unlinkSync:()=>{throw Error("continue")},rmdirSync:()=>{throw Error("continue")},syncNativeSiblingParentDirectoryV1:async()=>{},syncNativeCleanupDirectoryV1:async()=>{},markFundedRetirementIntentAbsentV1:async()=>({phase:"publish-absent"})};
+ const run=new Function(...Object.keys(ports),code)(...Object.values(ports));let actual:string;try{const result=await run(intent,{},()=>{if(!f.authenticated)throw Error("unproven")});actual=result.phase==="absent"?"settle":result.phase}catch(error){const message=(error as Error).message;actual=message==="quarantine"||message==="continue"?message:"refuse"}
+ using db=new Database(":memory:");const oracle=db.query("select case when not ?1 or (?2 and ?3) or ?4='changed' or (?5 and ?4='absent' and ?6!='absent') or (not ?5 and ?4!='absent') or (?6='absent' and (?2 or ?3)) then 'refuse' when ?6='absent' then 'settle' when ?2 then 'quarantine' when ?3 then 'continue' else 'publish-absent' end verdict").get(Number(f.authenticated),Number(f.original),Number(f.quarantine),f.claim,Number(f.claimRequired),f.phase) as {verdict:string};
+ expect(oracle.verdict).toBe(row.next);expect(actual).toBe(oracle.verdict);
 });

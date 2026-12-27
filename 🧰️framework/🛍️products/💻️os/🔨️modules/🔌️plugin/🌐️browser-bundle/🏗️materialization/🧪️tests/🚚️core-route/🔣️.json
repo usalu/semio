@@ -1,0 +1,13 @@
+{
+  "base": "https://cad.example",
+  "alternate": "https://guest.example",
+  "release": "/r/777af0aedc7b",
+  "cases": [
+    { "name": "native same-origin", "native": true, "versioned": true, "crossOrigin": false, "gzip": false, "requests": ["part"] },
+    { "name": "native same-origin unversioned", "native": true, "versioned": false, "crossOrigin": false, "gzip": false, "requests": ["part"] },
+    { "name": "native worker with an unlisted same-origin core", "native": true, "versioned": true, "crossOrigin": false, "gzip": false, "nativeOwnsCore": false, "requests": ["manifest", "core"] },
+    { "name": "native worker with a foreign core", "native": true, "versioned": true, "crossOrigin": true, "gzip": false, "requests": ["foreignManifest", "core"] },
+    { "name": "generic versioned", "native": false, "versioned": true, "crossOrigin": false, "gzip": false, "requests": ["manifest", "core"] },
+    { "name": "generic unversioned gzip", "native": false, "versioned": false, "crossOrigin": false, "gzip": true, "requests": ["manifest", "core"] }
+  ]
+}

@@ -31,6 +31,7 @@ test.each(cases)("$name", async row => {
       now: () => row.now,
       state: () => state,
       waiters: () => row.waiters ?? [],
+      grants: () => [],
       scheduler: async () => { reads++; return row.scheduler; },
     });
     expect(busy).toBe(row.busy);

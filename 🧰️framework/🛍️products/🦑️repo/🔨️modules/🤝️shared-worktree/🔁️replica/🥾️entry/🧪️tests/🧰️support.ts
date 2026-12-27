@@ -1,4 +1,6 @@
 import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
+import {spawn,type ChildProcess} from "node:child_process";
+import {endSandboxProcessesV1,processRowsV1,sandboxProcessesV1} from "./🧟️orphans/🪓️reap.mjs";
 import {createHash} from "node:crypto";
 import {spawnSync} from "node:child_process";
 import {chmodSync,copyFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
@@ -9,7 +11,23 @@ import {type EntryInstallPortV1,admitEntryScriptV1,entryDirectoryV1,entryGuarded
 export const sourceDirectory=join(import.meta.dirname,".."),trampoline=join(sourceDirectory,"..","📜️script.ts"),supervisorFile=join(sourceDirectory,"..","🛟️supervisor","🟦️.ts");
 export const relative="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree";
 export const scratch:string[]=[],running:Bun.Subprocess[]=[];
-export const temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`entry-${label}-`));scratch.push(path);return path;};
+let guard:ChildProcess|undefined;
+/** 🛡️ Names a sandbox to the guard of this runner, a process of its own that ends what still runs below it when the runner ends in any way. */
+export const guardSandboxV1=(path:string):void=>{
+ if(guard===undefined){guard=spawn(process.execPath,[join(import.meta.dirname,"🧟️orphans","🪓️reap.mjs"),"watch"],{stdio:["pipe","ignore","ignore"],detached:true});guard.unref();(guard.stdin as unknown as {unref?():void}).unref?.();}
+ guard.stdin!.write(path+"\n");
+};
+export const temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`entry-${label}-`));scratch.push(path);guardSandboxV1(path);const real=realpathSync(path);if(real!==path)guardSandboxV1(real);return path;};
+/** 🧹️ Ends a test file: every shim and every process below a sandbox is ended, the sandboxes are removed, and a process that survives this fails the run. */
+export const endSandboxesV1=async():Promise<void>=>{
+ for(const proc of running)try{proc.kill("SIGKILL");}catch{}
+ const roots=scratch.flatMap(path=>{try{return[...new Set([path,realpathSync(path)])];}catch{return[path];}});
+ endSandboxProcessesV1(roots);
+ let left=sandboxProcessesV1(processRowsV1(),roots,process.pid);
+ for(let turn=0;left.length>0&&turn<50;turn++){await Bun.sleep(100);left=sandboxProcessesV1(processRowsV1(),roots,process.pid);}
+ for(const path of scratch)rmSync(path,{recursive:true,force:true});
+ if(left.length>0)throw Error("test processes left behind: "+left.join(", "));
+};
 export const put=(root:string,path:string,text:string):void=>{const file=join(root,...path.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);};
 export const sha=(data:string|Uint8Array):string=>createHash("sha256").update(data).digest("hex");
 export const until=async(condition:()=>boolean|Promise<boolean>,milliseconds=30_000):Promise<void>=>{const end=Date.now()+milliseconds;while(!await condition()){if(Date.now()>end)throw Error("Timed out");await Bun.sleep(20);}};
@@ -49,6 +67,7 @@ export const sandbox=(label:string,options:Readonly<{supervisor?:string|null;scr
  if(options.worktree!==false){
   if(options.supervisor!==null)put(repo,`${relative}/🔁️replica/🛟️supervisor/🟦️.ts`,options.supervisor??workingSupervisor);
   put(repo,`${relative}/🔁️replica/📜️script.ts`,options.script??"export const fine=1;\n");
+  put(repo,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/✋️holds/🔣️holds.json",JSON.stringify({version:1,holds:{}}));
   put(repo,".cache/f/machine.json",JSON.stringify({version:1,originId:"w1",groupId:"g1",storeRoot:store,key:"0".repeat(32)}));
  }
  if(options.store===true)mkdirSync(join(store,"v1","bootstrap","code"),{recursive:true});

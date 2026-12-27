@@ -612,7 +612,7 @@
       "locale": "en",
       "expected": {
         "code": "history.full",
-        "text": "This document's history is full (64 edits)."
+        "text": "This document's history is full (64 edits). This change was not made; saving and exporting still work."
       }
     },
     {

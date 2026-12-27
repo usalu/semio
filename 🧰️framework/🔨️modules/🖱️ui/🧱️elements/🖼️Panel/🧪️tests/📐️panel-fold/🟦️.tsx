@@ -1,4 +1,4 @@
-/** 📐️ A rendered open Panel clamps its width to the viewport fraction and folds when the editor column would be too narrow. */
+/** 📐️ A rendered open Panel clamps its width to the viewport fraction and folds when the editor column would be too narrow. Planned state: `Panel` does not size itself with `panelWidthStyleV1` yet; the case that asks for it fails until that is wired (after the release, checked in a browser). */
 // @vitest-environment jsdom
 import { act, cleanup, render } from "@testing-library/react";
 import * as React from "react";

@@ -24,7 +24,8 @@ export type TrustedPluginModuleIndexEntryV1 = Readonly<{
   componentSha256: string;
   descriptorByteSha256: string;
   receiptSha256: string;
-  dependencies: readonly string[];
+  dependencies: readonly Readonly<{ pluginId: string; version: string }>[];
+  tags?: readonly string[];
   dialectArtifactKinds: readonly string[];
   extendsPluginId: string | null;
   bundleSha256: string;

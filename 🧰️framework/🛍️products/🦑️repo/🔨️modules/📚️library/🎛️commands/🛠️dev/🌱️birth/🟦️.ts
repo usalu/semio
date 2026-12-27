@@ -249,3 +249,20 @@ export async function rootDevTimeTravelFreshCapabilitiesV1(root: string, argv: r
     ? createNativeBuildCallerCapabilitiesV1(root, argv, tool, effective)
     : readBuildAuthoringCapabilitiesV1(root, argv, tool, JSON.parse(environment.SEMIO_SCRIPT_CAPABILITIES));
 }
+
+/** 🌐️ Issues native authority for exact graph-independent browser producer requests. */
+export async function rootDevBrowserFreshCapabilitiesV1(root:string,argv:readonly string[],environment:NodeJS.ProcessEnv):Promise<NativeBuildCallerCapabilitiesV1|null>{
+  if(argv[0]!=="dev")return null;
+  const route=argv[1],mode=route==="browser-assets"&&argv.length===3?argv[2]:route==="browser-build"&&argv.length===4&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(argv[2]!)?argv[3]:undefined;
+  const tools=route==="browser-tools"&&validateJsonSchemaSubset((await import("../🌐️browser-tools/🧬️schema/🔣️.json",{with:{type:"json"}})).default,argv.slice(2)).length===0;
+  if(!tools&&mode!=="prototype"&&mode!=="release")return null;
+  const profile=tools?readBuildMode(environment.SEMIO_BUILD_MODE??"prototype"):readBuildMode(mode);
+  if(environment.SEMIO_BUILD_MODE!==undefined&&environment.SEMIO_BUILD_MODE!==profile)throw Error("Browser request profile disagrees with the requested build mode");
+  const [{createNativeBuildCallerCapabilitiesV1,readBuildAuthoringCapabilitiesV1},{parseBuildInvocationV1}]=await Promise.all([
+    import("../../../🏗️build/📥️caller/🟦️.ts"),import("../../../🏗️build/🧭️invocation/🟦️.ts"),
+  ]);
+  const effective={...environment,SEMIO_BUILD_MODE:profile},{tool}=parseBuildInvocationV1([],effective);
+  const original=environment.SEMIO_SCRIPT_CAPABILITIES===undefined?createNativeBuildCallerCapabilitiesV1(root,argv,tool,effective):readBuildAuthoringCapabilitiesV1(root,argv,tool,JSON.parse(environment.SEMIO_SCRIPT_CAPABILITIES),effective);
+  if(original.buildMode!==profile)throw Error("Browser request profile disagrees with the Original build mode");
+  return original;
+}

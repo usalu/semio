@@ -11,8 +11,10 @@ const language = async (context: Context, name: RegExp): Promise<boolean> => {
 export const scenario: Scenario = {id: "language", title: "German, English and keyboard use", async run(context) {
   if (context.check("switch to German", await language(context, /deutsch|german/iu))) {
     context.check("German shown", await shows(context, /\bDatei\b/u));
+    context.check("the document language is German", await context.page.locator("html").getAttribute("lang") === "de");
     await context.shot("german");
     context.check("switch to English", await language(context, /english|englisch/iu) && await shows(context, /\bFile\b/u));
+    context.check("the document language is English", await context.page.locator("html").getAttribute("lang") === "en");
   }
   await panel(context, menuPanel.panel as "artifact");
   const menuButton = context.page.locator(menuPanel.menuButton).first();

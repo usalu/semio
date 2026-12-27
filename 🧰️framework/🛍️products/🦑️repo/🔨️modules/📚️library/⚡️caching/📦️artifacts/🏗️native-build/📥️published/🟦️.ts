@@ -124,9 +124,37 @@ export function publishedCargoExecutionEnvironmentV1(manifest:string,name:string
  return Object.fromEntries([...kept,["PATH",[directory,...path].join(delimiter)],["SEMIO_REPO_BINARY",artifact]]);
 }
 
+type PublishedCargoRecordRequestV1=Readonly<{name:string;maximumBytes:number}>;
+
+/** 📑️ Copies requested small records while the matching executable publication is held. */
+async function readPublishedCargoRecordsV1(directory:string,files:readonly string[],requests:readonly PublishedCargoRecordRequestV1[],control:ResourceLeaseControl):Promise<Readonly<Record<string,string>>>{
+ const result:Record<string,string>=Object.create(null);
+ for(const {name,maximumBytes} of requests){
+  checkResourceLeaseControl(control);if(!files.includes(name))continue;
+  const path=join(directory,name),before=await lstat(path,{bigint:true});
+  if(!before.isFile()||before.isSymbolicLink()||before.nlink!==1n||before.size>BigInt(maximumBytes))throw Error("Finite published Cargo record required");
+  const file=await open(path,"r"),match=(row:typeof before)=>row.dev===before.dev&&row.ino===before.ino&&row.size===before.size&&row.mtimeNs===before.mtimeNs&&row.ctimeNs===before.ctimeNs;
+  try{
+   if(!match(await file.stat({bigint:true})))throw Error("Published Cargo record changed");
+   const bytes=Buffer.alloc(Number(before.size)+1);let bytesRead=0;
+   while(bytesRead<bytes.length){
+    checkResourceLeaseControl(control);
+    const part=await file.read(bytes,bytesRead,bytes.length-bytesRead,bytesRead);
+    if(part.bytesRead===0)break;
+    bytesRead+=part.bytesRead;
+   }
+   if(bytesRead!==Number(before.size)||!match(await file.stat({bigint:true}))||!match(await lstat(path,{bigint:true})))throw Error("Published Cargo record changed");
+   result[name]=new TextDecoder("utf-8",{fatal:true}).decode(bytes.subarray(0,bytesRead));
+  }finally{await file.close();}
+ }
+ return Object.freeze(result);
+}
+
 /** 🔐️ Verifies the exact published executable under its publisher's shared lease, pins its bytes into an immutable digest directory, releases the publisher, and holds that digest directory with the actual fixed compiler image custody through the entire consumer callback, so a long consumer never blocks the next publication of the same destination (a publisher that holds its target recipe while it waits for the destination would otherwise close a lock cycle with a consumer that builds). */
-export async function withRepositoryPublishedCargoExecutableV1<T>(manifest:string,name:string,workspace:string,mode:"prototype"|"release",invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(artifact:{path:string;receipt:PublishedCargoExecutableReceiptV1;environment:Readonly<Record<string,string|undefined>>},control:ResourceLeaseControl)=>Promise<T>,options:Readonly<{sourceRoot?:string}>={}):Promise<T>{
+export async function withRepositoryPublishedCargoExecutableV1<T>(manifest:string,name:string,workspace:string,mode:"prototype"|"release",invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(artifact:{path:string;receipt:PublishedCargoExecutableReceiptV1;environment:Readonly<Record<string,string|undefined>>;records:Readonly<Record<string,string>>},control:ResourceLeaseControl)=>Promise<T>,options:Readonly<{sourceRoot?:string;records?:readonly PublishedCargoRecordRequestV1[]}>={}):Promise<T>{
  if(!/^[A-Za-z0-9_-]+(?:\.exe)?$/u.test(name)||/[\u0000-\u0020]/u.test(name))throw Error("Closed published Cargo executable name required");requireIssuedResourceControlInvocationV1(phaseControl,invocation);const root=resolve(workspace),source=resolve(root,manifest);
+ const records=(options.records??[]).map(row=>Object.freeze({name:row.name,maximumBytes:row.maximumBytes}));
+ if(records.length>8||new Set(records.map(row=>row.name)).size!==records.length||records.some(row=>!(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,199}$/u.test(row.name))||!Number.isInteger(row.maximumBytes)||row.maximumBytes<1||row.maximumBytes>65536))throw Error("Bounded published Cargo record requests required");
  let owner:string;
  if(options.sourceRoot!==undefined){
   const snapshot=resolve(options.sourceRoot),base=resolve(checkoutSnapshotBaseV1(root)),id=basename(snapshot);
@@ -151,14 +179,14 @@ export async function withRepositoryPublishedCargoExecutableV1<T>(manifest:strin
    if(await publishedExecutableDigestV1(pinnedExecutable,receipt.bytes,control)!==receipt.digest)throw refuseCachingV1("failed","artifacts.published-cargo-executable-changed-during-consumption");
    const siblings=(await readdir(dirname(pinDirectory))).map(row=>join(dirname(pinDirectory),row)).filter(row=>row!==pinDirectory);
    await retireArtifactDirectoriesV1(siblings,{leaseDirectory:leases,signal:control.signal,control});
-   return {receipt,pinDirectory,pinnedExecutable};
+   return {receipt,pinDirectory,pinnedExecutable,records:await readPublishedCargoRecordsV1(directory,marker.files,records,control)};
   }));
- const {receipt,pinDirectory,pinnedExecutable}=pinned;
+ const {receipt,pinDirectory,pinnedExecutable,records:publishedRecords}=pinned;
  return withResourceLeases({directory:leases,control,signal:control.signal,resources:[{resource:"artifact:"+pinDirectory,mode:"shared"}]},()=>withRequestedIssuedResourceControlV1(control,0,async control=>{
   await store.storage.recheck();
   const before=await lstat(requireNativeStoragePathV1(store.root,pinnedExecutable)).catch(error=>{if((error as NodeJS.ErrnoException).code==="ENOENT")throw new PublishedArtifactAbsentV1("Pinned published Cargo executable absent: "+pinDirectory,{cause:error});throw error;});
   if(!before.isFile()||before.isSymbolicLink()||before.nlink!==1||before.size!==receipt.bytes||await publishedExecutableDigestV1(pinnedExecutable,before.size,control)!==receipt.digest)throw new PublishedArtifactAbsentV1("Pinned published Cargo executable changed: "+pinDirectory);
-  const result=await body({path:pinnedExecutable,receipt,environment:publishedCargoExecutionEnvironmentV1(source,name,root,pinnedExecutable,store.environment)},control);
+  const result=await body({path:pinnedExecutable,receipt,records:publishedRecords,environment:publishedCargoExecutionEnvironmentV1(source,name,root,pinnedExecutable,store.environment)},control);
   checkResourceLeaseControl(control);await store.storage.recheck();
   const settled=await lstat(pinnedExecutable);if(!settled.isFile()||settled.isSymbolicLink()||settled.nlink!==1||settled.ino!==before.ino||settled.dev!==before.dev||settled.mode!==before.mode||settled.size!==before.size||await publishedExecutableDigestV1(pinnedExecutable,before.size,control)!==receipt.digest)throw refuseCachingV1("failed","artifacts.published-cargo-executable-changed-during-consumption");
   return result;

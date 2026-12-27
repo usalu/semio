@@ -5,5 +5,6 @@ scalar GltfMeshRecordV1
 input GltfCreateMeshPayloadV1 {
   position: Int!
   mesh: GltfMeshRecordV1
+  restoring: Boolean
 }
 type GltfCreateMeshMutationV1 { id: ID!, version: Int!, touchedPaths: [String!]!, payload: GltfCreateMeshPayloadV1! }

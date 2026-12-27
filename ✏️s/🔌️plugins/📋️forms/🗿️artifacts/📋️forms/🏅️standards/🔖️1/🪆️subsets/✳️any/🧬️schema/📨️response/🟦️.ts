@@ -9,7 +9,7 @@ import{parseFormsValue,formsValueEqual}from"../🌱️value/🟦️.ts";
 export interface FormsAnswer { questionId: string; label: string; kind: string; value: DslValue }
 export interface FormsResponse { id: string; submittedAt: number; definitionVersion: string; answers: FormsAnswer[] }
 
-function equal(left:FormsResponse,right:FormsResponse):boolean{return left.id===right.id&&left.submittedAt===right.submittedAt&&left.definitionVersion===right.definitionVersion&&left.answers.length===right.answers.length&&left.answers.every((a,i)=>{const b=right.answers[i]!;return a.questionId===b.questionId&&a.label===b.label&&a.kind===b.kind&&formsValueEqual(a.value,b.value);});}
+export function formsResponseEqual(left:FormsResponse,right:FormsResponse):boolean{return left.id===right.id&&left.submittedAt===right.submittedAt&&left.definitionVersion===right.definitionVersion&&left.answers.length===right.answers.length&&left.answers.every((a,i)=>{const b=right.answers[i]!;return a.questionId===b.questionId&&a.label===b.label&&a.kind===b.kind&&formsValueEqual(a.value,b.value);});}
 
 /** ✅️ Captures the shown fields only after every shown page passes the same answer contract. */
 export function prepareResponse(definition: FormsDefinition, values: Record<string, DslValue>, metadata: Omit<FormsResponse, "answers">): { response: FormsResponse | null; errors: FormsAnswerError[] } {
@@ -41,7 +41,7 @@ export function applyResponseEvent(before: FormsResponse[], event: FormsResponse
     const response = parseFormsResponse(event.response);
     const existing = before.find(item => item.id === response.id);
     if (existing) {
-      if (equal(existing, response)) return before;
+      if (formsResponseEqual(existing, response)) return before;
       throw new Error("mutation.duplicate-id");
     }
     if (event.restore !== true) {

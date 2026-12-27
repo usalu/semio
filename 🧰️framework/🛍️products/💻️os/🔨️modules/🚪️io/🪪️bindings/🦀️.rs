@@ -81,6 +81,9 @@ pub fn propose(existing:&BindingMap,rows:&[ArtifactCodecBinding],codecs:&[semio_
  Ok(proposed)
 }
 
+/// 🧬️ Validates original rows within one independent generation.
+pub fn validate_artifact_codec_binding_generation(rows:&[ArtifactCodecBinding],codecs:&[semio_os_store_text_io::ArtifactCodec])->Result<(),ArtifactCodecBindingError>{propose(&BindingMap::new(),rows,codecs).map(|_|())}
+
 /// 🔬️ Checks every original prefilter row without mutating any installed registry.
 pub fn preflight_artifact_codec_bindings(rows:&[ArtifactCodecBinding],codecs:&[semio_os_store_text_io::ArtifactCodec])->Result<(),ArtifactCodecBindingError>{
  let _assembly=semio_framework_schema_registry::assembly::begin().map_err(|_|ArtifactCodecBindingError::Unavailable)?;

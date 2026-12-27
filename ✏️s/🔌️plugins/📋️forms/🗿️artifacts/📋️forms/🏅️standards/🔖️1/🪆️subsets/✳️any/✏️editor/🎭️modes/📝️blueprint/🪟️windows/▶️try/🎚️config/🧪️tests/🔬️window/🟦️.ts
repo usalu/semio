@@ -35,6 +35,16 @@ export function testFormsTryWindowOwnership(): void {
   const ajv = new Ajv({ strict: false, allErrors: true });
   const validateConfig = ajv.compile(configSchema);
   const validateTransient = ajv.compile(transientSchema);
+  const viewSchema = JSON.parse(readFileSync(new URL("../../../🫧️transient/🧬️schema/🔣️view-value.json", import.meta.url), "utf8"));
+  const validateView = ajv.compile(viewSchema);
+  const capacity = JSON.parse(readFileSync(new URL("../../../../../../../🎮️commands/🎯️set-try-value/🧪️tests/🧫️fixtures/🔣️addresses.json", import.meta.url), "utf8")).ceilings as { entries: number; bytes: number; notice: { questionId: string; code: string; limit: string } };
+  const fullEntries = Object.fromEntries(Array.from({ length: capacity.entries }, (_, index) => [`q${index}`, ["0"]]));
+  assert(validateTransient({ tryValues: fullEntries, viewValues: {}, notice: capacity.notice }), JSON.stringify(validateTransient.errors));
+  const raw = `"${"x".repeat(capacity.bytes - 3)}"`;
+  const chunks = raw.match(/.{1,4096}/g)!;
+  assert.equal(Buffer.byteLength("q") + Buffer.byteLength(raw), capacity.bytes);
+  assert(validateTransient({ tryValues: { q: chunks }, viewValues: {}, notice: capacity.notice }), JSON.stringify(validateTransient.errors));
+  for (const chunks of Object.values(fixture.leftMutations.stage.transient.viewValues)) assert(validateView(JSON.parse(chunks.join(""))), JSON.stringify(validateView.errors));
   for (const window of Object.values(fixture.windows)) {
     assert(validateConfig(window.config), JSON.stringify(validateConfig.errors));
     assert(validateTransient(window.transient), JSON.stringify(validateTransient.errors));
@@ -51,7 +61,7 @@ export function testFormsTryWindowOwnership(): void {
   left.config = applyPatch(structuredClone(left.config), leftConfigPatch, true, false).newDocument;
   left.transient = applyPatch(structuredClone(left.transient), leftTransientPatch, true, false).newDocument;
   assert.deepEqual(left.config, { currentStepIndex: 1 });
-  assert.deepEqual(left.transient, { tryValues: { "left-answer": ["\"Ada\""] } });
+  assert.deepEqual(left.transient, { tryValues: { "left-answer": ["\"Ada\""], "pet#filter": ["\"actual answer\""] }, viewValues: { pet: ["{\"filter\":\"search\"}"] }, notice: null });
   assert.deepEqual(fixture.windows.right, rightBefore);
   assert.deepEqual(fixture.document, documentBefore);
 
@@ -65,7 +75,7 @@ export function testFormsTryWindowOwnership(): void {
   left.config = applyFormsTryWindowConfigMutation(left.config, fixture.leftMutations.resetConfig);
   left.transient = applyFormsTryWindowTransientMutation(left.transient, fixture.leftMutations.resetTransient);
   assert.deepEqual(left.config, { currentStepIndex: 0 });
-  assert.deepEqual(left.transient, { tryValues: {} });
+  assert.deepEqual(left.transient, { tryValues: {}, viewValues: {}, notice: null });
   assert.deepEqual(fixture.windows.right, rightBefore);
   assert.deepEqual(fixture.document, documentBefore);
 }

@@ -4,6 +4,28 @@ use super::*;
 #[path="🛬️receive/🦀️.rs"]mod receive;
 
 
+/// 🚦️ Why [`UiFixedMap::try_push`] refused one entry: the caller broke the ascending key order, or the map has no room.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiFixedMapPushCause {
+    OutOfOrder,
+    NoRoom,
+}
+
+/// 🚧️ A refused entry with its cause, its sentence for a developer and both original inputs.
+#[derive(Debug, PartialEq)]
+pub struct UiFixedMapPushRefusal<V> {
+    pub cause: UiFixedMapPushCause,
+    pub message: String,
+    pub key: UiText,
+    pub value: V,
+}
+
+impl<V> fmt::Display for UiFixedMapPushRefusal<V> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.message)
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub struct UiFixedMap<V> {
     #[doc(hidden)] pub entries: UiFixedList<(UiText, V)>,
@@ -22,12 +44,17 @@ impl<V: Clone> Clone for UiFixedMap<V> {
 }
 
 impl<V> UiFixedMap<V> {
+    /// 📥️ Appends one entry whose key sorts after every admitted one; a refusal names its cause and returns both inputs.
     #[expect(clippy::result_large_err, reason = "Sorted fixed-map admission returns both original inputs when order or capacity rejects them.")]
-    pub fn try_push(&mut self, key: UiText, value: V) -> Result<(), (UiText, V)> {
-        if self.entries.len().checked_sub(1).and_then(|index| self.entries.get(index)).is_some_and(|(last, _)| last >= &key) {
-            return Err((key, value));
+    pub fn try_push(&mut self, key: UiText, value: V) -> Result<(), UiFixedMapPushRefusal<V>> {
+        if let Some((last, _)) = self.entries.len().checked_sub(1).and_then(|index| self.entries.get(index)).filter(|(last, _)| last >= &key) {
+            let message = format!("UiFixedMap takes keys in ascending order: '{key}' arrived after '{last}'");
+            return Err(UiFixedMapPushRefusal { cause: UiFixedMapPushCause::OutOfOrder, message, key, value });
         }
-        self.entries.try_push((key, value))
+        match self.entries.try_push((key, value)) {
+            Ok(()) => Ok(()),
+            Err((key, value)) => Err(UiFixedMapPushRefusal { cause: UiFixedMapPushCause::NoRoom, message: self.refusal(), key, value }),
+        }
     }
 
     /// 🗂️ Admits one entry at its SORTED position instead of requiring the caller to arrive in order. [Design notes](README.md#source-notes-33).

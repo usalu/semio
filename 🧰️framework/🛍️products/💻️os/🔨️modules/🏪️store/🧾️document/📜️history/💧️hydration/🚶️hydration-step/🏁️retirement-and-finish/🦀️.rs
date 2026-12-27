@@ -28,6 +28,7 @@ where
         retire!(pin_refs);
         retire!(edit_lookup);
         retire!(fold);
+        retire!(archived_parent_id);
         // The Envelope target leaves replay to the replacement Store initializer.
         retire!(replay_ids);
         retire!(replay_order);

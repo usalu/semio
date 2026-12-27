@@ -174,7 +174,7 @@ impl LedgerFigures {
         let ignored = usize::from(cursor.u16()?);
         let hours = cursor.u32()?;
         let hours_filled = cursor.u32()?.min(hours);
-        let start = (cursor.u32()? as u16, cursor.u32()? as u8, cursor.u32()? as u8);
+        let start = super::date::ledger_start(cursor.u32()?, cursor.u32()?, cursor.u32()?, hours)?;
         let zone_count = cursor.u32()? as usize;
         if cursor.u32()? as usize != LEDGER_COLUMNS {
             return None;
@@ -470,7 +470,7 @@ impl FaceMonths {
         for (end, value) in bounds.iter_mut().flatten().zip(scales.chunks_exact(8)) {
             *end = f64::from_le_bytes(value.try_into().ok()?);
         }
-        let start = (word(16) as u16, word(20) as u8, word(24) as u8);
+        let start = super::date::ledger_start(word(16), word(20), word(24), hours)?;
         let (mut periods, mut hour) = (Vec::new(), 0);
         while hour < hours && periods.len() < FACE_MONTH_SLOTS {
             let (year, month, day) = date_of(start, hour);

@@ -1,7 +1,7 @@
 import {remoteCacheFetchV1} from "../../🌐️remote-cache/🛰️fleet/🟦️.ts";
 import {createHash,randomBytes} from "node:crypto";
 import {createReadStream} from "node:fs";
-import {lstat,mkdir,open,readdir,readFile,realpath,rename,rm,symlink} from "node:fs/promises";
+import {chmod,lstat,mkdir,open,readdir,readFile,realpath,rename,rm,symlink} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {httpRemoteExecutionContentV1,type RemoteExecutionContentV1} from "../../🌐️remote-execution/🗄️content/🟦️.ts";
 import {parseStoreReceiptV1,verifyStoreReceiptV1,type StoreReceiptEntryV1,type StoreReceiptV1} from "../🟨️.mjs";
@@ -104,13 +104,14 @@ export async function publishStoreReceiptContentV1(options:Readonly<{workspaceRo
  }catch(error){return {state:"failed",blobs:0,uploaded:0,bytes:0,reason:String((error as Error)?.message??error).slice(0,200)};}
 }
 
-async function place(content:FleetContentStoreV1,digest:{hash:string;size:number},target:string,signal:AbortSignal):Promise<number>{
+async function place(content:FleetContentStoreV1,digest:{hash:string;size:number},target:string,signal:AbortSignal,executable:boolean):Promise<number>{
  const stream=await content.content.stream(content.instance,digest,signal);
  if(stream===undefined)throw refuseBuildV1("failed","store-receipt.blob-absent",{hash:String(digest.hash)});
  await mkdir(dirname(target),{recursive:true});
  const handle=await open(target,"w",0o644),hash=createHash("sha256");let size=0;
  try{for await(const chunk of stream){hash.update(chunk);size+=chunk.length;if(size>digest.size)throw refuseBuildV1("failed","store-receipt.blob-larger-than-declared",{hash:String(digest.hash)});await handle.write(chunk);}}finally{await handle.close();}
  if(size!==digest.size||hash.digest("hex")!==digest.hash){await rm(target,{force:true});throw refuseBuildV1("invalid","store-receipt.blob-differs-from-its-digest",{hash:String(digest.hash)});}
+ if(executable&&process.platform!=="win32")await chmod(target,0o755);
  return size;
 }
 
@@ -118,8 +119,9 @@ async function restoreEntryLocked(workspaceRoot:string,entry:StoreReceiptEntryV1
  const destination=resolve(workspaceRoot,entry.path),suffix=policy.restoreDirectorySuffix+randomBytes(4).toString("hex"),staging=destination+suffix;
  try{
   let files=0,bytes=0;
+  const executables=new Set(entry.executables);
   if(entry.kind==="file"){
-   bytes=await place(store,{hash:entry.sha256,size:entry.bytes},staging,signal);files=1;
+   bytes=await place(store,{hash:entry.sha256,size:entry.bytes},staging,signal,executables.delete(entry.path));files=1;
   }else{
    await mkdir(staging,{recursive:true});
    if(entry.files>0){
@@ -128,9 +130,10 @@ async function restoreEntryLocked(workspaceRoot:string,entry:StoreReceiptEntryV1
     if(text.length>policy.maximumManifestBytes||createHash("sha256").update(text).digest("hex")!==entry.sha256)throw refuseBuildV1("invalid","store-receipt.manifest-differs-from-its-digest");
     const rows=parseStoreTreeManifestV1(new TextDecoder().decode(text));
     if(rows.length!==entry.files||rows.reduce((sum,row)=>sum+row.bytes,0)!==entry.bytes)throw refuseBuildV1("invalid","store-receipt.manifest-disagrees-with-the-receipt-entry");
-    await pool(rows,policy.concurrency,async row=>{bytes+=await place(store,{hash:row.hash,size:row.bytes},join(staging,row.path),signal);files++;});
+    await pool(rows,policy.concurrency,async row=>{bytes+=await place(store,{hash:row.hash,size:row.bytes},join(staging,row.path),signal,executables.delete(`${entry.path}/${row.path}`));files++;});
    }
   }
+  if(executables.size)throw refuseBuildV1("invalid","store-receipt.manifest-disagrees-with-the-receipt-entry");
   await rm(destination,{recursive:true,force:true});
   try{await rename(staging,destination);}catch(error){
    const again=await verifyStoreReceiptV1(workspaceRoot,{version:1,project:"restore",target:"restore",entries:[entry],links:[]},"stat");

@@ -1,12 +1,15 @@
 """🧩️ Validate and publish the map, terrain and landing page to GitHub Pages."""
 import filecmp
 import json
+import ntpath
+import os
 import pathlib
 import re
 import shutil
 import sys
 import tempfile
 from html.parser import HTMLParser
+from unicodedata import normalize
 from urllib.parse import unquote, urljoin, urlsplit
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -53,17 +56,37 @@ def protected(path):
     return any(part.casefold() == ".git" for part in path.parts) or path.as_posix().casefold() == "readme.md"
 
 
+def check_path_length(path):
+    if len(str(path).encode("utf-16-le")) // 2 > 256:
+        raise SystemExit(f"Publication path exceeds 256 UTF-16 code units: {path}")
+
+
+def check_portable_path(path, root, known):
+    check_path_length(root / path)
+    if any("\\" in part or ntpath.isreserved(part) for part in path.parts):
+        raise SystemExit(f"Reserved Windows publication path: {path}")
+    for prefix in (*reversed(path.parents[:-1]), path):
+        key = tuple(normalize("NFC", part.casefold()) for part in prefix.parts)
+        prior = known.setdefault(key, prefix)
+        if prior.parts != prefix.parts:
+            raise SystemExit(f"Publication paths differ only by case or normalization: {prior} and {prefix}")
+
+
 def assemble(two, three, out):
     PAGES = {
         "map": (two, "semio · Map", "Draw, edit, style and measure points, routes and regions on a world map in your browser. Import and export GeoJSON, GPX, KML and CSV."),
         "terrain": (three, "semio · Terrain", "Sculpt, analyse and measure terrain in 3D in your browser: slope, aspect, hillshade, contours and elevation profiles."),
     }
     findings = []
+    known = {}
+    for path in ENTRY_POINTS | {pathlib.Path(name) for name in (".nojekyll", "CNAME", "preview")}:
+        check_portable_path(path, out, known)
     for name, (source, title, description) in PAGES.items():
         for path in sorted(path for path in source.rglob("*") if path.is_file() and path.name != ".DS_Store"):
             relative = path.relative_to(source).as_posix()
-            if protected(pathlib.PurePosixPath(relative)) or relative in ("index.html", "404.html", "🌐️.html") or relative.endswith((".d.ts", ".map")) or relative.endswith("🧾️sources.json") or "/interfaces/" in relative or any(relative.startswith(prefix + "/") for prefix in UNUSED):
+            if protected(pathlib.PurePosixPath(relative)) or relative in ("index.html", "404.html", "🌐️.html", ".semio-artifact.json") or relative.endswith((".d.ts", ".map")) or relative.endswith("🧾️sources.json") or "/interfaces/" in relative or any(relative.startswith(prefix + "/") for prefix in UNUSED):
                 continue
+            check_portable_path(pathlib.Path(relative), out, known)
             target = out / relative
             if target.exists():
                 if target.read_bytes() != path.read_bytes():
@@ -89,18 +112,10 @@ def assemble(two, three, out):
     worker = (HERE / "start/offline.js").read_text(encoding="utf8")
     (out / "offline.js").write_text(worker.replace("new Set([])", "new Set(" + json.dumps(paths, ensure_ascii=False) + ")", 1), encoding="utf8")
     engines = [path for path in paths if path.startswith("/🔌️plugin-modules/") and (path.endswith(".gz.bin") or (out / path[1:]).stat().st_size < 5_000_000)]
-    keep = "\n".join((
-        "<script>",
-        '      navigator.serviceWorker?.register("/offline.js").then(() => navigator.serviceWorker.ready).then(({ active }) => {',
-        "        const runtime = " + json.dumps(engines, ensure_ascii=False) + ";",
-        '        const warm = (assets) => active?.postMessage({ loaded: ["/", location.pathname, "/preview/map.jpg", "/preview/terrain.jpg",',
-        '          ...assets, ...performance.getEntriesByType("resource").map((entry) => entry.name)] });',
-        '        warm(runtime.filter((path) => path.endsWith("/🔣️.json")));',
-        "        setTimeout(() => warm(runtime), 8000);",
-        "      }).catch(() => undefined);",
-        "    </script>",
-        "  </body>",
-    ))
+    warmup = (HERE / "start/warm.js").read_text(encoding="utf-8")
+    runtime = json.dumps(engines, ensure_ascii=False).replace("<", "\\u003c")
+    fallback = (HERE / "start/no-script.html").read_text(encoding="utf-8")
+    keep = fallback + "<script>\n" + warmup.replace("const runtime = [];", f"const runtime = {runtime};", 1) + "</script>\n</body>"
     for page in (out / name / "index.html" for name in PAGES):
         text = page.read_text(encoding="utf8")
         if text.count("</body>") != 1:
@@ -142,6 +157,7 @@ def publish(staged, destination):
     files = {path.relative_to(staged) for path in staged.rglob("*") if path.is_file()}
     stale = managed_files(destination) - files
     for path in files | stale:
+        check_path_length(destination / path)
         target = destination
         for parent in path.parts[:-1]:
             target /= parent
@@ -172,6 +188,7 @@ def publish(staged, destination):
 def main(args):
     if len(args) != 3:
         raise SystemExit("Usage: assemble.py <map bundle> <terrain bundle> <target>")
+    check_path_length(pathlib.Path(os.path.abspath(args[2])))
     two, three, destination = (pathlib.Path(path).resolve() for path in args)
     for bundle in (two, three):
         if not (bundle / "index.html").is_file():
@@ -183,7 +200,7 @@ def main(args):
 
     generated = HERE / "🗑️generated"
     generated.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="pages-", dir=generated) as directory:
+    with tempfile.TemporaryDirectory(prefix="p-", dir=generated) as directory:
         staged = pathlib.Path(directory)
         assemble(two, three, staged)
         publish(staged, destination)

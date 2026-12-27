@@ -14,11 +14,16 @@ import { nodeDomId } from "../🪪️stable-dom-ids/🟦️.ts";
 //#region Tree
 export type TreeWalkNode = { readonly record: UiNodeRecord; readonly props: Extract<Component, { type: "treeItem" }> };
 
+const withheld = new Set<string>();
+
+/** 🙈️ Leaves rows a host does not offer out of every tree, by the key their program gave them. */
+export const withholdTreeRowsV1 = (keys: readonly string[]): void => keys.forEach((key) => withheld.add(key));
+
 export function collectTreeItems(state: UiDocumentState, ids: readonly UiNodeId[]): readonly TreeWalkNode[] {
   const out: TreeWalkNode[] = [];
   for (const id of ids) {
     const record = state.nodes.get(id);
-    if (!record || record.component.type !== "treeItem") continue;
+    if (!record || record.component.type !== "treeItem" || withheld.has(record.key)) continue;
     out.push({ record, props: record.component });
   }
   return out;
@@ -32,7 +37,7 @@ export function collectTreeItemControls(state: UiDocumentState, ids: readonly Ui
   const out: UiNodeRecord[] = [];
   for (const id of ids) {
     const record = state.nodes.get(id);
-    if (!record || record.component.type === "treeItem") continue;
+    if (!record || record.component.type === "treeItem" || withheld.has(record.key)) continue;
     out.push(record);
   }
   return out;

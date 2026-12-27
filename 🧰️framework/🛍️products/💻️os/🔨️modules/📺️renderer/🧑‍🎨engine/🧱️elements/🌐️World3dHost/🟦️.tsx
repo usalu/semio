@@ -19,7 +19,7 @@ import { useWorld3dToolPick } from "./🎯️tool-pick/🪝️use-tool-pick/🟦
 import { localizedLabelTextV1 } from "../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 
 // #region 🔌️Adapters
-import { ContextMenuController, glassClass, IconShotFrame, SelectionMarquee, SharedBorderRow, SharedBorderRowCell, chromePanelSafeAreaStyle, useLabel, windowChromeClearedTopOffset, useWindowChromeInsetVariables } from "@semio-tech/ui-react";
+import { ContextMenuController, glassClass, IconShotFrame, SelectionMarquee, SharedBorderRow, SharedBorderRowCell, sunPositionFromAzimuthElevation, chromePanelSafeAreaStyle, useLabel, windowChromeClearedTopOffset, useWindowChromeInsetVariables } from "@semio-tech/ui-react";
 import { toolRunTraceDataAttributes } from "./⏯️tool-run-trace/🟦️.tsx";
 import { SurfaceEmptyStateOverlayV1, surfaceEmptyStateV1 } from "../🈳️empty-state/🟦️.tsx";
 import { GestureBarV1 } from "../🎛️gesture-bar/🟦️.tsx";
@@ -44,9 +44,11 @@ import { useSurfaceNameV1 } from "../🗣️Interpreter/🏷️surface-name/🟦
 
 // #endregion 🔌️Adapters
 
-import { isTransparentWorldBackground, WORLD3D_FRAME_BOUNDS_MARGIN, world3dCameraDomJson, world3dSunDomJson } from "./🔭️scene-schema/🟦️.ts";
+import { isTransparentWorldBackground, WORLD3D_FRAME_BOUNDS_MARGIN, world3dCameraDomJson, world3dSunDomJson, worldGridShown } from "./🔭️scene-schema/🟦️.ts";
 import { WorldAcceptedFrameDiagnostics, WorldAutoFit, WorldProjectionContentFrame } from "./🎨️mesh-render/🟦️.tsx";
 import { WorldViewFit } from "./🔍️view-fit/🎥️flight.tsx";
+import { parseWorldViewOptions, worldWebglAvailable } from "./🌤️view-environment/🟦️.ts";
+import { WorldCanvasFaultNotice, WorldContextWatch, WorldImageLight, WorldToneMapping } from "./🌤️view-environment/🟦️.tsx";
 import { BrushMeshRegistrar, SourceLayerReporter } from "./🧩️glb-surface/🟦️.tsx";
 import { type SourceLayerList } from "@semio-tech/ui-react";
 import { world3dLeftPressOrbits, resolveWorldContextMenuTarget, world3dContextMenuSurfaceV1, WORLD3D_SUGGESTIONS_LABELS_V1, WORLD3D_SUGGESTIONS_LONG_PRESS_V1, world3dSuggestionsAltHeld, world3dSuggestionsGestureArmed, world3dSuggestionsGestureTarget, world3dSuggestionsKeyChord, world3dSuggestionsGestureConsumesContextMenu, worldInstancePickBlocked, worldSurfaceGuestSelectionDomV1, worldSurfaceSelectionDomV1 } from "./🔗️instance-selection/🟦️.ts";
@@ -71,6 +73,8 @@ import { useUiKeybindingsByControlId } from "@semio-tech/ui-react";
 import { editorBindsKeyV1 } from "./⌨️keyboard/🟦️.ts";
 
 import { WorldToolRunTrace } from "./🛤️tool-run-trace-lane/🟦️.tsx";
+import { WorldRig } from "./🎞️rig/🟦️.tsx";
+import { useWorldPictureRequest } from "./🖼️picture/🟦️.ts";
 
 import { useWorldSceneLanes } from "./🌍️scene-lanes/🟦️.ts";
 import { useWorldFitAndPresence } from "./🧭️fit-and-presence/🟦️.ts";
@@ -239,6 +243,12 @@ export function World3dHost(props: ComponentSceneHostProps) {
     toolPick.cancel();
     holdTouchPress();
   };
+  const viewOptions = useMemo(() => parseWorldViewOptions(environment), [environment]);
+  const [webglAvailable] = useState(worldWebglAvailable);
+  const [contextGeneration, setContextGeneration] = useState(0);
+  const followContext = useCallback((lost: boolean) => {
+    if (!lost) setContextGeneration((generation) => generation + 1);
+  }, []);
   const [qualityStorage] = useState(() => shellScope?.storage ?? createBrowserStoragePort());
   const quality = useWorld3dRenderQualityV1(qualityStorage, cameraNavigating);
   const sceneBounds = useMemo(() => world3dSceneBoundsV1(instances, meshes), [instances, meshes]);
@@ -269,6 +279,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
     },
   });
   const hasScene = Boolean(scene);
+  useWorldPictureRequest(environment, hasScene, instancesGroupRef);
   const outlineJson = scene?.selectionOutlineJson ?? undefined;
   const selectionOutline = useMemo(() => selectionOutlineV1(outlineJson), [outlineJson]);
   const canvasDevice = useWorldCanvasDeviceV1(hasScene);
@@ -434,14 +445,15 @@ export function World3dHost(props: ComponentSceneHostProps) {
       onDrop={onCatalogueDrop}
     >
       <span role="status" aria-live="polite" className="sr-only">{suggestionsAnnouncement}</span>
-      <SelectionOutlineV1 outline={selectionOutline} onSelect={(args) => dispatch("interactionSelect", args)} onLeave={focusViewport} />
+      <SelectionOutlineV1 outline={selectionOutline} onAction={dispatch} onLeave={focusViewport} />
       <span role="status" aria-live="polite" data-slot="tool-pick-refusal" className={toolPick.refusal ? "pointer-events-none absolute inset-x-2 top-2 z-50 bg-background/90 px-2 py-1 text-sm text-foreground" : "sr-only"}>{toolPick.refusal}</span>
       <WorldBatchStatusLine store={batchStatusStore} locale={suggestionsLocale} />
       <WorldGumballReadoutLine store={gumballReadoutStore} locale={suggestionsLocale} />
       <WorldTerrainStatusLine store={terrainStatusStore} locale={shellScope?.i18n.language ?? suggestionsLocale} />
       <WorldTerrainLegend terrainJson={scene?.terrainJson} locale={shellScope?.i18n.language ?? suggestionsLocale} />
       {terrainMeasure ? <WorldTerrainMeasurePanel terrainJson={scene?.terrainJson} store={terrainMeasure} locale={shellScope?.i18n.language ?? suggestionsLocale} /> : null}
-      <ShellFaultBoundary
+      {webglAvailable ? null : <WorldCanvasFaultNotice fault="unavailable" locale={shellScope?.i18n.language ?? suggestionsLocale} />}
+      {webglAvailable ? <ShellFaultBoundary
         boundaryId={canvasBoundary}
         fallbackLabel={shellLabel("ui.common.renderError")}
         retry={retryCanvas}
@@ -563,7 +575,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
             distanceReference={100}
             gridFactor={lod.gridFactor ?? DEFAULT_LOD_GRID_FACTOR}
             gridSnapEnabled={lod.gridSnapEnabled ?? false}
-            showLodGrid={lod.showLodGrid ?? true}
+            showLodGrid={worldGridShown(environment, lod)}
             automaticLod={lod.automaticLod ?? true}
             depthVariableLod={lod.depthVariableLod ?? false}
             manualLod={lod.manualLod ?? DEFAULT_MANUAL_LOD}
@@ -578,7 +590,21 @@ export function World3dHost(props: ComponentSceneHostProps) {
               references={references}
               lod={lod}
             />
-            <World3dLightingV1 rig={lightRig} bounds={sceneCasts ? sceneBounds : null} shadows={shadows} mapSize={quality.profile.shadowMapSize} frozen={quality.moving} />
+            <WorldContextWatch onChange={followContext} />
+            {viewOptions?.toneMapping !== undefined || viewOptions?.exposure !== undefined ? <WorldToneMapping toneMapping={viewOptions.toneMapping} exposure={viewOptions.exposure} /> : null}
+            {viewOptions?.lighting && viewOptions.lighting !== "scene" ? <WorldImageLight lighting={viewOptions.lighting} generation={contextGeneration} /> : null}
+            {viewOptions?.lighting ? (
+              environment?.sun?.enabled === true || viewOptions.lighting === "outdoor" ? (
+                <directionalLight
+                  color={environment?.sun?.color ?? "#ffffff"}
+                  intensity={environment?.sun?.intensity ?? 0.85}
+                  position={sunPositionFromAzimuthElevation(environment?.sun?.azimuth ?? 45, environment?.sun?.elevation ?? 35)}
+                  castShadow={environment?.shadow?.enabled === true}
+                />
+              ) : null
+            ) : (
+              <World3dLightingV1 rig={lightRig} bounds={sceneCasts ? sceneBounds : null} shadows={shadows} mapSize={quality.profile.shadowMapSize} frozen={quality.moving} />
+            )}
             <World3dFrameSampler active={cameraNavigating} onSample={quality.sample} />
             {quality.profile.ambientOcclusion ? <World3dAmbientOcclusion radius={world3dAmbientOcclusionRadiusV1(sceneBounds)} moving={quality.moving} /> : null}
             {fit?.enabled ? (
@@ -661,6 +687,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
             {modellingOptions?.section ? <World3dSectionClip section={modellingOptions.section} groupRef={instancesGroupRef} capHex={sectionCapHex} extent={sectionExtent} /> : null}
             <WorldVortexMarkers
               vortices={previewVortices}
+              interactive={selection.interactive !== false}
               palette={meshStylePalette}
               brushMode={brushMode}
               selectionMode={selectionMode}
@@ -725,12 +752,13 @@ export function World3dHost(props: ComponentSceneHostProps) {
             />
           </WorldLodBridge>
         </WorldOrbitViewSnapGateProvider>
-      </WorldCanvas></ShellFaultBoundary>
+      </WorldCanvas></ShellFaultBoundary> : null}
       {canvasDevice.fault ? (
         <div className="absolute inset-0 z-30 bg-background">
           <GpuUnavailableNotice fault={canvasDevice.fault} boundaryId={canvasBoundary} onRetry={retryCanvas} />
         </div>
       ) : null}
+      <WorldRig drawable={webglAvailable && !canvasDevice.fault} rigJson={scene.rigJson} hostRef={hostRef} groupRef={instancesGroupRef} locale={shellScope?.i18n.language} />
       {marqueeDragActive && marqueeStart && marqueeEnd && world3dMarqueeOverlayShape(method) === "polygon" ? (
         <SelectionMarquee className="z-50" coverage={marqueeCoverage} shape="polygon" points={marqueePath} />
       ) : marqueeDragActive && marqueeStart && marqueeEnd && world3dMarqueeOverlayShape(method) === "rect" ? (

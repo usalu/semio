@@ -33,6 +33,9 @@ impl Faults {
         row
     }
 
+    /// 🫱️ Closes the findings of a path whose local file was kept, all but the one that says it holds work no journal has: that one stays until the file is applied or a confirmation orders the resync.
+    pub fn resolve_path_kept(&mut self, path: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| fault.path.as_deref() != Some(path) || fault.kind == "unpublished-kept"); } }
+
     /// ✅️ A path applied or left the queue: its faults end.
     pub fn resolve_path(&mut self, path: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| fault.path.as_deref() != Some(path)); } }
 

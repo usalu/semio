@@ -1,0 +1,17 @@
+{
+  "kinds": [
+    "stdio.json",
+    "stdio.txt",
+    "stdio.zip",
+    "stdio.gltf",
+    "stdio.obj",
+    "stdio.stl",
+    "stdio.ply"
+  ],
+  "dialects": [
+    "s.stdio.gltf@2.0/*",
+    "s.stdio.obj@3.0/*",
+    "s.stdio.stl@ascii/*",
+    "s.stdio.ply@1.0/*"
+  ]
+}

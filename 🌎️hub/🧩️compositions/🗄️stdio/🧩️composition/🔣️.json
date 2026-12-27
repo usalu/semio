@@ -3,6 +3,7 @@
   "owners": [
     {
       "id": "stdio",
+      "tags": ["stdio"],
       "root": "🔌️plugin/🦀️.rs",
       "enum": "StdioApps",
       "label": {
@@ -30,6 +31,7 @@
     },
     {
       "id": "stdio-text",
+      "tags": ["stdio"],
       "root": "🧩️extensions/🔤️text/🦀️.rs",
       "enum": "StdioTextApps",
       "label": {
@@ -109,34 +111,6 @@
           ]
         },
         {
-          "root": "🗃️apps/📋️csv/✏️editor/🦀️.rs",
-          "enum": "StdioCsvEditorApps",
-          "variants": [
-            "CsvEditor"
-          ]
-        },
-        {
-          "root": "🗃️apps/📋️csv/👁️viewer/🦀️.rs",
-          "enum": "StdioCsvViewerApps",
-          "variants": [
-            "CsvViewer"
-          ]
-        },
-        {
-          "root": "🗃️apps/📑️tsv/✏️editor/🦀️.rs",
-          "enum": "StdioTsvEditorApps",
-          "variants": [
-            "TsvEditor"
-          ]
-        },
-        {
-          "root": "🗃️apps/📑️tsv/👁️viewer/🦀️.rs",
-          "enum": "StdioTsvViewerApps",
-          "variants": [
-            "TsvViewer"
-          ]
-        },
-        {
           "root": "🗃️apps/🌐️html/✏️editor/🦀️.rs",
           "enum": "StdioHtmlEditorApps",
           "variants": [
@@ -155,6 +129,7 @@
     },
     {
       "id": "stdio-pdf",
+      "tags": ["stdio"],
       "root": "🧩️extensions/📘️pdf/🦀️.rs",
       "enum": "StdioPdfApps",
       "label": {
@@ -267,6 +242,7 @@
     },
     {
       "id": "stdio-cad",
+      "tags": ["stdio","3d-artifacts"],
       "root": "🧩️extensions/🛠️cad/🦀️.rs",
       "enum": "StdioCadApps",
       "label": {
@@ -312,6 +288,7 @@
     },
     {
       "id": "stdio-bim",
+      "tags": ["stdio","3d-artifacts"],
       "root": "🧩️extensions/🏠️bim/🦀️.rs",
       "enum": "StdioBimApps",
       "label": {
@@ -326,8 +303,41 @@
       "root": "🧩️extensions/💼️office/🦀️.rs",
       "enum": "StdioOfficeApps",
       "label": {
-        "en": "Stdio Office",
-        "de": "Stdio Büro"
+        "en": "Stdio Spreadsheets",
+        "de": "Stdio-Tabellen"
+      },
+      "main": false,
+      "shards": [],
+      "appLibraries": [
+        { "root": "🗃️apps/📋️csv/✏️editor/🦀️.rs", "enum": "StdioCsvEditorApps", "variants": ["CsvEditor"] },
+        { "root": "🗃️apps/📋️csv/👁️viewer/🦀️.rs", "enum": "StdioCsvViewerApps", "variants": ["CsvViewer"] },
+        { "root": "🗃️apps/📑️tsv/✏️editor/🦀️.rs", "enum": "StdioTsvEditorApps", "variants": ["TsvEditor"] },
+        { "root": "🗃️apps/📑️tsv/👁️viewer/🦀️.rs", "enum": "StdioTsvViewerApps", "variants": ["TsvViewer"] },
+        {
+          "root": "🗃️apps/📊️xlsx/🦀️.rs",
+          "enum": "StdioXlsxApps",
+          "variants": [
+            "XlsxEditor",
+            "XlsxViewer",
+            "XlsxStrictEditor",
+            "XlsxStrictViewer",
+            "XlsxTransitionalEditor",
+            "XlsxTransitionalViewer"
+          ]
+        }
+      ],
+      "tags": [
+        "stdio",
+        "spreadsheets"
+      ]
+    },
+    {
+      "id": "stdio-documents",
+      "root": "🧩️extensions/📄️documents/🦀️.rs",
+      "enum": "StdioDocumentsApps",
+      "label": {
+        "en": "Stdio Documents",
+        "de": "Stdio-Dokumente"
       },
       "main": false,
       "shards": [],
@@ -357,18 +367,6 @@
           ]
         },
         {
-          "root": "🗃️apps/📊️xlsx/🦀️.rs",
-          "enum": "StdioXlsxApps",
-          "variants": [
-            "XlsxEditor",
-            "XlsxViewer",
-            "XlsxStrictEditor",
-            "XlsxStrictViewer",
-            "XlsxTransitionalEditor",
-            "XlsxTransitionalViewer"
-          ]
-        },
-        {
           "root": "🗃️apps/📰️idml/🦀️.rs",
           "enum": "StdioIdmlApps",
           "variants": [
@@ -376,10 +374,29 @@
             "IdmlViewer"
           ]
         }
+      ],
+      "tags": [
+        "stdio"
       ]
     },
     {
+      "id": "stdio-video",
+      "tags": [
+        "stdio",
+        "video"
+      ],
+      "root": "🧩️extensions/🎬️video/🦀️.rs",
+      "enum": "StdioVideoApps",
+      "label": {
+        "en": "Stdio Video",
+        "de": "Stdio Video"
+      },
+      "main": false,
+      "shards": []
+    },
+    {
       "id": "stdio-semio",
+      "tags": ["stdio","semio-artifacts"],
       "root": "🧩️extensions/🧿️semio/🦀️.rs",
       "enum": "StdioSemioApps",
       "label": {
@@ -545,17 +562,19 @@
     },
     {
       "id": "stdio-media",
+      "tags": ["stdio"],
       "root": "🧩️extensions/🎵️media/🦀️.rs",
       "enum": "StdioMediaApps",
       "label": {
-        "en": "Stdio Media",
-        "de": "Stdio Medien"
+        "en": "Stdio Audio",
+        "de": "Stdio-Audio"
       },
       "main": false,
       "shards": []
     },
     {
       "id": "stdio-mesh",
+      "tags": ["stdio","3d-artifacts"],
       "root": "🧩️extensions/🔺️mesh/🦀️.rs",
       "enum": "StdioMeshApps",
       "label": {
@@ -567,6 +586,7 @@
     },
     {
       "id": "stdio-image",
+      "tags": ["stdio"],
       "root": "🧩️extensions/🖼️image/🦀️.rs",
       "enum": "StdioImageApps",
       "label": {
@@ -638,6 +658,7 @@
     },
     {
       "id": "stdio-binary",
+      "tags": ["stdio"],
       "root": "🧩️extensions/🔢️binary/🦀️.rs",
       "enum": "StdioBinaryApps",
       "label": {

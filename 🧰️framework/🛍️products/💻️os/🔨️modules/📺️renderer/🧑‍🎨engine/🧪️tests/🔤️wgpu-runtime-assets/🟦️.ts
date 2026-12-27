@@ -117,7 +117,7 @@ describe("runtime asset delivery to the wgpu renderer", () => {
 
   it("is served by every host that serves the wgpu renderer module", () => {
     expect(runtimeAssetDeliveries()).toEqual(RUNTIME_ASSET_CHANNELS.map(({ route, directory }) => ({ kind: "static-dir", route, root: directory })));
-    const devBuilder = readFileSync(join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts"), "utf8");
+    const devBuilder = readFileSync(join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📦️release.ts"), "utf8");
     expect(devBuilder).toContain("...runtimeAssetDeliveries(),");
     const scope = readFileSync(join(repoRoot, ".storybook/📖️stories/🧭️coordination/🟦️.ts"), "utf8");
     expect(scope).toContain("      ...runtimeAssetDeliveries(),\n      { kind: \"static-dir\", route: \"/renderer-modules\"");

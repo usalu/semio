@@ -36,6 +36,9 @@ export const generatedCargoComponentTargetV1=Object.freeze({
 /** 🧩️ Model-only component target with its own store receipt. */
 export const generatedCargoComponentModelTargetV1=Object.freeze({name:table.componentModelTarget.name,output:storeReceiptOutputV1(table.componentModelTarget.name)});
 
+/** ✍️ Names the uncached release descriptor authoring target for one component. */
+export const generatedCargoComponentDescribeTargetV1=Object.freeze({...table.componentDescribeTarget});
+
 /** 🏷️ Whether Cargo declares its package as a plugin or extension component. */
 export function hasGeneratedCargoComponentV1(manifest){
  const metadata=manifest?.package?.metadata;

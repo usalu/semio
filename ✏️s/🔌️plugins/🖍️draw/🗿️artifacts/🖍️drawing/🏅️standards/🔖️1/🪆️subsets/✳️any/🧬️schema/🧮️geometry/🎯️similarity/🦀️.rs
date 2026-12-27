@@ -1,4 +1,4 @@
-//! 🎯️ "Select same": which layers share a paint, a stroke weight or a type with the selected ones; twin of `🟦️.ts`.
+//! 🎯️ "Select same": which layers share a paint, a stroke weight, an opacity, a font or a type with the selected ones; twin of `🟦️.ts`.
 
 /// 🎚️ Half of one 8-bit step: colours that show the same count as the same.
 pub const SIMILARITY_TOLERANCE: f64 = 1.0 / 510.0;
@@ -16,6 +16,8 @@ pub struct Item {
     pub kind: String,
     pub fill: Option<Paint>,
     pub stroke: Option<([f64; 4], f64)>,
+    pub opacity: f64,
+    pub font: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,6 +27,8 @@ pub enum Criterion {
     StrokeWidth,
     Kind,
     Appearance,
+    Opacity,
+    Font,
 }
 
 fn near(a: f64, b: f64, tolerance: f64) -> bool {
@@ -63,6 +67,8 @@ fn matches(a: &Item, b: &Item, criterion: Criterion, tolerance: f64) -> bool {
         Criterion::Stroke => colour,
         Criterion::StrokeWidth => weight,
         Criterion::Appearance => colour && weight && same_paint(a.fill.as_ref(), b.fill.as_ref(), tolerance),
+        Criterion::Opacity => near(a.opacity, b.opacity, tolerance),
+        Criterion::Font => a.font.is_some() && a.font == b.font,
     }
 }
 

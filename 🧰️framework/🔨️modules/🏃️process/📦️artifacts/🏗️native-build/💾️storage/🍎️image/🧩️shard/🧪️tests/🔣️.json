@@ -233,20 +233,7 @@
       ],
       "path": "u/l/pec11e9",
       "hostFreeBytes": 5368709120,
-      "decision": {
-        "id": "pec11e9",
-        "key": "pec11e9",
-        "kind": "refused",
-        "reason": "host-free",
-        "root": 0,
-        "hostFree": {
-          "hostFreeBytes": 5368709120,
-          "reserveBytes": 34359738368,
-          "requiredBytes": 10737418240,
-          "desiredBytes": 10737418240,
-          "fittedBytes": 0
-        }
-      }
+      "decision": {"hostFree": {"desiredBytes": 10737418240, "fittedBytes": 0, "hostFreeBytes": 5368709120, "requiredBytes": 10737418240, "reserveBytes": 68719476736}, "id": "pec11e9", "key": "pec11e9", "kind": "refused", "reason": "host-free", "root": 0}
     },
     {
       "platform": "darwin",
@@ -478,13 +465,7 @@
       "hostFreeBytes": 10737418240,
       "budgetBytes": 214748364800,
       "live": [],
-      "decision": {
-        "id": "pnew1",
-        "key": "pnew1",
-        "kind": "refused",
-        "reason": "host-free",
-        "root": 0
-      }
+      "decision": {"hostFree": {"desiredBytes": 10737418240, "fittedBytes": 0, "hostFreeBytes": 10737418240, "requiredBytes": 10737418240, "reserveBytes": 68719476736}, "id": "pnew1", "key": "pnew1", "kind": "refused", "reason": "host-free", "root": 0}
     },
     {
       "name": "an existing image of the key is reused whatever the budget says",

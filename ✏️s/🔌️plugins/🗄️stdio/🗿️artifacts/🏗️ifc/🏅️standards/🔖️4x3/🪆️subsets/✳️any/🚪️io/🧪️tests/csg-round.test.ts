@@ -1,3 +1,4 @@
+import { pinnedTextHash } from './pinned-text-hash.ts';
 /** 🛢️ Declared circular CSG roots remain editable through canonical diffs and actual STEP/GLB exchange. */
 import{expect,test}from'bun:test';
 import{readFile}from'node:fs/promises';
@@ -35,7 +36,7 @@ const glb=async(source:Parameters<typeof ifc4x3ToGltf>[0])=>{const result=await 
 
 test('circular CSG neutral declarations and supplemental sources are closed and pinned',async()=>{
  for(const[data,definition,count]of[[cases,schema,20],[supplemental,supplementalSchema,18]]as const){const validate=new Ajv({strict:true}).compile(definition);expect(validate(data)).toBe(true);expect(validate({...data,allCsg:true})).toBe(false);expect(data.cases).toHaveLength(count);}
- for(const[name,hash]of[['csg-round-cases.json','d56ae3ca50e01a8189c80316c09bd32926e809fdfa9ef5e1292dd7d50fbf3f3b'],['csg-round.schema.json','0f536379e488052fb77078db557addd07743b5ff60d140dd63285d9f7e9f2729'],['csg-round-supplemental-cases.json','b8d05f32a2d1c23b2975040e46d1f47b1107054e2ee067236218f447e2c8903f'],['csg-round-supplemental.schema.json','5abe16a7f384c6e3d6ffa71448c789f6aab9b4792973cdfbe9c73bbbb76d6869']])expect(createHash('sha256').update(await readFile(new URL(name!,import.meta.url))).digest('hex')).toBe(hash!);
+ for(const[name,hash]of[['csg-round-cases.json','d56ae3ca50e01a8189c80316c09bd32926e809fdfa9ef5e1292dd7d50fbf3f3b'],['csg-round.schema.json','0f536379e488052fb77078db557addd07743b5ff60d140dd63285d9f7e9f2729'],['csg-round-supplemental-cases.json','b8d05f32a2d1c23b2975040e46d1f47b1107054e2ee067236218f447e2c8903f'],['csg-round-supplemental.schema.json','5abe16a7f384c6e3d6ffa71448c789f6aab9b4792973cdfbe9c73bbbb76d6869']])expect(await pinnedTextHash(new URL(name!,import.meta.url))).toBe(hash!);
 });
 for(const row of cases.cases)test('actual circular CSG '+row.id,async()=>{
  const fixture=ifcRoundFixture(row),before=structuredClone(fixture.snapshot),control={batchSize:4096,curveSampling:row.source.policy},result=await extractIfc4x3Triangles(fixture.snapshot,control);expect(fixture.snapshot).toEqual(before);

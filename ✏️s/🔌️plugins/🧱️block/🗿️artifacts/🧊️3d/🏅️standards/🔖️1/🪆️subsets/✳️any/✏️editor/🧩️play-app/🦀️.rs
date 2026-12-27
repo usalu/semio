@@ -166,8 +166,12 @@ impl ArtifactEditor for Block3dPlayApp {
             "edit" => Ok(Block3dCommand::Edit(edit::Edit { text: str_field("text").unwrap_or_default() })),
             "setActiveRepresentation" => Ok(Block3dCommand::SetActiveRepresentation(set_active_representation::SetActiveRepresentation { representation_id: str_field("representationId").or_else(|| str_field("representation_id")) })),
             "setWindowRepresentations" => {
-                let rep = str_field("value").or_else(|| str_field("representationId"));
-                let representation_ids = rep.filter(|id| !id.is_empty()).map(|id| vec![id]).unwrap_or_default();
+                let value = str_field("value").unwrap_or_else(|| "custom".into());
+                let representation_ids = match value.as_str() {
+                    "all" => Some(Vec::new()),
+                    "custom" => None,
+                    value => Some(vec![value.strip_prefix("representation:").ok_or_else(|| Fault::from("block3d-representation-control-value-invalid"))?.to_string()]),
+                };
                 Ok(Block3dCommand::SetWindowRepresentations(set_window_representations::SetWindowRepresentations { window_id: window_id_from_args(args), representation_ids }))
             }
             "toggleWindowRepresentation" => Ok(Block3dCommand::ToggleWindowRepresentation(toggle_window_representation::ToggleWindowRepresentation {

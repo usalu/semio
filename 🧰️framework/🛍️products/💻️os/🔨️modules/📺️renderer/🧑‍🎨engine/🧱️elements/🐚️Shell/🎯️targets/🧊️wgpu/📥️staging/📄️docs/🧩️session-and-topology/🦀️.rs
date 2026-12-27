@@ -118,6 +118,10 @@ impl DocumentState {
                 program.destroy_app(session.instance_id);
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            plugins_state.retained_plugin_groups = plugins.iter().filter(|entry| plugins_state.plugin_modules_root.as_deref().is_some_and(|root| entry.wasm_artifact_path().and_then(|path| path.parent()).and_then(|dir| dir.parent()) == Some(root))).map(|entry| (entry.plugin_id.clone(), semio_renderer_wgpu_shell_plugins::PluginGroupMetadata::from_manifest(&entry.manifest))).collect();
+        }
         plugins_state.plugins = plugins;
     }
 

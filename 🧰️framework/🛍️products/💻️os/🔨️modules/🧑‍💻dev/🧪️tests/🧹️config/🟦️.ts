@@ -53,6 +53,10 @@ describe("semioPlaygroundReactRefreshCoherenceVitePlugin", () => {
     expect(injectPreamble("<!doctype html><html></html>", { server: { config: { server: { hmr: false }, base: "/" } } })).toBeUndefined();
   });
 
+  it("injects nothing into a build, which serves no refresh runtime", () => {
+    expect(injectPreamble("<!doctype html><html></html>", {})).toBeUndefined();
+  });
+
   it("disables OXC / esbuild JSX refresh when HMR is disabled", () => {
     expect(plugin.config({ server: { hmr: false } }, { command: "serve" })).toEqual({
       esbuild: { jsxDev: false },

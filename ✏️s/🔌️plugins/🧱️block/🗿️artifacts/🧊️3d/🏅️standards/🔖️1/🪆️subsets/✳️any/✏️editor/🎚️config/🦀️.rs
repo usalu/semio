@@ -127,8 +127,8 @@ impl store::ConfigRecord for Block3dConfig {}
 semio_s_plugin_block::block_optional!(test; /// 🎥 The optional camera set to a value or cleared.
     Block3dOptionalCamera(BlockCamera3d));
 semio_s_plugin_block::block_patch!(test; /// 🪟 Field patch over one window view (its window id is the row identity).
-    Block3dWindowViewPatch for Block3dWindowView { plain { representation_ids: Vec<String>, arrangement: String, spacing: f64 } optional { } });
-semio_framework_value::artifact_retire_struct!(Block3dWindowViewPatch { representation_ids, arrangement, spacing });
+    Block3dWindowViewPatch for Block3dWindowView { plain { hidden_representation_ids: Vec<String>, arrangement: String, spacing: f64 } optional { } });
+semio_framework_value::artifact_retire_struct!(Block3dWindowViewPatch { hidden_representation_ids, arrangement, spacing });
 protocol::list_delta! {
     #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
     #[cfg_attr(test, serde(rename_all = "camelCase"))]
@@ -268,8 +268,8 @@ pub enum Block3dConfigMutation {
     SetActiveRepresentation { representation_id: Option<String> },
     #[dsl(key = "wanted-tags")]
     SetWantedTags { tags: Vec<String> },
-    #[dsl(key = "window-representations")]
-    SetWindowRepresentations { window_id: String, representation_ids: Vec<String> },
+    #[dsl(key = "window-hidden-representations")]
+    SetWindowHiddenRepresentations { window_id: String, hidden_representation_ids: Vec<String> },
     #[dsl(key = "toggle-window-representation")]
     ToggleWindowRepresentation { window_id: String, representation_id: String, visible: bool },
     #[dsl(key = "window-arrangement")]
@@ -387,11 +387,11 @@ impl Mutation<Block3dConfig> for Block3dConfigMutation {
         },
         protocol::MutationLeafDescriptor {
             schema_version: 1,
-            owner: "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🪟set-window-representations",
-            semantic_kind: "set-window-representations",
-            display_name: "Set Window Representations",
+            owner: "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🪟set-window-hidden-representations",
+            semantic_kind: "set-window-hidden-representations",
+            display_name: "Set Window Hidden Representations",
             emoji: "🪟",
-            aggregate_variant: "SetWindowRepresentations",
+            aggregate_variant: "SetWindowHiddenRepresentations",
             payload_schema: "🧬️schema/🔣️.json",
             text_opcode: None,
             binary_tag: None,
@@ -535,7 +535,7 @@ impl Mutation<Block3dConfig> for Block3dConfigMutation {
         match self {
             Block3dConfigMutation::SetActiveRepresentation { .. } => &Self::DESCRIPTORS[0],
             Block3dConfigMutation::SetWantedTags { .. } => &Self::DESCRIPTORS[1],
-            Block3dConfigMutation::SetWindowRepresentations { .. } => &Self::DESCRIPTORS[2],
+            Block3dConfigMutation::SetWindowHiddenRepresentations { .. } => &Self::DESCRIPTORS[2],
             Block3dConfigMutation::ToggleWindowRepresentation { .. } => &Self::DESCRIPTORS[3],
             Block3dConfigMutation::SetWindowArrangement { .. } => &Self::DESCRIPTORS[4],
             Block3dConfigMutation::SetWindowSpacing { .. } => &Self::DESCRIPTORS[5],
@@ -558,19 +558,19 @@ impl protocol::ColdMutation<Block3dConfig> for Block3dConfigMutation {
             Block3dConfigMutation::SetActiveRepresentation { representation_id } => outcome(Block3dConfigDiff { active_representation_id: Some(BlockOptionalText { value: representation_id.clone() }), ..Default::default() }),
             Block3dConfigMutation::SetWantedTags { tags } if *tags == base.wanted_tags => unchanged(),
             Block3dConfigMutation::SetWantedTags { tags } => outcome(Block3dConfigDiff { wanted_tags: Some(tags.clone()), ..Default::default() }),
-            Block3dConfigMutation::SetWindowRepresentations { window_id, representation_ids } if block3d_window_view(base, window_id).representation_ids == *representation_ids => unchanged(),
-            Block3dConfigMutation::SetWindowRepresentations { window_id, representation_ids } => outcome(window_edit(base, window_id, Block3dWindowViewPatch { representation_ids: Some(representation_ids.clone()), ..Default::default() })),
+            Block3dConfigMutation::SetWindowHiddenRepresentations { window_id, hidden_representation_ids } if block3d_window_view(base, window_id).hidden_representation_ids == *hidden_representation_ids => unchanged(),
+            Block3dConfigMutation::SetWindowHiddenRepresentations { window_id, hidden_representation_ids } => outcome(window_edit(base, window_id, Block3dWindowViewPatch { hidden_representation_ids: Some(hidden_representation_ids.clone()), ..Default::default() })),
             Block3dConfigMutation::ToggleWindowRepresentation { window_id, representation_id, visible } => {
-                let current = block3d_window_view(base, window_id).representation_ids;
+                let current = block3d_window_view(base, window_id).hidden_representation_ids;
                 let toggled: Vec<String> = match *visible {
-                    true if current.contains(representation_id) => current.clone(),
-                    true => current.iter().cloned().chain([representation_id.clone()]).collect(),
-                    false => current.iter().filter(|id| *id != representation_id).cloned().collect(),
+                    false if current.contains(representation_id) => current.clone(),
+                    false => current.iter().cloned().chain([representation_id.clone()]).collect(),
+                    true => current.iter().filter(|id| *id != representation_id).cloned().collect(),
                 };
                 if toggled == current {
                     return unchanged();
                 }
-                outcome(window_edit(base, window_id, Block3dWindowViewPatch { representation_ids: Some(toggled), ..Default::default() }))
+                outcome(window_edit(base, window_id, Block3dWindowViewPatch { hidden_representation_ids: Some(toggled), ..Default::default() }))
             }
             Block3dConfigMutation::SetWindowArrangement { window_id, arrangement } if block3d_window_view(base, window_id).arrangement == *arrangement => unchanged(),
             Block3dConfigMutation::SetWindowArrangement { window_id, arrangement } => outcome(window_edit(base, window_id, Block3dWindowViewPatch { arrangement: Some(arrangement.clone()), ..Default::default() })),
@@ -592,7 +592,7 @@ impl protocol::ColdMutation<Block3dConfig> for Block3dConfigMutation {
         Ok(vec![match self {
             Block3dConfigMutation::SetActiveRepresentation { .. } => Block3dConfigMutation::SetActiveRepresentation { representation_id: base.active_representation_id.clone() },
             Block3dConfigMutation::SetWantedTags { .. } => Block3dConfigMutation::SetWantedTags { tags: base.wanted_tags.clone() },
-            Block3dConfigMutation::SetWindowRepresentations { window_id, .. } | Block3dConfigMutation::ToggleWindowRepresentation { window_id, .. } => Block3dConfigMutation::SetWindowRepresentations { window_id: window_id.clone(), representation_ids: block3d_window_view(base, window_id).representation_ids },
+            Block3dConfigMutation::SetWindowHiddenRepresentations { window_id, .. } | Block3dConfigMutation::ToggleWindowRepresentation { window_id, .. } => Block3dConfigMutation::SetWindowHiddenRepresentations { window_id: window_id.clone(), hidden_representation_ids: block3d_window_view(base, window_id).hidden_representation_ids },
             Block3dConfigMutation::SetWindowArrangement { window_id, .. } => Block3dConfigMutation::SetWindowArrangement { window_id: window_id.clone(), arrangement: block3d_window_view(base, window_id).arrangement },
             Block3dConfigMutation::SetWindowSpacing { window_id, .. } => Block3dConfigMutation::SetWindowSpacing { window_id: window_id.clone(), spacing: block3d_window_view(base, window_id).spacing },
             Block3dConfigMutation::SetBrushVortexKind { .. } => Block3dConfigMutation::SetBrushVortexKind { vortex_kind_id: base.brush_vortex_kind_id.clone() },

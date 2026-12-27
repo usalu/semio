@@ -8,9 +8,10 @@ import {RetainedWorkRetirement,type RetainedWorkDemand,type RetainedWorkLedger,t
 import {RetainedWorkProducerRuntime,type RetainedWorkProducerStep} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/📈️producer/🟦️.ts";
 import {DrawingSceneWorkController,driveDrawingSceneWork} from "../🎟️work/🟦️.ts";
 import type {PixelImage} from "@semio-tech/framework/pixels/editing";
+import type {ScenePicture} from "../🖼️picture/🟦️.ts";
 import type {CompositeBlend,CompositeAffine,CompositeEffect} from "@semio-tech/framework/pixels/compositing";
 export type RasterSceneGroup={readonly id:string;readonly opacity:number;readonly blendMode:CompositeBlend;readonly effect?:CompositeEffect};
-export type RasterSceneAsset={readonly id:string;readonly image:PixelImage};
+export type RasterSceneAsset={readonly id:string;readonly image:PixelImage;readonly picture?:ScenePicture};
 /** ✂️ The whole source pixels a crop rectangle selects, at least one in each direction and inside the picture. */
 export function cropWindow(crop:readonly number[],width:number,height:number):[number,number,number,number]{
  const axis=(start:number,length:number,size:number):[number,number]=>{const low=Math.min(size-1,Math.max(0,Math.round(start))),high=Math.min(size,Math.max(low+1,Math.round(start+length)));return[low,high-low];};
@@ -46,7 +47,7 @@ export class RasterSceneJob {
  private readonly width:number;private readonly height:number;private readonly origin:readonly[number,number];private readonly tolerance:number;private readonly maxPixels:number;private readonly totalNodes:number;
  private readonly maxSourceBytes:number;private readonly totalAssets:number;
  private assetSource:readonly RasterSceneAsset[];private assetAt=0;private assetChar=0;private assetCurrent:RasterSceneAsset|null=null;private assets=0;private sourceBytes=0;private admittedImages=0;
- private catalog=new Map<string,RasterSceneAsset>();private admitted=new Map<string,PixelImage>();
+ private extents=new Map<string,ScenePicture>();private catalog=new Map<string,RasterSceneAsset>();private admitted=new Map<string,PixelImage>();
  private source:readonly RasterSceneNode[];private at=0;private groupAt=0;private nodes=0;private pixels=0;private work=0;private entries=0;private phase="assets";private current:RasterSceneNode|null=null;
  private stack:Scope[]=[];private root:CompositeLayer[]=[];private closed=new Set<string>();private ids=new Set<string>();private images:Record<string,PixelImage>=Object.create(null);
  private segment=0;private from:[number,number]=[0,0];private start:[number,number]=[0,0];private contour=false;private bounds:[number,number,number,number]=[Infinity,Infinity,-Infinity,-Infinity];
@@ -105,7 +106,7 @@ export class RasterSceneJob {
   const{width,height,pixels}=image!;return{width,height,samples:{get:(at:number)=>pixels.subarray(at*4,at*4+4)}};
  }
  private skip():void{this.current=null;this.nodes++;this.phase="nodes";}
- private assetStep():void{const asset=this.assetSource[this.assetAt++];if(!asset){this.assetSource=[];this.phase="nodes";return;}if(!validId(asset.id)||this.catalog.has(asset.id))fail("Invalid scene asset catalog");validateImage(asset.image);if(asset.image.pixels.length>this.maxSourceBytes-this.sourceBytes)fail("Scene aggregate sample byte budget exceeded");this.sourceBytes+=asset.image.pixels.length;this.catalog.set(asset.id,asset);this.assets++;}
+ private assetStep():void{const asset=this.assetSource[this.assetAt++];if(!asset){this.assetSource=[];this.phase="nodes";return;}if(!validId(asset.id)||this.catalog.has(asset.id))fail("Invalid scene asset catalog");validateImage(asset.image);if(asset.image.pixels.length>this.maxSourceBytes-this.sourceBytes)fail("Scene aggregate sample byte budget exceeded");this.sourceBytes+=asset.image.pixels.length;this.catalog.set(asset.id,asset);if(asset.picture)this.extents.set(asset.id,asset.picture);this.assets++;}
  private imageCrop(width:number,height:number):[number,number,number,number]|null{
   const m=this.current!.transform;if(!this.active()||m[0]*m[3]-m[1]*m[2]===0)return null;
   const points=[[0,0],[width,0],[width,height],[0,height]].map(p=>this.map(p as [number,number]));
@@ -114,7 +115,7 @@ export class RasterSceneJob {
   return right<=left||bottom<=top?null:[left,top,right,bottom];
  }
  private assetImage(c:Extract<RasterSceneContent,{kind:"image"}>,image:PixelImage):void{
-  const source=image;if(c.crop)image=croppedImage(source,c.crop);const n=this.current!,m=n.transform,sx=c.width/image.width,sy=c.height/image.height;
+  const source=image;if(c.crop){const extent=this.extents.get(c.asset),kx=extent?source.width/extent.width:1,ky=extent?source.height/extent.height:1;image=croppedImage(source,[c.crop[0]*kx,c.crop[1]*ky,c.crop[2]*kx,c.crop[3]*ky]);}const n=this.current!,m=n.transform,sx=c.width/image.width,sy=c.height/image.height;
   this.current={...n,transform:[m[0]*sx,m[1]*sx,m[2]*sy,m[3]*sy,m[4],m[5]]};this.image(image,true);
  }
  private prepareImage(c:Extract<RasterSceneContent,{kind:"image"}>):void{

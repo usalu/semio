@@ -9,6 +9,7 @@ fn populated_mesh() -> MeshData {
     mesh.vertex_ids = vec![1];
     mesh.edge_positions = vec![0.0, 1.0, 2.0];
     mesh.edge_ids = vec![3];
+    mesh.edge_vertex_ids = vec![4];
     mesh.edge_uvs = vec![0.75];
     mesh.edge_is_seam = vec![1, 0];
     mesh.paint_texture_base64 = Some("abc".to_string());
@@ -47,7 +48,7 @@ fn fully_populated_mesh_round_trips() {
 fn index_and_count_fields_encode_as_uint_never_float() {
     let mesh = populated_mesh();
     let DslValue::Object(object) = mesh.to_value() else { panic!("expected an object") };
-    for key in ["indices", "faceIds", "vertexIds", "edgeIds", "edgeIsSeam"] {
+    for key in ["indices", "faceIds", "vertexIds", "edgeIds", "edgeVertexIds", "edgeIsSeam"] {
         let (_, value) = object.iter().find(|(k, _)| k == key).unwrap_or_else(|| panic!("missing {key}"));
         let DslValue::Array(items) = value else { panic!("{key} is not an array") };
         assert!(!items.is_empty(), "{key} fixture must be non-empty to exercise this");

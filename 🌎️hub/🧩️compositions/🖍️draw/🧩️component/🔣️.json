@@ -1175,6 +1175,50 @@
             }
           },
           {
+            "id": "newDrawingAnswer",
+            "label": {
+              "native": {
+                "en": "New Drawing Answer",
+                "de": "Antwort zur neuen Zeichnung"
+              },
+              "reuse": {
+                "en": "New Drawing Answer",
+                "de": "Antwort zur neuen Zeichnung"
+              }
+            },
+            "kind": "mutation",
+            "iconId": "sparkles",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
             "id": "editText",
             "label": {
               "native": {
@@ -4425,6 +4469,13 @@
             }
           },
           {
+            "keys": "mod+alt+n",
+            "action": {
+              "controllerId": "s.draw.drawing@1/*#editor",
+              "action": "newDrawing"
+            }
+          },
+          {
             "keys": "escape",
             "action": {
               "controllerId": "s.draw.drawing@1/*#editor",
@@ -5621,21 +5672,144 @@
             }
           },
           {
-            "id": "importSvg",
+            "id": "importDocument",
             "label": {
               "native": {
-                "en": "Import SVG",
-                "de": "SVG importieren"
+                "en": "Import Drawing File",
+                "de": "Zeichnungsdatei importieren"
               },
               "reuse": {
-                "en": "Import SVG",
-                "de": "SVG importieren"
+                "en": "Import Drawing File",
+                "de": "Zeichnungsdatei importieren"
               }
             },
             "category": "transfer",
             "iconId": "folder-open",
             "kind": "mutation",
-            "args": [],
+            "args": [
+              {
+                "id": "fileDrop",
+                "label": {
+                  "native": {
+                    "en": "Dropped file type",
+                    "de": "Typ der abgelegten Datei"
+                  },
+                  "reuse": {
+                    "en": "Dropped file type",
+                    "de": "Typ der abgelegten Datei"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": ".svg",
+                      "label": {
+                        "native": {
+                          "en": ".svg",
+                          "de": ".svg"
+                        },
+                        "reuse": {
+                          "en": ".svg",
+                          "de": ".svg"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".dxf",
+                      "label": {
+                        "native": {
+                          "en": ".dxf",
+                          "de": ".dxf"
+                        },
+                        "reuse": {
+                          "en": ".dxf",
+                          "de": ".dxf"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".dwg",
+                      "label": {
+                        "native": {
+                          "en": ".dwg",
+                          "de": ".dwg"
+                        },
+                        "reuse": {
+                          "en": ".dwg",
+                          "de": ".dwg"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".pdf",
+                      "label": {
+                        "native": {
+                          "en": ".pdf",
+                          "de": ".pdf"
+                        },
+                        "reuse": {
+                          "en": ".pdf",
+                          "de": ".pdf"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".txt",
+                      "label": {
+                        "native": {
+                          "en": ".txt",
+                          "de": ".txt"
+                        },
+                        "reuse": {
+                          "en": ".txt",
+                          "de": ".txt"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".json",
+                      "label": {
+                        "native": {
+                          "en": ".json",
+                          "de": ".json"
+                        },
+                        "reuse": {
+                          "en": ".json",
+                          "de": ".json"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false
+              },
+              {
+                "id": "fileDropBytes",
+                "label": {
+                  "native": {
+                    "en": "Dropped file byte limit",
+                    "de": "Größengrenze abgelegter Dateien"
+                  },
+                  "reuse": {
+                    "en": "Dropped file byte limit",
+                    "de": "Größengrenze abgelegter Dateien"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "max": 16777216.0,
+                  "integer": true
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false
+              }
+            ],
             "keybindings": [],
             "inPalette": true,
             "semantics": {
@@ -5666,18 +5840,19 @@
               },
               "description": {
                 "native": {
-                  "en": "Replaces the drawing with the contents of an SVG file chosen from disk, keeping paths, shapes, text, gradients and styles editable.",
-                  "de": "Ersetzt die Zeichnung durch den Inhalt einer von der Festplatte gewählten SVG-Datei und behält Pfade, Formen, Text, Verläufe und Stile bearbeitbar."
+                  "en": "Replaces the drawing with the contents of an SVG, DXF, DWG, PDF, text or drawing JSON file chosen from disk or dropped on the window; paths, curves, text, layers, colours and line widths stay editable.",
+                  "de": "Ersetzt die Zeichnung durch den Inhalt einer von der Festplatte gewählten oder auf das Fenster gezogenen SVG-, DXF-, DWG-, PDF-, Text- oder Zeichnungs-JSON-Datei; Pfade, Kurven, Text, Ebenen, Farben und Linienstärken bleiben bearbeitbar."
                 },
                 "reuse": {
-                  "en": "Replaces the drawing with the contents of an SVG file chosen from disk, keeping paths, shapes, text, gradients and styles editable.",
-                  "de": "Ersetzt die Zeichnung durch den Inhalt einer von der Festplatte gewählten SVG-Datei und behält Pfade, Formen, Text, Verläufe und Stile bearbeitbar."
+                  "en": "Replaces the drawing with the contents of an SVG, DXF, DWG, PDF, text or drawing JSON file chosen from disk or dropped on the window; paths, curves, text, layers, colours and line widths stay editable.",
+                  "de": "Ersetzt die Zeichnung durch den Inhalt einer von der Festplatte gewählten oder auf das Fenster gezogenen SVG-, DXF-, DWG-, PDF-, Text- oder Zeichnungs-JSON-Datei; Pfade, Kurven, Text, Ebenen, Farben und Linienstärken bleiben bearbeitbar."
                 }
               },
               "useWhen": [
-                "import an svg",
-                "open an svg file",
-                "load an svg drawing"
+                "import a drawing file",
+                "open an svg, dxf, dwg or pdf file",
+                "import a cad drawing",
+                "load a drawing from disk"
               ]
             }
           },
@@ -8137,41 +8312,15 @@
                   "kind": "string",
                   "options": [
                     {
-                      "value": "png",
+                      "value": "dwg",
                       "label": {
                         "native": {
-                          "en": "PNG",
-                          "de": "PNG"
+                          "en": "DWG",
+                          "de": "DWG"
                         },
                         "reuse": {
-                          "en": "PNG",
-                          "de": "PNG"
-                        }
-                      }
-                    },
-                    {
-                      "value": "pdf",
-                      "label": {
-                        "native": {
-                          "en": "PDF",
-                          "de": "PDF"
-                        },
-                        "reuse": {
-                          "en": "PDF",
-                          "de": "PDF"
-                        }
-                      }
-                    },
-                    {
-                      "value": "svg",
-                      "label": {
-                        "native": {
-                          "en": "SVG",
-                          "de": "SVG"
-                        },
-                        "reuse": {
-                          "en": "SVG",
-                          "de": "SVG"
+                          "en": "DWG",
+                          "de": "DWG"
                         }
                       }
                     },
@@ -8189,15 +8338,54 @@
                       }
                     },
                     {
-                      "value": "dwg",
+                      "value": "json",
                       "label": {
                         "native": {
-                          "en": "DWG",
-                          "de": "DWG"
+                          "en": "JSON",
+                          "de": "JSON"
                         },
                         "reuse": {
-                          "en": "DWG",
-                          "de": "DWG"
+                          "en": "JSON",
+                          "de": "JSON"
+                        }
+                      }
+                    },
+                    {
+                      "value": "pdf",
+                      "label": {
+                        "native": {
+                          "en": "PDF",
+                          "de": "PDF"
+                        },
+                        "reuse": {
+                          "en": "PDF",
+                          "de": "PDF"
+                        }
+                      }
+                    },
+                    {
+                      "value": "png",
+                      "label": {
+                        "native": {
+                          "en": "PNG",
+                          "de": "PNG"
+                        },
+                        "reuse": {
+                          "en": "PNG",
+                          "de": "PNG"
+                        }
+                      }
+                    },
+                    {
+                      "value": "svg",
+                      "label": {
+                        "native": {
+                          "en": "SVG",
+                          "de": "SVG"
+                        },
+                        "reuse": {
+                          "en": "SVG",
+                          "de": "SVG"
                         }
                       }
                     },
@@ -8211,19 +8399,6 @@
                         "reuse": {
                           "en": "TXT",
                           "de": "TXT"
-                        }
-                      }
-                    },
-                    {
-                      "value": "json",
-                      "label": {
-                        "native": {
-                          "en": "JSON",
-                          "de": "JSON"
-                        },
-                        "reuse": {
-                          "en": "JSON",
-                          "de": "JSON"
                         }
                       }
                     }
@@ -12275,6 +12450,273 @@
             }
           },
           {
+            "id": "newDrawing",
+            "label": {
+              "native": {
+                "en": "New Drawing",
+                "de": "Neue Zeichnung"
+              },
+              "reuse": {
+                "en": "New Drawing",
+                "de": "Neue Zeichnung"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "preset",
+                "label": {
+                  "native": {
+                    "en": "Size",
+                    "de": "Größe"
+                  },
+                  "reuse": {
+                    "en": "Size",
+                    "de": "Größe"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "square",
+                      "label": {
+                        "native": {
+                          "en": "Square",
+                          "de": "Quadrat"
+                        },
+                        "reuse": {
+                          "en": "Square",
+                          "de": "Quadrat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a4",
+                      "label": {
+                        "native": {
+                          "en": "A4",
+                          "de": "A4"
+                        },
+                        "reuse": {
+                          "en": "A4",
+                          "de": "A4"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a3",
+                      "label": {
+                        "native": {
+                          "en": "A3",
+                          "de": "A3"
+                        },
+                        "reuse": {
+                          "en": "A3",
+                          "de": "A3"
+                        }
+                      }
+                    },
+                    {
+                      "value": "letter",
+                      "label": {
+                        "native": {
+                          "en": "Letter",
+                          "de": "US-Letter"
+                        },
+                        "reuse": {
+                          "en": "Letter",
+                          "de": "US-Letter"
+                        }
+                      }
+                    },
+                    {
+                      "value": "fullHd",
+                      "label": {
+                        "native": {
+                          "en": "Full HD screen",
+                          "de": "Full-HD-Bildschirm"
+                        },
+                        "reuse": {
+                          "en": "Full HD screen",
+                          "de": "Full-HD-Bildschirm"
+                        }
+                      }
+                    },
+                    {
+                      "value": "laptop",
+                      "label": {
+                        "native": {
+                          "en": "Laptop screen",
+                          "de": "Laptop-Bildschirm"
+                        },
+                        "reuse": {
+                          "en": "Laptop screen",
+                          "de": "Laptop-Bildschirm"
+                        }
+                      }
+                    },
+                    {
+                      "value": "hd",
+                      "label": {
+                        "native": {
+                          "en": "HD screen",
+                          "de": "HD-Bildschirm"
+                        },
+                        "reuse": {
+                          "en": "HD screen",
+                          "de": "HD-Bildschirm"
+                        }
+                      }
+                    },
+                    {
+                      "value": "tablet",
+                      "label": {
+                        "native": {
+                          "en": "Tablet screen",
+                          "de": "Tablet-Bildschirm"
+                        },
+                        "reuse": {
+                          "en": "Tablet screen",
+                          "de": "Tablet-Bildschirm"
+                        }
+                      }
+                    },
+                    {
+                      "value": "phone",
+                      "label": {
+                        "native": {
+                          "en": "Phone screen",
+                          "de": "Telefon-Bildschirm"
+                        },
+                        "reuse": {
+                          "en": "Phone screen",
+                          "de": "Telefon-Bildschirm"
+                        }
+                      }
+                    },
+                    {
+                      "value": "custom",
+                      "label": {
+                        "native": {
+                          "en": "Own Size",
+                          "de": "Eigene Größe"
+                        },
+                        "reuse": {
+                          "en": "Own Size",
+                          "de": "Eigene Größe"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true,
+                "default": "square"
+              },
+              {
+                "id": "width",
+                "label": {
+                  "native": {
+                    "en": "Width (Own Size)",
+                    "de": "Breite (eigene Größe)"
+                  },
+                  "reuse": {
+                    "en": "Width (Own Size)",
+                    "de": "Breite (eigene Größe)"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": false,
+                "default": 1024.0
+              },
+              {
+                "id": "height",
+                "label": {
+                  "native": {
+                    "en": "Height (Own Size)",
+                    "de": "Höhe (eigene Größe)"
+                  },
+                  "reuse": {
+                    "en": "Height (Own Size)",
+                    "de": "Höhe (eigene Größe)"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": false,
+                "default": 1024.0
+              },
+              {
+                "id": "name",
+                "label": {
+                  "native": {
+                    "en": "Name",
+                    "de": "Name"
+                  },
+                  "reuse": {
+                    "en": "Name",
+                    "de": "Name"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false
+              }
+            ],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Creates another drawing of a preset or own size and opens it; the present drawing stays kept.",
+                  "de": "Legt eine weitere Zeichnung in einer Vorlagen- oder eigenen Größe an und öffnet sie; die vorhandene Zeichnung bleibt gespeichert."
+                },
+                "reuse": {
+                  "en": "Creates another drawing of a preset or own size and opens it; the present drawing stays kept.",
+                  "de": "Legt eine weitere Zeichnung in einer Vorlagen- oder eigenen Größe an und öffnet sie; die vorhandene Zeichnung bleibt gespeichert."
+                }
+              },
+              "useWhen": [
+                "new drawing",
+                "start another drawing",
+                "open a blank page"
+              ]
+            }
+          },
+          {
             "id": "setSnapObjects",
             "label": {
               "native": {
@@ -13099,6 +13541,237 @@
         "tutorials": [],
         "dialogs": [
           {
+            "id": "newDrawing",
+            "title": {
+              "native": {
+                "en": "New Drawing",
+                "de": "Neue Zeichnung"
+              },
+              "reuse": {
+                "en": "New Drawing",
+                "de": "Neue Zeichnung"
+              }
+            },
+            "args": [
+              {
+                "id": "preset",
+                "label": {
+                  "native": {
+                    "en": "Size",
+                    "de": "Größe"
+                  },
+                  "reuse": {
+                    "en": "Size",
+                    "de": "Größe"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "square",
+                      "label": {
+                        "native": {
+                          "en": "Square",
+                          "de": "Quadrat"
+                        },
+                        "reuse": {
+                          "en": "Square",
+                          "de": "Quadrat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a4",
+                      "label": {
+                        "native": {
+                          "en": "A4",
+                          "de": "A4"
+                        },
+                        "reuse": {
+                          "en": "A4",
+                          "de": "A4"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a3",
+                      "label": {
+                        "native": {
+                          "en": "A3",
+                          "de": "A3"
+                        },
+                        "reuse": {
+                          "en": "A3",
+                          "de": "A3"
+                        }
+                      }
+                    },
+                    {
+                      "value": "letter",
+                      "label": {
+                        "native": {
+                          "en": "Letter",
+                          "de": "US-Letter"
+                        },
+                        "reuse": {
+                          "en": "Letter",
+                          "de": "US-Letter"
+                        }
+                      }
+                    },
+                    {
+                      "value": "fullHd",
+                      "label": {
+                        "native": {
+                          "en": "Full HD screen",
+                          "de": "Full-HD-Bildschirm"
+                        },
+                        "reuse": {
+                          "en": "Full HD screen",
+                          "de": "Full-HD-Bildschirm"
+                        }
+                      }
+                    },
+                    {
+                      "value": "laptop",
+                      "label": {
+                        "native": {
+                          "en": "Laptop screen",
+                          "de": "Laptop-Bildschirm"
+                        },
+                        "reuse": {
+                          "en": "Laptop screen",
+                          "de": "Laptop-Bildschirm"
+                        }
+                      }
+                    },
+                    {
+                      "value": "hd",
+                      "label": {
+                        "native": {
+                          "en": "HD screen",
+                          "de": "HD-Bildschirm"
+                        },
+                        "reuse": {
+                          "en": "HD screen",
+                          "de": "HD-Bildschirm"
+                        }
+                      }
+                    },
+                    {
+                      "value": "tablet",
+                      "label": {
+                        "native": {
+                          "en": "Tablet screen",
+                          "de": "Tablet-Bildschirm"
+                        },
+                        "reuse": {
+                          "en": "Tablet screen",
+                          "de": "Tablet-Bildschirm"
+                        }
+                      }
+                    },
+                    {
+                      "value": "phone",
+                      "label": {
+                        "native": {
+                          "en": "Phone screen",
+                          "de": "Telefon-Bildschirm"
+                        },
+                        "reuse": {
+                          "en": "Phone screen",
+                          "de": "Telefon-Bildschirm"
+                        }
+                      }
+                    },
+                    {
+                      "value": "custom",
+                      "label": {
+                        "native": {
+                          "en": "Own Size",
+                          "de": "Eigene Größe"
+                        },
+                        "reuse": {
+                          "en": "Own Size",
+                          "de": "Eigene Größe"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true,
+                "default": "square"
+              },
+              {
+                "id": "width",
+                "label": {
+                  "native": {
+                    "en": "Width (Own Size)",
+                    "de": "Breite (eigene Größe)"
+                  },
+                  "reuse": {
+                    "en": "Width (Own Size)",
+                    "de": "Breite (eigene Größe)"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": false,
+                "default": 1024.0
+              },
+              {
+                "id": "height",
+                "label": {
+                  "native": {
+                    "en": "Height (Own Size)",
+                    "de": "Höhe (eigene Größe)"
+                  },
+                  "reuse": {
+                    "en": "Height (Own Size)",
+                    "de": "Höhe (eigene Größe)"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": false,
+                "default": 1024.0
+              },
+              {
+                "id": "name",
+                "label": {
+                  "native": {
+                    "en": "Name",
+                    "de": "Name"
+                  },
+                  "reuse": {
+                    "en": "Name",
+                    "de": "Name"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false
+              }
+            ],
+            "submitAction": "newDrawing",
+            "submitLabel": {
+              "native": {
+                "en": "Create",
+                "de": "Erstellen"
+              },
+              "reuse": {
+                "en": "Create",
+                "de": "Erstellen"
+              }
+            }
+          },
+          {
             "id": "finalizeHistoryEdit",
             "title": {
               "native": {
@@ -13218,10 +13891,22 @@
             "exportFormats": [],
             "importFormats": [],
             "exportStdioKinds": [
+              "stdio.dwg",
+              "stdio.dxf",
+              "stdio.json",
+              "stdio.pdf",
+              "stdio.png",
               "stdio.svg",
-              "stdio.png"
+              "stdio.txt"
             ],
-            "importStdioKinds": []
+            "importStdioKinds": [
+              "stdio.dwg",
+              "stdio.dxf",
+              "stdio.json",
+              "stdio.pdf",
+              "stdio.svg",
+              "stdio.txt"
+            ]
           }
         ],
         "config": {
@@ -14687,6 +15372,19 @@
             }
           },
           {
+            "code": "drawing.import.image-unreadable",
+            "label": {
+              "native": {
+                "en": "The picture could not be read. Use an intact PNG or JPEG of at most 16 megapixels.",
+                "de": "Das Bild konnte nicht gelesen werden. Verwende eine unbeschädigte PNG- oder JPEG-Datei mit höchstens 16 Megapixeln."
+              },
+              "reuse": {
+                "en": "The picture could not be read. Use an intact PNG or JPEG of at most 16 megapixels.",
+                "de": "Das Bild konnte nicht gelesen werden. Verwende eine unbeschädigte PNG- oder JPEG-Datei mit höchstens 16 Megapixeln."
+              }
+            }
+          },
+          {
             "code": "drawing.import.cancelled",
             "label": {
               "native": {
@@ -14713,15 +15411,93 @@
             }
           },
           {
-            "code": "drawing.import.svg-size",
+            "code": "drawing.import.size",
             "label": {
               "native": {
-                "en": "The SVG file is larger than announced. Choose the file again.",
-                "de": "Die SVG-Datei ist grösser als angekündigt. Wähle die Datei erneut."
+                "en": "The file is larger than announced. Choose the file again.",
+                "de": "Die Datei ist grösser als angekündigt. Wähle die Datei erneut."
               },
               "reuse": {
-                "en": "The SVG file is larger than announced. Choose the file again.",
-                "de": "Die SVG-Datei ist grösser als angekündigt. Wähle die Datei erneut."
+                "en": "The file is larger than announced. Choose the file again.",
+                "de": "Die Datei ist grösser als angekündigt. Wähle die Datei erneut."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.encoding",
+            "label": {
+              "native": {
+                "en": "The file is not UTF-8 text. Save it with UTF-8 encoding and import it again.",
+                "de": "Die Datei ist kein UTF-8-Text. Speichere sie in UTF-8-Kodierung und importiere sie erneut."
+              },
+              "reuse": {
+                "en": "The file is not UTF-8 text. Save it with UTF-8 encoding and import it again.",
+                "de": "Die Datei ist kein UTF-8-Text. Speichere sie in UTF-8-Kodierung und importiere sie erneut."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.unreadable",
+            "label": {
+              "native": {
+                "en": "The file could not be read. Check that it is a complete SVG, DXF, DWG, PDF, text or drawing JSON file.",
+                "de": "Die Datei konnte nicht gelesen werden. Prüfe, ob sie eine vollständige SVG-, DXF-, DWG-, PDF-, Text- oder Zeichnungs-JSON-Datei ist."
+              },
+              "reuse": {
+                "en": "The file could not be read. Check that it is a complete SVG, DXF, DWG, PDF, text or drawing JSON file.",
+                "de": "Die Datei konnte nicht gelesen werden. Prüfe, ob sie eine vollständige SVG-, DXF-, DWG-, PDF-, Text- oder Zeichnungs-JSON-Datei ist."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.pdf-unreadable",
+            "label": {
+              "native": {
+                "en": "The PDF could not be read. Check that it is a complete PDF file without a password.",
+                "de": "Die PDF-Datei konnte nicht gelesen werden. Prüfe, ob sie eine vollständige PDF-Datei ohne Kennwort ist."
+              },
+              "reuse": {
+                "en": "The PDF could not be read. Check that it is a complete PDF file without a password.",
+                "de": "Die PDF-Datei konnte nicht gelesen werden. Prüfe, ob sie eine vollständige PDF-Datei ohne Kennwort ist."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.format",
+            "label": {
+              "native": {
+                "en": "This file format cannot be imported here. Choose an SVG, DXF, DWG, PDF, text or drawing JSON file.",
+                "de": "Dieses Dateiformat lässt sich hier nicht importieren. Wähle eine SVG-, DXF-, DWG-, PDF-, Text- oder Zeichnungs-JSON-Datei."
+              },
+              "reuse": {
+                "en": "This file format cannot be imported here. Choose an SVG, DXF, DWG, PDF, text or drawing JSON file.",
+                "de": "Dieses Dateiformat lässt sich hier nicht importieren. Wähle eine SVG-, DXF-, DWG-, PDF-, Text- oder Zeichnungs-JSON-Datei."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.json",
+            "label": {
+              "native": {
+                "en": "This JSON file is not a drawing document. Export a drawing as JSON and import that file.",
+                "de": "Diese JSON-Datei ist kein Zeichnungsdokument. Exportiere eine Zeichnung als JSON und importiere diese Datei."
+              },
+              "reuse": {
+                "en": "This JSON file is not a drawing document. Export a drawing as JSON and import that file.",
+                "de": "Diese JSON-Datei ist kein Zeichnungsdokument. Exportiere eine Zeichnung als JSON und importiere diese Datei."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dxf-binary",
+            "label": {
+              "native": {
+                "en": "Binary DXF cannot be read. Save the file as ASCII DXF and import it again.",
+                "de": "Binäres DXF kann nicht gelesen werden. Speichere die Datei als ASCII-DXF und importiere sie erneut."
+              },
+              "reuse": {
+                "en": "Binary DXF cannot be read. Save the file as ASCII DXF and import it again.",
+                "de": "Binäres DXF kann nicht gelesen werden. Speichere die Datei als ASCII-DXF und importiere sie erneut."
               }
             }
           },
@@ -15835,11 +16611,11 @@
             "label": {
               "native": {
                 "en": "The exported file would be too large. Export a selection or choose a smaller scale.",
-                "de": "Die exportierte Datei wäre zu gross. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
+                "de": "Die exportierte Datei wäre zu groß. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
               },
               "reuse": {
                 "en": "The exported file would be too large. Export a selection or choose a smaller scale.",
-                "de": "Die exportierte Datei wäre zu gross. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
+                "de": "Die exportierte Datei wäre zu groß. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
               }
             }
           },
@@ -16789,6 +17565,84 @@
               "reuse": {
                 "en": "Select a group with a mask.",
                 "de": "Wähle eine Gruppe mit Maske aus."
+              }
+            }
+          },
+          {
+            "code": "drawing.new.cancelled",
+            "label": {
+              "native": {
+                "en": "Cancelled. The new drawing was not created.",
+                "de": "Abgebrochen. Die neue Zeichnung wurde nicht angelegt."
+              },
+              "reuse": {
+                "en": "Cancelled. The new drawing was not created.",
+                "de": "Abgebrochen. Die neue Zeichnung wurde nicht angelegt."
+              }
+            }
+          },
+          {
+            "code": "drawing.new.failed",
+            "label": {
+              "native": {
+                "en": "The new drawing was not created. The present drawing is unchanged.",
+                "de": "Die neue Zeichnung wurde nicht angelegt. Die vorhandene Zeichnung ist unverändert."
+              },
+              "reuse": {
+                "en": "The new drawing was not created. The present drawing is unchanged.",
+                "de": "Die neue Zeichnung wurde nicht angelegt. Die vorhandene Zeichnung ist unverändert."
+              }
+            }
+          },
+          {
+            "code": "drawing.new.name-invalid",
+            "label": {
+              "native": {
+                "en": "The name is too long or contains control characters.",
+                "de": "Der Name ist zu lang oder enthält Steuerzeichen."
+              },
+              "reuse": {
+                "en": "The name is too long or contains control characters.",
+                "de": "Der Name ist zu lang oder enthält Steuerzeichen."
+              }
+            }
+          },
+          {
+            "code": "drawing.new.no-data-folder",
+            "label": {
+              "native": {
+                "en": "This device keeps no drawings, so a new one cannot be created here. Export the present drawing instead.",
+                "de": "Dieses Gerät speichert keine Zeichnungen, daher kann hier keine neue angelegt werden. Exportiere stattdessen die vorhandene Zeichnung."
+              },
+              "reuse": {
+                "en": "This device keeps no drawings, so a new one cannot be created here. Export the present drawing instead.",
+                "de": "Dieses Gerät speichert keine Zeichnungen, daher kann hier keine neue angelegt werden. Exportiere stattdessen die vorhandene Zeichnung."
+              }
+            }
+          },
+          {
+            "code": "drawing.new.not-available",
+            "label": {
+              "native": {
+                "en": "New drawings cannot be created in this app.",
+                "de": "In dieser App können keine neuen Zeichnungen angelegt werden."
+              },
+              "reuse": {
+                "en": "New drawings cannot be created in this app.",
+                "de": "In dieser App können keine neuen Zeichnungen angelegt werden."
+              }
+            }
+          },
+          {
+            "code": "drawing.new.size-invalid",
+            "label": {
+              "native": {
+                "en": "Width and height must be between 1 and 1000000.",
+                "de": "Breite und Höhe müssen zwischen 1 und 1000000 liegen."
+              },
+              "reuse": {
+                "en": "Width and height must be between 1 and 1000000.",
+                "de": "Breite und Höhe müssen zwischen 1 und 1000000 liegen."
               }
             }
           },
@@ -20673,6 +21527,19 @@
             }
           },
           {
+            "code": "drawing.import.image-unreadable",
+            "label": {
+              "native": {
+                "en": "The picture could not be read. Use an intact PNG or JPEG of at most 16 megapixels.",
+                "de": "Das Bild konnte nicht gelesen werden. Verwende eine unbeschädigte PNG- oder JPEG-Datei mit höchstens 16 Megapixeln."
+              },
+              "reuse": {
+                "en": "The picture could not be read. Use an intact PNG or JPEG of at most 16 megapixels.",
+                "de": "Das Bild konnte nicht gelesen werden. Verwende eine unbeschädigte PNG- oder JPEG-Datei mit höchstens 16 Megapixeln."
+              }
+            }
+          },
+          {
             "code": "drawing.import.cancelled",
             "label": {
               "native": {
@@ -20699,15 +21566,93 @@
             }
           },
           {
-            "code": "drawing.import.svg-size",
+            "code": "drawing.import.size",
             "label": {
               "native": {
-                "en": "The SVG file is larger than announced. Choose the file again.",
-                "de": "Die SVG-Datei ist grösser als angekündigt. Wähle die Datei erneut."
+                "en": "The file is larger than announced. Choose the file again.",
+                "de": "Die Datei ist grösser als angekündigt. Wähle die Datei erneut."
               },
               "reuse": {
-                "en": "The SVG file is larger than announced. Choose the file again.",
-                "de": "Die SVG-Datei ist grösser als angekündigt. Wähle die Datei erneut."
+                "en": "The file is larger than announced. Choose the file again.",
+                "de": "Die Datei ist grösser als angekündigt. Wähle die Datei erneut."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.encoding",
+            "label": {
+              "native": {
+                "en": "The file is not UTF-8 text. Save it with UTF-8 encoding and import it again.",
+                "de": "Die Datei ist kein UTF-8-Text. Speichere sie in UTF-8-Kodierung und importiere sie erneut."
+              },
+              "reuse": {
+                "en": "The file is not UTF-8 text. Save it with UTF-8 encoding and import it again.",
+                "de": "Die Datei ist kein UTF-8-Text. Speichere sie in UTF-8-Kodierung und importiere sie erneut."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.unreadable",
+            "label": {
+              "native": {
+                "en": "The file could not be read. Check that it is a complete SVG, DXF, DWG, PDF, text or drawing JSON file.",
+                "de": "Die Datei konnte nicht gelesen werden. Prüfe, ob sie eine vollständige SVG-, DXF-, DWG-, PDF-, Text- oder Zeichnungs-JSON-Datei ist."
+              },
+              "reuse": {
+                "en": "The file could not be read. Check that it is a complete SVG, DXF, DWG, PDF, text or drawing JSON file.",
+                "de": "Die Datei konnte nicht gelesen werden. Prüfe, ob sie eine vollständige SVG-, DXF-, DWG-, PDF-, Text- oder Zeichnungs-JSON-Datei ist."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.pdf-unreadable",
+            "label": {
+              "native": {
+                "en": "The PDF could not be read. Check that it is a complete PDF file without a password.",
+                "de": "Die PDF-Datei konnte nicht gelesen werden. Prüfe, ob sie eine vollständige PDF-Datei ohne Kennwort ist."
+              },
+              "reuse": {
+                "en": "The PDF could not be read. Check that it is a complete PDF file without a password.",
+                "de": "Die PDF-Datei konnte nicht gelesen werden. Prüfe, ob sie eine vollständige PDF-Datei ohne Kennwort ist."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.format",
+            "label": {
+              "native": {
+                "en": "This file format cannot be imported here. Choose an SVG, DXF, DWG, PDF, text or drawing JSON file.",
+                "de": "Dieses Dateiformat lässt sich hier nicht importieren. Wähle eine SVG-, DXF-, DWG-, PDF-, Text- oder Zeichnungs-JSON-Datei."
+              },
+              "reuse": {
+                "en": "This file format cannot be imported here. Choose an SVG, DXF, DWG, PDF, text or drawing JSON file.",
+                "de": "Dieses Dateiformat lässt sich hier nicht importieren. Wähle eine SVG-, DXF-, DWG-, PDF-, Text- oder Zeichnungs-JSON-Datei."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.json",
+            "label": {
+              "native": {
+                "en": "This JSON file is not a drawing document. Export a drawing as JSON and import that file.",
+                "de": "Diese JSON-Datei ist kein Zeichnungsdokument. Exportiere eine Zeichnung als JSON und importiere diese Datei."
+              },
+              "reuse": {
+                "en": "This JSON file is not a drawing document. Export a drawing as JSON and import that file.",
+                "de": "Diese JSON-Datei ist kein Zeichnungsdokument. Exportiere eine Zeichnung als JSON und importiere diese Datei."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dxf-binary",
+            "label": {
+              "native": {
+                "en": "Binary DXF cannot be read. Save the file as ASCII DXF and import it again.",
+                "de": "Binäres DXF kann nicht gelesen werden. Speichere die Datei als ASCII-DXF und importiere sie erneut."
+              },
+              "reuse": {
+                "en": "Binary DXF cannot be read. Save the file as ASCII DXF and import it again.",
+                "de": "Binäres DXF kann nicht gelesen werden. Speichere die Datei als ASCII-DXF und importiere sie erneut."
               }
             }
           },
@@ -21821,11 +22766,11 @@
             "label": {
               "native": {
                 "en": "The exported file would be too large. Export a selection or choose a smaller scale.",
-                "de": "Die exportierte Datei wäre zu gross. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
+                "de": "Die exportierte Datei wäre zu groß. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
               },
               "reuse": {
                 "en": "The exported file would be too large. Export a selection or choose a smaller scale.",
-                "de": "Die exportierte Datei wäre zu gross. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
+                "de": "Die exportierte Datei wäre zu groß. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
               }
             }
           },
@@ -22775,6 +23720,84 @@
               "reuse": {
                 "en": "Select a group with a mask.",
                 "de": "Wähle eine Gruppe mit Maske aus."
+              }
+            }
+          },
+          {
+            "code": "drawing.new.cancelled",
+            "label": {
+              "native": {
+                "en": "Cancelled. The new drawing was not created.",
+                "de": "Abgebrochen. Die neue Zeichnung wurde nicht angelegt."
+              },
+              "reuse": {
+                "en": "Cancelled. The new drawing was not created.",
+                "de": "Abgebrochen. Die neue Zeichnung wurde nicht angelegt."
+              }
+            }
+          },
+          {
+            "code": "drawing.new.failed",
+            "label": {
+              "native": {
+                "en": "The new drawing was not created. The present drawing is unchanged.",
+                "de": "Die neue Zeichnung wurde nicht angelegt. Die vorhandene Zeichnung ist unverändert."
+              },
+              "reuse": {
+                "en": "The new drawing was not created. The present drawing is unchanged.",
+                "de": "Die neue Zeichnung wurde nicht angelegt. Die vorhandene Zeichnung ist unverändert."
+              }
+            }
+          },
+          {
+            "code": "drawing.new.name-invalid",
+            "label": {
+              "native": {
+                "en": "The name is too long or contains control characters.",
+                "de": "Der Name ist zu lang oder enthält Steuerzeichen."
+              },
+              "reuse": {
+                "en": "The name is too long or contains control characters.",
+                "de": "Der Name ist zu lang oder enthält Steuerzeichen."
+              }
+            }
+          },
+          {
+            "code": "drawing.new.no-data-folder",
+            "label": {
+              "native": {
+                "en": "This device keeps no drawings, so a new one cannot be created here. Export the present drawing instead.",
+                "de": "Dieses Gerät speichert keine Zeichnungen, daher kann hier keine neue angelegt werden. Exportiere stattdessen die vorhandene Zeichnung."
+              },
+              "reuse": {
+                "en": "This device keeps no drawings, so a new one cannot be created here. Export the present drawing instead.",
+                "de": "Dieses Gerät speichert keine Zeichnungen, daher kann hier keine neue angelegt werden. Exportiere stattdessen die vorhandene Zeichnung."
+              }
+            }
+          },
+          {
+            "code": "drawing.new.not-available",
+            "label": {
+              "native": {
+                "en": "New drawings cannot be created in this app.",
+                "de": "In dieser App können keine neuen Zeichnungen angelegt werden."
+              },
+              "reuse": {
+                "en": "New drawings cannot be created in this app.",
+                "de": "In dieser App können keine neuen Zeichnungen angelegt werden."
+              }
+            }
+          },
+          {
+            "code": "drawing.new.size-invalid",
+            "label": {
+              "native": {
+                "en": "Width and height must be between 1 and 1000000.",
+                "de": "Breite und Höhe müssen zwischen 1 und 1000000 liegen."
+              },
+              "reuse": {
+                "en": "Width and height must be between 1 and 1000000.",
+                "de": "Breite und Höhe müssen zwischen 1 und 1000000 liegen."
               }
             }
           },
@@ -24022,11 +25045,17 @@
       "scope": "plugin",
       "reason": "persist draw edits to the open document",
       "optional": false
+    },
+    {
+      "id": "artifact-write",
+      "scope": "plugin",
+      "reason": "create a new drawing beside the open one",
+      "optional": true
     }
   ],
   "execution": "isolated",
   "executionProtocol": {
-    "appChannelVersion": 26
+    "appChannelVersion": 27
   },
   "quotas": {},
   "contributions": {
@@ -24129,121 +25158,186 @@
     ],
     "ioEntries": [
       {
-        "owner": {
+        "from": {
           "artifactKind": "s.draw.drawing",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "into": {
           "artifactKind": "s.stdio.dwg",
           "standard": "ac1018",
           "subset": "*"
         },
-        "direction": "export"
+        "fidelity": "Lossy",
+        "sniffs": false
       },
       {
-        "owner": {
+        "from": {
           "artifactKind": "s.draw.drawing",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "into": {
           "artifactKind": "s.stdio.dxf",
           "standard": "r12",
           "subset": "*"
         },
-        "direction": "export"
+        "fidelity": "Lossy",
+        "sniffs": false
       },
       {
-        "owner": {
+        "from": {
           "artifactKind": "s.draw.drawing",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "into": {
           "artifactKind": "s.stdio.json",
           "standard": "rfc8259",
           "subset": "*"
         },
-        "direction": "export"
+        "fidelity": "Exact",
+        "sniffs": false
       },
       {
-        "owner": {
+        "from": {
           "artifactKind": "s.draw.drawing",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "into": {
           "artifactKind": "s.stdio.pdf",
           "standard": "1.4",
           "subset": "*"
         },
-        "direction": "export"
+        "fidelity": "Lossy",
+        "sniffs": false
       },
       {
-        "owner": {
+        "from": {
           "artifactKind": "s.draw.drawing",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "into": {
           "artifactKind": "s.stdio.png",
           "standard": "1.2",
           "subset": "*"
         },
-        "direction": "export"
+        "fidelity": "Lossy",
+        "sniffs": false
       },
       {
-        "owner": {
+        "from": {
           "artifactKind": "s.draw.drawing",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "into": {
           "artifactKind": "s.stdio.svg",
           "standard": "1.1",
           "subset": "*"
         },
-        "direction": "export"
+        "fidelity": "Lossy",
+        "sniffs": false
       },
       {
-        "owner": {
+        "from": {
           "artifactKind": "s.draw.drawing",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "into": {
           "artifactKind": "s.stdio.txt",
           "standard": "utf-8",
           "subset": "*"
         },
-        "direction": "export"
+        "fidelity": "Lossy",
+        "sniffs": false
       },
       {
-        "owner": {
+        "from": {
+          "artifactKind": "s.stdio.dwg",
+          "standard": "ac1018",
+          "subset": "*"
+        },
+        "into": {
           "artifactKind": "s.draw.drawing",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "fidelity": "Lossy",
+        "sniffs": true
+      },
+      {
+        "from": {
+          "artifactKind": "s.stdio.dxf",
+          "standard": "r12",
+          "subset": "*"
+        },
+        "into": {
+          "artifactKind": "s.draw.drawing",
+          "standard": "1",
+          "subset": "*"
+        },
+        "fidelity": "Lossy",
+        "sniffs": true
+      },
+      {
+        "from": {
           "artifactKind": "s.stdio.json",
           "standard": "rfc8259",
           "subset": "*"
         },
-        "direction": "import"
-      },
-      {
-        "owner": {
+        "into": {
           "artifactKind": "s.draw.drawing",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "fidelity": "Exact",
+        "sniffs": true
+      },
+      {
+        "from": {
+          "artifactKind": "s.stdio.pdf",
+          "standard": "1.4",
+          "subset": "*"
+        },
+        "into": {
+          "artifactKind": "s.draw.drawing",
+          "standard": "1",
+          "subset": "*"
+        },
+        "fidelity": "Lossy",
+        "sniffs": true
+      },
+      {
+        "from": {
           "artifactKind": "s.stdio.svg",
           "standard": "1.1",
           "subset": "*"
         },
-        "direction": "import"
+        "into": {
+          "artifactKind": "s.draw.drawing",
+          "standard": "1",
+          "subset": "*"
+        },
+        "fidelity": "Semantic",
+        "sniffs": true
+      },
+      {
+        "from": {
+          "artifactKind": "s.stdio.txt",
+          "standard": "utf-8",
+          "subset": "*"
+        },
+        "into": {
+          "artifactKind": "s.draw.drawing",
+          "standard": "1",
+          "subset": "*"
+        },
+        "fidelity": "Semantic",
+        "sniffs": true
       }
     ]
   }

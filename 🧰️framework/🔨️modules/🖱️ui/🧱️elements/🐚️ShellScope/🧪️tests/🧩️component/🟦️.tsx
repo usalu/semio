@@ -13,7 +13,7 @@ import { DEFAULT_UI_DRIVER, UiDriverProvider } from "../../../🚗️UiDriver/�
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../../../💬️Dialog/🟦️.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../../../🗨️Popover/🟦️.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../🔽️Select/🟦️.tsx";
-import { ShellScopeProvider, createShellScope } from "../../🟦️.tsx";
+import { ShellScopeProvider, createShellScope, useShellKeydown, type ShellKeyTurn } from "../../🟦️.tsx";
 
 /** 🎚️ Minimal surface of the third-party `colord` package (WCAG contrast plugin) used as the independent oracle. */
 interface ThirdPartyColor {
@@ -162,6 +162,7 @@ function floatingSurfacePaint(appearance: "light" | "dark"): FloatingSurfacePain
   const foregroundToken = resolveColor(aliases["--foreground"]!, colors, aliases);
   const surface = oklabMix(shell, foregroundToken, stepMultiplier(declaration(menu, "--surface-bg")) * levelStep);
   const background = composite(surface, shell, 1 - stepMultiplier(declaration(menu, "--surface-alpha")) * alphaStep);
+  expect(declaration(menu, "--border-element-color")).toContain("var(--element-ink)");
   const inkShare = Number.parseFloat(declaration(base, "--element-ink").match(/var\(--element-paint\) (\d+)%/)![1]!) / 100;
   const paint = declaration(base, "--element-paint").match(/var\(--color-([a-z0-9-]+)\)/)![1]!;
   const foreground = composite(colors[paint]!, foregroundToken, inkShare);
@@ -390,3 +391,39 @@ describe("one shell-scope context per page", () => {
   });
 });
 // #endregion 🪪️ContextIdentity
+
+describe("one order decides who is asked for a key", () => {
+  function Listener({ rootRef, turn, heard }: { readonly rootRef: { current: HTMLElement | null }; readonly turn: ShellKeyTurn; readonly heard: (event: KeyboardEvent) => void }) {
+    useShellKeydown(rootRef, heard, turn);
+    return null;
+  }
+
+  it("asks the shortcuts before the typed line, whichever subscribed first or rendered last", () => {
+    const root = document.body.appendChild(document.createElement("div"));
+    const rootRef = { current: root };
+    const asked: string[] = [];
+    const typing = (event: KeyboardEvent) => void asked.push(event.defaultPrevented ? "typing, taken" : "typing");
+    const shortcut = (event: KeyboardEvent) => { asked.push("shortcut"); event.preventDefault(); };
+    const scene = (mounted: boolean) => <><Listener rootRef={rootRef} turn="typing" heard={typing} />{mounted && <Listener rootRef={rootRef} turn="shortcut" heard={shortcut} />}</>;
+    const view = render(scene(false));
+    for (const mounted of [true, false, true]) view.rerender(scene(mounted));
+    fireEvent.keyDown(root, { key: "r" });
+    expect(asked).toEqual(["shortcut", "typing, taken"]);
+    view.unmount();
+    fireEvent.keyDown(root, { key: "r" });
+    expect(asked).toHaveLength(2);
+    root.remove();
+  });
+
+  it("hears the first key of a root that was attached after its last render", () => {
+    const rootRef: { current: HTMLElement | null } = { current: null };
+    const heard = vi.fn();
+    const view = render(<Listener rootRef={rootRef} turn="shortcut" heard={heard} />);
+    const root = document.body.appendChild(document.createElement("div"));
+    rootRef.current = root;
+    fireEvent.keyDown(root, { key: "r" });
+    expect(heard).toHaveBeenCalledTimes(1);
+    view.unmount();
+    root.remove();
+  });
+});

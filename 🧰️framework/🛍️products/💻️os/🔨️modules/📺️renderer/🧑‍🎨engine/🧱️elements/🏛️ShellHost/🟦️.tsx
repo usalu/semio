@@ -44,7 +44,7 @@ import { localFolderAutosavePathV1, localFolderNameV1, LocalFolderReconnectBand 
 import { actionBindingToActionDescriptor } from "../🗣️Interpreter/🎬️intent-descriptor/🟦️.ts";
 import { InterruptedRunBand, useInterruptedRunsV1 } from "./🧯️interrupted-runs/🪟️band/🟦️.tsx";
 import { BrowserDocumentOpeningV1, BrowserDocumentsV1, useBrowserDocumentStateV1 } from "./🗃️browser-documents/🟦️.tsx";
-import { browserOnlyShellV1, browserShownStateV1, browserWouldLoseV1 } from "./🗃️browser-documents/🟦️.ts";
+import { browserDocumentAttachmentV1, browserOnlyShellV1, browserShownStateV1, browserWouldLoseV1 } from "./🗃️browser-documents/🟦️.ts";
 import { useBeforeUnloadGuardV1 } from "./🚪️close-guard/🟦️.tsx";
 import { deriveSavedStateV1, withoutFailureReasonV1 } from "../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
@@ -243,14 +243,14 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
   const argumentActor = currentBrowserActorUi?.sessionInstanceId === argumentInstanceId ? currentBrowserActorUi : undefined;
   const browserOnly = browserOnlyShellV1({ hostMode, hubConfigured: hubEnv !== null, dataDir: localDataDir, storage: typeof globalThis.indexedDB !== "undefined" }) && !!session;
   const unsavedMarkerValue = React.useMemo(() => ({ saved: browserOnly ? withoutFailureReasonV1(currentSavedState) : currentSavedState, locale: uiLocale }), [browserOnly, currentSavedState, uiLocale]);
-  const browserPath = browserOnly && localDataDir !== undefined ? localFolderAutosavePathV1(localDataDir, { pluginId: session.pluginId, appId: session.app.id }) : null;
   const attachments = browserOnly ? [...openDocumentSessionsRef.current.entries()].filter(([, entry]) => entry.scope === undefined && entry.session.instanceId === argumentInstanceId) : [];
-  const browserOpen = attachments.find(([, entry]) => entry.persistenceBindings.some((binding) => binding.kind === "folder" && binding.path === browserPath));
+  const browserOpen = browserDocumentAttachmentV1(attachments);
+  const browserPath = browserOpen?.path ?? (browserOnly && localDataDir !== undefined ? localFolderAutosavePathV1(localDataDir, { pluginId: session.pluginId, appId: session.app.id }) : null);
   const browserFolder = browserPath === null ? null : sharedBrowserFolderV1();
   const browserDocumentState = useBrowserDocumentStateV1(
     browserFolder,
     browserPath,
-    browserOpen === undefined ? null : { documentId: browserOpen[1].documentId, clientInstanceId: browserOpen[1].clientInstanceId, status: syncStatusByDocumentId[browserOpen[0]] ?? null },
+    browserOpen === undefined ? null : { documentId: browserOpen.entry.documentId, clientInstanceId: browserOpen.entry.clientInstanceId, status: syncStatusByDocumentId[browserOpen.key] ?? null },
     async () => (!session ? null : (await argumentHandle?.readAppDocumentIdentity(session.instanceId))?.parent_document_id ?? null),
     syncProgramIdentity?.documentId ?? null,
     () => {
@@ -266,9 +266,9 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
       folder={sharedBrowserFolderV1()}
       path={browserPath}
       appId={session?.app.id ?? null}
-      open={browserOpen === undefined ? null : { documentId: browserOpen[1].documentId, saved: browserState === "saved" }}
+      open={browserOpen === undefined ? null : { documentId: browserOpen.entry.documentId, saved: browserState === "saved" }}
       onForget={forgetLocalFolder}
-      onRestore={(archive) => void importDocumentArchiveFile(archive)}
+      onRestore={importDocumentArchiveFile}
       notify={(text) => showTransientNotice(text, "warning")}
       noticeLocale={() => uiLocale}
     />
@@ -281,8 +281,13 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
       locale={uiLocale}
       state={browserState}
       edited={documentEdited}
-      openId={browserOpen?.[1].documentId ?? null}
-      onOpen={(documentId) => browserPath !== null && rememberLocalFolder({ documentId, pluginId: session.pluginId, appId: session.app.id, folder: { kind: "path", path: browserPath } })}
+      openId={browserOpen?.entry.documentId ?? null}
+      onOpen={(documentId) => {
+        const kept = localCatalog.documents.find((document) => document.documentId === documentId);
+        if (kept !== undefined) void openKeptFile(kept, new AbortController().signal);
+        else if (browserPath !== null) rememberLocalFolder({ documentId, pluginId: session.pluginId, appId: session.app.id, folder: { kind: "path", path: browserPath } });
+      }}
+      onNew={() => void documentTransferRef.current.newDocument()}
       onForget={forgetLocalFolder}
       onExport={() => void documentTransferRef.current.exportDocumentArchive()}
     />
@@ -293,15 +298,15 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
   const cancelOpening = (): void => {
     if (browserOpen === undefined) return;
     browserOpeningRef.current.cancellations += 1;
-    browserOpen[1].cancel?.abort();
-    closeDocument(browserOpen[0], browserOpen[1].clientInstanceId);
+    browserOpen.entry.cancel?.abort();
+    closeDocument(browserOpen.key, browserOpen.entry.clientInstanceId);
   };
   const pictured = useLastPictureShownV1();
   const lastPictureKeeper = browserPath === null || browserOpen === undefined ? null : (
     <LastPictureKeeperV1
       folder={sharedBrowserFolderV1()}
       path={browserPath}
-      open={{ documentId: browserOpen[1].documentId, clientInstanceId: browserOpen[1].clientInstanceId, saved: browserState === "saved" }}
+      open={{ documentId: browserOpen.entry.documentId, clientInstanceId: browserOpen.entry.clientInstanceId, saved: browserState === "saved" }}
       shell={() => shellScope.rootRef.current}
     />
   );

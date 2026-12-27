@@ -238,7 +238,7 @@ where
     /// longer than one budget waits for later turns). All of them leave in this dispatch's outbound batch, or none is
     /// recorded.
     pub(super) async fn install_transitions(&mut self, envelopes: Vec<semio_os_spr::MutationEnvelope>, clock: HybridLogicalTimestamp, replayed: Option<EditReplayResult<P, Mutation>>) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
-        if let Err(error) = self.admit_history_shape(&envelopes) {
+        if let Err(error) = self.admit_history_shape(&envelopes).and_then(|()| self.log.admit_transition_room(envelopes.len())) {
             if let Some(replayed) = replayed {
                 let _ = self.retire_replay_result(replayed);
             }

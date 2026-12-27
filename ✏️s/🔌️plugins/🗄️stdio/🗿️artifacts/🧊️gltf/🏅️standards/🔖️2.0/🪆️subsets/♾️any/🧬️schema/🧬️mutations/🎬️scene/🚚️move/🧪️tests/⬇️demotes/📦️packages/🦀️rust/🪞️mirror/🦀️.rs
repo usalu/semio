@@ -119,8 +119,8 @@ pub mod standards {
                             pub mod case_flips;
                         }
                         #[path = "."]
-                        pub mod reorder_meshs {
-                            pub use semio_s_artifact_stdio_gltf_mutations_mut_any_3::standards::v2_0::subsets::any::schema::mutations::reorder_meshs::*;
+                        pub mod reorder_meshes {
+                            pub use semio_s_artifact_stdio_gltf_mutations_mut_any_3::standards::v2_0::subsets::any::schema::mutations::reorder_meshes::*;
                             #[cfg(test)]
                             #[path = "../../../../../../../🕸️mesh/🔀️reorder/🧪️tests/🔀️flips/🦀️.rs"]
                             pub mod case_flips;

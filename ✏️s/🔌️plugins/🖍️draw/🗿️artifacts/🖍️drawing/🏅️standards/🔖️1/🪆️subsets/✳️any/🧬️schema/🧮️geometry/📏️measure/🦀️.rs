@@ -58,6 +58,23 @@ pub fn outline_distance(point: [f64; 2], outline: &[[f64; 2]]) -> Option<Distanc
         .min_by(|a, b| a.length.total_cmp(&b.length))
 }
 
+/// 📐️ The line between two points: its length, its angle in degrees counter-clockwise on screen from the positive x axis in
+/// `(-180, 180]`, and the width and height it spans.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Span {
+    pub length: f64,
+    pub angle: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// 📐️ Measures from `from` to `to` in document units, whose y axis points down.
+pub fn span(from: [f64; 2], to: [f64; 2]) -> Span {
+    let [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+    let angle = if dx == 0.0 && dy == 0.0 { 0.0 } else { (0.0 - dy).atan2(dx).to_degrees() };
+    Span { length: dx.hypot(dy), angle, width: dx.abs(), height: dy.abs() }
+}
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

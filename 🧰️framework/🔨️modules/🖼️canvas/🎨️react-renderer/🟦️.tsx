@@ -312,6 +312,11 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       if (contact === "reject") return;
       if (contact === "preempt") abort();
       aborted = null;
+      if (pressed === ev.pointerId) {
+        pressed = null;
+        held = null;
+        session.pointerCancel?.(ev.pointerId);
+      }
       if (enablePointer) canvas.setPointerCapture(ev.pointerId);
       const verdict = gestures.down(gesturePoint(ev));
       if (verdict.kind === "pinchBegin") {
@@ -345,7 +350,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
         scheduler.paintNow();
         return;
       }
-      if (verdict.kind !== "single" || swallowed || foreign(ev)) return;
+      if (verdict.kind !== "single" || swallowed || foreign(ev) || (pressed === null && ev.buttons !== 0)) return;
       const rect = canvas.getBoundingClientRect();
       if (held) {
         if (Math.hypot(ev.clientX - rect.left - held.x, ev.clientY - rect.top - held.y) < CANVAS_TOUCH_SLOP_PX) return;
@@ -361,7 +366,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
         aborted = null;
         return;
       }
-      if (gestures.up(ev.pointerId).kind !== "single" || foreign(ev)) return;
+      if (gestures.up(ev.pointerId).kind !== "single" || pressed !== ev.pointerId) return;
       pressed = null;
       if (swallowed) return;
       const tapped = held !== null;
@@ -380,6 +385,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
     const onPointerCancel = (ev: PointerEvent) => {
       if (ev.type !== "lostpointercapture" && canvas.hasPointerCapture(ev.pointerId)) canvas.releasePointerCapture(ev.pointerId);
       if (palm.read(ev.type === "pointerleave" ? "move" : "up", ev.pointerType, ev.pointerId, ev.timeStamp) === "reject") return;
+      if (ev.type === "pointerleave" && pressed === ev.pointerId) return;
       if (ev.type !== "pointerleave" && gestures.up(ev.pointerId).kind !== "single") return;
       if (gestures.latched || foreign(ev)) return;
       if (ev.type === "pointerleave") gestures.up(ev.pointerId);
@@ -387,6 +393,9 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       pressed = null;
       session.pointerCancel?.(ev.pointerId);
       scheduler.paintNow();
+    };
+    const onStrayPointerUp = (ev: PointerEvent) => {
+      if (ev.target !== canvas && pressed === ev.pointerId) onPointerUp(ev);
     };
     const onDoubleClick = (ev: MouseEvent) => {
       if (touched) return;
@@ -435,6 +444,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
           canvas.addEventListener("wheel", onWheel, { passive: false });
           canvas.addEventListener("contextmenu", onContextMenu);
           window.addEventListener("blur", abort);
+          window.addEventListener("pointerup", onStrayPointerUp);
           document.addEventListener("visibilitychange", onVisibilityChange);
         }
       }, error => {
@@ -481,6 +491,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
         canvas.removeEventListener("wheel", onWheel);
         canvas.removeEventListener("contextmenu", onContextMenu);
         window.removeEventListener("blur", abort);
+        window.removeEventListener("pointerup", onStrayPointerUp);
         document.removeEventListener("visibilitychange", onVisibilityChange);
       }
       scheduler.dispose();

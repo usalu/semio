@@ -77,6 +77,10 @@ pub mod io {
 pub mod unit;
 #[path = "../../../🚪️io/🧪️tests/🔬️unit/🦀️.rs"]
 pub mod io_unit;
+#[path = "../../../🚪️io/🧪️tests/📼️recorded-bytes/🦀️.rs"]
+pub mod recorded_bytes;
+#[path = "../../../🚪️io/🧪️tests/🧱️field-after-paint/🦀️.rs"]
+pub mod field_after_paint;
 #[path = "."]
 pub mod shape_geometry {
     #[path = "../../🔷️shape/✏️coordinates/🧪️tests/🔬️unit/🦀️.rs"]

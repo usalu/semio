@@ -54,31 +54,11 @@ pub fn xlsx_viewer_labels(locale: semio_ui_locale::Locale) -> &'static XlsxViewe
 //#endregion 🔖️Labels
 
 //#region 🔖️TableProjection
-/// 🔢️ Read-only twin of the editor's number display: the locale's decimal separator, canonical value untouched.
+/// 🔎 Renders the cached result and number format, falling back to the formula when no result exists.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn format_xlsx_number(number: f64, locale: semio_ui_locale::Locale) -> String {
-    let text = format!("{number}");
-    match locale {
-        semio_ui_locale::Locale::De => text.replace('.', ","),
-        semio_ui_locale::Locale::En => text,
-    }
-}
-
-/// 🔎 Read-only twin of the sibling mutation-capable surface's own cell-value renderer.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn render_xlsx_cell_value(value: &XlsxCellValue, shared_strings: &[String], locale: semio_ui_locale::Locale) -> String {
-    match value {
-        XlsxCellValue::Number(n) => format_xlsx_number(*n, locale),
-        XlsxCellValue::SharedString(index) => shared_strings.get(*index).cloned().unwrap_or_else(|| format!("#{index}")),
-        XlsxCellValue::InlineString(text) => text.clone(),
-        XlsxCellValue::Boolean(flag) => flag.to_string(),
-        XlsxCellValue::Error(error) => error.clone(),
-        XlsxCellValue::Formula { expr, cached } => match cached {
-            Some(cached) => format!("={expr} ({})", render_xlsx_cell_value(cached, shared_strings, locale)),
-            None => format!("={expr}"),
-        },
-        XlsxCellValue::Empty => String::new(),
-    }
+pub(crate) fn render_xlsx_cell_value(value: &XlsxCellValue, shared_strings: &[String], format: Option<&semio_s_artifact_stdio_xlsx_base_number_format::XlsxCellNumberFormat>, locale: semio_ui_locale::Locale) -> String {
+    semio_s_artifact_stdio_xlsx_base_number_format::render_xlsx_cell_presentation(value, shared_strings, format, Some(locale))
+        .unwrap_or_else(|| semio_s_artifact_stdio_xlsx_base_number_format::render_xlsx_cell_value(value, shared_strings, Some(locale)))
 }
 //#endregion 🔖️TableProjection
 

@@ -75,7 +75,7 @@ export function createContributionsAndBackbone({ pluginId, consumedTopicsFor, em
       const frames: Uint8Array[] = [];
       const effects: Effect[] = [];
       for (const effect of drive.hostEffects(accepted)) {
-        if (admitSpawnedJob(instanceId, effect)) continue;
+        if (offerWgpuLinkedRead(instanceId, effect) || admitSpawnedJob(instanceId, effect)) continue;
         const frame = shellFrameBytes(effect, instanceId);
         if (frame) frames.push(frame);
         else {
@@ -107,3 +107,4 @@ export function createContributionsAndBackbone({ pluginId, consumedTopicsFor, em
   };
   return { pushScopedContributions, documentBackbone, receiveDocumentBackbone };
 }
+import { offerWgpuLinkedRead } from "../../🔗️linked-read/🟦️.ts";

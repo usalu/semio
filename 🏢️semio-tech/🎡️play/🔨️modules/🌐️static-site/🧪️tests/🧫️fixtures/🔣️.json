@@ -1,6 +1,6 @@
 {
   "distribution": {
-    "index.html": "<!doctype html><html><head><title>semio · os</title></head><body><script type=\"module\" crossorigin src=\"/🧶️bundles/app.js\"></script></body></html>",
+    "index.html": "<!doctype html><html lang=\"en\"><head><title>semio · os</title></head><body><script type=\"module\" crossorigin src=\"/🧶️bundles/app.js\"></script></body></html>",
     "🧶️bundles/app.js": "export const a = 1;\n",
     "🔌️plugin-modules/🧵️shard/x.wasm": "asm"
   },
@@ -22,8 +22,14 @@
     "engineSuffix": ".core.wasm.gz.bin"
   },
   "concurrentAsset": { "file": "shared-asset.txt", "body": "This release asset is shared across tabs.", "requests": 1 },
+  "concurrentCancellation": [
+    { "cancelled": "leader", "requests": 2 },
+    { "cancelled": "follower", "requests": 1 }
+  ],
   "startupRecovery": {
     "locale": "de-DE",
+    "languageTag": "de",
+    "otherLocale": "fr-FR",
     "entry": "/editor.js",
     "module": "document.body.setAttribute('data-semio-os-ready', '');",
     "failureText": "Der Editor konnte nicht gestartet werden.",
@@ -62,6 +68,18 @@
   "foreign": {
     "file": "extra.js",
     "text": "fetch(\"https://modules.assets.semio-tech.com/x\")"
+  },
+  "sourcePaths": {
+    "source": "C:\\Development\\BEM (main)",
+    "name": "🧶️bundles/source-path.js",
+    "module": "export const paths = [\"C:/Development/BEM (main)/view.ts\", \"C:\\\\Development\\\\BEM (main)\\\\view.ts\", \"file:///C:/Development/BEM%20(main)/view.ts\"];\n",
+    "expected": ["view.ts", "view.ts", "view.ts"]
+  },
+  "typesettingCore": {
+    "loader": "export function instantiate(getCoreModule, imports, instantiateCore, options) { return getCoreModule('example.core.wasm'); }\n",
+    "prefixBytes": 65534,
+    "font": "Example binary typesetting font data\n",
+    "cases": [{"marker": "typst", "retainsFont": true}, {"marker": "types", "retainsFont": false}]
   },
   "missingReleaseTree": "/🧶️bundles.0123456789abcdef/",
   "releaseDigest": {

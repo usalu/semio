@@ -12,6 +12,9 @@ const tag = (style: StyleId): string => (style === "realistic" ? "" : `.${style}
 /** 🏷️ The file name of the GLB of a pose in a style: `<asset>.<pose>[.<style>].glb`. */
 export const glbName = (asset: Slug, pose: Slug, style: StyleId): string => `${asset}.${pose}${tag(style)}.glb`;
 
+/** 🎞️ The GLB of a clip, distinguished from a pose with the same id. */
+export const glbClipName = (asset: Slug, clip: Slug, style: StyleId): string => `${asset}.${clip}.clip${tag(style)}.glb`;
+
 /** 🏷️ The file name of the model JSON of a pose (`<asset>.<pose>.pose[.<style>].json`) or a clip (`<asset>.<clip>.clip[.<style>].json`) in a style. */
 export const modelName = (asset: Slug, kind: "pose" | "clip", id: Slug, style: StyleId): string => `${asset}.${id}.${kind}${tag(style)}.json`;
 

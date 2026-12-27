@@ -9,7 +9,7 @@ import {withRepositoryCacheStoreMaintenanceV1} from "../../../⚡️caching/💾
 import {formatCacheBytesV1,type CacheLanguageV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
-const declared=schema.properties.policy.properties,policy={directory:declared.directory.const,digestPattern:new RegExp(declared.digestPattern.const,"u"),minimumAgeMilliseconds:declared.minimumAgeMilliseconds.const,maximumRetiredPerRun:declared.maximumRetiredPerRun.const,removeRetries:declared.removeRetries.const,messages:declared.messages.properties},idPattern=new RegExp("^[0-9a-f]{"+checkoutSnapshotIdV1("0".repeat(64)).length+"}$","u");
+const declared=schema.properties.policy.properties,policy={directory:declared.directory.const,digestPattern:new RegExp(declared.digestPattern.const,"u"),minimumAgeMilliseconds:declared.minimumAgeMilliseconds.const,maximumRetiredPerRun:declared.maximumRetiredPerRun.const,collectingAreas:declared.collectingAreas.const as readonly string[],removeRetries:declared.removeRetries.const,messages:declared.messages.properties},idPattern=new RegExp("^[0-9a-f]{"+checkoutSnapshotIdV1("0".repeat(64)).length+"}$","u");
 export type SourceCutProductsReasonV1="foreign"|"live"|"live-unknown"|"young"|"deferred";
 export type SourceCutProductsVerdictV1=Readonly<{retire:readonly string[];keep:Readonly<Record<string,SourceCutProductsReasonV1>>}>;
 
@@ -126,5 +126,16 @@ export async function reclaimSourceCutProductsV1(root:string,dryRun:boolean,lang
   case"unknown":return text(language,"unknown");
   case"busy":return text(language,"busy");
   default:return text(language,"none");
+ }
+}
+
+/** 🧺️ The step of `repo cache gc` that retires dead-cut products: a whole collection does, a selected one when it names one of the declared areas; reported in the named language, else in both, and a failure is a line of the collection, never its end.
+ * @see ./🧬️schema/🔣️.json */
+export async function collectSourceCutProductsForGcV1(command:Readonly<{operation:string;dryRun:boolean;only?:ReadonlySet<string>;except?:ReadonlySet<string>;language?:string}>,reclaim:(language:CacheLanguageV1,dryRun:boolean)=>Promise<string>,write:(line:string)=>void):Promise<void>{
+ if(command.operation!=="gc"||!(command.only?policy.collectingAreas.some(area=>command.only!.has(area)):!command.except?.has("products")))return;
+ const languages:readonly CacheLanguageV1[]=command.language==="en"||command.language==="de"?[command.language]:["en","de"];
+ for(const language of languages){
+  try{write(await reclaim(language,command.dryRun));}
+  catch(error){write(text(language,"failed",{reason:String((error as Error)?.message??error).split("\n")[0]!}));}
  }
 }

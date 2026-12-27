@@ -1,0 +1,67 @@
+import { expect, test } from "bun:test";
+import Ajv from "ajv";
+import fixture from "./🔣️.json";
+import { fetchWantedBlobBytes } from "../🟦️.ts";
+
+test("abort at each boundary closes the channel and never advances", async () => {
+  const valid = new Ajv().compile({ type: "array", items: { type: "object", required: ["phase", "expected", "channels"], properties: { phase: { enum: ["route", "hub", "stored"] }, expected: { const: "cancelled" }, channels: { type: "integer" } } } });
+  expect(valid(fixture)).toBe(true);
+  const originalFetch = globalThis.fetch, originalChannel = globalThis.BroadcastChannel;
+  try {
+    for (const row of fixture) {
+      const abort = new AbortController(); let channels = 0, closed = 0, reads = 0;
+      class Channel {
+        onmessage: ((event: MessageEvent) => void) | null = null;
+        constructor() { channels++; }
+        postMessage() { if (row.phase === "stored") queueMicrotask(() => this.onmessage?.({ data: { kind: "have", hash: "hash" } } as MessageEvent)); }
+        close() { closed++; }
+      }
+      globalThis.BroadcastChannel = Channel as never;
+      globalThis.fetch = (async (_url, init) => {
+        if (row.phase !== "route") return new Response(null, { status: 404 });
+        return await new Promise<Response>((_, reject) => init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason), { once: true }));
+      }) as typeof fetch;
+      const pending = fetchWantedBlobBytes("hash", async () => { reads++; return await new Promise(() => {}); }, abort.signal);
+      await new Promise(resolve => setTimeout(resolve, 10)); abort.abort(new Error("cancelled"));
+      await expect(pending).rejects.toThrow(row.expected);
+      expect(channels).toBe(row.channels); expect(closed).toBe(row.channels); expect(reads).toBe(row.phase === "stored" ? 1 : 0);
+    }
+  } finally { globalThis.fetch = originalFetch; globalThis.BroadcastChannel = originalChannel; }
+});
+
+test("a verified route works without a signal", async () => {
+  const original = globalThis.fetch;
+  try {
+    const bytes = new TextEncoder().encode("blob"), { blake3Hex } = await import("../../../../../../../../🔨️modules/🔏️hash/🟦️.ts");
+    globalThis.fetch = (async () => new Response(bytes)) as typeof fetch;
+    expect(await fetchWantedBlobBytes(blake3Hex(bytes), async () => undefined)).toEqual(bytes);
+  } finally { globalThis.fetch = original; }
+});
+
+test("pre-aborted requests match the native abort signal oracle without touching either source", async () => {
+  const abort = new AbortController(), reason = new Error("before-start"); abort.abort(reason);
+  const native = AbortSignal.any([abort.signal, AbortSignal.timeout(1000)]);
+  let fetches = 0, reads = 0; const original = globalThis.fetch;
+  try {
+    globalThis.fetch = (async () => { fetches++; throw Error("unexpected"); }) as typeof fetch;
+    await expect(fetchWantedBlobBytes("hash", async () => { reads++; return undefined; }, abort.signal)).rejects.toBe(native.reason);
+    expect([fetches, reads]).toEqual([0, 0]);
+  } finally { globalThis.fetch = original; }
+});
+
+test("the original cross-tab fallback still works without a signal", async () => {
+  const originalFetch = globalThis.fetch, originalChannel = globalThis.BroadcastChannel;
+  let closed = 0;
+  class Channel {
+    onmessage: ((event: MessageEvent) => void) | null = null;
+    postMessage() { queueMicrotask(() => this.onmessage?.({ data: { kind: "have", hash: "hash" } } as MessageEvent)); }
+    close() { closed++; }
+  }
+  try {
+    globalThis.fetch = (async () => new Response(null, { status: 404 })) as typeof fetch;
+    globalThis.BroadcastChannel = Channel as never;
+    const bytes = Uint8Array.of(1, 2);
+    expect(await fetchWantedBlobBytes("hash", async () => bytes)).toEqual(bytes);
+    expect(closed).toBe(1);
+  } finally { globalThis.fetch = originalFetch; globalThis.BroadcastChannel = originalChannel; }
+});

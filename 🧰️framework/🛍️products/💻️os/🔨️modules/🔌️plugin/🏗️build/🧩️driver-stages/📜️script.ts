@@ -1,8 +1,10 @@
 #!/usr/bin/env repo
+import {hasGeneratedCargoComponentV1,hasGeneratedCargoComponentLibraryV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🎯️source/🧬️generated/🟨️.mjs";
+import {describeOwnerArgumentsV1} from "./✍️authoring/🟦️.ts";
 import { repositoryCargoNetworkV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
 import { readNativeCallerAuthorityV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import {checkoutSnapshotPathV1,requireCheckoutSnapshotRootV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
-import { readFileSync } from "node:fs";
+import { readFileSync,realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { BundleScript, ScriptRouter, receiveScriptProcessInvocation, runScriptMain } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
@@ -36,5 +38,18 @@ class ComponentPassScript extends BundleScript {
   console.log(`[component-pass] ${pass.workspace}: ${outcome.staged.length} components built, described and materialized; report ${outcome.report}`);
  }
 }
-const router=new ScriptRouter(import.meta.dirname).register("component",ComponentScript).register("pass",ComponentPassScript);
+/** ✍️ Authors the released descriptor pair for the exact graph-owned component. */
+class DescribeOwnerScript extends BundleScript {
+ async run(args:string[]):Promise<void>{
+  const manifest=args[1],authority=readNativeCallerAuthorityV1(this.invocation.capabilities);
+  if(args.length!==2||args[0]!=="--manifest"||!manifest||manifest.split("/").some(part=>!part||part==="."||part===".."||/[\\:\u0000-\u001f\u007f]/u.test(part))||!manifest.endsWith("/Cargo.toml"))throw Error("Exact authored component manifest required");
+  if(authority.repositoryRoot!==this.repoRoot||authority.originalRoot!==this.repoRoot||authority.sourceRoot!==this.repoRoot||authority.original.buildMode!=="release")throw Error("Live release Original required");
+  const physical=realpathSync(this.repoRoot),file=resolve(this.repoRoot,manifest);if(realpathSync(file)!==resolve(physical,manifest))throw Error("Physical component manifest required");
+  const authored=runtimeParseTomlV1(readFileSync(file,"utf8"));if(!hasGeneratedCargoComponentV1(authored)||!hasGeneratedCargoComponentLibraryV1(authored))throw Error("Authored cdylib component required");
+  const {componentStageTargetV1}=await import("../../🖨️describe/🧩️component-stage/🟦️.ts"),target=componentStageTargetV1(this.repoRoot,file);
+  const request=describeOwnerArgumentsV1({version:1,workspace:this.repoRoot,repositoryRoot:authority.repositoryRoot,originalRoot:authority.originalRoot,sourceRoot:authority.sourceRoot,mode:"release",manifest,cratePath:target.cratePath,pluginId:target.pluginId});
+  const {ComponentsScript}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🚀️release/🟦️.ts");await new ComponentsScript(this.root,this.repoRoot,this.invocation).run([...request]);
+ }
+}
+const router=new ScriptRouter(import.meta.dirname).register("component",ComponentScript).register("pass",ComponentPassScript).register("describe-owner",DescribeOwnerScript);
 if(isMainModuleV1(import.meta.url))await receiveScriptProcessInvocation(process.env,original=>runScriptMain(router,{invocation:original}));

@@ -94,7 +94,7 @@ fn canvas_scene(surface_id: &str, layers_json: String) -> UiComponentSceneNode {
         pane_id: None,
         binding_id: None,
         presence: UiPresence::default(),
-        canvas_2d: Some(semio_ui_scene_plane::Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, overlay_layers_json: None, lanes: Vec::new() }),
+        canvas_2d: Some(semio_ui_scene_plane::Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, selection_outline_json: None, overlay_layers_json: None, lanes: Vec::new() }),
         world_3d: None,
         node_graph: None,
         text_editor: None,
@@ -496,6 +496,25 @@ fn canvas_framing_waits_for_measurement_and_preserves_navigation() {
     scene.canvas_2d.as_mut().unwrap().framing.as_mut().unwrap().revision = 2;
     assert!(apply_canvas_framing(&scene, Rect::new(0.0, 0.0, 900.0, 700.0)));
     assert_eq!(scene_state(&scene.host_id).viewport.x, 100.0);
+}
+
+#[test]
+fn canvas_render_frames_the_declared_bounds_once_even_when_text_framing_is_requested() {
+    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
+    let mut scene = canvas_scene("text-framing-window", json!([{ "role": "meta", "textFraming": true }]).to_string());
+    scene.canvas_2d.as_mut().unwrap().framing = Some(semio_ui_scene_plane::Canvas2dFraming { revision: 1, bounds: [-100.0, -50.0, 300.0, 150.0], padding: 40.0 });
+    let mut draw = semio_ui_draw_contract::DrawList::default();
+    let mut atlas = semio_ui_text::FontAtlas::builtin();
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    let theme = Theme::default();
+    let (mut scroll, mut collapsed, mut selects) = (HashMap::new(), HashMap::new(), HashMap::new());
+    let mut ctx = framework_widget_context(&mut draw, None, &mut atlas, None, &mut input, &theme, &mut scroll, &mut collapsed, &mut selects, None, 0.0);
+    let bounds = Rect::new(0.0, 0.0, 800.0, 600.0);
+    render_canvas_2d(&scene, bounds, &mut ctx, None);
+    assert_eq!((scene_state(&scene.host_id).viewport.x, scene_state(&scene.host_id).viewport.y), (100.0, 50.0));
+    mutate_scene_state(&scene.host_id, |state| state.viewport.x = 777.0);
+    render_canvas_2d(&scene, bounds, &mut ctx, None);
+    assert_eq!(scene_state(&scene.host_id).viewport.x, 777.0);
 }
 
 //#region 🧭️Gumball

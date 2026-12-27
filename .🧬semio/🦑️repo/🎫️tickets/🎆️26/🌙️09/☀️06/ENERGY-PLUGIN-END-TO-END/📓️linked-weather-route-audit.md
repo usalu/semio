@@ -30,3 +30,55 @@ The wgpu browser bridge separately now exposes a bounded snapshot read through `
 ### Staged request-timing acceptance, 2026-12-26
 
 The updated `acceptance/scenarios/05-imported-weather.ts` starts a fresh browser context with a request listener before boot. It asserts no Stdio core fetch at startup, selects a distinct warmed EPW station, requires the Stdio Binary core request on demand, then checks the station, simulation temperature and figures, reload, and local JSON reopen. The staged Pages run `weather-on-demand-final` passed startup without Stdio and reached the file chooser, then reported the expected missing on-demand owner request (7/8 checks passed, one missing). The later assertions were not reached. The focused chooser probe separately observed `no surface registered for s.stdio.epw@energyplus/*#editor`; the staged release omits the provider. This is not a successful linked-weather runtime proof. Fresh channel-27 descriptions and matching renderer/components are required before re-running the full scenario.
+
+
+## Wgpu browser local-link source follow-through
+
+The frame worker now registers the shared linked-artifact source against a fresh read of the page-owned catalog, on-demand plugin activation, folder host door, typed plugin actors and shared blob store. A kept head is restored into an unshown actor, identity and dialect are checked, its bounded snapshot is exported, and the actor is retired. Wgpu instance ownership captures `link-resolve` effects in its turn, render, completion and backbone paths; request retirement aborts reads, and publication is suppressed if the requesting instance retires during completion. Shared source export also rechecks identity and revision after the read and clears stale bytes. The browser folder door currently transfers archive responses through base64 before this adapter enforces its archive bound.
+
+The focused worker adapter and request-owner Vitest suite plus snapshot bridge suite passed five tests, including a persisted EPW fixture, folder-read cancellation, and retirement during completion. The shared linked-read Bun suite passed 15 cases with Ajv and the independent hash oracle, including the revision-race case. Two focused existing host-receipt cases and three existing actor-lifecycle cases also passed. The whole host-receipt suite initially had three stale 16 MiB boundary expectations; the fixture and tests now follow the existing 80 MiB cross-language archive authority, and all eight cases pass. No wgpu renderer/component or Rust wasm build was run under the queued build constraint. A real guest, browser folder host, provider activation and shell together still require an end-to-end run. The separate wgpu natural-file bind/retention path remains necessary to create a personal EPW link.
+
+The bind continuation must preserve the invoking plugin, app and instance from before the chooser; constrain both chooser and routing to the declared extensions; retain the imported actor through archive write and confirmed catalog admission; and verify the persisted copy before delivering the artifact address to that same caller. `ProgramBridgeEntry::destroy_app` is fire-and-forget, so a preflight that first destroys the importer and then performs an ordinary link read can still pick that live actor rather than prove the archive. A kept-only preflight or awaited actor retirement is required. The current picker still performs a replacement open; no partial binding was mounted without this contract and wasm validation.
+
+
+## React chooser origin receipt
+
+The binding chooser captures the invoking program effect owner before selection and passes that owner to the existing input funnel as a required operation owner. A refused funnel result now reports binding failure; it is not treated as an applied attachment. This prevents a different active instance from receiving the binding, but does not yet verify a persisted-only archive read before dispatch. The isolated owner-receipt Bun test passes. The full existing open-and-bind suite could not start because `🛂️manifest/🏷️plugin-tags/🟦️.ts` is currently missing from the shared tree. No browser release or full integration was run.
+
+
+## Persisted binding verification and tag module
+
+The staged Pages chooser previously selected a distinct EPW but logged `no surface registered for s.stdio.epw@energyplus/*#editor`; its pinned component closure lacks Stdio Binary. This is separate from the live React changes. The missing manifest `pluginIdsForTag` TypeScript module now implements the existing Rust exact-tag, sorted-unique contract. Its TypeScript test and the restored Rust module share the same JSON fixture; the Rust test-file dry run waited for host capacity and was cancelled, so the Rust test is unverified.
+
+The React binding keep transaction now verifies the persisted archive before reporting success: the linked source bypasses all open programs, opens a separate actor from the catalog archive, checks the document and exact captured revision, exports the bounded snapshot, and retires the actor. It then checks the importer instance identity and revision before dispatch through the required original owner. A verification failure uses the existing keep transaction rollback. The shared linked-read tests cover the kept copy even when the importer is open, unavailable archive, changed revision and retirement; the chooser and tag tests also pass (31 total). No browser candidate or full renderer compilation was run, so concurrent folder access and end-to-end simulation remain unverified.
+
+
+## React shell retirement and WebKit reload
+
+The observed staged warm reload crash is not proven to be caused by shell retirement. The shell unmount cleanup posts document closes and immediately terminates the backbone worker; `closeDocument` returns void and its attachment retirement is detached, so this boundary cannot establish that accepted writes have reached durable storage. The existing worker close request has no acknowledgement at this shell boundary. Adding an arbitrary wait or terminating on an unrelated promise would not establish durability. A focused next integration test should hold a pending local write across normal owned retirement, release it, require a matching durable acknowledgement and only then allow worker termination and actor disposal; it should also cover navigation independently.
+
+A separate concrete ownership bug was fixed: directory retirement previously reread the backbone worker ref after clearing it, so it always received null. It now receives the captured worker and starts before termination. The focused Bun test confirms the exact worker and ordering (one pass). Posting before termination does not prove that the close was processed and does not resolve or validate the WebKit crash. No Pages files or release were changed.
+
+
+## Explicit close durability boundary
+
+Worker `close` already enters `closeArtifactFlushed`, which awaits `settleFolderArchive` for at most 10 seconds, then calls `closeArtifact` even when settlement failed; the latter emits `closeWithUnsavedState` and retires the actor. The shell `closeDocument` retires its attachment and deletes its local owner before sending this request. The worker dispatcher deletes its per-document execution-owner entry immediately on sending the close to either the TypeScript or Rust implementation. There is no exact completion receipt back to the shell.
+
+Added two focused tests to the existing folder-hub durability suite: a held real folder PUT must keep settlement pending until acknowledgement, and an admitted edit with no queued archive cannot be certified. The shared tag export was repaired against the Rust `Vec<String>` carrier, and both new folder settlement tests pass after restoring the test fixture’s missing `localOnly` set. These are tests of the existing settlement primitive, not an end-to-end close receipt. A complete change needs an input admission barrier, an exact document/client/request identity on both TS and Rust worker wire and implementations, failure that leaves the actor and edits owned, and shell retirement only after the matching success. The pagehide path cannot promise this asynchronous wait. No close behaviour was changed in this increment.
+
+
+## Close receipt contract increment
+
+A neutral JSON schema and fixture now define `prepareClose` and `closeReceipt` with document, client, request, optional space and ready/unsaved/stale status. The TS backbone wire union and strict decoders admit the shapes; Ajv schema validation and binary round trips pass. The Rust backbone module has a matching value enum and validation/round-trip test; no Rust compilation was admitted. These are contract pieces only: the worker dispatchers do not handle these messages, no receipt is emitted, no admission barrier exists, and the explicit close UI still uses the old path. They must not be interpreted as implemented durable close.
+
+
+## TypeScript close preparation
+
+The TS worker now routes `prepareClose` only to the matching document/client owner, seals local mutation admission, waits already accepted work and the existing folder settlement, and emits the same request identity with ready, unsaved or stale. Unsaved and stale reopen admission; ready keeps it sealed for a subsequent close. The selected gate and real held-PUT tests pass (five cases). Rust-owned requests currently receive stale; no UI sends this protocol yet.
+
+The Rust browser actor cannot currently certify a local folder write: `handle_cmd(LocalDocumentArchive)` decodes the archive and discards it, while its `persisted` status derives from hub frontier and outbox. Worker dispatch chooses Rust for local documents when its host exists. A real Rust ready receipt therefore requires a folder persistence/acknowledgement owner, not a status-only check; returning ready from the current actor would falsely certify durability. No UI change or Rust success receipt was added.
+
+
+## Rust browser archive write owner increment
+
+The unconnected `ArchiveWriteOwner` experiment was moved out of the production tree to `archive-owner-experiment.rs` in this ticket and its module mount was removed. It retains one accepted archive, names each async write by document/client/sequence, releases bytes only for the matching acknowledged attempt, and retains them on refusal, stale receipt or cancelled future. Its injected async write port is intended to connect to the existing browser folder transport. The experiment is not attached to `LocalDocumentArchive`; no durable write or close receipt is claimed. Integration also needs the worker client identity, the existing referenced-image custody and external-divergence checks, and an acknowledged page/worker folder transport. A direct, small Rust test compile was queued by host capacity and cancelled to avoid a competing build; the three Rust conformance tests have not run.

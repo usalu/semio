@@ -1,6 +1,7 @@
 /** 🧱️ Mesh parsing and residency: the kind geometry, the mesh record resolution and JSON array splitting, the residency stepping and the surface sample accessors. */
 import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, PlaneGeometry, SphereGeometry, TorusGeometry } from "@semio-tech/ui-react";
-import { type WorldMeshAttribute, type WorldMeshData, type WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
+import { type WorldImageRecord, type WorldMeshAttribute, type WorldMeshData, type WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
+import { decodeWorldMeshData } from "../📦️mesh-body/🟦️.ts";
 
 //#region 🔖️World3dHost
 //#region WorldSceneParsing
@@ -55,9 +56,29 @@ export function meshDataFromKind(kind: string): WorldMeshData {
   return data;
 }
 
+const MODED = new WeakMap<WorldMeshData, Map<string, WorldMeshData>>();
+
+/** 🔺️ The body read in the record's mode; one object per body and mode, so its geometry is kept across record changes. */
+function inRecordMode(record: WorldMeshRecord, data: WorldMeshData): WorldMeshData {
+  if (!record.mode || record.mode === (data.mode ?? "triangles")) return data;
+  let modes = MODED.get(data);
+  if (!modes) MODED.set(data, (modes = new Map()));
+  let moded = modes.get(record.mode);
+  if (!moded) modes.set(record.mode, (moded = { ...data, mode: record.mode }));
+  return moded;
+}
+
 function resolveMeshRecord(record: WorldMeshRecord, contents?: ReadonlyMap<string, unknown>): WorldMeshRecord {
-  if (!record.data && record.content) return { ...record, data: contents?.get(record.content) as WorldMeshData | undefined };
-  return record.data || !record.kind ? record : { ...record, data: meshDataFromKind(record.kind) };
+  if (!record.data && record.content) {
+    const body = contents?.get(record.content) as (WorldMeshData & { readonly image?: WorldImageRecord }) | undefined;
+    if (body?.image) return { ...record, image: body.image };
+    return { ...record, data: body && inRecordMode(record, decodeWorldMeshData(body)) };
+  }
+  if (record.data) {
+    const data = inRecordMode(record, decodeWorldMeshData(record.data));
+    return data === record.data ? record : { ...record, data };
+  }
+  return record.kind ? { ...record, data: meshDataFromKind(record.kind) } : record;
 }
 
 function parseMeshes(meshesJson: string, contents?: ReadonlyMap<string, unknown>): WorldMeshRecord[] {

@@ -5,7 +5,7 @@
 semio_ui_locale::app_labels! {
     /// 🗣️ Complete UI label set for the block-5d app; one field per label makes every locale×terminology combination compile-checked.
     pub struct Block5dLabels {
-        window_board: native_en "Board", native_de "Board", reuse_en "Board", reuse_de "Board";
+        window_board: native_en "Plan", native_de "Grundriss", reuse_en "Plan", reuse_de "Grundriss";
         window_world: native_en "World", native_de "Welt", reuse_en "World", reuse_de "Welt";
         name: native_en "Name", native_de "Name", reuse_en "Name", reuse_de "Name";
         label: native_en "Label", native_de "Bezeichnung", reuse_en "Label", reuse_de "Bezeichnung";

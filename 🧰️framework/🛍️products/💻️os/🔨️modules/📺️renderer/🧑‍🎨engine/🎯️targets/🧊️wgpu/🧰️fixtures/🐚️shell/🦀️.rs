@@ -62,6 +62,7 @@ pub fn host_test_apps() -> (AppDefinition, AppDefinition) {
 pub fn host_test_shell() -> ShellState {
     let (home, studio) = host_test_apps();
     let manifest = semio_framework::PluginManifest {
+        tags: Vec::new(),
         child_slots: Vec::new(),
         plugin_id: "space".into(),
         label: LocalizedLabel::data("Space"),
@@ -157,6 +158,7 @@ pub fn split_pane_app() -> AppDefinition {
     let mut app = test_app(Vec::new(), Vec::new());
     app.id = "pane-fixture".into();
     app.controller_id = "pane.controller".into();
+    app.window_kinds.first_mut().utilities = vec!["pane.transform".into(), "pane.brush".into()];
     app.utilities = vec![
         UtilityDefinition { id: "pane.transform".into(), label: LocalizedLabel::data("Transform"), icon_id: "move".into(), group: None, group_label: None, keys: None, cursor: None, category: None, allows_actions_while_active: true, run: None },
         UtilityDefinition { id: "pane.brush".into(), label: LocalizedLabel::data("Brush"), icon_id: "brush".into(), group: None, group_label: None, keys: None, cursor: None, category: None, allows_actions_while_active: true, run: None },
@@ -658,6 +660,7 @@ pub fn boot_app(app_id: &str) -> AppDefinition {
 
 pub fn boot_manifest(plugin_id: &str, app_ids: &[&str]) -> PluginManifest {
     PluginManifest {
+        tags: Vec::new(),
         child_slots: Vec::new(),
         plugin_id: plugin_id.into(),
         label: LocalizedLabel::data(plugin_id),

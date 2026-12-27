@@ -121,6 +121,116 @@ fn trusted_publication_revision_matches_neutral_closed_u64_cases() {
     }
 }
 
+struct LoaderCurrentSwap {
+    path: PathBuf,
+    replacement: Vec<u8>,
+    swapped: AtomicBool,
+}
+
+impl AuthorityOperationControl for LoaderCurrentSwap {
+    fn now_ms(&self) -> u64 { 0 }
+    fn is_cancelled(&self) -> bool { false }
+    fn report(&self, progress: AuthorityProgress) {
+        if progress.stage == AuthorityProgressStage::CatalogResolved && !self.swapped.swap(true, Ordering::SeqCst) {
+            std::fs::write(&self.path, &self.replacement).unwrap();
+        }
+    }
+}
+
+#[tokio::test]
+async fn current_loader_refuses_superseded_pointer_without_installing_codecs() {
+    let fixture = prepared_fixture();
+    let data = fixture.root.join("superseded-current-data");
+    let command = stage_publication_fixture(&fixture, &data);
+    let provider = FixtureProviderSource::new(vec![fixture.binding()]);
+    let control = TestControl::new();
+    TrustedCatalogPublisher::publish_current(&data, &serde_json::to_vec(&command).unwrap(), &provider, &control.context()).await.unwrap();
+    let path = data.join("trusted-catalog/current.json");
+    let mut next = TrustedCatalogCurrentPointerV1::decode(&std::fs::read(&path).unwrap()).unwrap();
+    next.publication_revision = "2".into();
+    let swap = LoaderCurrentSwap { path, replacement: next.encode().unwrap(), swapped: AtomicBool::new(false) };
+    let context = OperationContext::new(u64::MAX, AuthorityLimits::maximum(), &swap);
+    assert!(document_codec(&fixture.schema).await.unwrap().is_none());
+    assert!(TrustedCatalogLoader::load_current(&data, &provider, &context).await.is_err());
+    assert!(swap.swapped.load(Ordering::SeqCst));
+    assert!(document_codec(&fixture.schema).await.unwrap().is_none(), "superseded current installed a codec");
+}
+
+#[tokio::test]
+async fn prepared_current_keeps_registry_unchanged_until_fenced_commit() {
+    let fixture = prepared_fixture();
+    let data = fixture.root.join("prepared-current-data");
+    let command = stage_publication_fixture(&fixture, &data);
+    let provider = FixtureProviderSource::new(vec![fixture.binding()]);
+    let control = TestControl::new();
+    let context = control.context();
+    TrustedCatalogPublisher::publish_current(&data, &serde_json::to_vec(&command).unwrap(), &provider, &context).await.unwrap();
+    assert!(document_codec(&fixture.schema).await.unwrap().is_none());
+    let prepared = TrustedCatalogLoader::prepare_current(&data, &provider, &context).await.unwrap().unwrap();
+    assert_eq!(prepared.generation_id(), command["generationId"].as_str().unwrap());
+    assert!(document_codec(&fixture.schema).await.unwrap().is_none(), "preparation installed a codec");
+    let selected = prepared.catalog().clone();
+    let fenced = prepared.fence(&context).await.unwrap();
+    let committed = fenced.commit(&context).unwrap();
+    assert!(Arc::ptr_eq(&selected, committed.catalog()));
+    let catalog = committed.into_catalog();
+    assert_eq!(catalog.generation_id(), command["generationId"].as_str().unwrap());
+    assert!(document_codec(&fixture.schema).await.unwrap().is_none(), "generation commit must not mutate OS codec registry");
+}
+
+#[tokio::test]
+async fn committed_catalog_retains_publication_fence_until_release() {
+    let fixture = prepared_fixture();
+    let data = fixture.root.join("fenced-current-data");
+    let mut command = stage_publication_fixture(&fixture, &data);
+    let provider = FixtureProviderSource::new(vec![fixture.binding()]);
+    let control = TestControl::new();
+    let context = control.context();
+    let initial = publication_fixture_receipt(TrustedCatalogPublisher::publish_current(&data, &serde_json::to_vec(&command).unwrap(), &provider, &context).await.unwrap());
+    let prepared = TrustedCatalogLoader::prepare_current(&data, &provider, &context).await.unwrap().unwrap();
+    let held = prepared.fence(&context).await.unwrap().commit(&context).unwrap();
+    command["requestId"] = "99".repeat(16).into();
+    command["expectedCurrentSha256"] = initial["currentSha256"].clone();
+    let bytes = serde_json::to_vec(&command).unwrap();
+    assert!(tokio::time::timeout(std::time::Duration::from_millis(50), TrustedCatalogPublisher::publish_current(&data, &bytes, &provider, &context)).await.is_err());
+    drop(held);
+    assert!(TrustedCatalogPublisher::publish_current(&data, &bytes, &provider, &context).await.is_ok());
+}
+
+#[tokio::test]
+async fn prepared_current_refuses_supersession_before_commit() {
+    let fixture = prepared_fixture();
+    let data = fixture.root.join("prepared-stale-data");
+    let command = stage_publication_fixture(&fixture, &data);
+    let provider = FixtureProviderSource::new(vec![fixture.binding()]);
+    let control = TestControl::new();
+    let context = control.context();
+    TrustedCatalogPublisher::publish_current(&data, &serde_json::to_vec(&command).unwrap(), &provider, &context).await.unwrap();
+    let prepared = TrustedCatalogLoader::prepare_current(&data, &provider, &context).await.unwrap().unwrap();
+    let path = data.join("trusted-catalog/current.json");
+    let mut next = TrustedCatalogCurrentPointerV1::decode(&std::fs::read(&path).unwrap()).unwrap();
+    next.publication_revision = "2".into();
+    std::fs::write(path, next.encode().unwrap()).unwrap();
+    assert!(prepared.fence(&context).await.is_err());
+    assert!(document_codec(&fixture.schema).await.unwrap().is_none(), "stale prepared catalog installed a codec");
+}
+
+#[tokio::test]
+async fn current_loader_refuses_mismatched_generation_without_installing_codecs() {
+    let fixture = prepared_fixture();
+    let data = fixture.root.join("wrong-current-data");
+    let command = stage_publication_fixture(&fixture, &data);
+    let expected = command["generationId"].as_str().unwrap();
+    let wrong = if expected == "aa".repeat(32) { "bb".repeat(32) } else { "aa".repeat(32) };
+    std::fs::rename(data.join("trusted-catalog/generations").join(expected), data.join("trusted-catalog/generations").join(&wrong)).unwrap();
+    let pointer = TrustedCatalogCurrentPointerV1 { profile_id: "fixture".into(), generation_id: wrong, bundle_sha256: command["bundleSha256"].as_str().unwrap().into(), publication_revision: "1".into(), source_cut_digest: None };
+    std::fs::write(data.join("trusted-catalog/current.json"), pointer.encode().unwrap()).unwrap();
+    let provider = FixtureProviderSource::new(vec![fixture.binding()]);
+    assert!(document_codec(&fixture.schema).await.unwrap().is_none());
+    assert!(TrustedCatalogLoader::load_current(&data, &provider, &TestControl::new().context()).await.is_err());
+    assert!(document_codec(&fixture.schema).await.unwrap().is_none(), "refused generation installed a codec");
+}
+
 #[tokio::test]
 async fn trusted_publication_cas_races_and_aba_use_real_catalog_loader() {
     let a = prepared_fixture();
@@ -134,6 +244,10 @@ async fn trusted_publication_cas_races_and_aba_use_real_catalog_loader() {
     let context = control.context();
     let initial = publication_fixture_receipt(TrustedCatalogPublisher::publish_current(&data, &serde_json::to_vec(&command_a).unwrap(), &provider_a, &context).await.unwrap());
     assert_eq!(initial["publicationRevision"], "1");
+    let original = TrustedCatalogLoader::load_current(&data, &provider_a, &context).await.unwrap().unwrap();
+    let original_token = original.current_pointer_token().unwrap().to_vec();
+    let progress = Arc::default();
+    assert!(TrustedCatalogLoader::prepare_changed_current(&data, &provider_a, &progress, Some(&original_token), &context).await.unwrap().is_none());
     assert!(document_codec(&a.schema).await.unwrap().is_none(), "publication installed a codec");
     command_b["expectedCurrentSha256"] = initial["currentSha256"].clone();
     command_b["requestId"] = "22".repeat(16).into();
@@ -144,6 +258,9 @@ async fn trusted_publication_cas_races_and_aba_use_real_catalog_loader() {
     assert_eq!(restored["publicationRevision"], "3");
     assert_eq!(restored["generationId"], initial["generationId"]);
     assert_ne!(restored["currentSha256"], initial["currentSha256"]);
+    let replacement = TrustedCatalogLoader::prepare_changed_current(&data, &provider_a, &progress, Some(&original_token), &context).await.unwrap().expect("ABA revision must prepare a new process epoch");
+    assert_eq!(replacement.generation_id(), original.generation_id());
+    assert_ne!(replacement.catalog().current_pointer_token().unwrap(), original_token.as_slice());
     let pointer_path = data.join("trusted-catalog/current.json");
     let before = std::fs::read(&pointer_path).unwrap();
     command_a["expectedCurrentSha256"] = initial["currentSha256"].clone();

@@ -442,7 +442,7 @@ fn body<S: LedgerSource>(section: Section, figures: &LedgerFigures, source: &S, 
             if section == Section::Duration {
                 let values = report::duration_values(&samples);
                 let table = report::duration_table(&values, &label, locale);
-                body.chart = Some(chart("duration-chart", &report::duration_chart(&values, &label, locale), &label, &table, &|index| format!("{index} h"), locale)?);
+                body.chart = Some(chart("duration-chart", &report::duration_chart(&values, &label, locale), &label, &table, &|index| format!("{} h", report::duration_rank(index)), locale)?);
                 body.table = Some(table);
             } else {
                 let span = Span::from_id(&view.span).unwrap_or_default();

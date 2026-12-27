@@ -243,9 +243,9 @@ impl ArtifactEditor for Ifc2x3AnyEditor {
         if let Some(fault) = original_fault.take() { return Err(fault); }
         let args = args.as_ref(); ifc2x3_any_editor_command_from_action(action, args) }
 
-    fn reference_birth()->Option<fn()->Result<Ifc2x3Snapshot,semio_plugin::Fault>>{Some(||{
-        Ok(Ifc2x3Snapshot::default())
-    })}
+    fn reference_birth() -> Option<fn() -> Result<Ifc2x3Snapshot, Fault>> {
+        Some(|| Self::decode_natural_file(include_bytes!("blank.ifc")).map_err(|error| Fault::from(error.to_string())))
+    }
 
     fn handle(
         command: &Self::Command,

@@ -15,4 +15,5 @@ test("the start offset handle follows the shared drags",()=>{
     expect(handle[0],row.name).toBeCloseTo(independent.x,9);expect(handle[1],row.name).toBeCloseTo(independent.y,9);
     expect(textPathDrag(line,path,handle,row.cursor as [number,number])!.startOffset,row.name).toBeCloseTo(row.expected,9);
   }
+  for(const row of law.bounds)expect(textPathDrag(line,{layerId:"path",startOffset:row.startOffset,side:row.side as DrawingTextPathSide},row.from as [number,number],row.cursor as [number,number])!.startOffset,row.name).toBe(row.expected);
 });

@@ -1,0 +1,48 @@
+{
+  "allocationMiB": 4096,
+  "headroomMiB": 3502,
+  "reserveMiB": 512,
+  "planningCaptureLimitMiB": 512,
+  "cases": [
+    {
+      "name": "verified warm estimate fits",
+      "plannedMiB": 3600,
+      "retainedMiB": 1024,
+      "same": true,
+      "stable": true,
+      "creditMiB": 1024,
+      "neededMiB": 3088,
+      "gate": true
+    },
+    {
+      "name": "stale source gets no credit",
+      "plannedMiB": 3600,
+      "retainedMiB": 1024,
+      "same": false,
+      "stable": true,
+      "creditMiB": 0,
+      "neededMiB": 4112,
+      "gate": false
+    },
+    {
+      "name": "changed output gets no credit",
+      "plannedMiB": 3600,
+      "retainedMiB": 1024,
+      "same": true,
+      "stable": false,
+      "creditMiB": 0,
+      "neededMiB": 4112,
+      "gate": false
+    },
+    {
+      "name": "warm estimate still exceeds floor",
+      "plannedMiB": 3900,
+      "retainedMiB": 100,
+      "same": true,
+      "stable": true,
+      "creditMiB": 100,
+      "neededMiB": 4312,
+      "gate": false
+    }
+  ]
+}

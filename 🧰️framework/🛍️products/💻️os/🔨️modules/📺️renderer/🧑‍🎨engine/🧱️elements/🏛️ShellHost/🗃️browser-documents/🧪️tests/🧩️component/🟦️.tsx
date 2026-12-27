@@ -16,16 +16,32 @@ const texts = {
   de: { reopen: "Letztes Dokument wieder öffnen: Shed", forget: "Gespeicherte Kopie vergessen", confirm: "„Shed“ aus diesem Browser löschen? Das lässt sich nicht rückgängig machen." },
 } as const;
 
-function show(locale: "en" | "de", openId: string | null, onOpen = vi.fn(), onForget = vi.fn()) {
-  return render(<BrowserDocumentsV1 folder={folder} path={kept[0]!.path} appId="capture" locale={locale} state={openId === null ? "fresh" : "saved"} edited={false} openId={openId} onOpen={onOpen} onForget={onForget} onExport={() => {}} />);
+function show(locale: "en" | "de", openId: string | null, onOpen = vi.fn(), onForget = vi.fn(), onNew = vi.fn()) {
+  return render(<BrowserDocumentsV1 folder={folder} path={kept[0]!.path} appId="capture" locale={locale} state={openId === null ? "fresh" : "saved"} edited={false} openId={openId} onOpen={onOpen} onForget={onForget} onNew={onNew} onExport={() => {}} />);
 }
 
 const button = (view: ReturnType<typeof show>, action: string) => view.container.querySelector<HTMLElement>(`[data-semio-browser-document-action="${action}"]`);
 
 describe("the kept documents entry", () => {
+  it("creates a fresh document without forgetting saved documents or reloading", async () => {
+    const reload = vi.fn(), onForget = vi.fn(), onNew = vi.fn();
+    vi.stubGlobal("location", { reload });
+    const view = show("en", "one", vi.fn(), onForget, onNew);
+    try {
+      await waitFor(() => expect(button(view, "forget")).not.toBeNull());
+      await userEvent.click(button(view, "new")!);
+      expect(onNew).toHaveBeenCalledOnce();
+      expect(onForget).not.toHaveBeenCalled();
+      expect(reload).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      view.unmount();
+    }
+  });
+
   it("keeps the remembered copy when another tab holds the document it was asked to delete", async () => {
     const onForget = vi.fn(), held = { ...folder, remove: async () => false } as BrowserFolderV1;
-    const view = render(<BrowserDocumentsV1 folder={held} path={kept[0]!.path} appId="capture" locale="en" state="diverged" edited={false} openId={null} onOpen={() => {}} onForget={onForget} onExport={() => {}} />);
+    const view = render(<BrowserDocumentsV1 folder={held} path={kept[0]!.path} appId="capture" locale="en" state="diverged" edited={false} openId={null} onOpen={() => {}} onForget={onForget} onNew={() => {}} onExport={() => {}} />);
     await waitFor(() => expect(button(view, "forget")).not.toBeNull());
     await userEvent.click(button(view, "forget")!);
     await userEvent.click(button(view, "confirm-delete")!);
@@ -68,7 +84,7 @@ describe("opening the saved document", () => {
       view.unmount();
     });
     it(`offers to try again after it could not be opened (${locale})`, async () => {
-      const reload = vi.fn(), view = render(<BrowserDocumentsV1 folder={folder} path={kept[0]!.path} appId="capture" locale={locale} state="unopened" edited={false} openId={null} onOpen={() => {}} onForget={() => {}} onExport={() => {}} />);
+      const reload = vi.fn(), view = render(<BrowserDocumentsV1 folder={folder} path={kept[0]!.path} appId="capture" locale={locale} state="unopened" edited={false} openId={null} onOpen={() => {}} onForget={() => {}} onNew={() => {}} onExport={() => {}} />);
       vi.stubGlobal("location", { reload });
       await waitFor(() => expect(button(view, "retry")).not.toBeNull());
       await userEvent.click(button(view, "retry")!);

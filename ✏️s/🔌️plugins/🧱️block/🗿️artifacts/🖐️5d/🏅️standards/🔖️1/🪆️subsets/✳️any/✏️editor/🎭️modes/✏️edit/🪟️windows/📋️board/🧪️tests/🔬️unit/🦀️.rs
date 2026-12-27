@@ -7,5 +7,5 @@
 async fn definition_declares_the_board_surface_and_body_key() {
     let definition = definition();
     assert_eq!(definition.body_key, BLOCK5D_BODY_BOARD);
-    assert!(matches!(definition.surface_kind, SurfaceKind::Board2d));
+    assert!(matches!(definition.surface_kind, SurfaceKind::Canvas2d));
 }

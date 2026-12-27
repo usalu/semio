@@ -64,7 +64,7 @@ impl RasterHost {
     fn sample_color_intent(&self,intent:RasterSelectionIntent)->Option<[u8;4]>{
         let [x,y]=intent.points[0];
         if x<0.0 || y<0.0 || x>=f64::from(intent.width) || y>=f64::from(intent.height){return None;}
-        let fallback=RasterHost::layer_pixel_buffer_key(&intent.layer_id);
+        let fallback=layer_pixel_buffer_key(&intent.layer_id);
         let image=self.buffers.paint.get(intent.image_key.as_deref().unwrap_or(&fallback));
         let Some(image)=image else{return intent.image_key.is_none().then_some([0,0,0,0]);};
         let offset=((y.floor() as usize)*image.width as usize+x.floor() as usize)*4;

@@ -6,6 +6,11 @@
     "lang:typescript",
     "role:tool"
   ],
+  "metadata": {
+    "semio": {
+      "playgroundGeneratedTargets": ["generate-stdio-format-claims"]
+    }
+  },
   "namedInputs": {
     "catalogClosure": [
       "sharedGlobals",

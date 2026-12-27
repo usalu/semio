@@ -1,0 +1,8 @@
+{
+  "sourceId": "triangle-source",
+  "unit": "mm",
+  "frame": "right-handed-z-up",
+  "prefix": [83, 66, 82, 80, 1, 2, 2],
+  "sampleSnapshot": [1, 2, 3],
+  "sampleWireHex": "534252500102020f0003000000747269616e676c652d736f75726365010203"
+}

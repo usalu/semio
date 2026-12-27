@@ -1,8 +1,8 @@
 //! 🧊️ Parametric primitives, centred on the origin with Y up and unwrapped for painting.
 
 use super::{positive, MeshFault, MAXIMUM_FACES};
-use crate::mesh::MeshModelingOps;
 use semio_framework_3d_mesh_document::HalfedgeMesh;
+use semio_framework_3d_mesh_reconstruction::{MeshImportJob, MeshPrimitiveKind};
 use std::collections::HashMap;
 use std::f32::consts::{PI, TAU};
 
@@ -208,7 +208,7 @@ pub fn primitive(p: &PrimitiveParams) -> Result<HalfedgeMesh, MeshFault> {
                 }
             }
         }
-        PrimitiveKind::IcoSphere => return HalfedgeMesh::ico_sphere_prim(p.radius, segments).map_err(|_| MeshFault::InvalidParameter).and_then(unwrapped),
+        PrimitiveKind::IcoSphere => return ico_sphere(p.radius, segments).and_then(unwrapped),
         PrimitiveKind::Torus => {
             positive(p.inner_radius)?;
             if rings < 3 || p.inner_radius >= p.radius {
@@ -266,6 +266,16 @@ pub fn primitive(p: &PrimitiveParams) -> Result<HalfedgeMesh, MeshFault> {
         }
     }
     HalfedgeMesh::from_faces(&b.points, &b.faces).map_err(|_| MeshFault::Degenerate).and_then(unwrapped)
+}
+
+/// 🌐️ Drives the retained import producer of the closed icosphere family to its completed mesh.
+fn ico_sphere(radius: f32, subdivisions: u32) -> Result<HalfedgeMesh, MeshFault> {
+    let (mut job, _) = MeshImportJob::primitive(MeshPrimitiveKind::IcoSphere, [radius, 0.0, 0.0], subdivisions).map_err(|_| MeshFault::InvalidParameter)?;
+    loop {
+        if let Some(mesh) = job.advance().map_err(|_| MeshFault::InvalidParameter)? {
+            return Ok(mesh);
+        }
+    }
 }
 
 fn unwrapped(mut mesh: HalfedgeMesh) -> Result<HalfedgeMesh, MeshFault> {

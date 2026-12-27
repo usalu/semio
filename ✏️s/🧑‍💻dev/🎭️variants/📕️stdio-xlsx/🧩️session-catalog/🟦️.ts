@@ -1,4 +1,4 @@
-type Entry = Readonly<{pluginId:string; wasmOut:string; role:"plugin"|"extension"; capabilities:readonly string[]; extends?:string; dependsOn:readonly string[]; contributes:readonly string[]; consumes:readonly string[]; activationEvents:readonly string[]}>;
+type Entry = Readonly<{pluginId:string; tags?:readonly string[]; wasmOut:string; role:"plugin"|"extension"; capabilities:readonly string[]; extends?:string; dependsOn:readonly string[]; contributes:readonly string[]; consumes:readonly string[]; activationEvents:readonly string[]}>;
 type Playground = Readonly<{variant:string; pluginId:string; aliases:readonly string[]; app?:string}>;
 type Session = Readonly<{variant:string; registryPluginId:string; defaultAppId?:string; hostMode:boolean; plugins:readonly Readonly<{pluginId:string; moduleUrl:string; contributes:readonly string[]; consumes:readonly string[]; activationEvents:readonly string[]; dependencies:readonly Readonly<{pluginId:string}>[]}>[]}>;
 const same = (left:readonly string[],right:readonly string[]) => JSON.stringify(left) === JSON.stringify(right);
@@ -20,7 +20,7 @@ export function preparedXlsxBootCatalogV1(entriesInput:unknown, playgroundsInput
     const row=byId.get(item.pluginId), dependencies=item.dependencies.map(value=>value.pluginId);
     const required=row?.dependsOn.filter(id=>held.has(id)||!OPTIONAL_XLSX_PROGRAMS.includes(id));
     if (!row || !same(required!,dependencies) || !same(row.contributes,item.contributes) || !same(row.consumes,item.consumes) || !same(row.activationEvents,item.activationEvents)) throw Error("Prepared session and descriptor differ");
-    return {pluginId:row.pluginId,wasmOut:row.wasmOut,role:row.role,capabilities:row.capabilities,...row.extends===undefined?{}:{extends:row.extends},dependsOn:required!,contributes:row.contributes,consumes:row.consumes,activationEvents:row.activationEvents,moduleUrl:new URL(item.moduleUrl,baseUrl).href};
+    return {pluginId:row.pluginId,...row.tags===undefined?{}:{tags:row.tags},wasmOut:row.wasmOut,role:row.role,capabilities:row.capabilities,...row.extends===undefined?{}:{extends:row.extends},dependsOn:required!,contributes:row.contributes,consumes:row.consumes,activationEvents:row.activationEvents,moduleUrl:new URL(item.moduleUrl,baseUrl).href};
   });
   const {pluginId, aliases, app} = matches[0]!;
   const playground: Playground = {variant, pluginId, aliases, ...app === undefined ? {} : {app}};

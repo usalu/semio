@@ -191,6 +191,28 @@ impl Replica {
     pub fn read_in_background(&mut self) { self.reader = Some(Reader::start(self.settings.store.clone(), policy("readEvents") as usize)); }
 }
 
+    /// 🩹️ Orders the head back over the file at `path` in a later apply turn and records the order with the bytes it replaces (`.cache/f/pending-restores.json`), so that a restart between the hold and that turn never leaves the old content standing.
+    pub fn restore_later(&mut self, path: &str) {
+        self.echo_restores.insert(path.to_owned());
+        self.queue.insert(path.to_owned());
+        let rows: BTreeMap<&str, String> = self.echo_restores.iter().filter_map(|path| hash_file(&absolute(&self.settings.worktree, path)).ok().map(|hashed| (path.as_str(), hashed.sha256))).collect();
+        let file = self.settings.worktree.join(".cache").join("f").join("pending-restores.json");
+        let temporary = file.with_extension("json.tmp");
+        if file.parent().is_some_and(|parent| fs::create_dir_all(parent).is_ok()) && fs::write(&temporary, json!({"version": 1, "rows": rows}).to_string()).is_ok() { let _ = fs::rename(&temporary, &file); }
+    }
+
+    /// 🩹️ Takes up the recorded restores whose file still holds the bytes that were held: a file edited or removed since is left alone.
+    fn resume_recorded_restores(&mut self) {
+        let file = self.settings.worktree.join(".cache").join("f").join("pending-restores.json");
+        let Some(record) = fs::read(file).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()) else { return };
+        for (path, held) in record["rows"].as_object().into_iter().flatten() {
+            if hash_file(&absolute(&self.settings.worktree, path)).is_ok_and(|hashed| held == hashed.sha256.as_str()) {
+                self.echo_restores.insert(path.clone());
+                self.queue.insert(path.clone());
+            }
+        }
+    }
+
 impl Replica {
     /// 🚪️ Opens a replica: clears the staging directory, folds the journal of every origin into the manifest (the cursors end behind the folded events), takes the clock from the own head and adopts every path whose file already equals its manifest entry.
     pub fn open(settings: Settings) -> Result<Self, Error> {
@@ -219,6 +241,7 @@ impl Replica {
         if !loaded { replica.adopt_worktree(); }
         replica.resume_restores(restores);
         replica.requeue();
+        replica.resume_recorded_restores();
         if recovered { replica.save_state(&|| false)?; }
         Ok(replica)
     }

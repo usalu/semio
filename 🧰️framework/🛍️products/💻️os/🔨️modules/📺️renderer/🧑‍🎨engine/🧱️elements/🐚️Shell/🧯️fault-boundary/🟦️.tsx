@@ -20,6 +20,14 @@ export function GpuUnavailableNotice({ fault, boundaryId, onRetry }: { readonly 
   );
 }
 
+/** 🧯️ A localized scene fault with a retry action. */
+export function ShellFaultNotice({ boundaryId, fallbackLabel, message, onRetry }: { readonly boundaryId: string; readonly fallbackLabel: UiLabel; readonly message: string; readonly onRetry: () => void }): React.ReactElement {
+  return <div className="p-double" role="alert" data-shell-fault-boundary={boundaryId}>
+    <p className="text-sm text-destructive">{fallbackLabel}: {message}</p>
+    <Button className="mt-single" icon="rotate-ccw" text={shellLabel("ui.common.retry")} onClick={onRetry} />
+  </div>;
+}
+
 type ShellFaultBoundaryProps = {
   readonly boundaryId: string;
   readonly fallbackLabel: UiLabel;
@@ -54,14 +62,7 @@ export class ShellFaultBoundary extends Component<ShellFaultBoundaryProps, Shell
   render() {
     if (this.state.hasFault) {
       if (this.state.fault?.code === GPU_UNAVAILABLE_FAULT_CODE) return <GpuUnavailableNotice fault={this.state.fault} boundaryId={this.props.boundaryId} onRetry={this.props.retry ? this.retry : undefined} />;
-      return (
-        <div className="p-double" role="alert" data-shell-fault-boundary={this.props.boundaryId}>
-          <p className="text-sm text-destructive">
-            {this.props.fallbackLabel}: {this.state.message}
-          </p>
-          <Button className="mt-single" icon="rotate-ccw" text={shellLabel("ui.common.retry")} onClick={this.retry} />
-        </div>
-      );
+      return <ShellFaultNotice boundaryId={this.props.boundaryId} fallbackLabel={this.props.fallbackLabel} message={this.state.message} onRetry={this.retry} />;
     }
     return this.props.children;
   }

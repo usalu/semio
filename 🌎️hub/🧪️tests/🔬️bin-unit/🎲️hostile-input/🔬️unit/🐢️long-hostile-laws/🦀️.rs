@@ -152,8 +152,8 @@ use semio_hub_session_routes::access_grants::issue_document_socket_grant_fixture
 
         let profile = trusted_catalog_fixture::verified_gis_map_release_profile(&trusted_catalog_fixture::unique_profile_root("artifact-creation-http")).await.expect("verified GIS Map creation profile on the real release component");
         let mut state = test_state().await;
-        state.verified_catalog = Some(profile.catalog().clone());
-        state.artifact_creation = Some(Arc::new(ArtifactCreationServiceV1::new(state.directory_service.clone(), profile.catalog().clone(), state.artifact_cas.clone())));
+        state.update_fixture_catalog(|generation, _| generation.verified_catalog = Some(profile.catalog().clone()));
+        state.update_fixture_catalog(|generation, state| generation.artifact_creation = Some(Arc::new(ArtifactCreationServiceV1::new(state.directory_service.clone(), profile.catalog().clone(), state.artifact_cas.clone()))));
         let author = issue_test_session(&state, "creation-author@example.test").await;
         let peer = issue_test_session(&state, "creation-peer@example.test").await;
         let spectator = issue_test_session(&state, "creation-spectator@example.test").await;

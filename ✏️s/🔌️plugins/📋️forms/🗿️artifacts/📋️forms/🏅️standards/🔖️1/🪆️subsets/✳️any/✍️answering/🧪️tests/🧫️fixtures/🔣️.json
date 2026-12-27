@@ -764,6 +764,37 @@
       "expect": {
         "other": ""
       }
+    },
+    {
+      "name": "clear one matrix row retains other answers",
+      "question": {
+        "kind": "matrix"
+      },
+      "current": {
+        "r1": "a",
+        "r2": "b"
+      },
+      "change": {
+        "operation": "clearRow",
+        "paramKey": "r1"
+      },
+      "expect": {
+        "r2": "b"
+      }
+    },
+    {
+      "name": "clear final matrix row leaves unanswered matrix",
+      "question": {
+        "kind": "matrix"
+      },
+      "current": {
+        "r1": "a"
+      },
+      "change": {
+        "operation": "clearRow",
+        "paramKey": "r1"
+      },
+      "expect": {}
     }
   ],
   "messages": [

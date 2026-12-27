@@ -1,12 +1,12 @@
 /** 🪛️ Window panes, utility bar options: the options of the selection utility and the utility bar node. */
-import { type ActionDescriptor, type MergeMode, SET_ACTIVE_UTILITY_ACTION_ID, type UtilityNode } from "@semio-tech/framework";
-import { Icon, RibbonDivider, ToggleGroup, useLabel, useShellScope } from "@semio-tech/ui-react";
-import { type ReactNode, useState } from "../../../⚛️react-port/🟦️.ts";
+import { type ActionDescriptor, SET_ACTIVE_UTILITY_ACTION_ID, type UtilityNode } from "@semio-tech/framework";
+import { Icon, SharedBorderRow, SharedBorderRowLabel, ToggleGroup, useLabel, useShellScope } from "@semio-tech/ui-react";
+import { type ReactNode, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { groupUtilityNodesByCategory, UTILITY_CATEGORIES, UtilityTree } from "../../../🎛️UtilityTree/🟦️.tsx";
 
 //#region ShellHelpers
 /** 🔢️ `generation` is the window's utility register generation this picker rendered — stamped as `expectedGeneration` on its `setActiveUtility` press (`🎯️input-ledger` L3); absent, the press is an unconditional write (a legacy call site). */
-export function SelectionUtilityOptions({ activeUtilityId, windowId, onAction, generation, declaredUtilityIds }: { readonly activeUtilityId: string | undefined; readonly windowId: string; readonly onAction: (action: ActionDescriptor) => void; readonly generation?: number; readonly declaredUtilityIds?: readonly string[] }) {
+export function SelectionUtilityOptions({ activeUtilityId, windowId, onAction, generation, declaredUtilityIds }: { readonly activeUtilityId: string | undefined; readonly windowId: string; readonly onAction: (action: ActionDescriptor) => void; readonly generation?: number; readonly declaredUtilityIds: readonly string[] }) {
   const methodLabel = useLabel("ui.selection.method");
   const modeLabel = useLabel("ui.selection.mode");
   const rectangleLabel = useLabel("ui.selection.rectangle");
@@ -15,48 +15,38 @@ export function SelectionUtilityOptions({ activeUtilityId, windowId, onAction, g
   const additiveLabel = useLabel("ui.selection.additive");
   const subtractiveLabel = useLabel("ui.selection.subtractive");
   const invertiveLabel = useLabel("ui.selection.invertive");
-  const selectionMethod = activeUtilityId === "selectLasso" ? "lasso" : "rectangle";
-  const selectionStore = useShellScope().selection;
-
-  const [selectionMode, setSelectionMode] = useState<MergeMode>(() => selectionStore.get());
-
-  const handleModeChange = (mode: MergeMode) => {
-    selectionStore.set(mode);
-    setSelectionMode(mode);
-  };
+  const methods = (["rectangle", "lasso"] as const).flatMap(method => {
+    const utilityId = selectionMethodUtilityId(method, declaredUtilityIds);
+    return utilityId ? [{ value: method, utilityId, icon: <Icon icon={method === "lasso" ? "lasso" : "square-dashed"} size="small" />, text: method === "lasso" ? lassoLabel : rectangleLabel }] : [];
+  });
+  const selectionMethod = activeUtilityId === "selectLasso" ? "lasso" : activeUtilityId === "select" || activeUtilityId === "selectMarquee" ? "rectangle" : "";
+  const selectionStore = useShellScope().selection(windowId);
+  const selectionMode = useSyncExternalStore(selectionStore.subscribe, selectionStore.get, selectionStore.get);
 
   const handleMethodChange = (method: "rectangle" | "lasso") => {
+    const utilityId = methods.find(item => item.value === method)?.utilityId;
+    if (!utilityId) return;
     onAction({
       controllerId: "window",
       action: SET_ACTIVE_UTILITY_ACTION_ID,
-      args: { windowId, utilityId: selectionMethodUtilityId(method, declaredUtilityIds), ...(generation === undefined ? {} : { expectedGeneration: generation }) },
+      args: { windowId, utilityId, ...(generation === undefined ? {} : { expectedGeneration: generation }) },
     });
   };
 
   return (
-    <div className="flex w-full min-w-0 max-w-full flex-wrap items-start gap-x-double gap-y-0">
-      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-single gap-y-0">
-        <span className="text-tiny text-muted-foreground uppercase tracking-wider font-semibold">{methodLabel}</span>
-        <ToggleGroup
-          kind="single"
-          semantics="radio"
-          aria-label={methodLabel}
-          className="h-auto max-w-full flex-wrap"
-          value={selectionMethod}
-          onValueChange={(val) => {
-            if (val === "rectangle" || val === "lasso") {
-              handleMethodChange(val);
-            }
-          }}
-          items={[
-            { value: "rectangle", icon: <Icon icon="square-dashed" size="small" />, text: rectangleLabel },
-            { value: "lasso", icon: <Icon icon="lasso" size="small" />, text: lassoLabel },
-          ]}
-        />
-      </div>
-      <RibbonDivider />
-      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-single gap-y-0">
-        <span className="text-tiny text-muted-foreground uppercase tracking-wider font-semibold">{modeLabel}</span>
+    <SharedBorderRow wrap className="w-full max-w-full">
+      {methods.length > 0 && (
+        <SharedBorderRow framed={false} data-shared-border-cell="" className="min-w-0 flex-[1_1_12rem]">
+          <SharedBorderRowLabel width="auto">{methodLabel}</SharedBorderRowLabel>
+          <ToggleGroup kind="single" semantics="radio" aria-label={methodLabel} className="h-auto min-w-0 flex-wrap" value={selectionMethod} items={methods}
+            onValueChange={value => {
+              if (value === "rectangle" || value === "lasso") handleMethodChange(value);
+            }}
+          />
+        </SharedBorderRow>
+      )}
+      <SharedBorderRow framed={false} data-shared-border-cell="" className="min-w-0 flex-[1_1_12rem]">
+        <SharedBorderRowLabel width="auto">{modeLabel}</SharedBorderRowLabel>
         <ToggleGroup
           kind="single"
           semantics="radio"
@@ -65,7 +55,7 @@ export function SelectionUtilityOptions({ activeUtilityId, windowId, onAction, g
           value={selectionMode}
           onValueChange={(val) => {
             if (val === "replace" || val === "additive" || val === "subtractive" || val === "invertive") {
-              handleModeChange(val);
+              selectionStore.set(val);
             }
           }}
           items={[
@@ -75,15 +65,15 @@ export function SelectionUtilityOptions({ activeUtilityId, windowId, onAction, g
             { value: "invertive", icon: { kind: "emoji", emoji: "🔄" }, text: invertiveLabel },
           ]}
         />
-      </div>
-    </div>
+      </SharedBorderRow>
+    </SharedBorderRow>
   );
 }
 
-/** 🔲️ The utility id that arms a selection `method` in a window: the lasso utility, or the first declared rectangle utility (`select` before `selectMarquee`), so a window that declares only `select` is not asked to arm an id it never declared. */
-export function selectionMethodUtilityId(method: "rectangle" | "lasso", declaredUtilityIds: readonly string[] | undefined): string {
-  if (method === "lasso") return "selectLasso";
-  return declaredUtilityIds?.find((id) => id === "select") ?? declaredUtilityIds?.find((id) => id === "selectMarquee") ?? "selectMarquee";
+/** 🔲️ Resolves only methods declared by the owning window. */
+export function selectionMethodUtilityId(method: "rectangle" | "lasso", declaredUtilityIds: readonly string[]): string | undefined {
+  const candidates = method === "lasso" ? ["selectLasso"] : ["select", "selectMarquee"];
+  return candidates.find(id => declaredUtilityIds.includes(id));
 }
 
 /** 🧺️ Every utility id in a node tree, leaves and groups alike. */

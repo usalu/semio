@@ -2,18 +2,25 @@
  * @see ../🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
-import {liveSourceCutIdsV1,retireSourceCutProductsInDirectoryV1,retiredSourceCutProductsV1,sourceCutProductsNoticeBothV1,sourceCutProductsNoticeV1,type SourceCutProductsOutcomeV1} from "../🟦️.ts";
+import {collectSourceCutProductsForGcV1,liveSourceCutIdsV1,retireSourceCutProductsInDirectoryV1,retiredSourceCutProductsV1,sourceCutProductsNoticeBothV1,sourceCutProductsNoticeV1,type SourceCutProductsOutcomeV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 
 type Case=Readonly<{name:string;facts:Readonly<{present:readonly Readonly<{name:string;ageMs:number}>[];live:readonly string[]|null}>;expected:Readonly<{retire:readonly string[];keep:Readonly<Record<string,string>>}>}>;
 type Notice=Readonly<{name:string;outcome:SourceCutProductsOutcomeV1;scope:"launch"|"admission";expected:Readonly<{en:string;de:string}>}>;
 const cases=fixture.cases as readonly Case[],notices=fixture.notices as readonly Notice[],policy=schema.properties.policy.properties,python=testPythonV1()??"python3";
+type Selection=Readonly<{name:string;command:Readonly<{operation:string;only:readonly string[]|null;except:readonly string[]|null;language:"en"|"de"|null}>;expected:readonly ("en"|"de")[]}>;
+const selections=fixture.selections as readonly Selection[];
+const collected=async(command:Selection["command"],dryRun=false,fail?:string)=>{
+ const asked:string[]=[],written:string[]=[];
+ await collectSourceCutProductsForGcV1({operation:command.operation,dryRun,only:command.only?new Set(command.only):undefined,except:command.except?new Set(command.except):undefined,language:command.language??undefined},async(language,dry)=>{asked.push(language);if(fail)throw Error(fail);return language+" "+dry;},line=>written.push(line));
+ return{asked,written};
+};
 const verdict=(facts:Case["facts"])=>retiredSourceCutProductsV1({present:facts.present,live:facts.live===null?null:new Set(facts.live)});
 
 test("every fixture case has its declared verdict",()=>{for(const row of cases)expect({name:row.name,...verdict(row.facts)}).toEqual({name:row.name,...row.expected});});
@@ -21,7 +28,7 @@ test("every fixture case has its declared verdict",()=>{for(const row of cases)e
 test("the verdicts equal an independent Python model",()=>{
  const result=spawnSync(python,["-I",join(import.meta.dir,"🐍️.py"),String(policy.minimumAgeMilliseconds.const),String(policy.maximumRetiredPerRun.const),String(checkoutSnapshotIdV1("0".repeat(64)).length),join(import.meta.dir,"..","🧬️schema","🔣️.json")],{input:JSON.stringify(fixture),encoding:"utf8"});
  expect(result.status).toBe(0);
- expect(JSON.parse(result.stdout)).toEqual({verdicts:cases.map(row=>({retire:[...verdict(row.facts).retire],keep:{...verdict(row.facts).keep}})),notices:notices.map(row=>({en:sourceCutProductsNoticeV1(row.outcome,row.scope,"en"),de:sourceCutProductsNoticeV1(row.outcome,row.scope,"de")}))});
+ expect(JSON.parse(result.stdout)).toEqual({verdicts:cases.map(row=>({retire:[...verdict(row.facts).retire],keep:{...verdict(row.facts).keep}})),notices:notices.map(row=>({en:sourceCutProductsNoticeV1(row.outcome,row.scope,"en"),de:sourceCutProductsNoticeV1(row.outcome,row.scope,"de")})),selections:selections.map(row=>[...row.expected])});
 });
 
 test("the live set is the listing of the snapshot directory and unknown without it",()=>{
@@ -58,4 +65,19 @@ test("a reclaim in the products directory removes dead old cuts, keeps the prote
   expect(await retireSourceCutProductsInDirectoryV1(base,ids,false)).toEqual({status:"none",count:0,bytes:0});
   expect(await retireSourceCutProductsInDirectoryV1(join(state,"absent"),ids,false)).toEqual({status:"none",count:0,bytes:0});
  }finally{rmSync(state,{recursive:true,force:true});}
+});
+
+test("the collector retires them for the declared selections, once per language it reports in",async()=>{
+ for(const row of selections){const run=await collected(row.command);expect({name:row.name,asked:run.asked}).toEqual({name:row.name,asked:[...row.expected]});}
+ expect((await collected(selections[0]!.command,true)).written).toEqual(["en true","de true"]);
+});
+
+test("a retirement that fails is a line of the collection, never its end",async()=>{
+ const run=await collected(selections[1]!.command,false,"EACCES\nstack");
+ expect(run.written).toEqual(["Produkte toter Quellschnitte konnten nicht freigegeben werden: EACCES."]);
+});
+
+test("the collector command calls the retirement",()=>{
+ const command=readFileSync(join(import.meta.dir,"..","..","⌨️command","🟦️.ts"),"utf8");
+ expect(command).toMatch(/collectSourceCutProductsForGcV1\(cacheArgumentsV1\(args\),\(language,dryRun\)=>reclaimSourceCutProductsV1\(root,dryRun,language,phaseControl,invocation\)/u);
 });

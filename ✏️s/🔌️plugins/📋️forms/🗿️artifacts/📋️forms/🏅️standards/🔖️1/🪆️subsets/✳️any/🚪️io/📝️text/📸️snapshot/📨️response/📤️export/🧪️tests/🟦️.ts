@@ -1,5 +1,6 @@
 import {parseFormsJsonDefinition, parseFormsJsonResponse} from "../../../🔣️json/🟦️.ts";
 import assert from "node:assert/strict";
+import { map } from "lodash";
 import { semioSchemaAjvV1 } from "@semio-tech/framework/schema/oracles/validator";
 import fixture from "./🧫️fixtures/🔣️.json";
 import responseSchema from "../../../../../../🧬️schema/📨️response/🔣️.json";
@@ -27,4 +28,22 @@ export function testFormsResponseExport(): void {
     assert.equal(validate(json.map(({ score: _, ...response }: Record<string, unknown>) => response)), true, test.name);
     assert.deepEqual(json, records, test.name);
   }
+  const size = 256;
+  const rows = Array.from({ length: size }, (_, index) => ({ value: `r${index}`, label: `Row ${index}` }));
+  const definitionLarge = parseFormsJsonDefinition({ steps: [{ id: "s", title: "S", blocks: [{ id: "grid", label: "Grid", kind: "matrix", rows, options: [{ value: "yes", label: "Yes" }] }] }] });
+  const responseLarge = parseFormsJsonResponse({ id: "r", submittedAt: 0, definitionVersion: "v", answers: [{ questionId: "grid", label: "Grid", kind: "matrix", value: Object.fromEntries(rows.map(row => [row.value, "yes"])) }] });
+  type Some = (this: unknown[], predicate: (value: unknown, index: number, array: unknown[]) => unknown, receiver?: unknown) => boolean;
+  const prototype = Array.prototype as unknown as { some: Some }, original = prototype.some;
+  let probes = 0;
+  prototype.some = function (predicate, receiver) {
+    const first = this[0] as { kind?: string } | undefined;
+    if (first?.kind !== "row") return original.call(this, predicate, receiver);
+    return original.call(this, (value, index, array) => { probes++; return predicate.call(receiver, value, index, array); });
+  };
+  try {
+    const actual = responseRows(definitionLarge, [responseLarge]);
+    assert.deepEqual(actual[0]!.slice(2), map(rows, row => `Grid [${row.label}]`));
+    assert.deepEqual(actual[1]!.slice(2), map(rows, () => "Yes"));
+    assert.ok(probes <= size * 2, `matrix row lookup made ${probes} comparisons`);
+  } finally { prototype.some = original; }
 }

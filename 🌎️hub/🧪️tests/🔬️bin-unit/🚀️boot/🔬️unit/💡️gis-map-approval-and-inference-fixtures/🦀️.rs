@@ -109,8 +109,8 @@ async fn gis_map_proposal_routes_fail_closed_without_a_trusted_map_binding() {
     let fixture: serde_json::Value = serde_json::from_str(semio_hub_testing::hub_source("🧪️tests/🧫️fixtures/🗳️gis-map-proposal-approval-v1/🔣️.json")).expect("proposal fixture");
     let unavailable = fixture["errors"].as_array().expect("error vocabulary").iter().find(|row| row["name"] == "no-binding").expect("no-binding row");
     let state = test_state().await;
-    assert!(state.inference_runtime.is_none(), "production today has no trusted GIS Map profile");
-    assert!(state.gis_map_binding.is_none());
+    assert!(state.catalog_generation().inference_runtime.is_none(), "production today has no trusted GIS Map profile");
+    assert!(state.catalog_generation().gis_map_binding.is_none());
     let session = issue_test_session(&state, "inference-owner@example.test").await;
     let addr = spawn_server(state).await;
     let readiness: serde_json::Value = serde_json::from_slice(&raw_http_get(addr, "/readyz", &[]).await.body).expect("readiness body");
@@ -167,9 +167,9 @@ async fn gis_map_inference_fixture(author_email: &str, spectator_email: &str) ->
     let profile = trusted_catalog_fixture::verified_gis_map_integration_profile(&trusted_catalog_fixture::unique_profile_root("routes")).await.expect("real GIS Map editor profile");
     let ledger_path = tempdir("inference").join("jobs.sqlite3");
     let ledger = semio_hub_inference_ledger::InferenceJobLedgerV1::open(&ledger_path).expect("private job ledger");
-    state.verified_catalog = Some(profile.catalog().clone());
-    state.gis_map_binding = Some(profile.binding().clone());
-    state.inference_runtime = Some(Arc::new(HubInferenceRuntimeV1::new(profile.binding().clone(), Arc::new(ledger), Arc::new(UnavailableGisMapApprovalCommitterV1), Arc::new(GisMapInferenceBindingV1))));
+    state.update_fixture_catalog(|generation, _| generation.verified_catalog = Some(profile.catalog().clone()));
+    state.update_fixture_catalog(|generation, _| generation.gis_map_binding = Some(profile.binding().clone()));
+    state.update_fixture_catalog(|generation, _| generation.inference_runtime = Some(Arc::new(HubInferenceRuntimeV1::new(profile.binding().clone(), Arc::new(ledger), Arc::new(UnavailableGisMapApprovalCommitterV1), Arc::new(GisMapInferenceBindingV1)))));
     let author = issue_test_session(&state, author_email).await;
     let spectator = issue_test_session(&state, spectator_email).await;
     let space_id = create_space_for_test(&state, &author.user_id, "GIS Map Space", os_directory::DirectorySpaceKind::Studio, DirectorySpaceVisibility::Private).await;

@@ -64,12 +64,15 @@ export const Stdio: Story = { args: { plugin: "stdio" } satisfies OsBootHostProp
 export const StdioBim: Story = { args: { plugin: "stdio-bim" } satisfies OsBootHostProps };
 export const StdioBinary: Story = { args: { plugin: "stdio-binary" } satisfies OsBootHostProps };
 export const StdioCad: Story = { args: { plugin: "stdio-cad" } satisfies OsBootHostProps };
+export const StdioDocuments: Story = { args: { plugin: "stdio-documents" } satisfies OsBootHostProps };
 export const StdioImage: Story = { args: { plugin: "stdio-image" } satisfies OsBootHostProps };
 export const StdioMedia: Story = { args: { plugin: "stdio-media" } satisfies OsBootHostProps };
 export const StdioMesh: Story = { args: { plugin: "stdio-mesh" } satisfies OsBootHostProps };
 export const StdioOffice: Story = { args: { plugin: "stdio-office" } satisfies OsBootHostProps };
 export const StdioPdf: Story = { args: { plugin: "stdio-pdf" } satisfies OsBootHostProps };
 export const StdioSemio: Story = { args: { plugin: "stdio-semio" } satisfies OsBootHostProps };
+export const StdioText: Story = { args: { plugin: "stdio-text" } satisfies OsBootHostProps };
+export const StdioVideo: Story = { args: { plugin: "stdio-video" } satisfies OsBootHostProps };
 export const Trinity: Story = { args: { plugin: "trinity" } satisfies OsBootHostProps };
 export const Vcs: Story = { args: { plugin: "vcs" } satisfies OsBootHostProps };
 export const Wfc: Story = { args: { plugin: "wfc" } satisfies OsBootHostProps };
@@ -120,12 +123,15 @@ const EXPORTED_STORIES: Record<string, Story> = {
   StdioBim,
   StdioBinary,
   StdioCad,
+  StdioDocuments,
   StdioImage,
   StdioMedia,
   StdioMesh,
   StdioOffice,
   StdioPdf,
   StdioSemio,
+  StdioText,
+  StdioVideo,
   Trinity,
   Vcs,
   Wfc,

@@ -59,6 +59,7 @@ pub(super) fn energy_model_reduce(
     if let Some(bundle) = bundle_emit(command, &doc, selection) {
         return bundle;
     }
+    ensure_results_export_current(command, doc.original_tool_run().as_ref(), _config, Some(operation.canonical_base_revision)).map_err(|fault| localized(fault, _context.and_then(|context| context.view_state.as_deref()).map(|view| view.locale)))?;
     reduce_selected(command, &doc, _context.and_then(|context| context.view_state.as_deref()), selection)
 }
 

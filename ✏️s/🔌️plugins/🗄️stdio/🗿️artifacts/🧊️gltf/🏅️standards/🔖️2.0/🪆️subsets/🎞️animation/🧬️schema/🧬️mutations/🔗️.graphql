@@ -3,11 +3,17 @@
 # delete-animation
 # move-animation
 # reorder-animations
+# change-animation-name
+# change-animation-channel
+# change-animation-sampler
 enum GltfAnimationMutationKind {
   CREATE_ANIMATION
   DELETE_ANIMATION
   MOVE_ANIMATION
   REORDER_ANIMATIONS
+  CHANGE_ANIMATION_NAME
+  CHANGE_ANIMATION_CHANNEL
+  CHANGE_ANIMATION_SAMPLER
 }
 scalar GltfAnimationMutationPayload
 input GltfAnimationMutationInput { kind: GltfAnimationMutationKind!, payload: GltfAnimationMutationPayload! }

@@ -97,7 +97,8 @@ async fn resolve_trace_layer_segments_traces_solid_square_png() {
     let mut doc = default_drawing_document("trace-test", None);
     doc.layers.clear();
     let mut assets = semio_framework_value::paged::PagedMap::default();
-    assets.insert("source", semio_s_artifact_draw_drawing_io::image::drawing_image_from_png(&bytes));
+    let mut admission = semio_s_artifact_draw_drawing_model::picture_pixels::AdmissionJob::new(bytes.to_vec()).unwrap();
+    assets.insert("source", loop { if let Some(asset) = admission.advance().unwrap() { break asset; } });
     doc.assets = assets;
     doc.artboard = Some(DrawingArtboard { width: 16.0, height: 16.0 });
     doc.layers.push(create_drawing_trace_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Trace")).to_string().into()).expect("nonempty authored identity"), "Trace", "source"));

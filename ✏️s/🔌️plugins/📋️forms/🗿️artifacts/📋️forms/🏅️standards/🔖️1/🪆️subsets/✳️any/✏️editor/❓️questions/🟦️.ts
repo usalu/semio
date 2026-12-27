@@ -38,14 +38,20 @@ export function patchQuestion(question: FormQuestion, field: string, value: unkn
     const key = field === "rowLines" ? "rows" : "options";
     let lines;
     try { lines = bulkOptions(next[key] ?? [], value); } catch (error) { throw new Error((error as Error).message.split(".").at(-1)); }
+    if (key === "options") {
+      const known = new Set(lines.map(option => option.value));
+      for (const option of next.options ?? []) if (!known.has(option.value)) renameCorrect(next, option.value, undefined);
+      retainDefault(next, known);
+    }
     next[key] = lines;
-    if (key === "options") retainDefault(next, new Set(lines.map(option => option.value)));
+    reconcileMatrixCorrect(next);
   } else if (field.startsWith("rules.")) {
     const rules = patchRules(next.rules, field.slice("rules.".length), value);
     if (rules) next.rules = rules; else delete next.rules;
   } else if (field === "required") {
     if (typeof value !== "boolean") throw new Error("invalid-value");
     next.required = value;
+    if (value) reconcileMatrixCorrect(next);
   } else if (field === "min" || field === "max" || field === "step") {
     if (value === null || value === "") delete next[field];
     else if (typeof value === "number" && Number.isFinite(value)) next[field] = value;
@@ -97,6 +103,31 @@ export function appearances(kind: string): readonly string[] {
     case "rating": return ["star", "heart", "number"];
     default: return [];
   }
+}
+
+/** 💯️ Keeps answer keys aligned with renamed or removed choices. */
+function renameCorrect(question: FormQuestion, old: string, replacement: string | undefined): void {
+  const score = question.score;
+  if (!score) return;
+  if (score.correct.kind === "text" && score.correct.value === old) score.correct = replacement === undefined ? {kind:"null"} : {kind:"text",value:replacement};
+  else if (score.correct.kind === "array") {
+    const previous = score.correct.items;
+    const items = previous.flatMap(item => item.kind === "text" && item.value === old ? replacement === undefined ? [] : [{kind:"text" as const,value:replacement}] : [item]);
+    score.correct = previous.length > 0 && items.length === 0 ? {kind:"null"} : {kind:"array",items};
+  } else if (question.kind === "matrix" && score.correct.kind === "object") {
+    const previous = score.correct.members;
+    const members = previous.flatMap(member => member.value.kind === "text" && member.value.value === old ? replacement === undefined ? [] : [{...member,value:{kind:"text" as const,value:replacement}}] : [member]);
+    score.correct = previous.length > 0 && members.length === 0 ? {kind:"null"} : {kind:"object",members};
+  }
+}
+
+/** 🧮️ Keeps matrix keys valid after changes to their rows. */
+function reconcileMatrixCorrect(question: FormQuestion): void {
+  const score = question.score;
+  if (question.kind !== "matrix" || score?.correct.kind !== "object") return;
+  const previous = score.correct.members, rows = new Set(question.rows?.map(row => row.value));
+  const members = previous.filter(member => rows.has(member.name));
+  score.correct = previous.length > 0 && (members.length === 0 || (question.required && members.length < rows.size)) ? {kind:"null"} : {kind:"object",members};
 }
 
 function retainDefault(question: FormQuestion, known: ReadonlySet<string>): void {
@@ -170,9 +201,15 @@ export function defaultQuestionForKind(kind: string, id: string): FormQuestion {
 /** 🔘️ Edits choices and their selected defaults as one atomic document change. */
 export function patchChoice(question: FormQuestion, edit: { option: string; field: string; value: unknown }): FormQuestion {
   const next = parseFormsDefinition({steps:[{id:"step",title:"",blocks:[question]}]}).steps[0]!.blocks[0]!;
-  const option = next.options?.find(option => option.value === edit.option);
-  if (!option) return next;
+  const index = next.options?.findIndex(option => option.value === edit.option) ?? -1;
+  if (index < 0) return next;
+  const options = next.options!.slice();
+  const option = { ...options[index]! };
+  options[index] = option;
+  next.options = options;
   const rename = (replacement: string | undefined): void => {
+    renameCorrect(next, edit.option, replacement);
+    reconcileMatrixCorrect(next);
     if (next.kind === "single" && next.default?.kind==="text"&&next.default.value===edit.option) {
       if (replacement === undefined) delete next.default; else next.default = {kind:"text",value:replacement};
     }
@@ -190,8 +227,8 @@ export function patchChoice(question: FormQuestion, edit: { option: string; fiel
       if (edit.value) option.src = edit.value; else delete option.src;
       break;
     case "up": case "down": {
-      const at = next.options!.indexOf(option), to = edit.field === "up" ? at - 1 : at + 1;
-      if (to >= 0 && to < next.options!.length) [next.options![at], next.options![to]] = [next.options![to]!, option];
+      const to = edit.field === "up" ? index - 1 : index + 1;
+      if (to >= 0 && to < options.length) [options[index], options[to]] = [options[to]!, option];
       break;
     }
     case "default":

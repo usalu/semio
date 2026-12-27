@@ -1,0 +1,17 @@
+{
+  "layers": [
+    { "id": "layer-walls", "name": "Walls" },
+    { "id": "layer-another", "name": "Walls" }
+  ],
+  "planes": [
+    { "id": "plane-qualification", "label": "P1" },
+    { "id": "plane-another", "label": "P1" }
+  ],
+  "cases": [
+    { "nodeIds": ["layer-walls"], "selectedRows": ["cad-layer:layer-walls"] },
+    { "nodeIds": ["plane-qualification"], "selectedRows": ["cad-plane:plane-qualification"] },
+    { "nodeIds": ["layer-another", "plane-qualification"], "selectedRows": ["cad-layer:layer-another"] },
+    { "nodeIds": ["unknown"], "selectedRows": [] },
+    { "nodeIds": [], "selectedRows": [] }
+  ]
+}

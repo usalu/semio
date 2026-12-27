@@ -31,5 +31,7 @@ mod composition_group_tests;
 mod outbound_announcement_tests;
 #[path = "../../../../🧪️tests/🧪️published-reload/🦀️.rs"]
 mod published_reload_tests;
+#[path = "../../../../🧪️tests/🚧️history-room/🦀️.rs"]
+mod history_room_tests;
 #[path = "../../../../🧪️tests/🧪️deferred-reprojection/🦀️.rs"]
 mod deferred_reprojection_tests;

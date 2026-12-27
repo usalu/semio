@@ -101,7 +101,7 @@ export function AnnotationLayer({ capabilitiesJson, nodes, selection, camera, si
       else if (intent.type === "copy") void navigator.clipboard?.writeText(annotationFragment(target));
     } else if (!editable) return;
     else if (intent.type === "edit") setEditing(target.id);
-    else onEdit(intent.operations);
+    else if (intent.type === "rows") onEdit(intent.operations);
   };
 
   const entries = React.useMemo(

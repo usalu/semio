@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "pluginId": "stdio-media",
+  "packageId": "semio:stdio-media",
+  "version": "0.1.0",
+  "nativeCodecs": [
+    {
+      "artifactKind": "s.stdio.mp3",
+      "artifactSchema": "stdio.mp3",
+      "packSchemaHash": "f9b717aff034cbe4b3512df0c279ba08e5d23acb51aedc332ad23cbec39ed5bf",
+      "factoryId": "stdio.native.mp3.v1",
+      "extension": "semio",
+      "protocolSourceSha256": "29b5d10c2e992ce46edd6e5b77df15a41a09ad79341541a12eba3c6beffed49c"
+    },
+    {
+      "artifactKind": "s.stdio.wav",
+      "artifactSchema": "stdio.wav",
+      "packSchemaHash": "a90ed01f33ac476750694405d62fc88c077decec3bf5a14d3fbbed2981faf97f",
+      "factoryId": "stdio.native.wav.v1",
+      "extension": "semio",
+      "protocolSourceSha256": "a90ed01f33ac476750694405d62fc88c077decec3bf5a14d3fbbed2981faf97f"
+    }
+  ],
+  "openTargets": [],
+  "publication": "committed",
+  "hubBundle": "withheld",
+  "componentAdmission": {
+    "status": "absent",
+    "limitBytes": 1073741824
+  }
+}

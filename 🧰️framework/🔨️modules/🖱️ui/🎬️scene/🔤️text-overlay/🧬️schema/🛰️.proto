@@ -31,6 +31,7 @@ message TextOverlayStyle {
   repeated double color = 5;
   TextOverlayAlign align = 6;
   bool italic = 7;
+  bool bold = 8;
 }
 message TextOverlayActions {
   string input = 1;

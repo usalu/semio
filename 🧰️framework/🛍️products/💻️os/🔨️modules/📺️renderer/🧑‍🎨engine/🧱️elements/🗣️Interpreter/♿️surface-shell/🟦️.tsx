@@ -36,6 +36,21 @@ export function SurfaceAccessibilityShell({ record, context, children }: { reado
   const activates = !record.disabled && (record.bindings ?? []).some((binding) => binding.trigger === "activate");
   const shellRef = useRef<HTMLDivElement>(null);
   const [hostOwnsFocus, setHostOwnsFocus] = useState(false);
+  const focused = useRef<Element | null>(null);
+  const previousSurface = useRef({ id: record.id, key: record.key, kind });
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    if (!shell) return undefined;
+    const previous = previousSurface.current;
+    previousSurface.current = { id: record.id, key: record.key, kind };
+    const active = shell.ownerDocument.activeElement;
+    if (previous.id === record.id && previous.key === record.key && previous.kind !== kind && focused.current && !focused.current.isConnected && (active === shell.ownerDocument.body || active === null) && !record.disabled) {
+      const target = Array.from(shell.querySelectorAll<HTMLElement>(SURFACE_ACTIVATION_TARGETS)).find((element) => element.matches(SURFACE_TAB_STOPS));
+      if (target) target.focus({ preventScroll: true });
+      else { shell.tabIndex = 0; shell.focus({ preventScroll: true }); }
+    }
+    return undefined;
+  }, [kind, record.id, record.key, record.disabled]);
   useLayoutEffect(() => {
     const shell = shellRef.current;
     if (shell === null) return undefined;
@@ -62,6 +77,12 @@ export function SurfaceAccessibilityShell({ record, context, children }: { reado
       aria-disabled={record.disabled || undefined}
       aria-busy={record.activity === "loading" || record.activity === "waiting" || undefined}
       {...sharedBorderlessBoxProps} className="relative h-full min-h-0 w-full min-w-0 outline-none"
+      onFocusCapture={(event) => { focused.current = event.target as Element; }}
+      onBlurCapture={(event) => {
+        const element = event.target as Element;
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) focused.current = null;
+        else if (!event.relatedTarget) queueMicrotask(() => { if (element.isConnected && focused.current === element) focused.current = null; });
+      }}
       onKeyDown={
         activates
           ? (event) => {

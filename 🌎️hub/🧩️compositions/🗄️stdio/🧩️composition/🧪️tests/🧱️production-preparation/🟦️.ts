@@ -19,6 +19,31 @@ function compositionOwners(): CompositionOwner[] {
   return JSON.parse(readFileSync(join(owner, "🧩️composition/🔣️.json"), "utf8")).owners;
 }
 
+test("base guest retains only local runtime artifact dependencies", () => {
+  const manifest = readFileSync(join(owner, "📦️packages/🦀️rust/Cargo.toml"), "utf8");
+  const actual = (Bun.TOML.parse(manifest) as any).dependencies;
+  const oracle = (toml.parse(manifest) as any).dependencies;
+  expect(actual).toEqual(oracle);
+  expect(actual["semio-hub-stdio-catalog"]).toBeUndefined();
+  expect(actual["semio-hub-stdio-catalog-definition"]).toBeDefined();
+  expect(Object.keys(actual).filter(name => /^semio-s-artifact-stdio-(?:binary|md|epw|idf|txt|xml|gltf|pdf)$/.test(name)).sort()).toEqual(["semio-s-artifact-stdio-binary", "semio-s-artifact-stdio-epw", "semio-s-artifact-stdio-idf", "semio-s-artifact-stdio-md"]);
+  const source = readFileSync(join(owner, "🔌️plugin/🦀️.rs"), "utf8");
+  expect(source).toContain("semio_hub_stdio_catalog_definition::prepared_assembly()");
+  expect(source).toContain("plan.apply_prepared(builder, definitions)");
+});
+
+test("family guests declare logical kinds from their exact authored factories", () => {
+  const factories = readStdioCompositionInputs(root, owner).flatMap(input => input.contribution.nativeFactories);
+  for (const component of compositionOwners().filter(entry => entry.id !== "stdio")) {
+    const expected = factories.filter(factory => factory.owner === component.id).map(factory => factory.factoryId).sort();
+    const source = readFileSync(join(owner, component.root), "utf8");
+    const selectors = source.split("\n").filter(line => line.includes("matches!(factory.id"));
+    const actual = selectors.flatMap(line => [...line.matchAll(/"([^"]+)"/g)].map(match => match[1])).sort();
+    expect(actual).toEqual(expected);
+    expect(source.match(/native_codec_kind_specs\(native_factories\)/g)?.length ?? 0).toBe(expected.length > 0 ? 1 : 0);
+  }
+});
+
 test("the catalog owner routes every mounted surface through a library and preserves registration order", () => {
   const authority = JSON.parse(readFileSync(join(owner, "🧩️composition/🔣️.json"), "utf8"));
   expect(new Ajv({ strict: false }).compile(ownerSchema)(authority)).toBe(true);
@@ -62,12 +87,12 @@ test("the catalog owner routes every mounted surface through a library and prese
   expect(router).not.toContain("builder.component(");
 });
 
-test("Office app partitions preserve every registered surface in contribution order", () => {
-  const office = compositionOwners().find((entry) => entry.id === "stdio-office")!;
+for (const [id, libraries, surfaces] of [["stdio-office", 5, 10], ["stdio-documents", 3, 14]] as const) test(`${id} app partitions preserve every registered surface in contribution order`, () => {
+  const office = compositionOwners().find((entry) => entry.id === id)!;
   const apps = readStdioCompositionInputs(root, owner).flatMap((input) => input.contribution.apps)
     .filter((app) => app.owner === office.id).sort((a, b) => a.order - b.order);
-  expect(apps).toHaveLength(20);
-  expect(office.appLibraries).toHaveLength(4);
+  expect(apps).toHaveLength(surfaces);
+  expect(office.appLibraries).toHaveLength(libraries);
   const oracle = new Database(":memory:");
   const variants = oracle.query<{ variant: string }, [string]>("SELECT variant.value AS variant FROM json_each(?1) AS lib, json_each(lib.value, '$.variants') AS variant").all(JSON.stringify(office.appLibraries)).map((row) => row.variant);
   oracle.close();
@@ -131,6 +156,8 @@ for (const row of cases.cases) test(`production preparation isolates examples: $
     rmSync(join(scratch,"🤖️generated/🧪️editor-laws"),{recursive:true,force:true});
     prepareStdioComposition(root,scratch,cases.selectedMain.owner);
     const mainManifest=join(scratch,"📦️packages/🦀️rust/Cargo.toml"), mainParsed=toml.parse(readFileSync(mainManifest,"utf8")) as any;
+    expect(readFileSync(join(scratch, owners.find(entry => entry.main)!.root), "utf8")).toBe(readFileSync(join(owner, owners.find(entry => entry.main)!.root), "utf8"));
+    expect(mainParsed.dependencies).toEqual((toml.parse(readFileSync(join(owner, "📦️packages/🦀️rust/Cargo.toml"), "utf8")) as any).dependencies);
     const lawTests=(mainParsed.test as {name:string;path:string}[]).filter(test=>test.name.startsWith("editor_catalog_"));
     expect(lawTests.length).toBeGreaterThanOrEqual(cases.selectedMain.minimumLawTargets);
     const prepareRoot=join(owner,"📦️packages/🦀️rust/🛠️prepare"), declared=(JSON.parse(readFileSync(join(prepareRoot,"📋️project.json"),"utf8")) as {targets:{prepare:{outputs:string[]}}}).targets.prepare.outputs.map(path=>relative(owner,resolve(prepareRoot,path.replace("{projectRoot}/",""))));

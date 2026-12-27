@@ -1,6 +1,6 @@
 /** 🔸️ The search items phase of usePanelHosting. */
 import { useMemo } from "../../../⚛️react-port/🟦️.ts";
-import { type AppDefinition, type LocalizedLabel, FOCUS_WINDOW_ACTION_ID, FOCUS_WINDOW_ARG_KIND, panelTabKindId, resolveWindowActions } from "@semio-tech/framework";
+import { type AppDefinition, type LocalizedLabel, historyNotice, FOCUS_WINDOW_ACTION_ID, FOCUS_WINDOW_ARG_KIND, panelTabKindId, resolveWindowActions } from "@semio-tech/framework";
 import { Icon } from "@semio-tech/ui-react";
 import { FRAMEWORK_CATEGORY_COMMAND_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { appBreadcrumb, flattenPanelTabLeaves, resolveArtifactByAppId } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
@@ -8,11 +8,12 @@ import { commandAddressKey, commandCategoryLabel, commandKeybindingChords, detec
 import { actionDescriptionText, resolveAppLabel, resolveManifestLabel, resolvePanelTabLabel, ribbonParentLabel, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { actionRequiresStagedForm } from "../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
 import { type UISearchItem } from "../../../🔎️ShellSearch/🟦️.tsx";
+import { documentLibraryMenuEntriesV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import type { useBrandState } from "../🔶️brand/🟦️.tsx";
 import { declaredLabelWordsV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 
 /** 🔹 Builds searchItems of usePanelHosting. */
-export function useSearchItems({ keysByActionId, session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp }: { readonly focusedApp?: AppDefinition | null } & Pick<ReturnType<typeof useBrandState>, "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "onAction" | "dispatch" | "resolvedCommands" | "mobile" | "onCommand" | "hostMode" | "panel" | "spacePrograms" | "loadedPlugins" | "spawnProgram" | "hostControllerId" | "activeWindowId"> & { readonly keysByActionId: ReadonlyMap<string, string> }) {
+export function useSearchItems({ keysByActionId, session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp, historyUndoBlock, historyRedoBlock }: { readonly focusedApp?: AppDefinition | null; readonly historyUndoBlock: string | null; readonly historyRedoBlock: string | null } & Pick<ReturnType<typeof useBrandState>, "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "onAction" | "dispatch" | "resolvedCommands" | "mobile" | "onCommand" | "hostMode" | "panel" | "spacePrograms" | "loadedPlugins" | "spawnProgram" | "hostControllerId" | "activeWindowId"> & { readonly keysByActionId: ReadonlyMap<string, string> }) {
   const searchItems = useMemo(() => {
     if (!session) return [];
     const items: UISearchItem[] = [];
@@ -135,7 +136,12 @@ export function useSearchItems({ keysByActionId, session, appLabelsOverlay, uiTe
         },
       );
     }
-    return items;
-  }, [keysByActionId, activeWindowId, appLabelsOverlay, focusedApp, loadedPlugins, mobile, onAction, onCommand, panel, resolvedCommands, session, spacePrograms, hostMode, uiLocale, uiTerminology, hostControllerId]);
+    items.push(...documentLibraryMenuEntriesV1(uiLocale).map(({ category, ...entry }) => ({ ...entry, category: shellLabel("ui.search.category.hostApp"), menu: { category } })));
+    return items.map((item): UISearchItem => {
+      const block = item.menu?.controlId === "undo" ? historyUndoBlock : item.menu?.controlId === "redo" ? historyRedoBlock : null;
+      const notice = block === null ? undefined : historyNotice(block);
+      return notice === undefined ? item : { ...item, disabled: true, reason: notice[uiLocale] };
+    });
+  }, [keysByActionId, historyUndoBlock, historyRedoBlock, activeWindowId, appLabelsOverlay, focusedApp, loadedPlugins, mobile, onAction, onCommand, panel, resolvedCommands, session, spacePrograms, hostMode, uiLocale, uiTerminology, hostControllerId]);
   return { searchItems };
 }

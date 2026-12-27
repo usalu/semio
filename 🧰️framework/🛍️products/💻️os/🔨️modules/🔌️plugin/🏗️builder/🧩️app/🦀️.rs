@@ -126,6 +126,7 @@ pub struct AppBuilder {
     default_layout: Option<WindowLayout>,
     terminologies: Vec<String>,
     terminology_breadcrumbs: BTreeMap<String, Vec<LocalizedLabel>>,
+    utility_groups: BTreeMap<String, LocalizedLabel>,
     introduction: Option<IntroductionDefinition>,
     tutorials: Vec<TutorialDefinition>,
     pub dialogs: Vec<DialogDefinition>,

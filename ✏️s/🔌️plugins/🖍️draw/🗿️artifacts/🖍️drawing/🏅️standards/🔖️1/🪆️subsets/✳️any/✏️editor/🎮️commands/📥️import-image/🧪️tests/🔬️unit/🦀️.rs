@@ -1,6 +1,14 @@
 //! 🧪️ Shared image imports publish atomic reversible asset and layer edits.
 use semio_framework_test_fixtures::fixture_text;
 
+#[test]
+fn a_file_that_is_no_png_or_jpeg_is_refused_by_its_content() {
+    for payload in ["data:image/gif;base64,R0lGODlhAQABAAAAACw=", "data:image/png;base64,R0lGODlhAQABAAAAACw=", "data:image/webp;base64,UklGRhoAAABXRUJQ", "data:image/bmp;base64,Qk06AAAAAAAAAA=="] {
+        let input = ImportImage { payload: payload.into(), name: Some("notes.png".into()), parent_id: None, insert_index: None, x: None, y: None, replace_id: None };
+        assert!(format!("{:?}", validate(&input).unwrap_err()).contains("drawing.import.image-type"), "{payload}");
+    }
+}
+
 #[allow(unused_imports)] use semio_plugin::{ArtifactView,ConfigView,Emit,Fault,NoConfig,NoConfigMutation,Effect,RequestId};
 #[allow(unused_imports)] use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 #[allow(unused_imports)] use semio_s_artifact_draw_drawing_editor_commands::import_image::*;
@@ -29,7 +37,8 @@ fn image_creation_requests_supported_encoded_input() {
 fn the_file_request_arguments_stay_clear_of_the_chunk_envelope() {
     for (parent, position) in [(None, None), (Some("group".to_string()), Some(3usize))] {
         let emit = request_at(parent, position);
-        let Effect::RequestFileOpen { args: Some(semio_framework_value::DslValue::Object(entries)), import_action, .. } = &emit.effects[0] else { panic!("a file request is the one effect: {:?}", emit.effects) };
+        let Effect::RequestFileOpen { args: Some(semio_framework_value::DslValue::Object(entries)), import_action, multiple, .. } = &emit.effects[0] else { panic!("a file request is the one effect: {:?}", emit.effects) };
+        assert!(*multiple, "one pick may add several pictures");
         assert_eq!(import_action, "importImage");
         for (key, _) in entries {
             assert!(!["payload", "name", "chunk", "chunkCount", "index", "total"].contains(&key.as_str()), "the request argument {key:?} collides with the chunk envelope");

@@ -114,3 +114,14 @@ fn a_part_imports_from_gltf_and_round_trips_through_its_data_url() {
     assert!(part_bytes("/mesh/x.glb").is_none());
     assert!(import_part(b"solid nothing").is_err());
 }
+
+#[test]
+fn surface_files_import_as_gltf_with_the_same_geometry() {
+    for format in [AssemblyFormat::Obj, AssemblyFormat::Stl, AssemblyFormat::Ply] {
+        let source = write(format);
+        let glb = part_bytes(&import_mesh_part(&source.bytes, format).expect("import surface")).unwrap();
+        let (document, buffers, _) = gltf::import_slice(&glb).expect("independent glTF reader");
+        let points: Vec<[f64; 3]> = document.meshes().flat_map(|mesh| mesh.primitives().flat_map(|primitive| primitive.reader(|buffer| Some(&buffers[buffer.index()])).read_positions().unwrap().map(|p| p.map(f64::from)).collect::<Vec<_>>())).collect();
+        assert_cloud(&points, &expected("yUp"));
+    }
+}

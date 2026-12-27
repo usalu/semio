@@ -13,7 +13,10 @@ test("compressed owner records preserve bytes and reject corrupt or mis-sized da
   expect(decodeCheckpointRecordV1(adopted.bytes,adopted.index,1024)).toEqual(plain);
   const bad=Buffer.from(encoded.bytes);bad[bad.length-1]^=1;
   expect(decodeCheckpointRecordV1(bad,encoded.index,1024)).toBeUndefined();
+  expect(decodeCheckpointRecordV1(encoded.bytes,{...encoded.index,bytes:encoded.index.bytes+1},1024)).toBeUndefined();
+  expect(decodeCheckpointRecordV1(encoded.bytes,{...encoded.index,plainHash:"0".repeat(64)},1024)).toBeUndefined();
   expect(decodeCheckpointRecordV1(encoded.bytes,{...encoded.index,plainBytes:encoded.index.plainBytes+1},1024)).toBeUndefined();
+  if(plain.length)expect(decodeCheckpointRecordV1(encoded.bytes,{...encoded.index,plainBytes:plain.length-1},1024)).toBeUndefined();
   if(plain.length)expect(decodeCheckpointRecordV1(encoded.bytes,encoded.index,plain.length-1)).toBeUndefined();
  }
 });

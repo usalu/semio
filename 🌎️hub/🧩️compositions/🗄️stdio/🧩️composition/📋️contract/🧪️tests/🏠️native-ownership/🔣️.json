@@ -1,0 +1,12 @@
+{
+  "schema": "semio.stdio.native-ownership/v1",
+  "localOwner": "stdio",
+  "codecs": [
+    { "owner": "stdio", "factory": "text", "artifact": "txt", "schema": "text/v1", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "descriptor": "text-codec", "capability": "text-read", "extension": ".txt", "protocol": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
+    { "owner": "stdio-video", "factory": "video", "artifact": "mp4", "schema": "video/v1", "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "descriptor": "video-codec", "capability": "video-read", "extension": ".mp4", "protocol": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" }
+  ],
+  "providers": [
+    { "owner": "stdio", "receipts": [{ "factory": "text", "artifact": "txt", "schema": "text/v1", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "descriptor": "text-codec", "capability": "text-read", "extension": ".txt", "protocol": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }] },
+    { "owner": "stdio-video", "receipts": [{ "factory": "video", "artifact": "mp4", "schema": "video/v1", "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "descriptor": "video-codec", "capability": "video-read", "extension": ".mp4", "protocol": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" }] }
+  ]
+}

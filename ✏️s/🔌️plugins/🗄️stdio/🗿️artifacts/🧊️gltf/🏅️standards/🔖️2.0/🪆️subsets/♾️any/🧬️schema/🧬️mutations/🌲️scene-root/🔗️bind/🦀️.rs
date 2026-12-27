@@ -13,13 +13,18 @@ pub struct GltfBindSceneRootNodePayload {
     pub scene: usize,
     pub node: usize,
     pub position: usize,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfBindSceneRootNodePayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
     checked_index(payload.scene, base.document.scenes.len(), "document/scenes")?;
-    checked_index(payload.node, base.document.nodes.len(), "document/nodes")?;
     checked_position(payload.position, base.document.scenes[payload.scene].nodes.len(), "document/scenes/nodes")?;
+    if payload.restoring {
+        return Ok(());
+    }
+    checked_index(payload.node, base.document.nodes.len(), "document/nodes")?;
     if base.document.scenes[payload.scene].nodes.contains(&payload.node) {
         return Err(reject("gltf.mutation.duplicate-scene-root", format!("document/scenes/{}/nodes", payload.scene), "node is already a scene root"));
     }

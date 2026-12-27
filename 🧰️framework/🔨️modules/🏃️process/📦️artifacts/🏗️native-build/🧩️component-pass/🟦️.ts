@@ -54,6 +54,7 @@ import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readSync, realpathSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import {copyLinkedComponentV1} from "./📋️linked-copy/🟦️.ts";
+import type {ComponentScriptV1} from "../♻️component-product/🟦️.ts";
 import {nativeImageBackingFilenameV1,nativeStatfsSyncV1} from "../💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {volumeMountOfV1} from "../../../🆓️free-space/💽️disk-full/🟦️.ts";
 import {nativeImageVolumeUsedBytesV1} from "../💾️storage/🍎️image/⚖️availability/📏️usage/🟦️.ts";
@@ -123,7 +124,7 @@ export type ComponentProvenanceV1 = Readonly<{ root: string; leaves: readonly st
 export type LinkedComponentV1 = Readonly<{ pass: NativeBuildPassV1; package: NativeBuildPackageV1; wasm: string; staged: string }>;
 
 /** 🧰️ Carries immutable actually held workers, the memory ledger every stage of the run is admitted against and the genuine accepted stage control. */
-export type NativeBuildStageContextV1 = Readonly<{ control: CompilerAdmissionControl; signal: AbortSignal; parallelism: number; memory: StageMemoryV1; generation: NativeBuildGenerationV1; cache: StageCacheV1; environment: Readonly<Record<string, string | undefined>>; log: (line: string) => void; headroomBytes: number; provenance: () => Promise<ComponentProvenanceV1> }>;
+export type NativeBuildStageContextV1 = Readonly<{ control: CompilerAdmissionControl; signal: AbortSignal; parallelism: number; memory: StageMemoryV1; generation: NativeBuildGenerationV1; cache: StageCacheV1; environment: Readonly<Record<string, string | undefined>>; log: (line: string) => void; headroomBytes: number; provenance: () => Promise<ComponentProvenanceV1>; compiled: () => Promise<Readonly<{ units: readonly string[]; scripts: readonly ComponentScriptV1[] }> | undefined> }>;
 /** 🪜️ Declares one closed scheduling intent; cleanup is only the existing cheap finalizer. */
 export type NativeBuildStageV1 = Readonly<{ name: string; after: readonly string[]; capacity: NativeBuildStageCapacityV1; run: (context: NativeBuildStageContextV1) => Promise<void> }>;
 
@@ -467,6 +468,7 @@ export type NativeBuildDriverOptionsV1 = Readonly<{
   reclaimStorage?: (request: Readonly<{ needBytes: number }>) => Promise<void>;
   growStorage?: StorageGrowPortV1;
   retained?: Readonly<{ ledger: RetainedLedgerV1; source: string; toolchain: string }>;
+  reuse?: (pass: NativeBuildPassV1, row: NativeBuildPackageV1, units: readonly string[]) => Promise<Readonly<{ wasm: string; provenance: ComponentProvenanceV1 }> | undefined>;
   scheduler?: string;
   cargo?: Readonly<{ command: string; args: readonly string[] }>;
   stallMs?: number;
@@ -536,7 +538,7 @@ async function nonRustcBytes(children: readonly ChildProcess[],control:CompilerA
 }
 
 /** 🔬️ One pass's observed provenance: its staged receipt, every component's unit closure, every unit's leaf and the repository sources each unit read. */
-type ObservedPassV1 = Readonly<{ staged: CargoProvenanceStagedV1; closures: ReadonlyMap<string, ReadonlySet<string>>; leaves: ReadonlyMap<string, string>; sources: ReadonlyMap<string, readonly (readonly [string, string])[]>; target: string; roots: CargoProvenanceRootsV1 }>;
+type ObservedPassV1 = Readonly<{ staged: CargoProvenanceStagedV1; closures: ReadonlyMap<string, ReadonlySet<string>>; leaves: ReadonlyMap<string, string>; sources: ReadonlyMap<string, readonly (readonly [string, string])[]>; target: string; roots: CargoProvenanceRootsV1; scripts: readonly unknown[] }>;
 
 /** ⏳️ A named completion any job or stage may wait for. */
 type Completion = { promise: Promise<void>; resolve: () => void; reject: (error: unknown) => void; settled: boolean };
@@ -960,7 +962,18 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     return readUnitGraph(pass,args,environment,effectControl);
   },inputs.control.signal),undefined,new Map()))]));
   for (const graph of unitGraphs.values()) graph.catch(() => undefined);
-  const componentProvenance = (pass: NativeBuildPassV1, row: NativeBuildPackageV1): Promise<ComponentProvenanceV1> => (provenanceOf.get(pass.id) ?? Promise.reject(Error(`Pass ${pass.id} has no provenance`))).then((observed) => {
+  const reused = new Map<string, ReadonlyMap<string, Readonly<{ wasm: string; provenance: ComponentProvenanceV1 }>>>();
+  const componentCompiled = async (pass: NativeBuildPassV1, row: NativeBuildPackageV1) => {
+    if (reused.has(pass.id)) return undefined;
+    const observed = await provenanceOf.get(pass.id), closure = observed?.closures.get(row.name);
+    if (!observed || !closure) return undefined;
+    const scripts = observed.scripts.flatMap((message): ComponentScriptV1[] => {
+      const run = message as { package_id: string; out_dir: string }, directory = cargoPackageDirectoryV1(run.package_id);
+      return directory !== null && closure.has(announcedRunIdentityV1(run.package_id, run.out_dir, observed.target)) ? [{ package: relative(options.cwd, directory).split(sep).join("/"), directory, outDirectory: run.out_dir }] : [];
+    });
+    return Object.freeze({ units: Object.freeze([...closure]), scripts: Object.freeze(scripts) });
+  };
+  const componentProvenance = (pass: NativeBuildPassV1, row: NativeBuildPackageV1): Promise<ComponentProvenanceV1> => reused.has(pass.id) ? Promise.resolve(reused.get(pass.id)!.get(row.name)!.provenance) : (provenanceOf.get(pass.id) ?? Promise.reject(Error(`Pass ${pass.id} has no provenance`))).then((observed) => {
     const closure = observed.closures.get(row.name);
     if (!closure) throw Error(`${row.name}: the unit graph of ${pass.id} has no root for it`);
     return componentProvenanceFromClosureV1(closure, observed.leaves, observed.sources, observed);
@@ -1002,7 +1015,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
         let least = start;
         const sample = measured ? setInterval(() => { try { least = Math.min(least, statfsBytes()); } catch { void 0; } }, Math.min(policy.watchdogMs, 1000)) : undefined;
         try {
-          await run(Object.freeze({ control, signal: control.signal, parallelism, memory: stageMemory, generation, cache, environment: Object.freeze(environment), log, headroomBytes: stageNeed(name, measuredInput), provenance: () => componentProvenance(pass, row) }));
+          await run(Object.freeze({ control, signal: control.signal, parallelism, memory: stageMemory, generation, cache, environment: Object.freeze(environment), log, headroomBytes: stageNeed(name, measuredInput), provenance: () => componentProvenance(pass, row), compiled: () => componentCompiled(pass, row) }));
           if (measured) recordStageGrowthV1(options.cacheRoot, name, { growthBytes: start - Math.min(least, statfsBytes()), inputBytes: measuredInput }, Date.now());
         } finally { if (sample) clearInterval(sample); stageNeeds.delete(`${key}:${name}`); }
       }, done, intent);
@@ -1500,7 +1513,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
           const { leaves, sources } = invocationProvenanceLeavesV1(written, pass.target, roots, outcome.closing);
           leavesReport[pass.id] = { receipt: name, units: Object.fromEntries([...leaves].sort()), components: Object.fromEntries([...closures].map(([packageName, closure]) => { try { const provenance = componentProvenanceFromClosureV1(closure, leaves, sources, { staged: written, target: pass.target, roots }); return [packageName, { root: provenance.root, units: provenance.units, sourceTreeDigest: provenance.sourceTreeDigest }]; } catch (error) { return [packageName, { error: error instanceof Error ? error.message : String(error) }]; } })) };
           if(options.consume){const row=Object.freeze({pass:pass.id,path:observationPath}),bytes=Buffer.byteLength(JSON.stringify(row))+1;if(bytes>options.maximumObservationBytes!-observationRosterBytes)throw refuseNativeBuildV1("invalid","component-pass.actual-observation-delivery-roster-extent-exceeded");observationRosterBytes+=bytes;observations.push(row);}
-          observed = { staged: written, closures, leaves, sources, target: pass.target, roots };
+          observed = { staged: written, closures, leaves, sources, target: pass.target, roots, scripts: observedScripts };
         }, done);
       } else {
         completion(`provenance:${pass.id}`).reject(refuseNativeBuildV1("failed","component-pass.no-component-linked-before-cargo-exited-with",{id:String(pass.id),exit:String(exit)}));
@@ -1517,7 +1530,17 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
   try {
     const budget = headroomBytes();
     const growth = (() => { try { return readStorageGrowthV1(options.cacheRoot); } catch { return new Map<string, readonly number[]>(); } })(), present = new Map<string, Set<string>>(), planned: ComponentBatchV1[] = [];
-    for (const pass of plan.passes) {
+    if (options.reuse && !options.consume && options.retainCompilationBytes === undefined) for (const pass of plan.passes) {
+      const closures = unitGraphClosuresV1(await unitGraphs.get(pass.id)!, pass), found = new Map<string, Readonly<{ wasm: string; provenance: ComponentProvenanceV1 }>>();
+      for (const row of pass.packages) {
+        check();
+        const closure = closures.get(row.name), one = closure && await options.reuse(pass, row, [...closure]);
+        if (!one) break;
+        found.set(row.name, one);
+      }
+      if (found.size === pass.packages.length) reused.set(pass.id, found);
+    }
+    for (const pass of plan.passes.filter(pass => !reused.has(pass.id))) {
       const historyProfile = passHistoryProfileV1(options.cwd, pass);
       const lane = `${historyProfile}|${pass.target}`;
       if (!present.has(lane)) present.set(lane, new Set());
@@ -1547,6 +1570,14 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
       check();
     }
     const passes = batches.map((row) => row.pass);
+    for (const pass of plan.passes) {
+      const held = reused.get(pass.id);
+      if (!held) continue;
+      log(`[native-build] ${pass.id}: ${held.size} component(s) reused, no Cargo pass / ${held.size} Komponente(n) wiederverwendet, kein Cargo-Durchlauf`);
+      for (const row of pass.packages) streamComponent(pass, row, held.get(row.name)!.wasm);
+      completion(`pass:${pass.id}`).resolve();
+      completion(`provenance:${pass.id}`).resolve();
+    }
     for (const row of batches) if (row.pass.id !== row.parent) log(`[native-build] ${row.pass.id}: ${row.pass.packages.length} component(s), predicted ${(row.bytes / 1024 ** 2).toFixed(0)} MiB of ${((budget - reserveBytes) / 1024 ** 2).toFixed(0)} MiB free above the reserve${row.measured ? "" : " (unmeasured units estimated by kind)"}`);
     const lanes = [...new Set(passes.map(pass => pass.profile))].map(profile => passes.filter(pass => pass.profile === profile));
     const sampleLocalMemory = options.localJobs?.sample ?? (async (memorySignal: AbortSignal): Promise<LocalJobSampleV1> => { const host = await readCompileUnitsHostV1({ environment: options.environment, signal: memorySignal }); return { availableMegabytes: host.availableMegabytes, ownedMegabytes: Math.floor(broker.stats().actualRunningBytes / 1048576), pressure: host.pressure }; });

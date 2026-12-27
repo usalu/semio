@@ -999,3 +999,34 @@ export function publishGateVerdictV1(observation:PublishObservationV1,floor:numb
  if((observation.level??0)>=floor)return {admit:true,reason:"ok"};
  return {admit:false,reason:"below"};
 }
+
+/** 🧳️ The record of a set one publisher appends in more than one batch (schema `OpenSetRecord`). */
+export type OpenSetV1=Readonly<{version:1;id:string;complete:boolean;count:number;members:readonly string[];planned:readonly string[]}>;
+
+/** 🧳️ Twin of `open_set_record`: the record after `events` `[hlc, path]` are added, `undefined` while nothing has to stay open. */
+export function openSetRecordV1(open:OpenSetV1|undefined,events:readonly (readonly [string,string])[],waiting:readonly string[],held:readonly string[],differs:(path:string)=>boolean):OpenSetV1|undefined{
+ const kept=open?.complete===false?open:undefined;
+ if(kept===undefined&&(waiting.length===0||events.length===0))return undefined;
+ const id=kept?.id??events[0]?.[0];
+ if(id===undefined)return undefined;
+ const members=[...(kept?.members??[]),...events.map(event=>event[0])],published=new Set(events.map(event=>event[1])),refused=new Set(held);
+ const planned=new Set([...(kept?.planned??[]).filter(path=>!refused.has(path)&&!published.has(path)&&differs(path)),...waiting]);
+ return {version:1,id,complete:false,count:members.length,members,planned:[...planned].sort()};
+}
+
+/** 🧳️ Twin of `open_set_held`: the queued `[path, hlc]` rows a peer holds back for one record. */
+export function openSetHeldV1(record:OpenSetV1,released:number,queued:readonly (readonly [string,string])[]):string[]{
+ if(record.complete!==false)return [];
+ const members=new Set(record.members.slice(released));
+ return queued.filter(row=>members.has(row[1])).map(row=>row[0]);
+}
+
+/** 🪦️ Twin of `deleted_path_put_verdict`: what a put without a base does over a path another origin deleted, from what the history of the path says about its bytes. */
+export function deletedPathPutVerdictV1(git:"known"|"unknown"|"error"|"no-git"):"stale"|"hold"|"publish"{return git==="known"?"stale":git==="error"?"hold":"publish";}
+
+/** ✂️ How many distinct lines the head gained over its base that an incoming content no longer has; lines are compared trimmed, shorter than four characters do not count.
+ * @see ./🧪️tests/🧫️fixtures/✂️dropped-lines.json */
+export function droppedLinesV1(base:string,head:string,incoming:string):number{
+ const lines=(text:string)=>new Set(text.split("\n").map(line=>line.trim()).filter(line=>line.length>3)),before=lines(base),after=lines(incoming);
+ return [...lines(head)].filter(line=>!before.has(line)&&!after.has(line)).length;
+}

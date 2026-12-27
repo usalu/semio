@@ -34836,19 +34836,24 @@
         "🌱️create": "create-camera",
         "🗑️delete": "delete-camera",
         "🚚️move": "move-camera",
-        "🔀️reorder": "reorder-cameras"
+        "🔀️reorder": "reorder-cameras",
+        "📝️change": "change-camera"
       },
       "🎞️animation": {
         "🌱️create": "create-animation",
         "🗑️delete": "delete-animation",
         "🚚️move": "move-animation",
-        "🔀️reorder": "reorder-animations"
+        "🔀️reorder": "reorder-animations",
+        "🏷️rename": "change-animation-name",
+        "🛤️change-channel": "change-animation-channel",
+        "📈️change-sampler": "change-animation-sampler"
       },
       "🦴️skin": {
         "🌱️create": "create-skin",
         "🗑️delete": "delete-skin",
         "🚚️move": "move-skin",
-        "🔀️reorder": "reorder-skins"
+        "🔀️reorder": "reorder-skins",
+        "📝️change": "change-skin"
       },
       "🎬️scene": {
         "🌱️create": "create-scene",
@@ -34875,7 +34880,7 @@
         "🌱️create": "create-mesh",
         "🗑️delete": "delete-mesh",
         "🚚️move": "move-mesh",
-        "🔀️reorder": "reorder-meshs",
+        "🔀️reorder": "reorder-meshes",
         "🏷️rename": "change-mesh-name",
         "📝️change-extras": "change-mesh-extra-data",
         "🧩️change-extensions": "change-mesh-extension-data",
@@ -34902,43 +34907,59 @@
         "🚚️move": "move-material",
         "🔀️reorder": "reorder-materials",
         "🪞️change-sides": "change-material-double-sided",
-        "🌫️change-alpha": "change-material-alpha-mode"
+        "🌫️change-alpha": "change-material-alpha-mode",
+        "🏷️rename": "change-material-name",
+        "🎨️change-base-color": "change-material-base-color",
+        "🪩️change-metallic-roughness": "change-material-metallic-roughness",
+        "💡️change-emissive": "change-material-emissive",
+        "✂️change-alpha-cutoff": "change-material-alpha-cutoff",
+        "🧵️change-texture": "change-material-texture",
+        "🏔️change-normal-scale": "change-material-normal-scale",
+        "🌘️change-occlusion-strength": "change-material-occlusion-strength",
+        "🧩️change-extensions": "change-material-extensions"
       },
       "🎨️texture": {
         "🌱️create": "create-texture",
         "🗑️delete": "delete-texture",
         "🚚️move": "move-texture",
-        "🔀️reorder": "reorder-textures"
+        "🔀️reorder": "reorder-textures",
+        "📝️change": "change-texture"
       },
       "🖼️image": {
         "🌱️create": "create-image",
         "🗑️delete": "delete-image",
         "🚚️move": "move-image",
-        "🔀️reorder": "reorder-images"
+        "🔀️reorder": "reorder-images",
+        "📝️change": "change-image"
       },
       "🎛️sampler": {
         "🌱️create": "create-sampler",
         "🗑️delete": "delete-sampler",
         "🚚️move": "move-sampler",
-        "🔀️reorder": "reorder-samplers"
+        "🔀️reorder": "reorder-samplers",
+        "📝️change": "change-sampler"
       },
       "📐️accessor": {
         "🌱️create": "create-accessor",
         "🗑️delete": "delete-accessor",
         "🚚️move": "move-accessor",
-        "🔀️reorder": "reorder-accessors"
+        "🔀️reorder": "reorder-accessors",
+        "🏷️rename": "change-accessor-name"
       },
       "💿️buffer": {
         "🌱️create": "create-buffer",
         "🗑️delete": "delete-buffer",
         "🚚️move": "move-buffer",
-        "🔀️reorder": "reorder-buffers"
+        "🔀️reorder": "reorder-buffers",
+        "📎️append-bytes": "append-buffer-bytes",
+        "✂️remove-bytes": "remove-buffer-bytes"
       },
       "🪟️buffer-view": {
         "🌱️create": "create-buffer-view",
         "🗑️delete": "delete-buffer-view",
         "🚚️move": "move-buffer-view",
-        "🔀️reorder": "reorder-buffer-views"
+        "🔀️reorder": "reorder-buffer-views",
+        "🏷️rename": "change-buffer-view-name"
       },
       "🪪️asset": {
         "🔖️version": "change-asset-version",

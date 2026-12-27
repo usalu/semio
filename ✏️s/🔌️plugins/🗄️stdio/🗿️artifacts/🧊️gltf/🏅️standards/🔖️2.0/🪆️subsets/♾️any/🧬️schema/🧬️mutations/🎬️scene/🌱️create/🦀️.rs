@@ -16,12 +16,14 @@ pub struct GltfCreateScenePayload {
     pub position: u32,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub scene: Option<Box<GltfScene>>,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfCreateScenePayload, base: &GltfSnapshot) -> Result<(), GltfCreateSceneRejection> {
     insertion_position(payload.position, base)?;
-    if let Some(record) = &payload.scene {
+    if let Some(record) = payload.scene.as_ref().filter(|_| !payload.restoring) {
         check_scene(record, &GltfLengths::after_insert(base, GltfTopLevelFamily::Scenes)).map_err(|error| GltfCreateSceneRejection { code: error.code, path: error.path, detail: error.detail })?;
     }
     Ok(())

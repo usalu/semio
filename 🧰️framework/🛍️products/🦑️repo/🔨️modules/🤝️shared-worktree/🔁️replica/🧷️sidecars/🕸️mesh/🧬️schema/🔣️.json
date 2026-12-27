@@ -778,7 +778,7 @@
     "lastGoodFile": "last-ok.json",
     "ensure": {
      "stampFile": "ensure.json", "lockFile": "ensure.lock", "logFile": "ensure.log", "intervalMilliseconds": 600000, "runningMilliseconds": 900000, "connectMilliseconds": 400, "loopback": "127.0.0.1",
-     "machineFile": [".cache", "f", "machine.json"], "rosterDirectory": ["v1", "fleet", "mesh", "roster"],
+     "storeDeadlineMilliseconds": 700, "storeClosedMilliseconds": 60000, "closedFile": [".cache", "f", "remote-cache-client", "store-closed.json"], "machineFile": [".cache", "f", "machine.json"], "rosterDirectory": ["v1", "fleet", "mesh", "roster"],
      "snapshotDirectory": ["v1", "bootstrap", "code"], "filesDirectory": "files", "sealedFile": "sealed.json", "snapshotLimit": 24, "maximumSealedBytes": 16777216, "maximumFileBytes": 4194304,
      "program": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs", "required": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/", "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/"], "excluded": ["/🧪️tests/", "/🧫️fixtures/"], "arguments": ["enrol"],
      "gateVersionPattern": "export const meshGateVersionV1=",
@@ -2230,6 +2230,7 @@
      "en": "Installed the mesh service {service}.",
      "de": "Netzdienst {service} eingerichtet."
     },
+    "mesh.ensure-store-silent": {"en": "The shared fleet store does not answer. Work goes on locally.", "de": "Der gemeinsame Flottenspeicher antwortet nicht. Die Arbeit geht lokal weiter."},
     "mesh.ensure-started": {
      "en": "Mesh of {origin} was missing or stopped: started its enrolment from the store snapshot {digest} with {runtime} (log {log}).",
      "de": "Das Netz von {origin} fehlte oder stand still: seine Einrichtung wurde aus dem Store-Schnappschuss {digest} mit {runtime} gestartet (Protokoll {log})."
@@ -3445,7 +3446,10 @@
    "properties": {
     "version": {"const": 1},
     "gateVersion": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["text", "expected"], "properties": {"text": {"type": "string"}, "expected": {"type": "integer"}}}},
-    "decision": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "facts", "expected"], "properties": {"name": {"type": "string"}, "facts": {"type": "object"}, "expected": {"enum": ["unknown", "ready", "recent", "running", "run"]}}}},
+    "enrolmentFlight": {"type": "object", "additionalProperties": false, "required": ["enrolWhileHeld", "enrolAfterRelease", "enrolWithBlockedStamp"], "properties": {"enrolWhileHeld": {"type": "boolean"}, "enrolAfterRelease": {"type": "boolean"}, "enrolWithBlockedStamp": {"type": "boolean"}}},
+    "snapshotWindow": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "times", "limit", "expected"], "properties": {"name": {"type": "string"}, "times": {"type": "array", "items": {"type": "integer", "minimum": 0}}, "limit": {"type": "integer", "minimum": 0}, "expected": {"type": "array", "items": {"type": "integer", "minimum": 0}}}}},
+    "fileBudget": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "bytes", "limit", "accepted", "read"], "properties": {"name": {"type": "string"}, "bytes": {"type": "string"}, "limit": {"type": "integer", "minimum": 0}, "accepted": {"type": "boolean"}, "read": {"type": "integer", "minimum": 0}}}},
+    "decision": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "facts", "expected"], "properties": {"retryProbe": {"type": "boolean"}, "name": {"type": "string"}, "facts": {"type": "object"}, "expected": {"enum": ["unknown", "ready", "recent", "running", "run"]}}}},
     "pick": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "candidates", "expected"], "properties": {"name": {"type": "string"}, "candidates": {"type": "array", "items": {"type": "object"}}, "expected": {"type": ["string", "null"]}}}}
    }
   },

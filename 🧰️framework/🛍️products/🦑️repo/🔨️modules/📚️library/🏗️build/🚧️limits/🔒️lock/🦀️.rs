@@ -29,7 +29,7 @@ pub(super) fn finding(code:&str,file:&str,item:&str,detail:Json)->Json {
 struct Lock { packages:HashMap<String,Vec<Value>> }
 
 #[derive(Default)]
-struct Fact { section:String,requirement:Option<String> }
+struct Fact { section:String,requirement:Option<String>,required:bool }
 
 struct Check<'a> {
     root:&'a Path,cancelled:&'a dyn Fn()->bool,findings:Vec<Json>,reported:HashSet<String>,
@@ -120,7 +120,7 @@ impl Check<'_> {
         }
     }
 
-    fn check(&mut self,file:&str,manifest:&Value,workspace:&str,holder:&Value,home:&str) {
+    fn check(&mut self,file:&str,manifest:&Value,workspace:&str,holder:&Value,home:&str,held:bool) {
         let package=&manifest["package"];
         let maximum=policy()["lock"]["maximumMembers"].as_u64().unwrap() as usize;
         if package.table().is_none()||(self.cancelled)()||self.checked.len()>=maximum||!self.checked.insert(format!("{workspace}|{file}")){return;}
@@ -138,7 +138,7 @@ impl Check<'_> {
         let mut entries=lock.packages.get(name).into_iter().flatten().filter(|row|row["source"].absent());
         let first=entries.next();
         let Some(entry)=first.filter(|row|row["version"].text()==version).or_else(||entries.find(|row|row["version"].text()==version)).or(first)else{
-            if member{self.findings.push(finding("member",file,name,json!({"version":version.unwrap_or("?"),"lock":lock_file,"command":command})));}return;
+            if member||held{self.findings.push(finding("member",file,name,json!({"version":version.unwrap_or("?"),"lock":lock_file,"command":command})));}return;
         };
         if let Some(version)=version.filter(|&version|entry["version"].text()!=Some(version)){
             self.findings.push(finding("version",file,name,json!({"version":version,"locked":entry["version"].text().unwrap_or("undefined"),"lock":lock_file,"command":command})));return;
@@ -161,7 +161,8 @@ impl Check<'_> {
                     if let Some(path)=fetch("path").text(){
                         paths.push((actual.to_owned(),path.to_owned(),if spec["path"].absent(){home.to_owned()}else{parent(file).to_owned()}));
                     }
-                    wanted.insert(actual.into(),Fact{section:format!("{prefix}{section}"),requirement});
+                    let required=wanted.get(actual).is_some_and(|fact|fact.required)||section!="dev-dependencies"&&!fetch("optional").flag();
+                    wanted.insert(actual.into(),Fact{section:format!("{prefix}{section}"),requirement,required});
                 }
             }
         }
@@ -169,7 +170,7 @@ impl Check<'_> {
         for (dependency,fact) in &wanted {
             let item=format!("{name} -> {dependency}");
             let Some(chosen)=listed.get(dependency.as_str())else{
-                if member{self.findings.push(finding("dependency",file,&item,json!({"package":name,"dependency":dependency,"section":fact.section,"lock":lock_file,"command":command})));}continue;
+                if member||fact.required{self.findings.push(finding("dependency",file,&item,json!({"package":name,"dependency":dependency,"section":fact.section,"lock":lock_file,"command":command})));}continue;
             };
             let Some(requirement)=&fact.requirement else{continue};
             let version=chosen.split(' ').nth(1).filter(|value|!value.is_empty()&&!value.starts_with('('));
@@ -193,7 +194,7 @@ impl Check<'_> {
             };
             let nested_home=self.workspace(&nested_file,&nested);
             let nested_holder=if nested["workspace"].table().is_some(){nested.clone()}else{self.read(&join(&nested_home,lock_rule("manifest"))).unwrap_or_else(||Rc::new(Value::Absent))};
-            self.check(&nested_file,&nested,workspace,&nested_holder,&nested_home);
+            self.check(&nested_file,&nested,workspace,&nested_holder,&nested_home,member||wanted.get(&dependency).is_some_and(|fact|fact.required));
         }
     }
 }
@@ -210,13 +211,13 @@ pub(super) fn check(root:&Path,manifests:&[String],cancelled:&dyn Fn()->bool)->O
         let holder=if own{Some(manifest.clone())}else{state.read(&join(&workspace,lock_rule("manifest")))};
         let holder_file=if own{path.clone()}else{join(&workspace,lock_rule("manifest"))};
         if let Some(space)=holder.as_deref(){state.duplicates(&holder_file,space);}
-        state.check(path,&manifest,&workspace,holder.as_deref().unwrap_or(&Value::Absent),&workspace);
+        state.check(path,&manifest,&workspace,holder.as_deref().unwrap_or(&Value::Absent),&workspace,false);
         if own{
             let members=state.members(&workspace,&manifest);
             for directory in members.iter(){
                 if cancelled(){return None;}
                 let path=join(directory,lock_rule("manifest"));
-                if let Some(member)=state.read(&path){state.check(&path,&member,&workspace,&manifest,&workspace);}
+                if let Some(member)=state.read(&path){state.check(&path,&member,&workspace,&manifest,&workspace,false);}
             }
         }
     }

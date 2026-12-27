@@ -167,7 +167,8 @@
           "type": "string"
         },
         "url": {
-          "type": "string"
+          "type": "string",
+          "x-semio-stored-reference": { "scheme": "semio-blob:", "kind": "bytes" }
         },
         "format": {
           "type": "string"

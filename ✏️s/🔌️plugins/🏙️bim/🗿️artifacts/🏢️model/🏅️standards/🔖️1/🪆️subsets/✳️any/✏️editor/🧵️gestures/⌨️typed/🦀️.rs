@@ -30,6 +30,18 @@ pub enum Entry {
     Length(f64),
 }
 
+/// 🌐️ Canonicalizes localized numeric entry while preserving names and other textual commands.
+pub fn localized_input(text: &str, decimal_comma: bool) -> std::borrow::Cow<'_, str> {
+    if !decimal_comma || !text.contains(',') {
+        return std::borrow::Cow::Borrowed(text);
+    }
+    if text.chars().all(|c| c.is_ascii_digit() || c.is_whitespace() || matches!(c, ',' | '.' | ';' | '+' | '-' | '@' | '<' | '°' | 'm' | 'c' | 'e' | 'E' | 'x' | 'X' | '×')) {
+        std::borrow::Cow::Owned(text.replace(',', "."))
+    } else {
+        std::borrow::Cow::Borrowed(text)
+    }
+}
+
 /// 🔢️ The number a text means, with an optional metre or degree sign; none when it is no finite number.
 pub fn number(text: &str) -> Option<f64> {
     text.trim().trim_end_matches('°').trim_end_matches('m').trim().parse::<f64>().ok().filter(|value| value.is_finite())

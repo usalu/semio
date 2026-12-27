@@ -200,11 +200,14 @@ export async function openDirectoryHomeOwnerV1(input: Readonly<{
 export async function closeDirectoryHomeOwnerV1(owner: DirectoryHomeOwnerV1, post: (request: BackboneWorkerRequest) => void): Promise<void> {
   if (owner.closed) return;
   owner.closed = true;
-  if (owner.opened) post({ kind: "directory-bootstrap-close", bootstrapEpoch: owner.bootstrapEpoch });
-  if (!owner.abort.signal.aborted) owner.abort.abort("directory-bootstrap-owner-closed");
-  owner.detachInputAbort();
-  owner.pending = null;
-  if (owner.ownsInstance) await owner.plugin.destroyApp(owner.instanceId).catch(() => {});
+  try {
+    if (owner.opened) post({ kind: "directory-bootstrap-close", bootstrapEpoch: owner.bootstrapEpoch });
+  } finally {
+    if (!owner.abort.signal.aborted) owner.abort.abort("directory-bootstrap-owner-closed");
+    owner.detachInputAbort();
+    owner.pending = null;
+    if (owner.ownsInstance) await owner.plugin.destroyApp(owner.instanceId).catch(() => {});
+  }
 }
 
 function receiptMatchesPage(receipt: DirectoryProjectionReceiptV1, page: DirectoryEventPageBootstrapV1): boolean {

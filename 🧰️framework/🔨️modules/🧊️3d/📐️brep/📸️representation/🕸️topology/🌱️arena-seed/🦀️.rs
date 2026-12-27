@@ -94,6 +94,11 @@ impl Body {
     /// calling them would silently break the round-trip law below. `euler::make_loop` is the one
     /// euler function this DOES call, because loops carry no label to preserve or break.
     pub fn from_seed(seed: &BrepArenaSeed) -> Self {
+        Self::from_seed_with_face_ids(seed).0
+    }
+
+    /// 🪪️ Construct a body and return face IDs in the source seed order.
+    pub fn from_seed_with_face_ids(seed: &BrepArenaSeed) -> (Self, Vec<FaceId>) {
         let mut body = Body::new();
         body.labels = LabelSource::from_next(seed.next_label);
 
@@ -121,6 +126,7 @@ impl Body {
             .collect();
 
         let mut face_ids: HashMap<PersistentLabel, FaceId> = HashMap::with_capacity(seed.faces.len());
+        let mut ordered_faces = Vec::with_capacity(seed.faces.len());
         for f in &seed.faces {
             let surface_id = body.surfaces.insert(f.surface.clone());
             let outer = f.outer.map(|i| loop_ids[i]);
@@ -133,6 +139,7 @@ impl Body {
                 body.loops.get_mut(*inner_id).expect("just inserted").face = id;
             }
             face_ids.insert(f.label, id);
+            ordered_faces.push(id);
         }
 
         let mut shell_ids: HashMap<PersistentLabel, ShellId> = HashMap::with_capacity(seed.shells.len());
@@ -148,7 +155,7 @@ impl Body {
             body.solids.insert(Solid { outer, inners, label: s.label });
         }
 
-        body
+        (body, ordered_faces)
     }
 
     /// 🌱 The mirror-image half of [`Body::from_seed`] — extracts an equivalent [`BrepArenaSeed`]

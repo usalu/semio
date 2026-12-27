@@ -320,6 +320,32 @@ pub fn project_scene(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint
 /// 🗺️ [`project_scene`] with the layers left in `picture`, which takes in only the roots changed since it was last updated.
 /// A `shared` receiver asks for content: its meta record rides the overlay and a large move is one shared transform.
 #[allow(clippy::too_many_arguments)]
+/// 🔤️ Rough world boxes `[left, top, right, bottom]` of the texts a double press can open, so the host may hold the keyboard before the editor arrives. A box only arms that wait; the program still decides what was hit.
+fn text_boxes(document: &DrawingSnapshot) -> Vec<DslValue> {
+    let mut boxes=Vec::new();
+    let mut layers=document.layers.iter().collect::<Vec<_>>();
+    while let Some(layer)=layers.pop() {
+        if boxes.len()==TEXT_BOX_LIMIT { break; }
+        let base=semio_s_artifact_draw_drawing_model::layer_base(layer);
+        if !base.visible || base.locked { continue; }
+        match layer {
+            semio_s_artifact_draw_drawing_model::DrawingLayerNode::Group(group) => layers.extend(group.children.iter()),
+            semio_s_artifact_draw_drawing_model::DrawingLayerNode::Text(text) => {
+                let lines=text.content.to_string_owner().split('\n').map(|line|line.chars().count()).collect::<Vec<_>>();
+                let reach=lines.iter().copied().max().unwrap_or(0).max(1) as f64*text.size*0.7;
+                let matrix=crate::layer_world_matrix(document,&base.id.to_string_owner());
+                let corners=[[text.x-reach,text.y-text.size*1.2],[text.x+reach,text.y-text.size*1.2],[text.x+reach,text.y+text.size*1.2*lines.len() as f64],[text.x-reach,text.y+text.size*1.2*lines.len() as f64]].map(|corner|crate::placed_point(matrix,corner));
+                let edge=|axis:usize,pick:fn(f64,f64)->f64| corners.iter().map(|corner|corner[axis]).reduce(pick).unwrap_or_default();
+                boxes.push(DslValue::Array([edge(0,f64::min),edge(1,f64::min),edge(0,f64::max),edge(1,f64::max)].into_iter().map(DslValue::float).collect()));
+            }
+            _ => {}
+        }
+    }
+    boxes
+}
+
+const TEXT_BOX_LIMIT: usize = 256;
+
 fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::PreparedScene>, revision: u32, document: &DrawingSnapshot, config: &config::DrawingCanvasWindowConfig, preview: &DrawingGesturePreview, active_utility: &str, selection: &[String], point_selection: &[String], options: &[String], labels: &semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels, frame: Option<semio_s_artifact_draw_drawing_scene_mounted::MountedFrame>, picture: &mut window_picture::WindowPicture, shared: bool) -> UiAssemblyResult<Canvas2dScene> {
     let plan=prepared.map(|scene|&scene.plan);
     let moved=preview.transformation.as_ref().filter(|(ids,_)|shared&&!preview.duplicate&&ids.len()>DRAWING_SHARED_MOVE_LIMIT);
@@ -403,6 +429,7 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
     semio_s_artifact_draw_drawing_scene::view::apply_preview_scopes(&mut scene_nodes,&effected);
     let mut records: Vec<DslValue> = Vec::new();
     let mut meta = vec![("id".to_string(), DslValue::String("meta:utility".to_string())), ("role".to_string(), DslValue::String("meta".to_string())), ("utility".to_string(), DslValue::String(active_utility.to_string()))];
+    meta.push(("document".to_string(), DslValue::String(format!("{}:{}",preview.instance,document.id.to_string_owner()))));
     if config.grid_visible { meta.push(("grid".to_string(), DslValue::object([("spacing".to_string(), DslValue::float(config.grid_spacing)), ("above".to_string(), DslValue::String("artboard:frame".to_string()))]))); }
     if config.rulers_visible { meta.push(("rulers".to_string(), DslValue::Bool(true))); }
     meta.push(("pick".to_string(), DslValue::object([("domainId".to_string(), DslValue::String(DRAWING_INTERACTION_DOMAIN.to_string())), ("granularity".to_string(), DslValue::String(DRAWING_INTERACTION_GRANULARITY.to_string()))])));
@@ -410,10 +437,12 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
     if !effected.is_empty() { meta.push(("effectDraft".to_string(), DslValue::Bool(true))); }
     if !shared { meta.push(("selectionIds".to_string(), DslValue::Array(selection.iter().cloned().map(DslValue::String).collect()))); }
     if !selection.is_empty() && active_utility.starts_with("select") { meta.push(("gestureCycle".to_string(), DslValue::Bool(true))); }
+    if active_utility=="text" { meta.push(("textAhead".to_string(), DslValue::Bool(true))); }
+    if preview.text_edit.is_none()&&active_utility.starts_with("select") { let boxes=text_boxes(document); if !boxes.is_empty() { meta.push(("textBoxes".to_string(), DslValue::Array(boxes))); } }
     if let Some(edit)=&preview.text_edit { meta.push(("textEdit".to_string(), edit.overlay(document, draft.as_ref()))); }
     if let Some((crop,_))=cropped { meta.push(("cursors".to_string(), crop_cursors(crop,config.viewport.zoom.max(1e-6)))); }
     if let Some(mode)=keyboard_cursor_mode(active_utility) { meta.push(("keyboardCursor".to_string(), DslValue::object([("mode".to_string(), DslValue::String(mode.to_string())), ("finish".to_string(), DslValue::String("canvasCommitDraft".to_string()))]))); }
-    meta.push(("outline".to_string(), picture.memo.outline(state, [labels.outline_label.as_str(), active_utility], selection, &[point_selection, options].concat(), || outline::canvas_outline_indexed(document, labels, active_utility, selection, point_selection, options, &scene_nodes, &picture.index))));
+    let selection_outline=picture.memo.outline(state, [labels.outline_label.as_str(), active_utility], selection, &[point_selection, options].concat(), || outline::canvas_outline_indexed(document, labels, active_utility, selection, point_selection, options, &scene_nodes, &picture.index));
     let mut head=Vec::new();
     if shared { records.push(DslValue::object(meta)); } else { head.push(DslValue::object(meta)); }
     head.extend(artboard_scene_records(&artboard));
@@ -582,6 +611,7 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
     records.extend(peer_records(prepared,&preview.peers,config.viewport.zoom.max(1e-6))?);
     let mut scene=Canvas2dScene::base(config.viewport.x,config.viewport.y,config.viewport.zoom,String::new());
     scene.overlay_layers_json=Some(semio_framework_pack_json::to_json_string(&records));
+    scene.selection_outline_json=Some(semio_framework_pack_json::to_json_string(&selection_outline));
     if !config.framed{
         let initial=||frame.map_or_else(||semio_s_artifact_draw_drawing_scene::view::bounds(document.artboard.as_ref(),&scene_nodes),|frame|frame.bounds);
         let drawing=||semio_s_artifact_draw_drawing_scene::view::bounds(None,&scene_nodes);
@@ -626,6 +656,37 @@ mod tests{
  use semio_s_artifact_draw_drawing_scene_mounted::{LaneSegment,MountedFrame};
  #[test]
  fn editor_projects_the_captured_frame_for_a_newer_snapshot(){let document=DrawingSnapshot{artboard:Some(DrawingArtboard{width:800.0,height:900.0}),..Default::default()};let frame=MountedFrame{dimensions:[100.0,120.0],bounds:[-2.0,-3.0,110.0,130.0]};let scene=project_scene(None,7,&document,&config::DrawingCanvasWindowConfig::default(),&DrawingGesturePreview::default(),"selectDirect",&[],&[],&[],&semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels::NATIVE_EN,Some(frame)).unwrap();let records:Vec<serde_json::Value>=serde_json::from_str(&scene.folded_layers_json()).unwrap();assert_eq!(records.iter().find(|row|row["id"]=="artboard:dimensions").unwrap()["text"]["content"],"100 × 120");assert_eq!(scene.framing.unwrap().bounds,frame.bounds);}
+ #[test]
+ fn editor_keeps_outline_in_its_own_scene_lane(){
+  let fixture:serde_json::Value=serde_json::from_str(include_str!("\u{1f333}\uFE0Foutline/\u{1f9ea}\uFE0Ftests/\u{1f9eb}\uFE0Ffixtures/\u{1f523}\uFE0F.json")).unwrap();
+  let mut document=DrawingSnapshot::default();
+  for spec in fixture["layers"].as_array().unwrap(){
+   let identity=semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(spec["id"].as_str().unwrap().to_string().into()).unwrap();
+   let mut layer=semio_s_artifact_draw_drawing_model::create_layer_by_kind(identity,spec["kind"].as_str().unwrap());
+   let base=semio_s_artifact_draw_drawing_model::layer_base_mut(&mut layer);
+   base.name=spec["name"].as_str().unwrap().into();base.locked=spec["locked"].as_bool().unwrap();base.visible=spec["visible"].as_bool().unwrap();
+   document.layers.push(layer);
+  }
+  let selection=fixture["selection"].as_array().unwrap().iter().map(|value|value.as_str().unwrap().to_string()).collect::<Vec<_>>();
+  for (locale,labels) in [("en",&semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels::NATIVE_EN),("de",&semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels::NATIVE_DE)]{
+   for shared in [false,true]{
+    let mut picture=window_picture::WindowPicture::default();
+    let config=config::DrawingCanvasWindowConfig::default();let preview=DrawingGesturePreview::default();
+    let first=project(None,7,&document,&config,&preview,"selectDirect",&selection,&[],&[],labels,None,&mut picture,shared).unwrap();
+    let first_manifest=picture.manifest.inline();
+    let outline:serde_json::Value=serde_json::from_str(first.selection_outline_json.as_deref().unwrap()).unwrap();
+    assert_eq!(outline["rows"],fixture["expected"][locale]["rows"]);assert_eq!(outline["summary"],fixture["expected"][locale]["summary"]);
+    let records:Vec<serde_json::Value>=serde_json::from_str(&first.folded_layers_json()).unwrap();
+    assert!(records.iter().all(|record|record.get("outline").is_none()));
+    let manifest_records:Vec<serde_json::Value>=serde_json::from_str(&first_manifest).unwrap();
+    assert!(manifest_records.iter().all(|record|record.get("outline").is_none()));
+    let second=project(None,7,&document,&config,&preview,"selectDirect",&selection,&[],&["kept-option".to_string()],labels,None,&mut picture,shared).unwrap();
+    assert_ne!(first.selection_outline_json,second.selection_outline_json);
+    assert_eq!(first.folded_layers_json(),second.folded_layers_json());
+    assert_eq!(first_manifest,picture.manifest.inline());
+   }
+  }
+ }
  #[test]
  fn editor_rejects_unpaired_raster_publication(){let document=DrawingSnapshot::default();let config=config::DrawingCanvasWindowConfig::default();let preview=DrawingGesturePreview::default();let view=semio_plugin::ViewModel::new(semio_plugin::Locale::En,semio_plugin::Terminology::Native);let empty=semio_framework_value::paged::PagedBytes::<{usize::MAX}>::default();let frame=MountedFrame{dimensions:[1.0,1.0],bounds:[0.0,0.0,1.0,1.0]};let lane=||(&empty,0,&[] as &[LaneSegment]);let node=render::<LaneSegment>(None,0,&document,&config,&preview,"selectDirect",&[],&[],&[],None,None,&view).unwrap();semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();assert!(render(None,0,&document,&config,&preview,"selectDirect",&[],&[],&[],Some(lane()),Some((frame.dimensions,frame.bounds)),&view).is_err());assert!(render::<LaneSegment>(None,0,&document,&config,&preview,"selectDirect",&[],&[],&[],None,Some((frame.dimensions,frame.bounds)),&view).is_err());}
 }

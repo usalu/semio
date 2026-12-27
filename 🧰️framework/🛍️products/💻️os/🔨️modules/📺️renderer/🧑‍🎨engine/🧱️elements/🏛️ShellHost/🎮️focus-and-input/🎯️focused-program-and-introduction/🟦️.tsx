@@ -9,10 +9,10 @@ import { readStoredIntroductionSeen } from "@semio-tech/ui-react";
 import { resolveAppSurfaceSessionFactory } from "../../../🪪️WasmSessionLoader/🟦️.tsx";
 import { shouldPersistIntroductionSeen, shouldReplayIntroductionOnLoad } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
 import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
-import { appBreadcrumb, resolveAppBreadcrumb, resolveArtifactByAppId, resolveFrameworkLayoutSeed } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { appBreadcrumb, resolveAppBreadcrumb, resolveArtifactByAppId, resolveFrameworkLayoutSeed, historyRoomNoticeV1, historyLaneNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/🟦️.ts";
 import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
-import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+import { EMPTY_SHELL_HISTORY_PROJECTION_V1, historyStepBlockV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { parsePanelState, type SpawnedAppEntry } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { timeTravelIndicatorTextV1, TimeTravelWindowIndicator } from "../../../🛠️ShellHelpers/⏪️time-travel/🟦️.tsx";
 import type { BridgeInstanceRef } from "@semio-tech/framework/mcp/bridge";
@@ -118,6 +118,8 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
   const focusedHistoryV1 = useCallback(() => programHistoryProjectionV1(historyStore.get(), focusedHistoryKey, EMPTY_SHELL_HISTORY_PROJECTION_V1), [historyStore, focusedHistoryKey]);
   const historyCanUndo = useSyncExternalStore(historyStore.subscribe, () => focusedHistoryV1().canUndo, () => false);
   const historyCheckpointId = useSyncExternalStore(historyStore.subscribe, () => focusedHistoryV1().currentCheckpointId, () => undefined);
+  const historyUndoBlock = useSyncExternalStore(historyStore.subscribe, () => historyStepBlockV1(focusedHistoryV1(), "undo"), () => null);
+  const historyRedoBlock = useSyncExternalStore(historyStore.subscribe, () => historyStepBlockV1(focusedHistoryV1(), "redo"), () => null);
   /** ⏪️ The focused program's live history-edit session, `null` while none is open: the band shows it whichever panel
    * is open, and every window of that program wears the indicator. The indicator reads only the stage and its own
    * text, so a replay progress step re-renders the band and never the window descriptors. */
@@ -126,6 +128,21 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
    * none waits: the shell announces it outside the History panel whichever panel is open (audit W1E-3). */
   const focusedReprojection = useSyncExternalStore(historyStore.subscribe, () => focusedHistoryV1().reprojection, () => null);
   const focusedHistoryEntries = useSyncExternalStore(historyStore.subscribe, () => focusedHistoryV1().entries, () => EMPTY_SHELL_HISTORY_PROJECTION_V1.entries);
+  const historyNearlyFull = useSyncExternalStore(historyStore.subscribe, () => historyRoomNoticeV1(focusedHistoryV1().historyFullPercent) !== null, () => false);
+  useEffect(() => {
+    const notice = historyRoomNoticeV1(focusedHistoryV1().historyFullPercent);
+    if (notice !== null) core.showTransientNoticeRef.current(notice.text, "warning", notice.code);
+  }, [historyNearlyFull, focusedHistoryKey]);
+  const historyPeersRefused = useSyncExternalStore(historyStore.subscribe, () => focusedHistoryV1().historyPeersRefused, () => false);
+  useEffect(() => {
+    const notice = historyPeersRefused ? historyLaneNoticeV1({ code: "history.peer-full" }, 0) : null;
+    if (notice !== null) core.showTransientNoticeRef.current(notice.text, "warning", notice.code);
+  }, [historyPeersRefused, focusedHistoryKey]);
+  const historyReadOnly = useSyncExternalStore(historyStore.subscribe, () => focusedHistoryV1().historyReadOnly, () => false);
+  useEffect(() => {
+    const notice = historyReadOnly ? historyLaneNoticeV1({ code: "history.read-only" }, 0) : null;
+    if (notice !== null) core.showTransientNoticeRef.current(notice.text, "warning", notice.code);
+  }, [historyReadOnly, focusedHistoryKey]);
   const timeTravelIndicatorStage = focusedTimeTravel?.stage ?? null;
   const timeTravelIndicatorText = focusedTimeTravel === null ? null : timeTravelIndicatorTextV1(focusedTimeTravel, { terminology: uiTerminology, locale: uiLocale });
   const timeTravelIndicator = useMemo(() => (timeTravelIndicatorStage === null || timeTravelIndicatorText === null ? undefined : <TimeTravelWindowIndicator stage={timeTravelIndicatorStage} description={timeTravelIndicatorText} />), [timeTravelIndicatorStage, timeTravelIndicatorText]);
@@ -277,5 +294,5 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
       delete (globalThis as { __semioInputLedger?: unknown }).__semioInputLedger;
     };
   }, [tutorialRecorderAvailable]);
-  return { utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef, openDocumentSessionsRef, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, brand, activeAppTitle, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, uiLocaleRef, uiTerminologyRef, activeSpawnedEntry, spawnedIds, spawnedRosterKey, activeSpawnedApp, focusedProgram, boardSessionFactory, focusedApp, focusedSpawnedId, focusedPanelBodyStores, toolRunPanelNode, focusedModeId, focusedHistoryV1, historyCanUndo, historyCheckpointId, focusedTimeTravel, focusedReprojection, focusedHistoryEntries, timeTravelIndicator, focusedWindowInstancesRef, activeIntroduction, activeTutorials, tutorialRecorderAvailable, inputLedgerRef, refusalNoticeThrottleRef, hubIdentityGateRef, hubIdentitySettleRef, registerRevision, utilityGenerationFor };
+  return { utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef, openDocumentSessionsRef, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, brand, activeAppTitle, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, uiLocaleRef, uiTerminologyRef, activeSpawnedEntry, spawnedIds, spawnedRosterKey, activeSpawnedApp, focusedProgram, boardSessionFactory, focusedApp, focusedSpawnedId, focusedPanelBodyStores, toolRunPanelNode, focusedModeId, focusedHistoryV1, historyCanUndo, historyCheckpointId, historyUndoBlock, historyRedoBlock, focusedTimeTravel, focusedReprojection, focusedHistoryEntries, timeTravelIndicator, focusedWindowInstancesRef, activeIntroduction, activeTutorials, tutorialRecorderAvailable, inputLedgerRef, refusalNoticeThrottleRef, hubIdentityGateRef, hubIdentitySettleRef, registerRevision, utilityGenerationFor };
 }

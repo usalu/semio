@@ -334,7 +334,7 @@ where
         for identity in identities {
             match self.dag.seed_applied(identity) {
                 Ok(()) => {}
-                Err(rejected) if rejected.error == semio_os_spr::MutationDagError::Duplicate => {}
+                Err(rejected) if matches!(rejected.error, semio_os_spr::MutationDagError::Duplicate | semio_os_spr::MutationDagError::Capacity) => {}
                 Err(rejected) => return Err(VcsError::ValidationFailed(rejected.error.to_string())),
             }
         }
@@ -351,6 +351,58 @@ where
             }
         }
         Ok(())
+    }
+
+    /// 🚧️ Refuses, before anything is recorded, `count` history transitions authored here that the history could not hold. A peer's
+    /// transitions are never asked: what does not fit is judged before it is folded, and one already held replays.
+    pub fn admit_transition_room(&self, count: usize) -> Result<(), VcsError> {
+        self.admit_identity_room(count, 0)
+    }
+
+    /// 🚧️ Refuses, before anything is recorded, one edit of `operations` that the history could not hold beside the reserve.
+    pub fn admit_edit_room(&self, operations: usize) -> Result<(), VcsError> {
+        self.admit_append_room(None, operations)
+    }
+
+    /// 🧵️ Like [`Self::admit_edit_room`] for `operations` appended to the edit `open` of a running gesture.
+    pub fn admit_append_room(&self, open: Option<&str>, operations: usize) -> Result<(), VcsError> {
+        if operations == 0 {
+            return Ok(());
+        }
+        let held = open.and_then(|id| self.envelope.vcs.edits.find_near(|edit| edit.id == id)).map_or(0, |edit| edit.forwards.len());
+        let identities = |count: usize| if count == 0 { 0 } else { semio_os_spr::MutationDag::history_identities([count], 0) };
+        self.admit_identity_room(identities(held.saturating_add(operations)) - identities(held), self.dag.history_verb_reserve())
+    }
+
+    /// 🚪️ Whether the operations of one peer change are already held here or still fit, the reserve included.
+    pub fn peer_operations_fit(&self, unit: &[semio_os_spr::MutationEnvelope]) -> bool {
+        let mut fresh = 0usize;
+        for envelope in unit {
+            match self.dag.validate_seed(&envelope.mutation_id.0) {
+                Err(semio_os_spr::MutationDagError::Duplicate) => {}
+                Err(semio_os_spr::MutationDagError::Capacity) => return false,
+                _ => fresh += 1,
+            }
+        }
+        fresh == 0 || self.dag.admits_identities(self.held_identities(), semio_os_spr::MutationDag::history_identities([fresh], 0), 0)
+    }
+
+    /// 🔒️ Whether the document holds more history than can be edited here: it stays open to view, save and export, and every new change is refused.
+    pub fn history_read_only(&self) -> bool {
+        !self.dag.admits_identities(self.held_identities(), 0, 0)
+    }
+
+    /// 📊️ How full the room for edits is, in percent.
+    pub fn history_full_percent(&self) -> u32 {
+        self.dag.history_fill_percent(self.held_identities())
+    }
+
+    fn held_identities(&self) -> usize {
+        semio_os_spr::MutationDag::history_identities(self.envelope.vcs.edits.iter().map(|edit| edit.forwards.len()), self.envelope.transitions.iter().count()).saturating_add(self.dag.lifted_identities())
+    }
+
+    fn admit_identity_room(&self, more: usize, reserve: usize) -> Result<(), VcsError> {
+        if self.dag.admits_identities(self.held_identities(), more, reserve) { Ok(()) } else { Err(VcsError::HistoryFull { capacity: self.envelope.vcs.edits.len() }) }
     }
 
     /// 🖊️ The actor this replica authors its history transitions as.

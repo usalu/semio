@@ -83,7 +83,7 @@ export const PresenceBar: React.FC<PresenceBarProps> = ({ peers, max = PRESENCE_
 
   if (peers.length === 0) {
     return (
-      <div id={id} role="list" aria-label={rosterLabel} className={cn("flex items-center gap-single text-xs text-muted-foreground", className)}>
+      <div id={id} role="status" aria-label={rosterLabel} className={cn("flex items-center gap-single text-xs text-muted-foreground", className)}>
         {emptyLabel}
       </div>
     );

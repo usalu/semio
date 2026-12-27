@@ -24,5 +24,6 @@
       "picture": "bim.svg",
       "example": "demo"
     }
-  ]
+  ],
+  "staticLocalStorage": true
 }

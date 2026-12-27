@@ -8,7 +8,7 @@ export interface SemanticField {descriptor: SemanticDescriptor; value: string | 
 export interface SemanticProjection {id: bigint; type: string; fields: SemanticField[]; forward: bigint[]; back: bigint[]; missing: bigint[]}
 export interface SemanticEdit {id: bigint; index: number; value: IfcValue}
 const refusal = (reason: string): never => {throw new Error(reason);};
-const descriptors = (entity: IfcEntity): SemanticDescriptor[] => entity.complex?.length ? [] : SEMANTIC_CONTRACT.attributes.filter(row => SEMANTIC_CONTRACT.families[row.family]?.some(base=>ifc4IsSubtype(entity.name,base)));
+const descriptors = (entity: IfcEntity, isSubtype: (actual: string, expected: string) => boolean = ifc4IsSubtype): SemanticDescriptor[] => entity.complex?.length ? [] : SEMANTIC_CONTRACT.attributes.filter(row => SEMANTIC_CONTRACT.families[row.family]?.some(base=>isSubtype(entity.name,base)));
 const validGuid = (value: string): boolean => /^[0-3][0-9A-Za-z_$]{21}$/.test(value);
 const textBytes = (value: string): number => value.length > SEMANTIC_CONTRACT.maximumTextBytes ? value.length : new TextEncoder().encode(value).length;
 export const semanticIdentity = (id: bigint): string => "ifc-" + id;
@@ -30,10 +30,14 @@ function references(entity: IfcEntity, tick: () => void): Set<bigint> {
 }
 /** 🔎️ Project declared IFC4 semantics and graph navigation under original caller control. */
 export function projectSemantics(snapshot: IfcSnapshot, id: bigint, tick: () => void = () => {}): SemanticProjection {
+  return projectSemanticsWithSubtype(snapshot, id, ifc4IsSubtype, tick);
+}
+/** 🧭️ Project read-only attributes using the source dialect subtype hierarchy. */
+export function projectSemanticsWithSubtype(snapshot: IfcSnapshot, id: bigint, isSubtype: (actual: string, expected: string) => boolean, tick: () => void = () => {}): SemanticProjection {
   const entities = new Map<bigint, IfcEntity>();
   for (const entity of snapshot.entities) {tick(); if (entities.has(entity.id)) refusal("semantic-duplicate-entity"); entities.set(entity.id, entity);}
   const entity = entities.get(id) ?? refusal("semantic-entity-missing");
-  const fields = descriptors(entity).map(descriptor => {
+  const fields = descriptors(entity, isSubtype).map(descriptor => {
     tick(); const value = entity.args[descriptor.index];
     if (value?.kind === "unset" && descriptor.optional) return {descriptor, value: null, state: "unset" as const};
     if (descriptor.kind === "reference" && value?.kind === "reference") return {descriptor, value: "#" + value.value, reference: value.value, state: entities.has(value.value) ? "valid" as const : "invalid" as const};

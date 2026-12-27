@@ -49,7 +49,7 @@ mod operation_engagement;
 //#region 🔖️Definition
 /// 🧱️ Stitched into the app manifest by `crate::editor::lowpoly::create_lowpoly_app`.
 pub fn definition() -> ModeDefinition {
-    ModeDefinition { id: LOWPOLY_PLAY_MODE_EDIT.into(), label: LocalizedLabel::native("Edit", "Bearbeiten"), icon_id: "pencil".into(), tools: Vec::new(), layout_id: None, commands: Vec::new() }
+    ModeDefinition { id: LOWPOLY_PLAY_MODE_EDIT.into(), label: LocalizedLabel::native("Edit", "Bearbeiten"), icon_id: "pencil".into(), tools: ["brush", "eraser", "fill", "eyedropper"].iter().map(|id| (*id).into()).collect(), layout_id: None, commands: Vec::new() }
 }
 
 /// 🪟️ The app's default window layout — this mode is the app's `default_mode_id`, so its layout IS the
@@ -82,23 +82,20 @@ pub fn lowpoly_window_measures(config: &LowpolyConfig, labels: &LowpolyLabels, s
         options::snap::measure(config, labels),
         options::gumball::measure(config, labels),
         options::select::measure(config, labels, select),
-        options::paint_params_brush::measure(config, labels),
-        options::paint_params_eraser::measure(config, labels),
-        options::paint_params_fill::measure(config, labels),
     ]
 }
 //#endregion 🔖️SharedMeasures
 //#region 🔖️SharedEngagement
 /// 🎛️ The window engagement (options/status/input/possible-engagements) shared byte-identically by both
 /// windows — see this file's top-level doc comment.
-pub fn lowpoly_window_engagement(view: LowpolyView<'_>, active_utility: &str, labels: &LowpolyLabels) -> WindowEngagement {
-    lowpoly_window_engagement_with_selection(view, active_utility, labels, &semio_s_artifact_lowpoly_lowpoly_options::select::SelectState::default(), 0)
+pub fn lowpoly_window_engagement(view: LowpolyView<'_>, active_control: &str, labels: &LowpolyLabels) -> WindowEngagement {
+    lowpoly_window_engagement_with_selection(view, active_control, labels, &semio_s_artifact_lowpoly_lowpoly_options::select::SelectState::default(), 0)
 }
 /// 🎯️ The engagement with the mesh domain's LIVE state: which granularity the next pick addresses, how
 /// many components are selected, and which gumball handle groups are on. These switches live in the
 /// engagement's quick-action rail (the always-visible strip that yields to chrome panels) rather than
 /// only in Window Options, which the framework lets a right-anchored panel cover by design.
-pub fn lowpoly_window_engagement_with_selection(view: LowpolyView<'_>, active_utility: &str, labels: &LowpolyLabels, select: &semio_s_artifact_lowpoly_lowpoly_options::select::SelectState, selected_components: usize) -> WindowEngagement {
+pub fn lowpoly_window_engagement_with_selection(view: LowpolyView<'_>, active_control: &str, labels: &LowpolyLabels, select: &semio_s_artifact_lowpoly_lowpoly_options::select::SelectState, selected_components: usize) -> WindowEngagement {
     let config = view.config;
     let handles = semio_s_artifact_lowpoly_lowpoly_options::gumball::GumballHandles::from_config(config);
     let granularity = |id: &str, icon: &str, label: LabelText, granularity_id: &str| WindowEngagementOption {
@@ -120,7 +117,7 @@ pub fn lowpoly_window_engagement_with_selection(view: LowpolyView<'_>, active_ut
         disabled: None,
         action: Some(lowpoly_window_action("setUtilityParam", Some(semio_framework_value::DslValue::object([("key".to_string(), semio_framework_value::DslValue::String(key.to_string())), ("value".to_string(), semio_framework_value::DslValue::Bool(!pressed))])))),
     };
-    let utility = match active_utility {
+    let utility = match active_control {
         "move" => labels.gumball_move,
         "rotate" => labels.gumball_rotate,
         "scale" => labels.gumball_scale,

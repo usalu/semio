@@ -1,0 +1,29 @@
+[
+  {
+    "visible": false,
+    "id": "a",
+    "hidden": [
+      "a"
+    ]
+  },
+  {
+    "visible": false,
+    "id": "b",
+    "hidden": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "visible": true,
+    "id": "a",
+    "hidden": [
+      "b"
+    ]
+  },
+  {
+    "visible": true,
+    "id": "b",
+    "hidden": []
+  }
+]

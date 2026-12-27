@@ -24,7 +24,7 @@ export interface CargoLockPortV1{
  ensureRegistry?():Promise<number>;
  restoreRegistry?(lockContents:string,home:string,offline:boolean):Promise<void>;
 }
-export type CargoLockRequestV1=Readonly<{workspaceRoot:string;manifest:string;receiptDirectory:string|null;language:CargoLockLanguageV1;offline:boolean;force:boolean;refresh?:boolean}>;
+export type CargoLockRequestV1=Readonly<{workspaceRoot:string;manifest:string;receiptDirectory:string|null;language:CargoLockLanguageV1;offline:boolean;force:boolean;refresh?:boolean;immutable?:boolean}>;
 
 /** 🧾️ Retains separated original resolver streams within the authored Unicode character and line bounds. */
 export interface CargoLockDiagnosticV1{readonly version:1;readonly status:number|null;readonly signal:string|null;readonly stderr:string;readonly stdout:string;readonly truncated:boolean}
@@ -134,21 +134,26 @@ export async function ensureCargoLockV1(request:CargoLockRequestV1,port:CargoLoc
  if(located.status===null)throw refuse(null,located);
  const refresh=async():Promise<CargoLockOutcomeV1>=>{
   if(!request.force&&current())return"current";
-  if(!request.refresh){
-   const checked=await port.run(probe(manifest));
+  if(!request.refresh||request.immutable){
+   let checked=await port.run(probe(manifest));
+   if(request.immutable&&checked.status!==0&&checked.status!==null&&!checked.signal&&!request.offline&&port.ensureRegistry&&new RegExp(policy.coldRegistryMarker,"u").test(checked.stderr+"\n"+checked.stdout)){if(await port.ensureRegistry()>0)checked=await port.run(probe(manifest));}
    if(checked.status===0){await record();return"current";}
-   if(checked.status===null)throw refuse(null,checked);
+   if(checked.status===null||request.immutable)throw refuse(cargoLockMissingCrateV1(checked.stderr+"\n"+checked.stdout),checked);
     const lock=join(workspace,"Cargo.lock"),before=readLockText(lock);let after:string|null;
     try{
      let minimal=await port.run([...lockedSchema.definitions.Policy.const.pathOnly.refreshArguments,manifest],"diagnostic");
      if(minimal.status!==0&&minimal.status!==null&&!minimal.signal&&!request.offline&&port.ensureRegistry&&new RegExp(policy.coldRegistryMarker,"u").test(minimal.stderr+"\n"+minimal.stdout)){
       const provisional=readLockText(lock);if(provisional!==before&&!cargoLockPathOnlyV1(before??"",provisional??""))throw cargoLockRefusalV1(request.language,"registryChanged",null,{workspace},minimal,manifest);
-      const refreshing=lockedSchema.definitions.Policy.const.pathOnly.refreshArguments as readonly string[];let fetched=0;
+      const refreshing=lockedSchema.definitions.Policy.const.pathOnly.refreshArguments as readonly string[],staleRegistry=(run:CargoLockRunV1):boolean=>run.status!==0&&run.status!==null&&!run.signal&&new RegExp(policy.staleRegistryMarker,"u").test(run.stderr+"\n"+run.stdout);let fetched=0,online=false;
       try{fetched=await port.ensureRegistry();}catch(error){
        if(!(error instanceof CargoLockRefusedV1&&cargoLockStaleOutputV1(error.diagnostic.stderr+"\n"+error.diagnostic.stdout)))throw error;
+       online=true;
+      }
+      if(!online&&fetched>0)minimal=await port.run([...refreshing,manifest],"diagnostic");
+      if(online||staleRegistry(minimal)){
+       const provisional=readLockText(lock);if(provisional!==before&&!cargoLockPathOnlyV1(before??"",provisional??""))throw cargoLockRefusalV1(request.language,"registryChanged",null,{workspace},minimal,manifest);
        minimal=await port.run([...refreshing.filter(word=>word!=="--offline"),manifest],"diagnostic");
       }
-      if(fetched>0)minimal=await port.run([...refreshing,manifest],"diagnostic");
      }
      if(minimal.status!==0)throw refuse(cargoLockMissingCrateV1(minimal.stderr+"\n"+minimal.stdout),minimal);
      after=readLockText(lock);

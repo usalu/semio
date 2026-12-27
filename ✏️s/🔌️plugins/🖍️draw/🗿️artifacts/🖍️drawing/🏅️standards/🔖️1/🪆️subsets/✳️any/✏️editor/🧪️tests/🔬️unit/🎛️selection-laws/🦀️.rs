@@ -99,14 +99,14 @@ fn drawing_canvas_initial_framing_uses_world_bounds_and_respects_restored_naviga
     semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,scene_wallet,4096);
     let plan=prepared.unwrap();
     let view=semio_plugin::ViewModel::new(semio_plugin::Locale::En,semio_plugin::Terminology::Native);
-    let scene = canvas_scene_of_tree(semio_plugin::built_to_component_tree(canvas_window::render(Some(&plan),1,&document,&config,&preview,DRAWING_DEFAULT_UTILITY,&[],&[],&[],None,None,&view).unwrap()));
+    let scene = canvas_scene_of_tree(semio_plugin::built_to_component_tree(canvas_window::render::<geometry_session::LaneSegment>(Some(&plan),1,&document,&config,&preview,DRAWING_DEFAULT_UTILITY,&[],&[],&[],None,None,&view).unwrap()));
     assert_eq!(scene.framing.as_ref().unwrap().bounds,[-20.0,-30.0,80.0,70.0]);
     document.artboard = Some(semio_s_artifact_draw_drawing_model::DrawingArtboard { width: 1024.0,height: 1024.0 });
-    let scene = canvas_scene_of_tree(semio_plugin::built_to_component_tree(canvas_window::render(Some(&plan),1,&document,&config,&preview,DRAWING_DEFAULT_UTILITY,&[],&[],&[],None,None,&view).unwrap()));
+    let scene = canvas_scene_of_tree(semio_plugin::built_to_component_tree(canvas_window::render::<geometry_session::LaneSegment>(Some(&plan),1,&document,&config,&preview,DRAWING_DEFAULT_UTILITY,&[],&[],&[],None,None,&view).unwrap()));
     assert_eq!(scene.framing.as_ref().unwrap().bounds,[-20.0,-30.0,1024.0,1024.0]);
     config.framed = true;
     config.viewport = store::Viewport2d { x: 777.0,y: -333.0,zoom: 2.0 };
-    let scene = canvas_scene_of_tree(semio_plugin::built_to_component_tree(canvas_window::render(Some(&plan),1,&document,&config,&preview,DRAWING_DEFAULT_UTILITY,&[],&[],&[],None,None,&view).unwrap()));
+    let scene = canvas_scene_of_tree(semio_plugin::built_to_component_tree(canvas_window::render::<geometry_session::LaneSegment>(Some(&plan),1,&document,&config,&preview,DRAWING_DEFAULT_UTILITY,&[],&[],&[],None,None,&view).unwrap()));
     assert!(scene.framing.is_none());
     assert_eq!((scene.camera_x,scene.camera_y,scene.zoom),(777.0,-333.0,2.0));
     let mut close=semio_s_artifact_draw_drawing_scene_paint::scene::PreparedSceneCloseJob::new(plan);
@@ -272,6 +272,18 @@ fn group_of(id: &str, children: Vec<DrawingLayerNode>) -> DrawingLayerNode {
     semio_s_artifact_draw_drawing_model::layer_base_mut(&mut group).id = id.into();
     if let DrawingLayerNode::Group(body) = &mut group { body.children = children.into_iter().collect(); }
     group
+}
+
+#[semio_framework_async_macros::async_test]
+async fn grouping_selects_the_group_and_ungrouping_its_former_children() {
+    let (mut app, meta) = selecting_app(vec![block("left", 0.0), block("right", 200.0)]).await;
+    let command = |operation: &str, ids: &[&str]| DrawingCommand::EditSelection(edit_selection::EditSelection { operation: operation.into(), ids: ids.iter().map(|id| (*id).into()).collect(), value: String::new() });
+    settled(&mut app, command("group", &["left", "right"]), &meta).await;
+    let snapshot = app.snapshot().unwrap();
+    let group = semio_s_artifact_draw_drawing_model::layer_base(snapshot.layers.first().unwrap()).id.to_string_owner();
+    assert_eq!(selected_strokes(&app).await, [group]);
+    settled(&mut app, command("ungroup", &[]), &meta).await;
+    assert_eq!(selected_strokes(&app).await, ["left", "right"]);
 }
 
 async fn selecting_app(layers: Vec<DrawingLayerNode>) -> (DrawingAppFixture, semio_plugin::ActionMeta) {

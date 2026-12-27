@@ -11,6 +11,7 @@
     "./editing": "./✍️editing/🟦️.ts",
     "./image/decode": "./🖼️image/📥️decode/🟦️.ts",
     "./image/decode/schema": "./🖼️image/📥️decode/🧬️schema/🟦️.ts",
+    "./image/metadata": "./🖼️image/🧼️metadata/🟦️.ts",
     "./png/encode": "./📷️png/✍️encode/🟦️.ts",
     "./sampling/affine": "./🎨️sampling/↗️affine/🟦️.ts",
     "./sampling/affine/testing/oracles": "./🎨️sampling/↗️affine/🧪️testing/🔭️oracles/🟦️.ts",

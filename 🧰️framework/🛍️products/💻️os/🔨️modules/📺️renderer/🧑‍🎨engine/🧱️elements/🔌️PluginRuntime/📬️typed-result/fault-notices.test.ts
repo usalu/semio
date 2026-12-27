@@ -4,7 +4,7 @@ import { SemioFaultError, type FaultNoticeDefinition } from "@semio-tech/framewo
 import { syncShellLabelLocale } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { dispatchFaultNoticeV1, settledFaultNoticeV1 } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import fixture from "../🧪️tests/🧫️fixtures/🔔️typed-operation-fault-notices.json";
-import { commandIngressFaultError, consumeTypedOperationEffects, quietOperationFaultsV1, operationFaultFanouts, operationFaultSettlers, operationTerminalFanouts, publishOperationFault, isTypedOperationFault, TYPED_OPERATION_UNDECODABLE_FAULT, TypedOperationRouter, typedOperationFaultError, withTypedOperationCall } from "./🟦️.ts";
+import { commandIngressFaultError, consumeTypedOperationEffects, quietOperationFaultsV1, operationFaultIsQuietV1, operationFaultIsSettlingV1, operationFaultFanouts, operationFaultSettlers, operationTerminalFanouts, publishOperationFault, isTypedOperationFault, TYPED_OPERATION_UNDECODABLE_FAULT, TypedOperationRouter, typedOperationFaultError, withTypedOperationCall } from "./🟦️.ts";
 import { OperationDiagnosticObservers } from "@semio-tech/framework/actor/wire-turn/diagnostic/delivery";
 import Ajv2020 from "ajv";
 import { diagnosticControlledSchema as faultSchema } from "@semio-tech/framework-diagnostic-ts/testing/fixtures";
@@ -102,13 +102,27 @@ describe("typed-operation fault pages become SemioFaultErrors the shell tells in
 
   test("the refusal of an operation the host started itself is logged and not told, once", () => {
     const published: SemioFaultError[] = [];
-    const router = new TypedOperationRouter(() => {}, () => {}, (_receiver, error) => { published.push(error); return true; }, () => true);
+    const router = new TypedOperationRouter(() => {}, () => {}, (_receiver, error) => { published.push(error); return true; }, () => false);
     const refused = () => consumeTypedOperationEffects([page(fixture.faultLane, JSON.stringify(fixture.cases[0]!.page), 0)] as never, router.open("refresh-ui", false));
     quietOperationFaultsV1(fixture.receiver, BigInt(fixture.operation));
     refused();
     expect(published).toEqual([]);
     refused();
     expect(published.length).toBe(1);
+  });
+
+  test("a completion listener observes quiet status without consuming fault fan-out", () => {
+    const published: SemioFaultError[] = [];const quiet: boolean[] = [];
+    const router = new TypedOperationRouter(() => {}, () => {}, (_receiver, error) => { published.push(error); return true; }, (receiver, operation) => { quiet.push(operationFaultIsQuietV1(receiver, operation)); return true; });
+    const refused = () => consumeTypedOperationEffects([page(fixture.faultLane, JSON.stringify(fixture.cases[0]!.page), 0)] as never, router.open("refresh-ui", false));
+    quietOperationFaultsV1(fixture.receiver, BigInt(fixture.operation));refused();refused();
+    expect(quiet).toEqual([true, false]);expect(published).toHaveLength(1);expect(operationFaultIsQuietV1(fixture.receiver, BigInt(fixture.operation))).toBe(false);
+  });
+
+  test("a non-presenting completion listener does not consume fault fan-out", () => {
+    const received: string[] = [];const observed: boolean[] = [];
+    operationFaultSettlers.set(fixture.receiver, new Set([(operation: bigint) => { observed.push(operationFaultIsSettlingV1(fixture.receiver, operation)); }]));
+    try {const router=new TypedOperationRouter(() => {}, () => {}, (_receiver, error) => { received.push(error.fault.code); return true; });consumeTypedOperationEffects([page(fixture.faultLane, JSON.stringify(fixture.cases[0]!.page), 0)] as never,router.open("refresh-ui",false));expect(observed).toEqual([true]);expect(received).toEqual([fixture.cases[0]!.page.code]);expect(operationFaultIsSettlingV1(fixture.receiver, BigInt(fixture.operation))).toBe(false);} finally {operationFaultSettlers.delete(fixture.receiver);}
   });
 
   test("archive commands deliver a foreign action fault to its subscriber and retain their own reply", async () => {

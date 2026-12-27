@@ -246,11 +246,13 @@ export async function registerTutorialEngineAndMoreTests(vitest: Tests2Vitest, d
         expect(container.querySelector('[data-row-id="peer:overflow"]')?.textContent).toBe("+2");
       });
   
-      it("renders an empty state with no listitems when there are no peers", async () => {
-        const { render } = await import("@testing-library/react");
+      it("announces the empty presence state without exposing a list", async () => {
+        const { render, within } = await import("@testing-library/react");
         const { container } = render(<PresenceBar id="s-presence-peers" peers={[]} />);
-        expect(container.querySelectorAll('[role="listitem"]')).toHaveLength(0);
-        expect(container.querySelector("#s-presence-peers")?.textContent).toBeTruthy();
+        const view = within(container);
+        expect(view.queryByRole("list")).toBeNull();
+        expect(view.getByRole("status").id).toBe("s-presence-peers");
+        expect(view.getByRole("status").textContent).toBeTruthy();
       });
   
       it("resolves every ui.presence.* key in both en and de", () => {

@@ -35,6 +35,12 @@
       "bodyKey": "framework.scene.canvas2d.overlayLayers",
       "optional": true,
       "overlay": true
+    },
+    {
+      "lane": "selectionOutline",
+      "field": "selectionOutlineJson",
+      "bodyKey": "framework.scene.canvas2d.selectionOutline",
+      "optional": true
     }
   ],
   "roundTrip": {
@@ -75,6 +81,37 @@
       ]
     },
     "traceDeltaFixture": "deltas[0]"
+  },
+  "outlinePaging": {
+    "layers": "[{\"id\":\"a\"},{\"id\":\"b\"}]",
+    "pages": [
+      {
+        "label": "Drawing preview objects",
+        "hint": "",
+        "domainId": "graph",
+        "granularity": "node",
+        "total": 2,
+        "offset": 0,
+        "rows": [{ "id": "a", "label": "A", "selected": true }],
+        "before": null,
+        "after": "b",
+        "summary": "1 selected",
+        "page": { "anchor": "a", "step": 1, "action": "setPreviewOutlinePage" }
+      },
+      {
+        "label": "Drawing preview objects",
+        "hint": "",
+        "domainId": "graph",
+        "granularity": "node",
+        "total": 2,
+        "offset": 1,
+        "rows": [{ "id": "b", "label": "B", "selected": false }],
+        "before": "a",
+        "after": null,
+        "summary": "1 selected",
+        "page": { "anchor": "a", "step": 1, "action": "setPreviewOutlinePage" }
+      }
+    ]
   },
   "foldedLayers": {
     "$comment": "🫧️ The overlay layers fold onto the structure layers, base first, by splicing the array texts so no number is reformatted; an overlay record with \"replaces\":true takes the place of the base records of its id. Rust Canvas2dScene::folded_layers_json and TypeScript canvas2dFoldedLayersJson both assert every case; a null overlay is an absent one.",

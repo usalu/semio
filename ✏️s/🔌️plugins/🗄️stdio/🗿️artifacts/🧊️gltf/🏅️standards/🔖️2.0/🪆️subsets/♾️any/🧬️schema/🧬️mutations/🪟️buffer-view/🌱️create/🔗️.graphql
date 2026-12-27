@@ -8,5 +8,6 @@ input GltfCreateBufferViewPayloadV1 {
   byteOffset: Int!
   byteLength: Int!
   bufferView: GltfBufferViewRecordV1
+  restoring: Boolean
 }
 type GltfCreateBufferViewMutationV1 { id: ID!, version: Int!, touchedPaths: [String!]!, payload: GltfCreateBufferViewPayloadV1! }

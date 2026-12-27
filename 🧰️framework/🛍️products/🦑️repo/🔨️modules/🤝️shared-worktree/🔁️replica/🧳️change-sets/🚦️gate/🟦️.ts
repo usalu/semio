@@ -2,8 +2,8 @@ import {existsSync,readFileSync} from "node:fs";
 import {join} from "node:path";
 import {blobPathV1,parseHlcV1} from "../../../📒️journal/🟦️.ts";
 import {hashFileV1} from "../../../🚧️boundary/🟦️.ts";
-import {baseGuardVerdictV1,lineageRelationV1,setGateVerdictV1,type EchoRecordV1} from "../../../🎣️tiers/🟦️.ts";
-import {ChangeSetsV1,commitSetV1,type SetFileV1,type SetMemberStateV1,type SetMemberV1} from "../🟦️.ts";
+import {baseGuardVerdictV1,lineageRelationV1,openSetHeldV1,setGateVerdictV1,SET_POLICY_V1,type EchoRecordV1} from "../../../🎣️tiers/🟦️.ts";
+import {ChangeSetsV1,commitSetV1,readOpenSetV1,releasedOfSetV1,type SetFileV1,type SetMemberStateV1,type SetMemberV1} from "../🟦️.ts";
 import {absolute,applyGuardOfV1,dequeueIdV1,echoRecords,histories,noteOnce,plain,replacedByHeadV1,setFile,shortSha,type ReplicaV1} from "../../🟦️.ts";
 import {appendConflictEventV1} from "../../📣️conflicts/🔒️holds/🟦️.ts";
 import {wantBlob} from "../../🛬️materialise/🟦️.ts";
@@ -95,13 +95,28 @@ function condition(replica:ReplicaV1,id:string,each:SetConditionV1|null):void{
 export function takeSetsAppliedV1(replica:ReplicaV1):number{const count=landed.get(replica)??0;landed.set(replica,0);return count;}
 
 /** 🚦️ Gates the paths a follow turn is about to apply: the members of a marked change set wait until the set can land whole. Returns the ids that go on one by one (unmarked paths, released and abandoned sets); a set that is complete and clean lands through `commitSetV1` here and leaves the list; a waiting, conflicting or vetoed set is held (stays queued). */
+function holdOpenSetsV1(replica:ReplicaV1,items:readonly number[],now:number):Set<number>{
+ const queued=new Map<string,[number,string][]>(),held=new Set<number>();
+ for(const id of items){const hlc=replica.manifest.hlcAt(id);if(hlc===undefined)continue;const origin=originOf(hlc),rows=queued.get(origin);if(rows===undefined)queued.set(origin,[[id,hlc]]);else rows.push([id,hlc]);}
+ for(const [origin,rows] of queued){
+  const record=readOpenSetV1(replica.settings.storeRoot,origin);
+  if(record===undefined||record.complete)continue;
+  const released=releasedOfSetV1(replica.settings.worktree,origin,record.id),waiting=openSetHeldV1(record,released,rows.map(([id,hlc])=>[String(id),hlc] as const));
+  if(waiting.length===0)continue;
+  for(const id of waiting)held.add(Number(id));
+  const stuck=(now-parseHlcV1(record.id).ms)/1000>=SET_POLICY_V1.abandonSeconds,count=record.count-released;
+  noteOnce(replica,`set-${stuck?"stuck":"incomplete"}:${record.id}`,{event:stuck?"set-stuck":"set-incomplete",origin,count,message:stuck?`The set of files ${origin} began has not been completed (${count} held): nothing of it is applied. Look at the replica of ${origin} or run repo replica release-set --origin=${origin}. / Der von ${origin} begonnene Satz wurde nicht vollendet (${count} zurückgehalten): nichts davon wird angewendet. Das Replikat von ${origin} prüfen oder repo replica release-set --origin=${origin} ausführen.`:`${origin} is still publishing a set of files (${count} so far): none of them is applied before the set is complete. / ${origin} veröffentlicht noch einen Satz von Dateien (bisher ${count}): keine davon wird angewendet, bevor der Satz vollständig ist.`});
+ }
+ return held;
+}
 export async function gateSetsV1(replica:ReplicaV1,items:number[],signal?:AbortSignal,deferred:"none"|"one"|"all"="none"):Promise<number[]>{
  const table=setsOf(replica),now=replica.settings.now(),turn=new Set<string>(),pass:number[]=[];
- for(const id of items){const set=table.setOf(replica.manifest.hlcAt(id));if(set===undefined)pass.push(id);else turn.add(set);}
- const held=new Set<number>();
+ const held=holdOpenSetsV1(replica,items,now),open=new Set(held);
+ for(const id of items){if(open.has(id))continue;const set=table.setOf(replica.manifest.hlcAt(id));if(set===undefined)pass.push(id);else turn.add(set);}
  let landedOne=false;
  for(const set of turn){
   const info=table.find(set);if(info===undefined)continue;
+  if(info.members.some(member=>{const id=replica.book.find(member.path);return id!==undefined&&open.has(id);}))continue;
   const states=new Map<string,SetMemberStateV1>();
   for(const member of info.members){
    const each=await stateOf(replica,member);

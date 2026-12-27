@@ -4,7 +4,7 @@
 use semio_framework::{ActionKind, Fault, FaultCode, FaultFrom, FaultOrigin, NOTE_SHELL_COMMAND_ACTION_ID, REVERT_TO_COMMAND_ACTION_ID, SET_HISTORY_COMMAND_FILTER_ACTION_ID};
 use semio_plugin_decl_emission::{ActionMeta, Emit};
 use semio_plugin_decl_app::ArtifactApp;
-use store::os_store::store_schema::ArtifactCommand;
+use store::os_store::store_schema::{ArtifactCommand, HistoryLane};
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use pack::snapshot::ArtifactPack;
 use semio_plugin_job::reserved_jobs::{CLIPBOARD_ACTION_IDS, FrameworkReservedCommit, FrameworkReservedCommitPermit, FrameworkReservedCommitStage, HISTORY_ACTION_IDS, PendingFrameworkReserved, encode_framework_reserved_job_input};
@@ -21,6 +21,16 @@ use std::collections::HashSet;
 use semio_plugin_decl_views::history_view::{HistoryCommandFilter, InverseAction, ShellHistoryReplay};
 
 enum FrameworkHistoryRouteOutcome{Complete(InvocationResult),Pins{changed:bool}}
+
+/// 🙅️ The history notice code of an `undo` or `redo` that found no step of this actor: an undo while the document still holds applied edits names their other author.
+#[doc(hidden)]
+pub fn history_step_refusal(redo: bool, edits_applied: bool) -> &'static str {
+    match (redo, edits_applied) {
+        (true, _) => "history.nothing-to-redo",
+        (false, true) => "history.undo-of-another-author",
+        (false, false) => "history.nothing-to-undo",
+    }
+}
 
 /// 🚦️ The typed refusal code of a checkout that cannot run yet, in the order the store would refuse it: an open tool recording, a busy durable writer (a running analysis), a history step that still replays; `None` once checkout may run. Never a silent drop: the shell shows the code's EN and DE notice.
 #[doc(hidden)]
@@ -347,7 +357,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 if !outcome?{return Ok(None)}
                 self.history.invalidate_cache();
                 if changed{self.tools.record_command(&mut *self.history,&commit.action,ActionKind::History,None,None,Vec::new(),None);}
-                Ok(Some(ToolOperations::<A>::empty_result(&commit.action,commit.meta.get(),Vec::new(),if changed{vec![history_changed_event().await]}else{Vec::new()},if changed{UiDirtyScope::Full}else{UiDirtyScope::None}).await))
+                let mut result=ToolOperations::<A>::empty_result(&commit.action,commit.meta.get(),Vec::new(),if changed{vec![history_changed_event().await]}else{Vec::new()},if changed{UiDirtyScope::Full}else{UiDirtyScope::None}).await;
+                if !changed{self.name_refused_history_step(&commit.action,&mut result);}
+                Ok(Some(result))
             }
         }
     }
@@ -415,6 +427,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
         self.tools.record_command(&mut *self.history, action, ActionKind::History, None, None, Vec::new(), None);
         Ok(ToolOperations::<A>::empty_result(action, meta, effects, vec![history_changed_event().await], UiDirtyScope::Full).await)
+    }
+
+    /// 🗣️ Says in an `undo` or `redo` result that nothing was stepped and why, as the `{rejected: <code>}` every shell tells in words.
+    fn name_refused_history_step(&self, action: &str, result: &mut InvocationResult) {
+        if !matches!(action, "undo" | "redo") {
+            return;
+        }
+        let edits_applied = self.stores.store.applied_edit_ids().iter().any(|edit_id| self.stores.store.edit_lane(edit_id) == HistoryLane::Document);
+        result.output = DslValue::Object(vec![("rejected".into(), DslValue::String(history_step_refusal(action == "redo", edits_applied).into()))]);
     }
 
     async fn commit_framework_history_route(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, permit: &FrameworkReservedCommitPermit, defer_receipt:bool, members_moved:bool, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<FrameworkHistoryRouteOutcome, Fault> {

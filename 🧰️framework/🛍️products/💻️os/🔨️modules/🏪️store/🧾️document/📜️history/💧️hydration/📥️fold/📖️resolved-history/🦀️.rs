@@ -1,9 +1,5 @@
 //! 📖️ Reads the applied edit frontier of a decoded persisted document under its original Source.
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
-
 use super::{fold_receiving_quote, fold_step_quote, fold_quote_verdict, FoldJob, FoldQuoteVerdict, OriginalReceivingPrimary};
 use semio_framework_dsl_record::receiving::OwnedSlot;
 use semio_framework_job::{

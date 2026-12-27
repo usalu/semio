@@ -12,6 +12,7 @@ import { type PackageAssetDeclaration } from "../📦️package-assets/🟦️.t
  * without a mapping layer drifting out of sync. */
 export type PluginCatalogTarget = {
   readonly pluginId: string;
+  readonly tags?: readonly string[];
   readonly wasmOut: string;
   readonly role: "plugin" | "extension";
   readonly capabilities?: readonly string[];
@@ -46,6 +47,7 @@ export type PlaygroundCatalogTarget = {
   readonly guests?: readonly string[];
   readonly app?: string;
   readonly aliases: readonly string[];
+  readonly guests?: readonly string[];
 };
 
 /**

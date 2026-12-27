@@ -98,16 +98,16 @@ export function moduleScopeV1(root:string,files:readonly string[],removed:readon
 }
 
 /** 🔬️ Reads the given Rust files and names every `#[path]` mount whose file exists at none of its candidates, ordered by file and line. Nothing is compiled. */
-export function modulePathFindingsV1(root:string,files:readonly string[],limits:typeof policy=policy):readonly ModulePathFindingV1[]{
+export function modulePathFindingsV1(root:string,files:readonly string[],limits:typeof policy=policy,read?:(path:string)=>Uint8Array|null):readonly ModulePathFindingV1[]{
  const found:ModulePathFindingV1[]=[];
  for(const file of [...new Set(files)].sort()){
-  const bytes=readLimitsFileV1(root,file,limits.limits.maximumFileBytes);
+  const bytes=read?read(file):readLimitsFileV1(root,file,limits.limits.maximumFileBytes);
   if(bytes===null)continue;
   const source=Buffer.from(bytes).toString("utf8");
   if(!PATH.test(source))continue;
   for(const mount of moduleMountsV1(source)){
    const candidates=moduleCandidatesV1(file,mount);
-   if(candidates===undefined||candidates.some(one=>isFile(root,one)))continue;
+   if(candidates===undefined||candidates.some(one=>read?read(one)!==null:isFile(root,one)))continue;
    found.push({code:"path-missing",file,item:mount.path,line:mount.line,detail:{module:mount.module,target:candidates.join(" | ")}});
   }
  }

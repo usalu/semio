@@ -22,6 +22,7 @@ export function loadDevContribution(workspace: string, row: { readonly devContri
   const contribution = parseDevContribution(JSON.parse(readFileSync(resolveDevContributionFile(workspace, row.devContribution), "utf8")));
   resolveDevContributionFile(workspace, row.devContribution, contribution.ownerRoot);
   resolveDevContributionFile(workspace, contribution.viteConfig, contribution.ownerRoot);
+  if (contribution.releaseViteConfig !== undefined) resolveDevContributionFile(workspace, contribution.releaseViteConfig, contribution.ownerRoot);
   resolveDevContributionFile(workspace, contribution.browserEntry, contribution.ownerRoot);
   return contribution;
 }

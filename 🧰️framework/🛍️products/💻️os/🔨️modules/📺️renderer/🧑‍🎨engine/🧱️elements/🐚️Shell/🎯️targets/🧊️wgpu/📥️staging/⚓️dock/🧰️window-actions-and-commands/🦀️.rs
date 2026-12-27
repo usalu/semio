@@ -10,7 +10,9 @@ impl ShellDockState {
     /// 🪟️ The window KIND one live instance renders, which is what `resolve_window_actions` scopes an
     /// Actions pane by — `puzzle3d-main-top` and `puzzle3d-main-perspective` are both `puzzle3d-main`.
     pub fn window_kind_of<'a>(&self, session: &'a ActiveSession, window_id: &str) -> Option<&'a semio_framework::WindowKindDefinition> {
-        let kind_id = self.live_window_kind_id(session, window_id).unwrap_or(window_id).to_string();
+        let kind_id = self.dock.window_kind_id(window_id)
+            .or_else(|| session.view_state.window_instances.iter().find(|instance| instance.id == window_id).map(|instance| instance.window_kind_id.as_str()))
+            .unwrap_or(window_id);
         session.app.window_kinds.iter().find(|kind| kind.id == kind_id)
     }
 
@@ -27,18 +29,10 @@ impl ShellDockState {
 //#endregion 🎬️WindowActionsAndSearchPanes
 impl ShellDockState {
     // #region utility-derivation
-    /// 🧰️ The window kind whose utilities/actions the shell chrome currently scopes to (the focused window,
-    /// else the view-state's active kind, else the app's first kind).
-    pub fn active_utility_bar_window_kind<'a>(&self, session: &'a ActiveSession, windows: &WindowState) -> &'a semio_framework::WindowKindDefinition {
-        let active_id = windows.active_window_id.as_deref().or(session.view_state.window_id.as_deref());
-        active_id.and_then(|id| self.live_window_kind_id(session, id)).and_then(|kind_id| session.app.window_kinds.iter().find(|kind| kind.id == kind_id)).unwrap_or_else(|| session.app.window_kinds.first())
-    }
-
-    /// 🧰️ Derives the ACTIVE window's utility `UtilityNode`s — the roster the shell's own hit router and
-    /// keybinding lane address by collection path. The chrome that PAINTS them is each pane's own
-    /// `Utilities` group, so this answers `active_utility_bar_window_kind`'s window, never the footer.
+    /// 🪟️ Keeps the live instance address when several windows share a kind.
     pub fn derive_utility_nodes(&self, session: &ActiveSession, prefs: &PrefsState, windows: &WindowState) -> Vec<UtilityNode> {
-        self.derive_window_utility_nodes(session, self.active_utility_bar_window_kind(session, windows).id.as_str(), prefs, windows)
+        let Some(id) = windows.active_window_id.as_deref().or(session.view_state.window_id.as_deref()) else { return Vec::new() };
+        self.derive_window_utility_nodes(session, id, prefs, windows)
     }
 
     /// 🧰️ Derives ONE window instance's utility bar from the app's declared utilities scoped to that
@@ -49,8 +43,7 @@ impl ShellDockState {
         if session.app.utilities.is_empty() {
             return Vec::new();
         }
-        let kind_id = self.live_window_kind_id(session, window_id).unwrap_or(window_id).to_string();
-        let window_kind = session.app.window_kinds.iter().find(|kind| kind.id == kind_id).unwrap_or_else(|| session.app.window_kinds.first());
+        let Some(window_kind) = self.window_kind_of(session, window_id) else { return Vec::new() };
         let resolved = resolve_window_utilities(&session.app, window_kind);
         if resolved.is_empty() {
             return Vec::new();

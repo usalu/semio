@@ -8,11 +8,11 @@ pub mod schema {
     pub use super::standards::v1::subsets::any::schema::*;
 }
 
-#[path = "."]
-pub mod tile_coordinates {
-    #[path = "../../🦀️.rs"]
-    pub mod gis_policy;
-}
+#[path = "../../🦀️.rs"]
+pub mod gis_policy;
+
+#[path = "../../../🦀️.rs"]
+pub mod tile_coordinates;
 #[path = "."]
 pub mod standards {
     #[path = "."]

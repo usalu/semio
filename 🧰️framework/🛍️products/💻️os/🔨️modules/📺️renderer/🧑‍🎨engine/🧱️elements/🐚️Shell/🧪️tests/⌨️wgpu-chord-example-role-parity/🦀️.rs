@@ -260,6 +260,7 @@ fn picking_an_example_row_selects_it_and_dispatches_set_active_example() {
     let mut shell = shell_with_keybindings(Vec::new());
     let app = shell.docs.session.as_ref().unwrap().app.clone();
     let manifest = semio_framework::PluginManifest {
+        tags: Vec::new(),
         child_slots: Vec::new(),
         plugin_id: "test".into(), label: LocalizedLabel::data("Test"), version: "1".into(), apps: vec![app.clone()],
         examples: vec![semio_framework::ExampleDefinition { id: "nakagin".into(), label: LocalizedLabel::native("Nakagin", "Nakagin"), icon_id: "file".into(), artifact_json: "{}".into(), dialect: app.dialect.clone() }],

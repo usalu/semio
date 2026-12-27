@@ -12,8 +12,8 @@ export function activationCutSourceRootV1(options:Readonly<{cutDemand?:ViteRunti
 }
 
 /** 📩️ Requests one declared component from the cut owner and respects caller cancellation. */
-export async function requestCutComponentV1(channel:ViteRuntimeChannelV1,id:string,signal:AbortSignal,request:typeof fetch=fetch):Promise<void>{
- signal.throwIfAborted();const protocol=schema.definitions.Protocol.const;const response=await request(channel.endpoint,{method:"POST",headers:{"content-type":"application/json",[protocol.header]:channel.secret},body:JSON.stringify({version:1,id}),signal,redirect:"error",cache:"no-store"});if(response.status!==204)throw Error("Cut component demand failed: "+response.status);signal.throwIfAborted();
+export async function requestCutComponentV1(channel:ViteRuntimeChannelV1,id:string,revision:string,signal:AbortSignal,request:typeof fetch=fetch):Promise<void>{
+ signal.throwIfAborted();if(!/^[a-f0-9]{64}$/u.test(revision))throw Error("Exact cut revision required");const protocol=schema.definitions.Protocol.const;const response=await request(channel.endpoint,{method:"POST",headers:{"content-type":"application/json",[protocol.header]:channel.secret},body:JSON.stringify({version:1,id,revision}),signal,redirect:"error",cache:"no-store"});if(response.status!==204)throw Error("Cut component demand failed: "+response.status);signal.throwIfAborted();
 }
 
 /** 🧩️ Demands the complete selected closure before checking and staging its cut-qualified products. */

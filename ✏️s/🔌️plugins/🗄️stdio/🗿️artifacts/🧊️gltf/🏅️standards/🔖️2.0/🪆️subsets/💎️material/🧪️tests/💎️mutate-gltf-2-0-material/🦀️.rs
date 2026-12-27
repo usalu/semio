@@ -202,15 +202,15 @@ use semio_s_artifact_stdio_gltf::standards::v2_0::subsets::any::gltf_inverse_res
     /// established.
     fn apply_kind(before: &GltfSnapshot, kind: &str, params: &Json) -> Result<GltfSnapshot, String> {
         match kind {
-            "create-material" => apply_gltf_mutation(before, &create_material::mutation(create_material::GltfCreateMaterialPayload { position: num(params, "position")?, material: None })),
+            "create-material" => apply_gltf_mutation(before, &create_material::mutation(create_material::GltfCreateMaterialPayload { restoring: false, position: num(params, "position")?, material: None })),
             "delete-material" => apply_gltf_mutation(before, &delete_material::mutation(delete_material::GltfDeleteMaterialPayload { index: num(params, "index")? })),
             "move-material" => apply_gltf_mutation(before, &move_material::mutation(move_material::GltfMoveMaterialPayload { index: num(params, "index")?, position: num(params, "position")? })),
             "reorder-materials" => apply_gltf_mutation(before, &reorder_materials::mutation(reorder_materials::GltfReorderMaterialsPayload { order: order(params, "order")? })),
-            "create-texture" => apply_gltf_mutation(before, &create_texture::mutation(create_texture::GltfCreateTexturePayload { position: num(params, "position")?, texture: None })),
+            "create-texture" => apply_gltf_mutation(before, &create_texture::mutation(create_texture::GltfCreateTexturePayload { restoring: false, position: num(params, "position")?, texture: None })),
             "delete-texture" => apply_gltf_mutation(before, &delete_texture::mutation(delete_texture::GltfDeleteTexturePayload { index: num(params, "index")? })),
             "move-texture" => apply_gltf_mutation(before, &move_texture::mutation(move_texture::GltfMoveTexturePayload { index: num(params, "index")?, position: num(params, "position")? })),
             "reorder-textures" => apply_gltf_mutation(before, &reorder_textures::mutation(reorder_textures::GltfReorderTexturesPayload { order: order(params, "order")? })),
-            "create-image" => apply_gltf_mutation(before, &create_image::mutation(create_image::GltfCreateImagePayload { position: num(params, "position")?, image: None })),
+            "create-image" => apply_gltf_mutation(before, &create_image::mutation(create_image::GltfCreateImagePayload { restoring: false, position: num(params, "position")?, image: None })),
             "delete-image" => apply_gltf_mutation(before, &delete_image::mutation(delete_image::GltfDeleteImagePayload { index: num(params, "index")? })),
             "move-image" => apply_gltf_mutation(before, &move_image::mutation(move_image::GltfMoveImagePayload { index: num(params, "index")?, position: num(params, "position")? })),
             "reorder-images" => apply_gltf_mutation(before, &reorder_images::mutation(reorder_images::GltfReorderImagesPayload { order: order(params, "order")? })),

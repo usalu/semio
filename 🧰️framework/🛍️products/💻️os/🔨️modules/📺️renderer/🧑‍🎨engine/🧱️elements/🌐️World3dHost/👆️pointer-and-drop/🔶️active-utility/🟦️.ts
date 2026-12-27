@@ -1,4 +1,7 @@
 /** 🔶️ The active utility phase of useWorldPointerAndDrop. */
+import { Ray, Vector3 } from "three";
+import { raycastSurfaces } from "../../📐️working-plane/🧱️surface/🟦️.ts";
+import { world3dSectionPlane } from "../../📏️modelling/🟦️.tsx";
 import * as React from "../../../⚛️react-port/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { marqueeCoverageFromGesture, type SelectionMarqueePoint } from "@semio-tech/ui-react";
@@ -105,10 +108,13 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
     if (!hostRef.current || !cameraRef.current) return null;
     const rect = hostRef.current.getBoundingClientRect();
     const plane = raycastWorkingPlane(event.clientX, event.clientY, rect, cameraRef.current, selection.engagementPlane);
-    const position = engagementPreview?.some((item) => item.kind === "pointer-axis") ? world3dEngagementPoint(event.clientX, event.clientY, rect, cameraRef.current, engagementPreview) : plane?.position;
+    const ray = world3dPointerRay(event.clientX, event.clientY, rect, cameraRef.current);
+    const axis = engagementPreview?.some((item) => item.kind === "pointer-axis");
+    const surface = !axis && selection.engagementSurface && ray ? raycastSurfaces(new Ray(new Vector3(...ray.rayOrigin), new Vector3(...ray.rayDirection)), instancesRef.current, meshesRef.current, modellingOptions?.section ? world3dSectionPlane(modellingOptions.section) : null) : null;
+    const position = axis ? world3dEngagementPoint(event.clientX, event.clientY, rect, cameraRef.current, engagementPreview) : surface ?? plane?.position;
     if (!position) return null;
-    return { position, ...world3dPointerRay(event.clientX, event.clientY, rect, cameraRef.current), unitsPerPixel: plane?.unitsPerPixel ?? 0, revision: world3dEngagementRevision(engagementPreview), shiftKey: event.shiftKey === true || (event.pointerType === "touch" && touchAddsToSelectionV1(windowInstanceId)), ctrlKey: event.ctrlKey === true, altKey: event.altKey === true, metaKey: event.metaKey === true, camera: world3dPointerCamera(cameraRef.current, cameraState.target) };
-  }, [cameraRef, cameraState.target, engagementPreview, hostRef, selection.engagementPlane, windowInstanceId]);
+    return { position, ...ray, unitsPerPixel: plane?.unitsPerPixel ?? 0, revision: world3dEngagementRevision(engagementPreview), shiftKey: event.shiftKey === true || (event.pointerType === "touch" && touchAddsToSelectionV1(windowInstanceId)), ctrlKey: event.ctrlKey === true, altKey: event.altKey === true, metaKey: event.metaKey === true, camera: world3dPointerCamera(cameraRef.current, cameraState.target) };
+  }, [cameraRef, cameraState.target, engagementPreview, hostRef, instancesRef, meshesRef, modellingOptions?.section, selection.engagementPlane, selection.engagementSurface, windowInstanceId]);
   const sendEngagementPointerMove = useMemo(() => createCoalescingActionDispatcher<EngagementPointer>(
     pointer => sendInOrder(() => dispatchSettled("worldPointerMove", { pane: paneSuffixFromSurfaceId(node.surfaceId), ...pointer })),
     (left, right) => left.revision === right.revision && left.position.length === right.position.length && left.position.every((value, axis) => value === right.position[axis]) && left.unitsPerPixel === right.unitsPerPixel && left.shiftKey === right.shiftKey && left.ctrlKey === right.ctrlKey && left.altKey === right.altKey && left.metaKey === right.metaKey && JSON.stringify(left.camera) === JSON.stringify(right.camera),

@@ -1,0 +1,32 @@
+[
+  {
+    "stage": "before",
+    "cancelled": false,
+    "accepted": true
+  },
+  {
+    "stage": "before",
+    "cancelled": true,
+    "accepted": false
+  },
+  {
+    "stage": "after",
+    "cancelled": false,
+    "accepted": true
+  },
+  {
+    "stage": "after",
+    "cancelled": true,
+    "accepted": false
+  },
+  {
+    "stage": "release",
+    "cancelled": false,
+    "accepted": true
+  },
+  {
+    "stage": "release",
+    "cancelled": true,
+    "accepted": true
+  }
+]

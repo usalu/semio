@@ -33,6 +33,7 @@ export function agentBridgeOfferAnswerV1(offer: AgentBridgeConfig | null): Agent
  * a query string, a userinfo component or a non-loopback host is a poisoned offer and is refused
  * rather than dialled. */
 export function isAdmissibleBridgeUrl(url: string): boolean {
+  if (import.meta.env?.VITE_S_STATIC_SITE) return false;
   let parsed: URL;
   try {
     parsed = new URL(url);

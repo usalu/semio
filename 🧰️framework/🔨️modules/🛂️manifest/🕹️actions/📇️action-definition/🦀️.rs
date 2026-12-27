@@ -29,6 +29,10 @@ pub struct ActionDefinition {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[value(skip_serializing_if = "Option::is_none")]
     pub category: Option<String>,
+    /// 🔁️ Held keys repeat into one: the host sends `hold: "step"` with the repeats gathered since the last one, then `hold: "commit"` once, or `hold: "cancel"`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub repeat_merges: bool,
     /// 🎯️ Effects/policy/execution/use_when — see `🔖️ActionSemantics`. Defaulted per-`kind` by
     /// `ActionSemantics::for_kind` in `new`/`new_catalog`; every struct-update-syntax call site
     /// (`ActionDefinition { .., ..Self::new_catalog(..) }`) inherits it unchanged from the base
@@ -40,7 +44,13 @@ pub struct ActionDefinition {
 
 impl ActionDefinition {
     pub fn new(id: impl Into<String>, label: impl Into<LocalizedLabel>, kind: ActionKind, icon_id: impl Into<IconName>) -> Self {
-        Self { id: id.into(), label: label.into(), kind, icon_id: icon_id.into(), args: Vec::new(), staging: None, keys: None, in_palette: true, category: None, semantics: ActionSemantics::for_kind(kind) }
+        Self { id: id.into(), label: label.into(), kind, icon_id: icon_id.into(), args: Vec::new(), staging: None, keys: None, in_palette: true, category: None, repeat_merges: false, semantics: ActionSemantics::for_kind(kind) }
+    }
+
+    /// 🔁️ Declares that the repeats of a held key merge into one change ({@link ActionDefinition::repeat_merges}).
+    pub fn merging_repeats(mut self) -> Self {
+        self.repeat_merges = true;
+        self
     }
 
     /// 📚️ Declares an action with the neutral icon for its kind.

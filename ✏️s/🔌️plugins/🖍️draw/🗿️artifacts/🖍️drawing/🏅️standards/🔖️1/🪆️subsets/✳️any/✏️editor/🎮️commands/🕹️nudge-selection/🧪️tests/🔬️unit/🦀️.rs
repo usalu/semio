@@ -11,9 +11,9 @@
 #[allow(unused_imports)] use semio_s_artifact_draw_drawing_editor_commands::nudge_selection::*;
 
 /// ⌨️ The emission of one right-nudge verb of `session`'s selection by `delta`.
-fn plan(document:&DrawingSnapshot,session:&DrawingSession,delta:[f64;2])->Result<Emit<DrawingMutation,NoConfigMutation>,Fault> {
+fn plan(document:&DrawingSnapshot,session:&mut DrawingSession,delta:[f64;2])->Result<Emit<DrawingMutation,NoConfigMutation>,Fault> {
     let history=semio_plugin::HistoryView::empty();
-    nudge(&ArtifactView::with_operation(document,&history,semio_s_artifact_draw_drawing_editor::identity_test::operation()),session,"nudgeSelectionRight",delta)
+    nudge(&ArtifactView::with_operation(document,&history,semio_s_artifact_draw_drawing_editor::identity_test::operation()),session,"nudgeSelectionRight",delta,None,None)
 }
 
 fn document()->DrawingSnapshot {
@@ -31,7 +31,7 @@ fn selected_ancestor_owns_descendant_movement_once() {
     for ids in [vec!["child"],vec!["parent","child"]] {
         let before=document();let mut after=before.clone();
         let mut session=DrawingSession::default();session.interaction.ids=ids.iter().map(|id|(*id).into()).collect();
-        let emit=plan(&before,&session,[10.0,-5.0]).unwrap();assert_eq!(emit.artifact_mutations.len(),1);
+        let emit=plan(&before,&mut session,[10.0,-5.0]).unwrap();assert_eq!(emit.artifact_mutations.len(),1);
         for mutation in emit.artifact_mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,&mutation).unwrap();}
         let original=semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_nodes(&before)[0].transform;
         let moved=semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_nodes(&after)[0].transform;
@@ -49,7 +49,7 @@ fn nudge_rejects_unavailable_targets_without_mutating_source() {
         match mode {"locked"=>base.locked=true,"hidden"=>base.visible=false,"singular"=>base.transform.scale_x=0.0,_=>{}}
         let saved=before.clone();let mut session=DrawingSession::default();
         session.interaction.ids=vec![if mode=="missing" {"missing"} else {"child"}.into()];
-        assert!(plan(&before,&session,[1.0,0.0]).is_err(),"{mode}");assert_eq!(before,saved);
+        assert!(plan(&before,&mut session,[1.0,0.0]).is_err(),"{mode}");assert_eq!(before,saved);
     }
 }
 
@@ -116,4 +116,27 @@ fn eight_back_to_back_nudges_move_the_selection_by_eight_steps() {
     let original=semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_nodes(&base)[0].transform;
     let moved=semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_nodes(&live)[0].transform;
     assert!((moved[4]-original[4]-80.0).abs()<1e-9 && (moved[5]-original[5]+40.0).abs()<1e-9,"final position is the original plus 8 steps: {moved:?} from {original:?}");
+}
+
+#[test]
+fn a_held_press_writes_one_change_of_the_whole_distance() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/⏸️hold.json")).unwrap();
+    let history=semio_plugin::HistoryView::empty();
+    for case in fixture["cases"].as_array().unwrap() {
+        let before=document();let mut after=before.clone();
+        let mut session=DrawingSession::default();session.interaction.ids=vec!["parent".into()];session.active_utility_id="selectDirect".into();
+        let mut written=0;
+        for sent in case["sent"].as_array().unwrap() {
+            let verb=sent[0].as_str().unwrap();
+            let delta=fixture["deltas"][verb].as_array().unwrap();
+            let view=ArtifactView::with_operation(&before,&history,semio_s_artifact_draw_drawing_editor::identity_test::operation());
+            let emit=nudge(&view,&mut session,verb,[delta[0].as_f64().unwrap(),delta[1].as_f64().unwrap()],sent[1].as_str(),sent[2].as_u64().map(|times|times as u32)).unwrap();
+            for mutation in &emit.artifact_mutations {written+=1;semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,mutation).unwrap();}
+        }
+        assert!(session.held_nudge.is_none(),"{}",case["name"]);
+        assert_eq!(written,usize::from(case["moved"]!=serde_json::json!([0,0])),"{}",case["name"]);
+        let original=semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_nodes(&before)[0].transform;
+        let moved=semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_nodes(&after)[0].transform;
+        for (axis,at) in [(0,4),(1,5)] {assert!((moved[at]-original[at]-case["moved"][axis].as_f64().unwrap()).abs()<1e-10,"{}",case["name"]);}
+    }
 }

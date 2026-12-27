@@ -219,6 +219,20 @@ pub fn block3d_world_fit_revision(snapshot: &Block3dSnapshot) -> u32 {
     (hasher.finish() >> 32) as u32
 }
 
+/// 🧊️ Assigns bounded mesh IDs to the distinct URLs in a document.
+pub fn block3d_mesh_ids(snapshot: &Block3dSnapshot) -> Vec<Option<String>> {
+    let hash = |url: &str| url.as_bytes().iter().fold(0xcbf29ce484222325u64, |value, byte| (value ^ u64::from(*byte)).wrapping_mul(0x100000001b3));
+    let mut groups = std::collections::BTreeMap::<u64, std::collections::BTreeSet<&str>>::new();
+    for url in snapshot.representations.iter().filter_map(|representation| representation.mesh_url.as_deref()) {
+        groups.entry(hash(url)).or_default().insert(url);
+    }
+    snapshot.representations.iter().map(|representation| representation.mesh_url.as_deref().map(|url| {
+        let digest = hash(url);
+        let group = &groups[&digest];
+        if group.len() == 1 { format!("mesh:{digest:016x}") } else { format!("mesh:{digest:016x}:{}", group.iter().position(|candidate| *candidate == url).unwrap_or_default()) }
+    })).collect()
+}
+
 /// ✍️ The one writer every mutation-diff-apply call site funnels through to replace the full vortex-
 /// kinds catalogue: mints a fresh content-addressed `catalog` handle, seeds the working-scene cache,
 /// and writes the overflow half — given the composed child handle and overflow list directly (works
@@ -277,7 +291,7 @@ pub struct Block3dWindowView {
     pub window_id: String,
     #[value(default)]
     #[cfg_attr(test, serde(default))]
-    pub representation_ids: Vec<String>,
+    pub hidden_representation_ids: Vec<String>,
     #[value(default = "default_arrangement")]
     #[cfg_attr(test, serde(default = "default_arrangement"))]
     pub arrangement: String,
@@ -299,12 +313,12 @@ fn default_spacing() -> f64 {
 impl Block3dWindowView {
     /// 🪟 Builds a default view record for one window id.
     pub fn for_window(window_id: impl Into<String>) -> Self {
-        Self { window_id: window_id.into(), representation_ids: Vec::new(), arrangement: default_arrangement(), spacing: default_spacing() }
+        Self { window_id: window_id.into(), hidden_representation_ids: Vec::new(), arrangement: default_arrangement(), spacing: default_spacing() }
     }
 }
 
 /// 📥️ The stdio kinds this artifact reads, one leaf per format family.
-pub const BLOCK3D_IMPORT_STDIO_KINDS: [&str; 4] = ["stdio.json", "stdio.txt", "stdio.zip", "stdio.gltf"];
+pub const BLOCK3D_IMPORT_STDIO_KINDS: [&str; 7] = ["stdio.json", "stdio.txt", "stdio.zip", "stdio.gltf", "stdio.obj", "stdio.stl", "stdio.ply"];
 /// 📤️ The stdio kinds this artifact writes.
 pub const BLOCK3D_EXPORT_STDIO_KINDS: [&str; 8] = ["stdio.json", "stdio.txt", "stdio.zip", "stdio.gltf", "stdio.obj", "stdio.stl", "stdio.ply", "stdio.png"];
 

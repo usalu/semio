@@ -15,6 +15,14 @@ import {svgColor,svgLength,SVG_NAMED_COLORS} from "../../🎨️style/🟦️.ts
 import {drawingArtifactFixture,drawingNumbers,svgNodesFixture} from "../../../../../../../../../../🧪️tests/🧫️fixtures/🟦️.ts";
 import {drawingTransformToMatrix} from "../../../../../../../../../../🧬️schema/🧮️geometry/↗️affine/🟦️.ts";
 import {multiply,type Matrix} from "../../../../../../../../../../🧬️schema/🧮️geometry/🟦️.ts";
+import {AssetPixelsJob} from "../../../../../../../../../../🧬️schema/🖼️picture-pixels/🟦️.ts";
+import type {DrawingImageAsset} from "../../../../../../../../../../🧬️schema/🟦️.ts";
+const decoded=(asset:DrawingImageAsset)=>{
+ const job=new AssetPixelsJob(asset),stock={maximumItems:65536,maximumCopyBytes:1<<30,maximumCapacityBytes:1<<30,maximumReleaseBytes:1<<29,maximumDepth:256};
+ while(!job.advance(stock).progress.done){}
+ const {width,height,pixels}=job.result()!;
+ return {width,height,samples:Array.from({length:width*height},(_,at)=>Array.from(pixels.subarray(at*4,at*4+4)))};
+};
 function withParser<T>(run:()=>T):T {const before=Reflect.get(globalThis,"DOMParser");Reflect.set(globalThis,"DOMParser",DOMParser);try{return run();}finally{if(before===undefined)Reflect.deleteProperty(globalThis,"DOMParser");else Reflect.set(globalThis,"DOMParser",before);}}
 test("SVG native import consumes decoded attribute owners directly",()=>withParser(()=>{
   for(const row of fixture.filter(row=>row.after!==null)){
@@ -92,7 +100,7 @@ for(const row of features)test(`SVG feature: ${row.name}`,async()=>{
   const {document,dropped}=imported(row.source);
   expect(svgImportOutline(document.layers as any[])).toEqual(row.outline);
   expect(dropped).toEqual(row.dropped as any);
-  if(row.samples)expect(Object.values(document.assets).map((asset:any)=>asset.samples)).toEqual([row.samples] as any);
+  if(row.samples)expect(Object.values(document.assets).map((asset:any)=>decoded(asset).samples)).toEqual([row.samples] as any);
   if(!row.raster)return;
   const root=new DOMParser().parseFromString(row.source,"image/svg+xml").documentElement!;
   const size=["width","height"].map(key=>{const source=root.getAttribute(key);return source===null||source.endsWith("%")?source!:String(svgLength(source,0));}),paths:string[]=[];
@@ -112,7 +120,7 @@ for(const row of features.filter(row=>row.roundTrip))test(`SVG paint survives ex
   const paints=(source:string)=>{const nodes:DrawingSvgNode[]=[],{document}=imported(source);
     const walk=(layers:any[])=>{for(const layer of layers)if(layer.kind==="group")walk(layer.children);else nodes.push({id:layer.id,transform:drawingTransformToMatrix(drawingNumbers(layer.transform)),groups:[],visible:layer.visible,opacity:drawingNumbers(layer.opacity),blendMode:layer.blendMode,segments:drawingNumbers(layer.segments),...drawingNumbers(layer.attributes)});};
     walk(document.layers as any[]);
-    return {nodes,assets:document.assets as unknown as SceneAssets};
+    return {nodes,assets:Object.fromEntries(Object.entries(document.assets).map(([id,asset])=>[id,decoded(asset as DrawingImageAsset)])) as SceneAssets};
   };
   const settled=({nodes,assets}:ReturnType<typeof paints>)=>nodes.map(({fill,stroke})=>JSON.parse(JSON.stringify({fill,stroke},(key,value)=>key==="asset"?assets[value as string]:value)));
   const first=paints(row.source),again=paints(drawingSceneToSvg(first.nodes,[0,0,20,20],first.assets));

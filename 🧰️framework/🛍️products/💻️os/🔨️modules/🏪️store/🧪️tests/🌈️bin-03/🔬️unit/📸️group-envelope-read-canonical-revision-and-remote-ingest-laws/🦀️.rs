@@ -231,7 +231,11 @@ async fn canonical_runtime_seed_retains_duplicate_owners_and_preflights_before_b
     let oversized = vec![MutationId("x".repeat(semio_os_spr::causal::MUTATION_DAG_IDENTIFIER_BYTES + 1))];
     assert!(semio_os_store_engine::lifted_store::ArtifactStore::<DemoSnapshot, DemoMutation>::preflight_runtime_seed(&oversized).is_err());
     let saturated: Vec<_> = (0..=semio_os_spr::causal::MUTATION_DAG_CAPACITY).map(|index| MutationId(index.to_string())).collect();
-    assert!(semio_os_store_engine::lifted_store::ArtifactStore::<DemoSnapshot, DemoMutation>::preflight_runtime_seed(&saturated).is_err());
+    assert!(semio_os_store_engine::lifted_store::ArtifactStore::<DemoSnapshot, DemoMutation>::preflight_runtime_seed(&saturated).is_ok(), "a history above the bound opens");
+    let (mut full, above) = semio_os_store_engine::lifted_store::ArtifactStore::<DemoSnapshot, DemoMutation>::adopt_runtime_seed(saturated);
+    assert_eq!(above.len(), 1);
+    while full.take_one_close_owner().is_some() {}
+    assert!(full.terminal_is_empty());
 }
 
 #[semio_framework_async_macros::async_test]

@@ -52,9 +52,9 @@ describe("accepted browser media authority", () => {
     const path = resolve(testDirectory, "../🧫️fixtures/🎬️media-app-acceptance");
     const journey = JSON.parse(readFileSync(resolve(path, "🔣️.json"), "utf8"));
     for (const specimen of journey.cases) {
-      const query = new URLSearchParams({ plugin: journey.plugin, app: specimen.app, example: journey.example, role: journey.role, mode: journey.mode });
+      const query = new URLSearchParams({ plugin: specimen.plugin, app: specimen.app, example: journey.example, role: journey.role, mode: journey.mode });
       const decoded = resolveWgpuBootDescriptor({ search: `?${query}`, defaultVariant: "puzzle" });
-      expect(decoded.pluginVariant).toBe(journey.plugin); expect(decoded.appId).toBe(specimen.app);
+      expect(decoded.pluginVariant).toBe(specimen.plugin); expect(decoded.appId).toBe(specimen.app);
     }
   });
   it("agrees with independent JSON Schema on the bounded descriptor packet", () => {

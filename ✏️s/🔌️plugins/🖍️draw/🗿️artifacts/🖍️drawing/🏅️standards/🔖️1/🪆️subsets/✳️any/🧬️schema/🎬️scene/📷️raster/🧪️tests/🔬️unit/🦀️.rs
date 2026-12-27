@@ -40,7 +40,7 @@ fn painted_scenes_filtering_admits_source_and_crop_and_cancels_reduction(){
  let mut job=scene(grid);let mut seen=false;for _ in 0..100{let p=job.turn(1,|owner,work,effect|owner.advance(1,work,effect)).unwrap();if p.phase=="image"{seen=true;break;}}assert!(seen);job.cancel();assert!(job.turn(1,|owner,work,effect|owner.advance(1,work,effect)).is_err());assert!(job.result().is_err());close_scene(job);
 }
 fn input(v:&serde_json::Value)->RasterSceneInput {
- RasterSceneInput {width:v["width"].as_u64().unwrap() as u32,height:v["height"].as_u64().unwrap() as u32,origin:serde_json::from_value(v["origin"].clone()).unwrap(),tolerance:v["tolerance"].as_f64().unwrap(),max_pixels:v["maxPixels"].as_u64().unwrap() as usize,max_source_bytes:v["maxSourceBytes"].as_u64().unwrap()as usize,assets:v["assets"].as_array().unwrap().iter().map(|a|RasterSceneAsset{id:a["id"].as_str().unwrap().into(),image:paged(a["image"]["width"].as_u64().unwrap()as u32,a["image"]["height"].as_u64().unwrap()as u32,serde_json::from_value(a["image"]["pixels"].clone()).unwrap())}).collect(),nodes:v["nodes"].as_array().unwrap().iter().map(|n|{
+ RasterSceneInput {width:v["width"].as_u64().unwrap() as u32,height:v["height"].as_u64().unwrap() as u32,origin:serde_json::from_value(v["origin"].clone()).unwrap(),tolerance:v["tolerance"].as_f64().unwrap(),max_pixels:v["maxPixels"].as_u64().unwrap() as usize,max_source_bytes:v["maxSourceBytes"].as_u64().unwrap()as usize,assets:v["assets"].as_array().unwrap().iter().map(|a|RasterSceneAsset{picture:None,id:a["id"].as_str().unwrap().into(),image:paged(a["image"]["width"].as_u64().unwrap()as u32,a["image"]["height"].as_u64().unwrap()as u32,serde_json::from_value(a["image"]["pixels"].clone()).unwrap())}).collect(),nodes:v["nodes"].as_array().unwrap().iter().map(|n|{
  let c=&n["content"];let content=if c["kind"]=="path" {RasterSceneContent::Path {segments:serde_json::from_value(c["segments"].clone()).unwrap(),fill_rule:serde_json::from_value(c["fillRule"].clone()).unwrap(),fill:serde_json::from_value(c["fill"].clone()).unwrap(),stroke:serde_json::from_value(c["stroke"].clone()).unwrap()}}else if c["kind"]=="image"{RasterSceneContent::Image{asset:c["asset"].as_str().unwrap().into(),width:c["width"].as_f64().unwrap(),height:c["height"].as_f64().unwrap(),crop:None}}else{let i=&c["image"];RasterSceneContent::Pixels(Arc::new(RasterImage {width:i["width"].as_u64().unwrap() as u32,height:i["height"].as_u64().unwrap() as u32,pixels:serde_json::from_value(i["pixels"].clone()).unwrap()}))};
  RasterSceneNode {id:n["id"].as_str().unwrap().into(),groups:n["groups"].as_array().unwrap().iter().map(|g|DrawingSceneGroup{id:g["id"].as_str().unwrap().into(),opacity:g["opacity"].as_f64().unwrap(),blend_mode:g["blendMode"].as_str().unwrap().into(),effect:None}).collect(),transform:serde_json::from_value(n["transform"].clone()).unwrap(),opacity:n["opacity"].as_f64().unwrap(),blend_mode:n["blendMode"].as_str().unwrap().into(),visible:n["visible"].as_bool().unwrap(),content}
  }).collect()}
@@ -91,6 +91,14 @@ fn painted_scenes_large_ellipse_bounds_retain_visible_short_arc() {
 }
 
 #[test]
+fn a_canvas_is_painted_in_spans_and_not_pixel_by_pixel(){
+ let rows:serde_json::Value=serde_json::from_str(fixture_text!("../../../../../🧪️tests/🧫️fixtures/🎬️scene/📷️raster/🖼️assets/🔣️.json")).unwrap();
+ let mut row=rows[0]["input"].clone();row["width"]=256.into();row["height"]=256.into();row["maxPixels"]=262144.into();
+ let mut job=scene(input(&row));let done=through(&mut job,4096).unwrap();
+ assert!(done.work<(256*256/16) as u64,"{} work units for {} canvas pixels",done.work,256*256);
+ let image=finish_scene(job);assert_eq!(image.pixels.len(),256*256*4);assert_eq!(&image.pixels[..4],&rows[0]["expected"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()as u8).collect::<Vec<_>>()[..]);
+}
+#[test]
 fn painted_scenes_decode_shared_encoded_assets_under_every_grant(){
  let rows:serde_json::Value=serde_json::from_str(fixture_text!("../../../../../🧪️tests/🧫️fixtures/🎬️scene/📷️raster/🖼️assets/🔣️.json")).unwrap();
  for row in rows.as_array().unwrap(){for grant in [1,7,4096]{let mut job=scene(input(&row["input"]));let mut work=0;let mut done=false;
@@ -105,12 +113,12 @@ fn painted_scenes_cancel_live_source_asset_phases_and_count_utf8_bytes(){
  let rows:serde_json::Value=serde_json::from_str(fixture_text!("../../../../../🧪️tests/🧫️fixtures/🎬️scene/📷️raster/🖼️assets/🔣️.json")).unwrap();let value=input(&rows[5]["input"]);let mut probe=scene(value.clone());let mut seen=BTreeSet::new();let mut steps=0;
  loop{let p=probe.turn(1,|owner,work,effect|owner.advance(1,work,effect)).unwrap();steps+=1;if !p.done&&seen.insert(p.phase){let mut job=scene(value.clone());for _ in 0..steps{job.turn(1,|owner,work,effect|owner.advance(1,work,effect)).unwrap();}job.cancel();assert!(job.turn(1,|owner,work,effect|owner.advance(1,work,effect)).is_err());assert!(job.result().is_err());close_scene(job);}if p.done{break;}}close_scene(probe);
  for phase in ["assets","image","compositing"]{assert!(seen.contains(phase));}
- let mut value=input(&rows[0]["input"]);value.nodes.clear();value.assets=vec![RasterSceneAsset{id:"samples".into(),image:paged(1,1,vec![1,2,3,4])}];value.max_source_bytes=4;
+ let mut value=input(&rows[0]["input"]);value.nodes.clear();value.assets=vec![RasterSceneAsset{picture:None,id:"samples".into(),image:paged(1,1,vec![1,2,3,4])}];value.max_source_bytes=4;
  let mut job=scene(value.clone());assert_eq!(through(&mut job,100000).unwrap().source_bytes,4);assert!(job.result().is_ok());close_scene(job);value.max_source_bytes=3;let mut job=scene(value);assert!(through(&mut job,100000).is_err());close_scene(job);
 }
 #[test]
 fn painted_scenes_receive_admitted_sample_owners_without_physical_decode(){
- let asset=RasterSceneAsset{id:"sample-owner".into(),image:paged(1,1,vec![10,20,30,255])};let original=Arc::clone(&asset.image);
+ let asset=RasterSceneAsset{picture:None,id:"sample-owner".into(),image:paged(1,1,vec![10,20,30,255])};let original=Arc::clone(&asset.image);
  let mut input=input(&serde_json::from_str::<serde_json::Value>(fixture_text!("../../../../../🧪️tests/🧫️fixtures/🎬️scene/📷️raster/🔣️.json")).unwrap()[0]["input"]);input.nodes.clear();input.assets=vec![asset];let mut job=scene(input);assert!(job.result().is_err());while !job.turn(1,|owner,work,effect|owner.advance(1,work,effect)).unwrap().done{}assert_eq!((0..original.samples.len()).flat_map(|at|original.samples.get(at).copied().unwrap()).collect::<Vec<u8>>(),vec![10,20,30,255]);close_scene(job);assert_eq!(Arc::strong_count(&original),1);
 }
 

@@ -10,7 +10,7 @@ import fixture from "../🧫️fixtures/🔗️linked-read/🔣️.json";
 import linkSchema from "../../../../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/🧬️schema/🔣️.json";
 import referenceSchema from "../../../../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔣️.json";
 import blobSchema from "../../../../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/📦️blob/🧬️schema/🔣️.json";
-import { createLinkedArtifactSourceV1, type LinkedArtifactPortV1, type LinkedProgramHandleV1 } from "../../../🏛️ShellHost/🔗️linked-artifact-source/🟦️.ts";
+import { createLinkedArtifactSourceV1, verifyKeptArtifactV1, type LinkedArtifactPortV1, type LinkedProgramHandleV1 } from "../../../🏛️ShellHost/🔗️linked-artifact-source/🟦️.ts";
 import { answerLinkedRead, createLinkedReadServer, registerLinkedArtifactSource, type LinkedReadOutcome } from "../../🛰️runtime-singletons/linked-read-effect.ts";
 import { verifySnapshotPackReader } from "../../../../../../🏪️store/👷️worker/🧷️actor-reservation/📖️snapshot-read/🧪️tests/🟦️.ts";
 
@@ -68,6 +68,13 @@ test.each(fixture.cases as Row[])("$name", async (row) => {
   expect(documents.has(2)).toBe(false);
 });
 
+test("linked-read refusal carries the host fault wire shape", async () => {
+  const row = fixture.cases[0] as Row;
+  const outcome = await answerLinkedRead(undefined, wire(linkOf(row)), new AbortController().signal);
+  expect("fault" in outcome).toBe(true);
+  if ("fault" in outcome) expect(decodePackValue(outcome.fault)).toEqual({ origin: "framework", code: "artifact.link.resolve", severity: "error", message: "link-read.target-unavailable", scope: {}, retryable: false, retainedProgress: { copiedItems: { kind: "uint", value: 0n }, copiedBytes: { kind: "uint", value: 0n }, retainedCapacityBytes: { kind: "uint", value: 0n }, releasedBytes: { kind: "uint", value: 0n } } });
+});
+
 test("a stored snapshot is answered only under its own address", async () => {
   const bytes = text(fixture.packs.kept);
   const hash = Buffer.from(blake3(bytes)).toString("hex");
@@ -87,6 +94,26 @@ test("a kept read cancelled while its archive is read creates no program", async
   expect(faultOf(await answerLinkedRead(source, wire(linkOf(row)), controller.signal))?.message).toBe("link-read.cancelled");
   await new Promise((resolve) => setTimeout(resolve, 5));
   expect(log).toEqual([]);
+});
+
+test("binding verification reads the kept copy even while the imported actor is open", async () => {
+  const row = fixture.cases[1] as Row;
+  const { port, log } = world(row);
+  await verifyKeptArtifactV1(port, row.target, fixture.dialect, new AbortController().signal, 3n);
+  expect(log).toEqual(["create", "load", "destroy"]);
+  await expect(verifyKeptArtifactV1(port, row.target, fixture.dialect, new AbortController().signal, 4n)).rejects.toThrow("link-read.stale-target");
+  await expect(verifyKeptArtifactV1({ ...port, readKept: async () => null }, row.target, fixture.dialect, new AbortController().signal)).rejects.toThrow("link-read.target-unavailable");
+});
+
+test("a snapshot whose revision changed during export is refused and its actor retired", async () => {
+  const row = fixture.cases[2] as Row;
+  const { port, log } = world(row);
+  const plugin = port.plugin("stdio")!;
+  let identities = 0;
+  const handle = { ...plugin.handle, readAppDocumentIdentity: async (instance: number) => ({ ...(await plugin.handle.readAppDocumentIdentity(instance)), base_revision: ++identities === 1 ? 3n : 4n }) };
+  const source = createLinkedArtifactSourceV1({ ...port, plugin: () => ({ ...plugin, handle }) });
+  expect(faultOf(await answerLinkedRead(source, wire(linkOf(row)), new AbortController().signal))?.message).toBe("link-read.stale-target");
+  expect(log).toEqual(["create", "load", "destroy"]);
 });
 
 function server(deadlineMs?: number) {

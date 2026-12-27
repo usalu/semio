@@ -1188,7 +1188,7 @@
           "token": "dark-8-9"
         },
         "mutedForeground": {
-          "token": "light-5-9"
+          "token": "gray-600"
         },
         "accent": {
           "token": "primary"

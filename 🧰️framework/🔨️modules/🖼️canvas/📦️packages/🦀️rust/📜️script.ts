@@ -1,11 +1,9 @@
 
 import { receiveScriptProcessInvocation } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { stageAdmittedArtifactTreesV1 } from "../../../🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
 import { readBuildMode } from "../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
-import { scriptCompilerAdmissionControlV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import { runtimeAssetStageTrees } from "../../🔌️runtime-assets/🚚️staging/🟦️.ts";
 import { BundleScript, ScriptRouter } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { publishCanvasRuntimeAssetsV1 } from "../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-assets/🟦️.ts";
 import { runTestScript } from "../../🧪️tests/🔬️rust-package-commands/🟦️.ts";
 /** 🖼️ Executes every General Canvas owning package target: the producer crates bottom up, then the facade. */
 class TestScript extends BundleScript {
@@ -17,8 +15,7 @@ class TestScript extends BundleScript {
 class StageRuntimeAssetsScript extends BundleScript {
  async run(segments:string[]):Promise<void>{
   if(segments.length)throw new Error("stage-runtime-assets takes no arguments");
-  const mode=readBuildMode(process.env.SEMIO_BUILD_MODE),phase=scriptCompilerAdmissionControlV1(this.invocation,"canvas:runtime-assets",60000);
-  await stageAdmittedArtifactTreesV1({workspace:this.repoRoot,invocation:this.invocation,phase,mode,trees:productsRoot=>runtimeAssetStageTrees(productsRoot,mode)});
+  await publishCanvasRuntimeAssetsV1(this.repoRoot, this.invocation, readBuildMode(process.env.SEMIO_BUILD_MODE));
  }
 }
 await receiveScriptProcessInvocation(process.env, original => runScriptMain(new ScriptRouter(import.meta.dirname).register("test",TestScript).register("stage-runtime-assets",StageRuntimeAssetsScript), { invocation: original, defaultCommand: "test" }));

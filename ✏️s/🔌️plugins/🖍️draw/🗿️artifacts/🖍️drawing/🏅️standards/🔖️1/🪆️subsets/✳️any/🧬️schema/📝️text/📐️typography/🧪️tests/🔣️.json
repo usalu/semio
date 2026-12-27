@@ -8,6 +8,8 @@
   ],
   "canonical": [
     { "typography": { "align": "start", "lineHeight": 1.2, "letterSpacing": 0 }, "stored": null },
-    { "typography": { "align": "end", "boxWidth": 0 }, "stored": { "align": "end" } }
+    { "typography": { "align": "end", "boxWidth": 0 }, "stored": { "align": "end" } },
+    { "typography": { "weight": 400 }, "stored": null },
+    { "typography": { "weight": 700 }, "stored": { "weight": 700 } }
   ]
 }

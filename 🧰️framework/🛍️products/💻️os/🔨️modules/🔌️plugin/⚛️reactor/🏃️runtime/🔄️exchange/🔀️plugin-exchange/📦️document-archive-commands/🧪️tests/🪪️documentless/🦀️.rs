@@ -109,7 +109,13 @@ async fn documentless_app_identity_abi_returns_authoritative_null_without_revisi
 #[semio_framework_async_macros::async_test]
 async fn paged_archive_parent_reaches_real_exchange_admission() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🔣️.json")).unwrap();
-    let case = fixture["largeArchiveParent"]["cases"].as_array().unwrap().iter().find(|row| row["packBytes"] == 1049216 && row["sprBytes"] == 260).unwrap();
+    for case in fixture["largeArchiveParent"]["cases"].as_array().unwrap() {
+        expect_paged_archive_admission(case).await;
+    }
+}
+
+async fn expect_paged_archive_admission(case: &serde_json::Value) {
+    let intent = case["command"].as_str().unwrap();
     let pack = vec![1; case["packBytes"].as_u64().unwrap() as usize];
     let spr = vec![2; case["sprBytes"].as_u64().unwrap() as usize];
     let policy = artifact_app_laws::fixture_mounted_policy();
@@ -125,11 +131,16 @@ async fn paged_archive_parent_reaches_real_exchange_admission() {
             AppInstance { id: instance_id, app, surface_contexts: Default::default() }, policy)));
     let seq = 15;
     let archive = protocol::DocumentArchivePack { parent_pack: pack, parent_spr: spr, members: Vec::new() };
+    let command = match intent {
+        "restore" => protocol::AppCommand::LoadDocumentArchive { seq, archive },
+        "copy" => protocol::AppCommand::CopyDocumentArchive { seq, archive },
+        _ => panic!("unknown archive fixture intent: {intent}"),
+    };
     let mut done = false;
-    for frame in exchanged(&runtime, instance_id, seq, &protocol::AppCommand::LoadDocumentArchive { seq, archive }, &mut identity, &mut context).await {
+    for frame in exchanged(&runtime, instance_id, seq, &command, &mut identity, &mut context).await {
         if matches!(protocol::decode_app_frame(&frame).await.unwrap(), protocol::AppFrame::Done { in_reply_to } if in_reply_to == seq) { done = true; }
     }
-    assert!(done, "paged parent must be admitted by the actual exchange");
+    assert!(done, "paged parent {intent} must be admitted by the actual exchange");
     let cell = runtime.instances.borrow_mut().take(instance_id).unwrap();
     let mut instance = cell.host_instance().unwrap();
     artifact_app_laws::close_registered_fixture_app(&mut instance.app, policy, &mut context).unwrap();

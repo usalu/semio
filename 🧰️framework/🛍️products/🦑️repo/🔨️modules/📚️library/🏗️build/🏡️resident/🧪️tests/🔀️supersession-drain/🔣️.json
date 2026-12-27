@@ -1,6 +1,13 @@
 {
   "version": 2,
   "graceMilliseconds": 60000,
+  "heartbeatMilliseconds": 5000,
+  "stamps": [
+    {"name":"busy changes","busy":1,"lastBusy":0,"lastTickAt":0,"stampedAt":0,"due":true},
+    {"name":"idle unchanged","busy":0,"lastBusy":0,"lastTickAt":10000,"stampedAt":0,"due":false},
+    {"name":"busy exact boundary","busy":1,"lastBusy":1,"lastTickAt":5000,"stampedAt":0,"due":false},
+    {"name":"busy new tick","busy":1,"lastBusy":1,"lastTickAt":5001,"stampedAt":0,"due":true}
+  ],
   "cases": [
     {
       "name": "a service nobody superseded never drains",

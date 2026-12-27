@@ -17,6 +17,12 @@ pub struct HistoryState {
     /// 🧾️ The most recent checkpoint id `HistoryPatch.currentCheckpointId` reported — compared against
     /// its previous value to detect "a checkpoint landed" (§C5 item 6, `TouchArtifact`).
     pub history_current_checkpoint_id: Option<String>,
+    /// 📊️ `HistoryPatch.historyFullPercent` as last carried.
+    pub history_full_percent: u32,
+    /// 👥️ `HistoryPatch.historyPeersRefused` as last carried.
+    pub history_peers_refused: bool,
+    /// 🔒️ `HistoryPatch.historyReadOnly` as last carried.
+    pub history_read_only: bool,
     /// ⏪️ The live history-edit session `HistoryPatch.timeTravel` last carried (`None` = no session) — what the
     /// time-travel band, the pane chips and the `ui.timeTravel.*` chords read (see `⏪️time-travel`).
     pub history_time_travel: Option<semio_framework::kernel::HistoryTimeTravel>,

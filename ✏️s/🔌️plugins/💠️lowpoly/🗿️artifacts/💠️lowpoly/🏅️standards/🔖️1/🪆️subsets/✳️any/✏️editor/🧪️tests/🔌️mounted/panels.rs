@@ -50,6 +50,7 @@ fn unnamed(node: &BuiltNode, parent: Option<&BuiltNode>, found: &mut Vec<String>
 
 #[test]
 fn every_control_of_every_panel_has_an_accessible_name() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     for (id, snapshot) in documents() {
         for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
             for (panel, node) in panels(&snapshot, locale) {
@@ -66,6 +67,7 @@ fn every_control_of_every_panel_has_an_accessible_name() {
 
 #[test]
 fn typed_values_apply_on_enter_or_blur_and_the_blend_mode_is_one_select() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let (id, snapshot) = documents().into_iter().find(|(_, snapshot)| !snapshot.objects.is_empty()).expect("an example with objects");
     for (panel, node) in panels(&snapshot, semio_ui_locale::Locale::En) {
         let json = project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("panel projection");

@@ -231,10 +231,10 @@ pub fn preview_items(snapshot: &ModelSnapshot, inference: &ModelInference, confi
 }
 
 /// 🖱️ Arms the host's 3D pointer work on the floor of the storey the window draws on, the same height the preview floats over: while the utility draws (`armed`) every press and drag goes to the app; under the select utility only a press on an element of the selection does, everything else orbits.
-fn engage(scene: &mut semio_plugin::World3dScene, snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, armed: bool, running: bool, cycles: bool, empty: Option<&DslValue>) {
+fn engage(scene: &mut semio_plugin::World3dScene, snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, armed: bool, running: bool, cycles: bool, surface: bool, empty: Option<&DslValue>) {
     let plane = working_plane(snapshot, inference, config);
     scene.selection_json = if armed { semio_plugin::world3d_selection_json_engaged(&scene.selection_json, &plane, true) } else { semio_plugin::world3d_selection_json_engaged_on_selection(&scene.selection_json, &plane) };
-    for (key, held) in [("engagementGesture", running), ("engagementCycle", cycles)] {
+    for (key, held) in [("engagementGesture", running), ("engagementCycle", cycles), ("engagementSurface", surface)] {
         if let Some(open) = scene.selection_json.strip_suffix('}').filter(|_| held) {
             scene.selection_json = format!("{open},\"{key}\":true}}");
         }
@@ -337,7 +337,7 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &con
 /// 🧊️ [`render`] with the marks of the gesture in progress painted over the model and, while `armed`, the 3D pointer work of a drawing utility. Without window resources every mesh travels inline.
 pub fn render_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], revision: u32, locale: semio_plugin::Locale, preview: &Preview, armed: bool, cycles: bool, empty: Option<&DslValue>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let mut scene = scene_over(snapshot, inference, config, selection, hover, revision, preview);
-    engage(&mut scene, snapshot, inference, config, armed, preview.running, cycles, empty);
+    engage(&mut scene, snapshot, inference, config, armed, preview.running, cycles, preview.surface, empty);
     semio_plugin::scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "Model view", "Modellansicht"), None)
 }
 /// 🚚️ Renders the addressed world through bounded window resource pages.
@@ -462,7 +462,7 @@ pub type SceneSlots = semio_plugin::ScenePageSlots<SceneKey, semio_plugin::World
 #[allow(clippy::too_many_arguments)]
 pub fn pages_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimWorldWindowConfig, selection: &[String], hover: &[String], revision: u32, preview: &Preview, armed: bool, cycles: bool, empty: Option<&DslValue>, committed: Option<[u8; 32]>, cache: &mut MeshCache, window_id: &str) -> semio_plugin::UiAssemblyResult<semio_plugin::PreparedScenePages<semio_plugin::World3dScene>> {
     let (mut scene, content) = scene_cached(snapshot, inference, config, selection, hover, revision, preview, committed, cache)?;
-    engage(&mut scene, snapshot, inference, config, armed, preview.running, cycles, empty);
+    engage(&mut scene, snapshot, inference, config, armed, preview.running, cycles, preview.surface, empty);
     semio_plugin::prepare_scene_pages_with_content(SURFACE_ID, scene, content, window_id)
 }
 

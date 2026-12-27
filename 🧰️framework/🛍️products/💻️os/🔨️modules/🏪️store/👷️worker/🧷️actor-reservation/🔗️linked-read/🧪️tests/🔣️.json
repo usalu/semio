@@ -33,5 +33,6 @@
       "cancelled",
       "stale"
     ]
-  }
+  },
+  "faultProgressCounters": ["copiedItems", "copiedBytes", "retainedCapacityBytes", "releasedBytes"]
 }

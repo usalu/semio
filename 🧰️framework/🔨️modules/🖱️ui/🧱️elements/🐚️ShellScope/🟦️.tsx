@@ -17,12 +17,7 @@ import { type MergeMode } from "@semio-tech/framework-interaction";
 // #endregion 🔌️Adapters
 
 // #region 🐚️ShellScope
-/** 🐚️ Per-shell replacement for the old `(globalThis).__selectionMode` global plus its
- * `window`-wide `"semio:selectionOptionsChanged"` broadcast — those meant one shell's selection-mode
- * change silently reconfigured every other mounted shell's WASM session too. Keyed by the same
- * {@link MergeMode} union `marqueeModeFromModifiers`/`selectionMergeIds` already use (declared in
- * `🟦️.tsx` — ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM W3a unified the old
- * bespoke `SelectionMergeMode` onto the `🕹️interaction` module's `MergeMode`). */
+/** 🪟️ Persistent selection gesture settings for one window instance within one shell. */
 export interface SelectionModeStore {
   get(): MergeMode;
   set(mode: MergeMode): void;
@@ -65,7 +60,8 @@ export interface ShellScope {
   query(selector: string): HTMLElement | null;
   /** 🔎️ `querySelectorAll` scoped to this shell's root, replacing document-wide lookups. */
   queryAll(selector: string): HTMLElement[];
-  readonly selection: SelectionModeStore;
+  selection(windowId: string | null): SelectionModeStore;
+  retireSelections(retired: (windowId: string) => boolean): void;
   /** 🥚️ This shell's own translation instance (see `createShellI18nInstance`) — `useUiTranslation`/`useLabel`
    * pick it up automatically via the nearest {@link UiI18nProvider} ancestor (`ShellScopeProvider` renders one
    * around its subtree), so no call site outside `ShellScope` plumbing itself needs to change. */
@@ -77,6 +73,7 @@ const shellScopeAutoIdSeq = ephemeralBox("framework.modules.ui.elements.core.She
 /** 🆕️ Creates a fresh {@link ShellScope}. Call once per shell mount (e.g. from a lazy `useState`
  * initializer) — the scope's identity must stay stable for the shell instance's lifetime. */
 export function createShellScope(options: { readonly shellId?: string; readonly storage: StoragePort; readonly ownsPage?: boolean; readonly initialLocale: UiLocale }): ShellScope {
+  const selections = new Map<string | null, SelectionModeStore>();
   const shellId = options.shellId ?? `shell-${(shellScopeAutoIdSeq.current += 1)}`;
   const rootRef: { current: HTMLElement | null } = { current: null };
   const portalLayerRef: { current: HTMLElement | null } = { current: null };
@@ -88,7 +85,18 @@ export function createShellScope(options: { readonly shellId?: string; readonly 
     ownsPage: options.ownsPage ?? false,
     query: (selector) => rootRef.current?.querySelector<HTMLElement>(selector) ?? null,
     queryAll: (selector) => (rootRef.current ? Array.from(rootRef.current.querySelectorAll<HTMLElement>(selector)) : []),
-    selection: createSelectionModeStore(),
+    selection(windowId) {
+      const current = selections.get(windowId);
+      if (current) return current;
+      const store = createSelectionModeStore();
+      selections.set(windowId, store);
+      return store;
+    },
+    retireSelections(retired) {
+      for (const id of selections.keys()) {
+        if (id !== null && retired(id)) selections.delete(id);
+      }
+    },
     i18n: createShellI18nInstance(options.initialLocale),
   };
 }

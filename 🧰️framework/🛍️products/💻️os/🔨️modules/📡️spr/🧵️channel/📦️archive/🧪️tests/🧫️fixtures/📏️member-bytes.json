@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "bytes": 1048577, "allowed": true },
+    { "bytes": 2621440, "allowed": true },
+    { "bytes": 4194303, "allowed": true },
+    { "bytes": 4194304, "allowed": true },
+    { "bytes": 4194305, "allowed": false }
+  ]
+}

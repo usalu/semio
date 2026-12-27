@@ -35,6 +35,15 @@ function split(orientation: "horizontal" | "vertical", sizes = [50, 50], extent 
 }
 
 describe("flush dock boundaries", () => {
+  it("names every keyboard-focusable dock separator", () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    try {
+      const { container } = render(split("horizontal", [30, 30, 40]));
+      const separators = [...container.querySelectorAll<HTMLElement>('[role="separator"][tabindex="0"]')];
+      expect(separators).toHaveLength(2);
+      for (const separator of separators) expect(separator.getAttribute("aria-label")?.trim()).toBeTruthy();
+    } finally { cleanup(); vi.unstubAllGlobals(); }
+  });
   it("registers text fields and the stepper as shared frames with single internal seams", () => {
     const validate = new Ajv().compile(controlBorderSchema);
     expect(validate(controlBorders), JSON.stringify(validate.errors)).toBe(true);

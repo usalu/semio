@@ -32,7 +32,7 @@ function cell(column: ReportColumn, value: unknown): string {
 export const BYTE_ORDER_MARK = "\uFEFF";
 
 type TablePart = { kind: "whole" } | { kind: "row"; value: string; label: string } | { kind: "field"; field: number; label: string };
-interface ResponseTable { columns: ReportColumn[]; index: Map<string, number>; parts: TablePart[][]; scoring?: ScoreDefinition }
+interface ResponseTable { columns: ReportColumn[]; index: Map<string, number>; parts: TablePart[][]; rowKeys: Set<string>[]; scoring?: ScoreDefinition }
 
 function responseTable(definition: FormsDefinition): ResponseTable {
   const columns = definitionColumns(formsDefinitionJson(definition) as Parameters<typeof definitionColumns>[0]);
@@ -43,19 +43,19 @@ function responseTable(definition: FormsDefinition): ResponseTable {
     if (column.kind === "vector" && fields.length) return fields.map((label, field) => ({ kind: "field", field, label }));
     return [{ kind: "whole" }];
   });
-  return { columns, index: new Map(columns.map((column, position) => [column.id, position])), parts, scoring: scoring(definition) };
+  return { columns, index: new Map(columns.map((column, position) => [column.id, position])), parts, rowKeys: parts.map(items => new Set(items.flatMap(part => part.kind === "row" ? [part.value] : []))), scoring: scoring(definition) };
 }
 
 /** ➕️ Adds the columns one response needs beyond the current definition: retired questions, matrix rows and vector parts. */
 function scanResponse(table: ResponseTable, response: ReportResponse): void {
   extendColumns(table.columns, table.index, response);
-  while (table.parts.length < table.columns.length) table.parts.push([{ kind: "whole" }]);
+  while (table.parts.length < table.columns.length) { table.parts.push([{ kind: "whole" }]); table.rowKeys.push(new Set()); }
   for (const answer of response.answers) {
-    const parts = table.parts[table.index.get(answer.questionId)!]!, value = answer.value;
+    const position = table.index.get(answer.questionId)!, parts = table.parts[position]!, rowKeys = table.rowKeys[position]!, value = answer.value;
     if (Array.isArray(value) && parts.every(part => part.kind === "field")) {
       for (let field = parts.length; field < value.length; field++) parts.push({ kind: "field", field, label: String(field + 1) });
     } else if (value && typeof value === "object" && !Array.isArray(value) && parts.every(part => part.kind === "row")) {
-      for (const row of Object.keys(value)) if (!parts.some(part => part.kind === "row" && part.value === row)) parts.push({ kind: "row", value: row, label: row });
+      for (const row of Object.keys(value)) if (!rowKeys.has(row)) { rowKeys.add(row); parts.push({ kind: "row", value: row, label: row }); }
     }
   }
 }

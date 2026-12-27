@@ -342,8 +342,8 @@ use semio_hub_trusted_catalog_descriptor::{VerifiedTrustedPackage, decode_packag
                 assert_eq!(catalog.packages().iter().map(VerifiedTrustedPackage::plugin_id).collect::<Vec<_>>(), vec!["stdio", "gis"]);
                 assert_eq!(catalog.open_target_count(), 1);
                 assert_eq!(catalog.selected_document_open().unwrap().package.plugin_id, "gis");
-                for schema in &schemas {
-                    assert!(document_codec(schema).await.unwrap().is_some(), "complete public codec: {schema}");
+                for (schema, prior) in schemas.iter().zip(&before) {
+                    assert_eq!(&document_codec(schema).await.unwrap().map(|codec| (codec.schema, codec.extension, codec.pack_schema_hash)), prior, "catalog changed OS codec: {schema}");
                 }
             } else {
                 for (schema, prior) in schemas.iter().zip(&before) {

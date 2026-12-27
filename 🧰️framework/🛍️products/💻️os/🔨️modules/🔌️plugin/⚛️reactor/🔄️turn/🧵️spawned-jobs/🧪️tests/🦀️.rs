@@ -27,6 +27,7 @@ fn queue(job: u64, length: u64) {
 }
 
 fn turn(owner: &mut OriginalWorkFixture, share: SpawnedJobShare, fuel: u64) -> (Option<(u64, RequestOutcome)>, u64) {
+    open_spawned_job_turn();
     owner
         .work_turn(stock(), fuel, |cx| {
             let floor = spawned_job_floor(cx);
@@ -107,4 +108,81 @@ fn a_full_queue_refuses_with_a_typed_fault_and_keeps_the_queued_jobs() {
     assert!(matches!(queue_spawned_job(slots + 1, "framework.reserved.tool".into(), Vec::new()), Some(RequestOutcome::Err(bytes)) if !bytes.is_empty()));
     SPAWNED_JOBS.with(|jobs| assert_eq!(jobs.borrow().len() as u64, slots));
     SPAWNED_JOBS.with(|jobs| jobs.borrow_mut().clear());
+}
+
+fn refused_law() -> serde_json::Value {
+    serde_json::from_str(include_str!("🧫️fixtures/🚱️refused/🔣️.json")).unwrap()
+}
+
+struct Stuck {
+    source: Option<Vec<u8>>,
+    closing: Option<semio_framework_value::retirement::controlled::ControlledRetirement<Vec<u8>>>,
+    mode: u8,
+    ticks: u64,
+}
+
+impl semio_plugin_reactor_jobs::BoundedJob for Stuck {
+    fn step(&mut self, _: &mut semio_plugin_reactor_jobs::IoRunControl<'_, '_>, _: &mut semio_plugin_reactor_jobs::SqliteSnapshotControl<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<JobStep, semio_framework_job::OriginalTurnFailure> {
+        if self.mode != 2 || cx.should_yield() || cx.retained_grant().maximum_items == 0 {
+            return Ok(JobStep::Running(None));
+        }
+        cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
+        cx.consume_fuel(1);
+        self.ticks += 1;
+        Ok(if self.ticks < refused_law()["slowUnits"].as_u64().unwrap() { JobStep::Running(None) } else { JobStep::Done(Vec::new()) })
+    }
+    fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        semio_plugin_reactor_jobs::close_original(&mut self.source, &mut self.closing, cx)
+    }
+    fn retirement_demands(&self, copy: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if let Some(owner) = &self.closing {
+            return Ok(owner.selected_demand(copy)?);
+        }
+        Ok(semio_framework_value::RetirementDemand { capacity_bytes: if self.mode == 1 { stock().maximum_capacity_bytes + 1 } else { 0 }, depth: 1, ..Default::default() })
+    }
+    fn cancel(&mut self) {}
+    fn checkpoint(&self) -> Option<Vec<u8>> {
+        None
+    }
+    fn replay_input(&self) -> Option<&[u8]> {
+        None
+    }
+    fn terminal_drop_is_shallow(&self) -> bool {
+        self.source.is_none() && self.closing.is_none()
+    }
+}
+
+fn stuck_demands(_: u64, input: &Option<Vec<u8>>, restored: &Option<Vec<u8>>, _: &semio_framework_job::StepContext<'_>) -> Result<RetainedCloneGrant, semio_framework_value::ValueError> {
+    semio_plugin_reactor_jobs::original_job_admission_demands::<Stuck>(input, restored)
+}
+
+fn stuck_admit(_: u64, input: &mut Option<Vec<u8>>, restored: &mut Option<Vec<u8>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<Box<dyn semio_plugin_reactor_jobs::BoundedJob>>, semio_framework_value::ValueError> {
+    semio_plugin_reactor_jobs::admit_original_job(input, restored, cx, |input, _| Stuck { mode: input[0], source: Some(input), closing: None, ticks: 0 })
+}
+
+#[test]
+fn a_job_no_turn_can_move_ends_with_a_refusal_and_a_slow_one_finishes() {
+    assert!(semio_plugin_reactor_jobs::register_bounded_job_kind("test.stuck", semio_plugin_reactor_jobs::BoundedJobFactory { admit: stuck_admit, demands: stuck_demands }));
+    let law = refused_law();
+    for (index, row) in law["rows"].as_array().unwrap().iter().enumerate() {
+        let mut owner = source();
+        let job = 500 + index as u64;
+        assert!(queue_spawned_job(job, "test.stuck".into(), vec![row["mode"].as_u64().unwrap() as u8]).is_none());
+        let mut settled = None;
+        let mut turns = 0u64;
+        while settled.is_none() && turns < 4096 {
+            settled = turn(&mut owner, SpawnedJobShare::Step, 1 << 16).0;
+            turns += 1;
+        }
+        let (ended, outcome) = settled.expect("the job ends");
+        assert_eq!(ended, job);
+        match (row["code"].as_str(), outcome) {
+            (Some(code), RequestOutcome::Err(fault)) => assert!(String::from_utf8_lossy(&fault).contains(code), "{}", row["name"]),
+            (None, RequestOutcome::Ok(_)) => {}
+            (_, outcome) => panic!("{}: {outcome:?}", row["name"]),
+        }
+        assert!(turns >= row["leastTurns"].as_u64().unwrap() && turns <= row["mostTurns"].as_u64().unwrap(), "{}: {turns} turns", row["name"]);
+        assert!(!spawned_jobs_pending(), "{}", row["name"]);
+        owner.finish();
+    }
 }

@@ -621,6 +621,7 @@
         "scopes"
       ],
       "properties": {
+        "allowNewest": {"type": "boolean"},
         "nowMs": {
           "type": "integer",
           "minimum": 0,

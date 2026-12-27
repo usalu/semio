@@ -11,11 +11,8 @@
  * whose only honest milestones are `resolving` (the catalog row), `loading` (the module itself) and
  * its settlement. The shell's own `ShellPluginInstall` phase machine consumes exactly these.
  *
- * 🛑️ Cancellation settles the CALLER, not the load. Nothing can abort a module fetch already in
- * flight, and killing it would throw away work the next request would repeat; the withdrawn request
- * rejects immediately and the load runs to completion into the loader's own cache, so a re-request
- * finds it warm. A second request for a plugin already in flight joins the first rather than starting
- * a second fetch of the same bytes.
+ * 🛑️ Cancellation settles the caller immediately and aborts its operation; a later request waits
+ * for the prior owner to finish cleanup before starting.
  */
 
 /** 🧩️ What one lazy install reports as it runs — see this module's header for why these and not a
@@ -27,7 +24,7 @@ export type LazyPluginInstallPhase = "resolving" | "loading" | "mounted" | "canc
 export type LazyPluginInstallDoor = {
   /** 📦️ Mounts `pluginId` and answers its bridge handle. Rejects with `plugin-install.*` for every
    * refusal, so a caller never has to tell a missing catalog row from a failed fetch by message shape. */
-  install(pluginId: string): Promise<unknown>;
+  install(pluginId: string, explicit?: boolean): Promise<unknown>;
   /** 🛑️ Withdraws an in-flight request. Answers whether one was actually withdrawn. */
   cancel(pluginId: string): boolean;
   /** 🔍️ The plugin ids with a request outstanding right now, in request order. */
@@ -39,10 +36,28 @@ export type LazyPluginInstallOptions = {
   readonly moduleUrl: (pluginId: string) => string | undefined;
   /** 📦️ Loads the module and returns the handle the shell admits — the Worker passes
    * `pluginHandleForBridge(await loadPluginModule(...))`, wrapped in its own suspension monitor. */
-  readonly mount: (pluginId: string, moduleUrl: string) => Promise<unknown>;
+  readonly mount: (pluginId: string, moduleUrl: string, signal: AbortSignal, explicit: boolean) => Promise<unknown>;
   /** 📣️ Phase sink. Faults inside it are swallowed: reporting progress must never fail an install. */
   readonly progress?: (pluginId: string, phase: LazyPluginInstallPhase) => void;
 };
+
+/** 🧹️ Retires the mounted owner before removing its identity from both worker registries. */
+export async function retirePluginOwner<T extends { dispose(): Promise<void> }>(pluginId: string, mounted: Map<string, T>, deferred: Map<string, T>): Promise<void> {
+  const owner = mounted.get(pluginId);
+  if (!owner) throw new Error(`plugin-unload.unavailable: ${pluginId}`);
+  await owner.dispose();
+  if (mounted.get(pluginId) === owner) mounted.delete(pluginId);
+  if (deferred.get(pluginId) === owner) deferred.delete(pluginId);
+}
+
+/** 🔁️ Publishes one admitted handle to the mounted and deferred owner ledgers. */
+export function replacePluginOwner<T>(pluginId: string, owner: T, mounted: Map<string, T>, deferred: Map<string, T>, activator: { markAdmitted(pluginId: string): boolean } | undefined): T | undefined {
+  const previous = mounted.get(pluginId);
+  const candidate = activator?.markAdmitted(pluginId) ?? false;
+  mounted.set(pluginId, owner);
+  if (candidate) deferred.set(pluginId, owner);
+  return previous;
+}
 
 /** 🛑️ One withdrawable arm of the race below. The definite-assignment assertion is the honest
  * spelling: a `Promise` executor runs synchronously, so `reject` IS bound before this returns. */
@@ -54,42 +69,58 @@ function createWithdrawal(pluginId: string): { readonly promise: Promise<never>;
   return { promise, withdraw: () => reject(new Error(`plugin-install.cancelled: ${pluginId}`)) };
 }
 
-/** 🧩️ Builds one door over injected `moduleUrl`/`mount` seams — the Worker wires the real catalog and
- * loader, tests wire fakes, and neither needs a `Worker` global to exist. */
+/** 🛂️ Publishes a prepared owner only while its operation still owns the request. */
+export async function publishLazyPrepared<T, R>(prepare: Promise<{ publish(): T; dispose(): Promise<void> }>, signal: AbortSignal, publish: (owner: T) => R, check?: () => void): Promise<R> {
+  const prepared = await prepare;
+  try {
+    signal.throwIfAborted();
+    check?.();
+    return publish(prepared.publish());
+  } catch (error) {
+    await prepared.dispose();
+    throw error;
+  }
+}
+
+/** 🧩️ Builds one door over injected catalog and operation-scoped mount seams. */
 export function createLazyPluginInstallDoor(options: LazyPluginInstallOptions): LazyPluginInstallDoor {
   const inFlight = new Map<string, { readonly settled: Promise<unknown>; withdraw: (() => void) | null }>();
+  const tails = new Map<string, Promise<void>>();
   const report = (pluginId: string, phase: LazyPluginInstallPhase): void => {
-    try {
-      options.progress?.(pluginId, phase);
-    } catch {
-    }
+    try { options.progress?.(pluginId, phase); } catch {}
   };
-  const install = (pluginId: string): Promise<unknown> => {
+  const install = (pluginId: string, explicit = true): Promise<unknown> => {
     const existing = inFlight.get(pluginId);
-    if (existing) return existing.settled;
+    if (existing?.withdraw) return existing.settled;
     report(pluginId, "resolving");
     const moduleUrl = options.moduleUrl(pluginId);
-    if (moduleUrl === undefined || moduleUrl === "") {
+    if (!moduleUrl) {
       report(pluginId, "failed");
       return Promise.reject(new Error(`plugin-install.unknown-plugin: ${pluginId}`));
     }
+    const controller = new AbortController();
     const withdrawal = createWithdrawal(pluginId);
     report(pluginId, "loading");
-    const mounted = options.mount(pluginId, moduleUrl);
+    const run = () => { controller.signal.throwIfAborted(); return options.mount(pluginId, moduleUrl, controller.signal, explicit); };
+    const previous = tails.get(pluginId);
+    let mounted: Promise<unknown>;
+    try { mounted = previous ? previous.then(run) : Promise.resolve(run()); }
+    catch (error) { mounted = Promise.reject(error); }
+    const tail = mounted.then(() => {}, () => {});
+    tails.set(pluginId, tail);
+    void tail.then(() => { if (tails.get(pluginId) === tail) tails.delete(pluginId); });
     const settled = Promise.race([mounted, withdrawal.promise]).then(
-      (handle) => {
-        if (inFlight.get(pluginId)?.settled === settled) inFlight.delete(pluginId);
-        report(pluginId, "mounted");
+      handle => {
+        if (inFlight.get(pluginId)?.settled === settled) { inFlight.delete(pluginId); report(pluginId, "mounted"); }
         return handle;
       },
       (error: unknown) => {
-        const cancelled = error instanceof Error && error.message.startsWith("plugin-install.cancelled");
-        if (inFlight.get(pluginId)?.settled === settled) inFlight.delete(pluginId);
-        report(pluginId, cancelled ? "cancelled" : "failed");
+        if (inFlight.get(pluginId)?.settled === settled) { inFlight.delete(pluginId); report(pluginId, controller.signal.aborted ? "cancelled" : "failed"); }
         throw error instanceof Error ? error : new Error(`plugin-install.failed: ${pluginId}: ${String(error)}`);
       },
     );
-    inFlight.set(pluginId, { settled, withdraw: withdrawal.withdraw });
+    const withdraw = () => { controller.abort(); withdrawal.withdraw(); };
+    inFlight.set(pluginId, { settled, withdraw });
     return settled;
   };
   return {
@@ -102,6 +133,6 @@ export function createLazyPluginInstallDoor(options: LazyPluginInstallOptions): 
       withdraw();
       return true;
     },
-    pending: () => [...inFlight.keys()],
+    pending: () => [...inFlight].filter(([, entry]) => entry.withdraw !== null).map(([id]) => id),
   };
 }

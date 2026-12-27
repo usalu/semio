@@ -1,0 +1,51 @@
+<!doctype html>
+<div class="semio-scope">
+<main data-slot="layout">
+<div id="top-band" data-layout-band="start"></div>
+<section id="cad-play-shape" data-slot="window">
+  <div id="shape-window-body" data-slot="window-body">
+  <button title="Actions" data-slot="window-pane-chrome-toggle" aria-expanded="false"></button>
+  <div data-slot="window-engagement-overlay" data-anchor="top-left" data-folded="true" data-safe-area-inline="12">
+    <button id="shape-actions" title="Actions" data-slot="window-pane-chrome-toggle" aria-expanded="false"><svg aria-hidden="true"></svg></button>
+    <div data-slot="window-action-pane">
+      <div role="treeitem" id="catalogue.saveCurrent.json" tabindex="-1">JSON exportieren</div>
+      <div role="treeitem" id="catalogue.saveCurrent.obj">OBJ exportieren</div>
+    </div>
+  </div>
+  <div id="shape-search" data-slot="window-search-overlay" data-level="pane" data-anchor="top-middle">
+    <button id="shape-search-toggle" data-slot="window-pane-chrome-toggle">Search</button>
+  </div>
+  </div>
+</section>
+<div id="dock-chrome" data-slot="panel" data-anchor="top-left" data-panel-visible="true" data-active-tab-id="framework.panel.artifact" style="pointer-events: auto">
+  <div id="dock-hit" data-slot="tree-row" style="pointer-events: auto"></div>
+</div>
+</main>
+</div>
+<div role="treeitem" id="panel:framework.panel.artifact/cad-layer:layer-other">Walls</div>
+<div role="treeitem" id="panel:framework.panel.artifact/cad-layer:layer-walls" aria-selected="false" tabindex="-1">
+  <span hidden>Walls</span>
+  <button id="layer-lock"><svg></svg></button>
+  <div id="walls-row-surface"></div>
+</div>
+<div role="treeitem" id="panel:framework.panel.artifact/cad-plane:plane-1"><span hidden>Qualification Plane</span></div>
+<div role="treeitem" id="panel:framework.panel.artifact/cad-plane:plane-2">Qualification Plane</div>
+<div role="treeitem" id="panel:framework.panel.artifact/cad-play-document.shape/object-new-box" data-ui-node-key="object-new-box">Box 16</div>
+<div role="treeitem" id="panel:framework.panel.artifact/object-another-box" data-ui-node-key="object-another-box">Box 16</div>
+<div role="treeitem" id="panel:framework.panel.other/object-new-box" data-ui-node-key="object-new-box">Box 16</div>
+<div id="shape-viewport" class="semio-world-3d-host" data-engagement-viewport>
+  <div id="shape-canvas-events"><canvas style="pointer-events: none"></canvas></div>
+  <div data-slot="drawing-plane-controls"><button id="xy-plane">XY</button></div>
+</div>
+<div id="other-viewport" data-engagement-viewport></div>
+<div data-slot="panel" data-panel-visible="true" data-active-tab-id="framework.panel.inspection">
+  <button id="object-material" role="combobox" data-ui-node-key="cad-play-inspector.object.material.select" data-slot="select-trigger" aria-controls="material-choices"></button>
+  <button id="layer-material" role="combobox" data-ui-node-key="cad-play-inspector.layer.material.select" data-slot="select-trigger" aria-controls="other-material-choices"></button>
+</div>
+<div role="listbox" id="material-choices" data-slot="select-content">
+  <div role="option" data-slot="select-item" data-value="steel" id="object-steel">Stahl</div>
+  <div role="option" data-slot="select-item" data-value="paint">Steel</div>
+</div>
+<div role="listbox" id="other-material-choices" data-slot="select-content">
+  <div role="option" data-slot="select-item" data-value="steel">Steel</div>
+</div>

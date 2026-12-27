@@ -31,7 +31,7 @@ test("release receipts bind the digest to the plan job and lockfile checkout",()
 });
 
 test("the held component cut checks the broker before emitter work",()=>{
-  const held=driver.indexOf("await requireCheckoutSnapshotRootV1(root, repoRoot)"),run=driver.indexOf("runRepositoryComponentDriverRootedV1(repoRoot,root",held);
+  const held=driver.indexOf("await requireCheckoutSnapshotRootV1(root, repoRoot)"),run=driver.indexOf("return await run(root,proof.digest)",held);
   const rooted=driver.indexOf("async function runRepositoryComponentDriverRootedV1"),check=driver.indexOf("requireNativeBuildSchedulerCompatibilityV1(",rooted),emitter=driver.indexOf("await ensurePinnedDescriptorEmitterV1(",rooted);
   expect(held).toBeGreaterThan(0);expect(run).toBeGreaterThan(held);expect(check).toBeGreaterThan(rooted);expect(emitter).toBeGreaterThan(check);
 });
@@ -92,7 +92,7 @@ test("a requested prototype snapshot uses the same proved source root as a relea
   expect(rooted).toContain('lstatSync(requested).isDirectory()');
   const capture = rooted.indexOf("captureRepositoryComponentSnapshotV1(");
   const proof = rooted.indexOf("requireCheckoutSnapshotRootV1(root, repoRoot)");
-  const run = rooted.indexOf("runRepositoryComponentDriverRootedV1(repoRoot,root");
+  const run = rooted.indexOf("return await run(root,proof.digest)");
   expect(capture).toBeGreaterThan(0);
   const hold = rooted.indexOf("holdCheckoutSnapshotV1(repoRoot, basename(root))");
   expect(hold).toBeGreaterThan(capture);
@@ -202,15 +202,15 @@ test("describe forwards the verified prototype emitter into the normal descripto
   expect(rooted.indexOf("await ensurePinnedDescriptorEmitterV1(")).toBeGreaterThan(rooted.indexOf('if(mode!=="prototype"'));
 });
 
-test("managed source selects manifest and plan before the runtime driver",()=>{const entry=body("buildComponentClosureV1");expect(script).toContain("authority.sourceRoot");expect(entry).toContain("componentSnapshotPlanV1(repoRoot,sourceRoot,pluginIds,mode)");expect(driver).toContain("snapshotTargets?componentStageTargetV1(sourceRoot,toSource(row.manifest),prototype?.alternatePackage===row.name?prototype:undefined)");expect(driver).toContain("workspace:repoRoot,invocation:options.invocation");});
+test("managed source selects manifest and plan before the runtime driver",()=>{const entry=body("buildComponentClosureV1");expect(script).toContain("authority.sourceRoot");expect(entry).toContain("componentSnapshotPlanV1(repoRoot,sourceRoot,pluginIds,mode)");expect(driver).toContain("snapshotTargets?componentStageTargetV1(sourceRoot,toSource(row.manifest),replaced.find(plugin=>plugin.alternatePackage===row.name))");expect(driver).toContain("workspace:repoRoot,invocation:options.invocation");});
 
 
 test("the actual prototype runtime gate uses the declared or requested source",async()=>{
  const rows=JSON.parse(readFileSync(new URL("./🔣️source-gate.json",import.meta.url),"utf8"));
  expect(new Ajv({strict:true,allowUnionTypes:true}).compile({type:"array",items:{type:"object",additionalProperties:false,required:["name","declared","requested","expected","proof","settles"],properties:{name:{type:"string"},declared:{type:"string"},requested:{type:["string","boolean","null"]},expected:{type:"string"},proof:{type:"boolean"},settles:{type:"boolean"}}}})(rows)).toBe(true);
  const source="async function runRepositoryComponentDriverV1"+driver.split("async function runRepositoryComponentDriverV1")[1]!.split("\n}\n")[0]+"\n}";
- const code=new Bun.Transpiler({loader:"ts"}).transformSync(source), names=["readNativeCallerAuthorityV1","runRepositoryComponentDriverRootedV1","checkoutSnapshotOfV1","lstatSync","captureRepositoryComponentSnapshotV1","holdCheckoutSnapshotV1","basename","requireCheckoutSnapshotRootV1","isConcurrentEditV1","forgetCheckoutSnapshotStepV1","snapshotStepOwnerV1"];
- for(const row of rows){const seen:string[]=[],settle=()=>async()=>{seen.push("settle");return [];},run=new Function(...names,code+";return runRepositoryComponentDriverV1")(()=>({sourceRoot:row.declared}),async(_workspace:string,root:string)=>{seen.push("run:"+root);return root;},()=>true,()=>({isDirectory:()=>true}),async(_workspace:string,_mode:unknown,_options:unknown,_request:unknown,reconcile?:typeof settle)=>{await reconcile?.()();return "/snapshot";},async()=>{seen.push("hold");},(path:string)=>path,async()=>{seen.push("proof");return {digest:"digest"};},()=>false,async()=>{},()=>({step:undefined,owner:undefined}));
+ const code=new Bun.Transpiler({loader:"ts"}).transformSync(source), names=["readNativeCallerAuthorityV1","runRepositoryComponentDriverRootedV1","checkoutSnapshotOfV1","lstatSync","captureRepositoryComponentSnapshotV1","holdCheckoutSnapshotV1","basename","requireCheckoutSnapshotRootV1","isConcurrentEditV1","forgetCheckoutSnapshotStepV1","snapshotStepOwnerV1","withPreparedPlaygroundProductsV1"];
+ for(const row of rows){const seen:string[]=[],settle=()=>async()=>{seen.push("settle");return [];},run=new Function(...names,code+";return runRepositoryComponentDriverV1")(()=>({sourceRoot:row.declared}),async(_workspace:string,root:string)=>{seen.push("run:"+root);return root;},()=>true,()=>({isDirectory:()=>true}),async(_workspace:string,_mode:unknown,_options:unknown,_request:unknown,reconcile?:typeof settle)=>{await reconcile?.()();return "/snapshot";},async()=>{seen.push("hold");},(path:string)=>path,async()=>{seen.push("proof");return {digest:"digest"};},()=>false,async()=>{},()=>({step:undefined,owner:undefined}),async(_root:unknown,_invocation:unknown,_control:unknown,build:()=>Promise<unknown>)=>build());
   expect(await run("/live","prototype",{}, {invocation:{capabilities:{}},environment:{},control:{},log:()=>{},snapshotSettle:settle,...(row.requested===null?{}:{snapshotSources:row.requested})})).toBe(row.expected);
   expect(seen.includes("proof")).toBe(row.proof);expect(seen.includes("settle")).toBe(row.settles);expect(seen.at(-1)).toBe("run:"+row.expected);
  }

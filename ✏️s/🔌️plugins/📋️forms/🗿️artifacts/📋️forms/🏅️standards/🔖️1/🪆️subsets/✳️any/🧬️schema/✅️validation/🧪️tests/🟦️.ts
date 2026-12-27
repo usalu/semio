@@ -24,6 +24,12 @@ export function testFormsValidation(): void {
     assert.equal(actual?.bound ?? null, (test as { bound?: number | string }).bound ?? null, test.name);
     if (!["required", "type"].includes(test.error ?? "")) assert.equal(actual === null, ajv.validate(test.oracle, test.value), test.name);
   }
+  for (const { url, valid } of [...fixture.urlPortCases, ...fixture.urlHostCases]) {
+    let oracle = true;
+    try { new URL(url); } catch { oracle = false; }
+    assert.equal(oracle, valid, url);
+    assert.equal(answerError(parseFormsJsonQuestion({ id: "q", label: "Website", kind: "url" }), parseFormsJsonValue(url)) === null, valid, url);
+  }
   const exact = Decimal.clone({ precision: 40 });
   for (const { name, value, min, max, step, error } of fixture.integerCases) {
     const decimal = new exact(value);

@@ -29,6 +29,7 @@ pub fn plugin() -> Result<Plugin<BlockApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native("Block", "Block"))
         .version("0.1.0")
         .package_id("semio:block")
+        .tags(["3d-artifacts"])
         .declare_artifact(semio_s_artifact_block_2d::artifact::<BlockApps>())
         .declare_artifact(semio_s_artifact_block_3d::artifact::<BlockApps>())
         .declare_artifact(semio_s_artifact_block_5d::artifact::<BlockApps>())

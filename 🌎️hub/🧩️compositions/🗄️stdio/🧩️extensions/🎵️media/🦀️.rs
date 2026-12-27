@@ -10,36 +10,28 @@ use semio_plugin::{ExecutionMode, Plugin, PluginApp, PluginAssemblyError};
 semio_framework_dispatch_macros::dyn_enum_close! {
     /// 🗃️ The present owner-authored runtime app contributions.
     pub enum StdioMediaApps: PluginApp {
-        Mp4Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_mp4::editor::mp4::Mp4Editor>>),
-        Mp4Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_mp4::viewer::mp4::Mp4Viewer>>),
         Mp3Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_mp3::editor::mp3::Mp3Editor>>),
         Mp3Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_mp3::viewer::mp3::Mp3Viewer>>),
         WavEditor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_wav::editor::wav::WavEditor>>),
         WavViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_wav::viewer::wav::WavViewer>>),
-        AviEditor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_avi::editor::avi::AviEditor>>),
-        AviViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_avi::viewer::avi::AviViewer>>),
     }
 }
 
 /// 🔌️ Builds the exact present artifact and app contributions.
 pub fn plugin() -> Result<Plugin<StdioMediaApps>, PluginAssemblyError> {
-    let mut builder = semio_plugin::PluginBuilder::<semio_plugin::NeedsLabel, StdioMediaApps>::new("stdio-media").label(semio_plugin::LocalizedLabel::native("Stdio Media", "Stdio Medien")).version(env!("CARGO_PKG_VERSION")).package_id("semio:stdio-media").schema_documents("stdio", semio_s_artifact_stdio_contract::STDIO_REGISTRY_SCHEMA_DOCUMENTS).depends_on("stdio", semio_framework::tree_pin!());
-    builder = builder.host_artifact(semio_s_artifact_stdio_mp4::declaration(semio_s_artifact_stdio_mp4::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.host_artifact(semio_s_artifact_stdio_avi::declaration(semio_s_artifact_stdio_avi::definition()?).map_err(PluginAssemblyError::definition)?);
+    let mut builder = semio_plugin::PluginBuilder::<semio_plugin::NeedsLabel, StdioMediaApps>::new("stdio-media").label(semio_plugin::LocalizedLabel::native("Stdio Audio", "Stdio-Audio")).version(env!("CARGO_PKG_VERSION")).package_id("semio:stdio-media").schema_documents("stdio", semio_s_artifact_stdio_contract::STDIO_REGISTRY_SCHEMA_DOCUMENTS).depends_on("stdio", semio_framework::tree_pin!());
     builder = builder.host_artifact(semio_s_artifact_stdio_mp3::declaration(semio_s_artifact_stdio_mp3::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.host_artifact(semio_s_artifact_stdio_wav::declaration(semio_s_artifact_stdio_wav::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.editor::<semio_s_artifact_stdio_mp4::editor::mp4::Mp4Editor>(semio_s_artifact_stdio_mp4::editor::mp4::create_mp4_editor());
-    builder = builder.viewer::<semio_s_artifact_stdio_mp4::viewer::mp4::Mp4Viewer>(semio_s_artifact_stdio_mp4::viewer::mp4::create_mp4_viewer());
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_wav::assembly()?.into_runtime()?);
+    for factory in semio_s_artifact_stdio_wav::native_codecs() { builder = builder.artifact_kind((factory.kind)()); }
+    builder = builder.contributes_topic(semio_hub_stdio_catalog_projection::hosted_artifact_catalog_contribution_for("stdio-media", "semio:stdio-media", &[semio_s_artifact_stdio_wav::contribution()])?);
     builder = builder.editor::<semio_s_artifact_stdio_mp3::editor::mp3::Mp3Editor>(semio_s_artifact_stdio_mp3::editor::mp3::create_mp3_editor());
     builder = builder.viewer::<semio_s_artifact_stdio_mp3::viewer::mp3::Mp3Viewer>(semio_s_artifact_stdio_mp3::viewer::mp3::create_mp3_viewer());
     builder = builder.editor::<semio_s_artifact_stdio_wav::editor::wav::WavEditor>(semio_s_artifact_stdio_wav::editor::wav::create_wav_editor());
     builder = builder.viewer::<semio_s_artifact_stdio_wav::viewer::wav::WavViewer>(semio_s_artifact_stdio_wav::viewer::wav::create_wav_viewer());
-    builder = builder.editor::<semio_s_artifact_stdio_avi::editor::avi::AviEditor>(semio_s_artifact_stdio_avi::editor::avi::create_avi_editor());
-    builder = builder.viewer::<semio_s_artifact_stdio_avi::viewer::avi::AviViewer>(semio_s_artifact_stdio_avi::viewer::avi::create_avi_viewer());
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_mp4::artifact_kind().id });
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_avi::artifact_kind().id });
     builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_mp3::artifact_kind().id });
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_wav::artifact_kind().id });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_wav::definition()?.identity().as_str().into() });
     builder = builder.execution(ExecutionMode::Isolated).requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist contributed editor operations to the open document".into(), optional: false });
-    builder.try_build()
+    let mut plugin = builder.try_build()?;
+    plugin.manifest.tags = vec!["stdio".into()];
+    Ok(plugin)
 }

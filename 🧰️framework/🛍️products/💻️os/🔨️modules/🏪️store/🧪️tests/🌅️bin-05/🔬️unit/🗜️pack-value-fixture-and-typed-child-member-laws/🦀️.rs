@@ -559,3 +559,38 @@ async fn member_factory_closed_dialect_graph_admission_matches_neutral_corpus() 
 }
 //#endregion 🔖️PackValueFixtures
 //#endregion 🔖️ReconcileAlternative
+
+#[semio_framework_async_macros::async_test]
+async fn identity_rewrites_keep_a_valid_history_head_on_roots_and_members() {
+    use semio_os_store_text_io::text_format::{HistoryHeadState, rebind_member_envelope_pack, stamp_document_spr_identity};
+    use semio_os_spr::{HistoryHead, HistoryLog, HistorySeal, EncodeOptions};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️identity-head.json")).unwrap();
+    let field = |key: &str| fixture[key].as_str().unwrap();
+    let dialect = demo_child_dialect();
+    let old = semio_framework_artifact_reference::ArtifactRef { artifact_id: field("originalParent").into(), dialect: dialect.clone() };
+    let new = semio_framework_artifact_reference::ArtifactRef { artifact_id: field("copyParent").into(), dialect: dialect.clone() };
+    let owner = OwnerRef { parent: old, slot: field("slot").into(), child_id: field("child").into() };
+    let mut history = HistoryLog { doc_id: field("child").into(), schema: field("schema").into(), ..Default::default() };
+    history.edits.push(semio_os_spr::HistoryEdit { id: "later".into(), actor: None, started_at: "2024-01-01T00:00:00Z".into(), finished_at: None, verb: None, line: None, ops: Default::default(), inverse: Default::default(), meta: None, lane: None });
+    let unsealed = semio_os_spr::encode_history(&history, &EncodeOptions::default()).await.unwrap();
+    let unsealed_copy = stamp_document_spr_identity(&unsealed, field("child"), field("schema"), &dialect, Some(&owner)).await.unwrap();
+    assert!(matches!(semio_os_spr::history_head(&unsealed_copy).await.unwrap(), HistoryHead::Absent));
+    assert!(stamp_document_spr_identity(b"bad", field("child"), field("schema"), &dialect, Some(&owner)).await.is_err());
+    let history = semio_os_spr::decode_history(&unsealed_copy, &Default::default()).await.unwrap();
+    let head_state = HistoryHeadState { through: 0, revision: [0; 32], position: Default::default(), snapshot: field("snapshot").as_bytes().to_vec() }.encode();
+    let bare = semio_os_spr::encode_history_sealed(&history, Some(HistorySeal { state: &head_state, edits: 0, transitions: 0 }), &EncodeOptions::default()).await.unwrap();
+    let root = stamp_document_spr_identity(&bare, field("copyParent"), field("schema"), &dialect, None).await.unwrap();
+    assert_eq!(semio_os_spr::decode_history(&root, &Default::default()).await.unwrap().doc_id, field("copyParent"));
+    assert!(matches!(semio_os_spr::history_head(&root).await.unwrap(), HistoryHead::Absent));
+    let stamped = stamp_document_spr_identity(&bare, field("child"), field("schema"), &dialect, Some(&owner)).await.unwrap();
+    assert!(matches!(semio_os_spr::history_head(&stamped).await.unwrap(), HistoryHead::Current { state, edits: 0, transitions: 0, later_edits: 1, .. } if state == head_state));
+    let pack = semio_os_store_text_io::encode_document_pack_bytes(field("initialPack").as_bytes(), &stamped).await;
+    let rebound = rebind_member_envelope_pack(&pack, &new).await.unwrap();
+    let (content, spr) = semio_os_store_text_io::decode_document_pack_bytes(&rebound).await.unwrap();
+    assert_eq!(content, field("initialPack").as_bytes());
+    assert!(matches!(semio_os_spr::history_head(&spr).await.unwrap(), HistoryHead::Current { state, edits: 0, transitions: 0, later_edits: 1, .. } if state == head_state));
+    let log = semio_os_spr::decode_history(&spr, &Default::default()).await.unwrap();
+    assert_eq!(log.doc_id, field("child"));
+    assert_eq!(log.edits, history.edits);
+    assert_eq!(log.composition.unwrap().owner.unwrap().0, { use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText; new.to_uri() });
+}

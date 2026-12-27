@@ -1,0 +1,7 @@
+# Graph recycle after grant growth
+
+Run 20261227T001403603Z-77388-w9clwu began with a 2,651 MB graph grant, grew its reservation, then recycled at eight completed owners using a 1,325 MB parent threshold. Project inference captured graphParentManagedBytesV1 once when the wave started and passed that frozen value to every footprint decision. The host gate grows a held reservation in place with the same grant identity (🌡️host-capacity/🎫️gate/🟦️.ts:878–895); the existing graph memory allocation reads the live validated grant.
+
+The footprint recycle decision now refreshes its threshold from that same live reservation immediately before each existing eight-owner check, capped by both the policy parent budget and current reservation parent share. Missing, foreign, quiet, dead or unreadable grants retain the original threshold. The governor, host grant, hard limits, collection and active worker are unchanged. Language-neutral grant vectors are checked against SQLite and the real validated reservation reader, including growth, reduction, foreign, quiet, missing and dead holders; they also exercise the existing footprint decision. Combined run 20261227T004544291Z-38435-9rebx0: 15 pass, 178 assertions.
+
+This source change cannot affect the currently running sealed resident or worker. A future seal and fresh worker are required; there is no evidence yet from an actual rebuilt release that a handover is avoided.

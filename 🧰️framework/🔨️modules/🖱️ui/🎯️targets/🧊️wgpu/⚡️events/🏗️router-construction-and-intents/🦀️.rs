@@ -28,6 +28,7 @@ impl EventRouter {
             control_border: semio_ui_theme::Theme::default().stroke_hairline,
             control_gap: semio_ui_theme::Theme::default().gap_standard,
             tree_drag_handle_press: None,
+            row_action_sweep: None,
             drag_payloads: BTreeMap::new(),
             drop_accept: BTreeMap::new(),
             retiring_payload: None,
@@ -84,6 +85,7 @@ impl EventRouter {
         self.control_border = presented.control_border;
         self.control_gap = presented.control_gap;
         self.tree_drag_handle_press = presented.tree_drag_handle_press.and_then(remap);
+        self.row_action_sweep = presented.row_action_sweep.as_ref().and_then(|sweep| sweep.remapped(|node| remap(node)));
         self.thumb_start = presented.thumb_start;
         self.clock_seconds = presented.clock_seconds;
         self.hover_since = presented.hover_since.and_then(|(node, at)| remap(node).map(|node| (node, at)));
@@ -106,6 +108,7 @@ impl EventRouter {
             || self.hover_pointer.take().is_some()
             || self.press_origin.take().is_some()
             || self.tree_drag_handle_press.take().is_some()
+            || self.row_action_sweep.take().is_some()
             || self.thumb_start.take().is_some()
             || self.hover_since.take().is_some()
             || self.hover_revealed.take().is_some()

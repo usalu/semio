@@ -26,6 +26,11 @@
       { "name": "an instance that is not open", "instance": 4, "mode": "review", "target": null }
     ]
   },
+  "revisionLines": [
+    { "name": "implicit trunk", "active": null, "trunk": "main", "line": null },
+    { "name": "explicit trunk", "active": "main", "trunk": "main", "line": null },
+    { "name": "named alternative", "active": "branch", "trunk": "main", "line": "branch" }
+  ],
   "heads": [
     { "name": "the newest applied edit, not the verb that made it", "upserts": [{ "seq": 2, "editId": "edit-b", "actionId": "insert", "applied": true }, { "seq": 1, "editId": "edit-a", "actionId": "insert", "applied": true }], "head": "edit-b" },
     { "name": "an undone edit is not the head", "upserts": [{ "seq": 3, "actionId": "undo", "applied": false }, { "seq": 2, "editId": "edit-b", "actionId": "insert", "applied": false }, { "seq": 1, "editId": "edit-a", "actionId": "insert", "applied": true }], "head": "edit-a" },

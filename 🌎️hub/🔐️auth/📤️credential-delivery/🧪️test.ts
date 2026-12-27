@@ -1,4 +1,8 @@
 import {expect,test} from "bun:test";
+import Ajv2020 from "ajv/dist/2020";
+import {validateJsonSchemaSubset} from "../../../🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import protectedSchema from "./🔣️native-protected-bootstrap.json" with {type:"json"};
+import protectedCases from "./🔣️native-protected-bootstrap-test.json" with {type:"json"};
 import {once} from "node:events";
 import {EventEmitter} from "node:events";
 import {Database} from "bun:sqlite";
@@ -39,3 +43,22 @@ test("the retained child preserves its failure until close",async()=>{
  child.emit("error",failure);await Promise.resolve();expect(settled).toBe(false);
  child.emit("close",1,null);await waiting;expect(settled).toBe(true);
 });
+
+test("protected native bootstrap carries both bounded authorities only on fd3",async()=>{
+ const generation={schema:"semio.native.generation-channel/v1",port:7777,capability:"a".repeat(64)};
+ const envelope={...fixture,capability:"session.v1."+"b".repeat(32)+"."+"c".repeat(64)};
+ const childCode=`const fs=require("node:fs");let data=fs.readFileSync(3);let v;try{if(data.length<4||data.readUInt32BE(0)!==data.length-4)throw 0;v=JSON.parse(data.subarray(4))}catch{process.exit(2)}const ok=v.schema==="semio.native.protected-bootstrap/v1"&&v.credential.clientClass==="native"&&v.credential.capability.startsWith("session.v1.")&&v.generation.port===7777&&v.generation.capability.length===64&&process.env.S_LOCAL_CREDENTIAL_FD==="3"&&process.env.SEMIO_NATIVE_GENERATION_FD==="3"&&!process.env.SECRET_TOKEN&&!JSON.stringify(process.env).includes(v.generation.capability)&&!JSON.stringify(process.env).includes(v.credential.capability)&&!process.argv.join(" ").includes(v.generation.capability)&&!process.argv.join(" ").includes(v.credential.capability);data.fill(0);process.stdout.write(ok?"ok":"bad");process.exit(ok?0:3)`;
+ const child=await deliverCredentialEnvelopeToChild(process.execPath,["-e",childCode],envelope,"native",fixture.origin,{SECRET_TOKEN:"remove"},undefined,undefined,JSON.stringify(generation));
+ let output="";child.stdout!.on("data",data=>{output+=data.toString()});const [code]=await once(child,"close");expect(code).toBe(0);expect(output).toBe("ok");expect(envelope.capability).toBe("");
+});
+
+test("protected bootstrap rejects malformed or non-native generation before child birth",async()=>{
+ const generation={schema:"semio.native.generation-channel/v1",port:7777,capability:"a".repeat(64),extra:true};
+ for(const [clientClass,value] of [["native",generation],["mcp",{schema:generation.schema,port:generation.port,capability:generation.capability}]] as const){
+  const envelope={...fixture,clientClass,capability:"session.v1."+"b".repeat(32)+"."+"c".repeat(64)};let spawned=false;
+  await expect(deliverCredentialEnvelopeToChild("unused",[],envelope,clientClass,fixture.origin,{}, {spawnChild:()=>{spawned=true;throw Error("unexpected")},terminateChild:()=>{}},undefined,JSON.stringify(value))).rejects.toThrow();
+  expect(spawned).toBe(false);expect(envelope.capability).toBe("");
+ }
+});
+
+test("protected bootstrap schema agrees with independent Ajv vectors",()=>{const oracle=new Ajv2020({strict:false}).compile(protectedSchema);for(const row of protectedCases.cases){expect(validateJsonSchemaSubset(protectedSchema,row.value).length===0,row.id).toBe(row.accepted);expect(oracle(row.value),row.id).toBe(row.accepted)}});

@@ -4,6 +4,7 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-media",
+    "tags": ["stdio","video"],
     "label": {
       "native": {
         "en": "Stdio Media",

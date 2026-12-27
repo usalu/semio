@@ -253,6 +253,8 @@ impl ToolSession {
     /// Enter does; a line that names no point is refused and leaves the gesture untouched.
     pub fn enter(&mut self, ctx: &mut ToolContext<'_>, line: &str) -> (Step, Preview) {
         use semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::{number, Entry, Field};
+        let localized = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::localized_input(line, ctx.decimal_comma);
+        let line = localized.as_ref();
         if let Some(step) = self.tool.line(ctx, line) {
             return (step, self.preview(ctx));
         }
@@ -288,7 +290,7 @@ impl ToolSession {
         if step.is_none() {
             match key {
                 GestureKey::Next | GestureKey::Previous if self.tool.dimensioned() && self.tool.anchor().is_some() => {
-                    if let Some(value) = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::number(ctx.entry) {
+                    if let Some(value) = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::number(&semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::localized_input(ctx.entry, ctx.decimal_comma)) {
                         self.locks.set(value);
                         self.tool.set_dimension(self.locks.focus, value);
                     }
@@ -844,7 +846,7 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
             Feed::Line(line) => return close_text_edit(ctx, snapshot, edit, line).map(|emit| (emit, true)),
             Feed::Event(ToolEvent::Escape) => return close_text_edit(ctx, snapshot, edit, "").map(|emit| (emit, true)),
             Feed::Key(_) => return Ok((Emit::default(), true)),
-            Feed::Event(ToolEvent::Down(_)) => committed.extend(text_mutation(snapshot, edit, &ctx.window_transient.engagement_input)?),
+            Feed::Event(ToolEvent::Down(_)) => committed.extend(text_mutation(ctx, snapshot, edit, &ctx.window_transient.engagement_input)?),
             _ => {}
         }
     }
@@ -875,6 +877,7 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
         tool.selected = &seen;
         tool.labels = labels;
         tool.entry = &ctx.window_transient.engagement_input;
+        tool.decimal_comma = ctx.view.as_ref().is_some_and(|view| view.locale == semio_ui_locale::Locale::De);
         tool.entered = &ctx.window_transient.entered_group;
         tool.working = &ctx.presence.storey;
         tool.identity = operation.map(|operation| semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::identity_of(&operation.canonical_base_revision));
@@ -931,9 +934,11 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
 }
 
 /// ✍️ What `line` writes as the edited text: nothing for an empty or unchanged one, else one mutation the model accepts.
-fn text_mutation(snapshot: &ModelSnapshot, edit: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::TextEdit, line: &str) -> Result<Option<ModelMutation>, Fault> {
+fn text_mutation(ctx: &BimDispatchCtx, snapshot: &ModelSnapshot, edit: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::TextEdit, line: &str) -> Result<Option<ModelMutation>, Fault> {
     let refused = |code: &'static str| fault(code, "the text could not be written");
-    let mutation = semio_s_artifact_bim_model_coordination::editor::bim::gestures::text::commit(snapshot, &edit.element, line).map_err(refused)?;
+    let decimal_comma = snapshot.dimensions.contains_key(&edit.element) && ctx.view.as_ref().is_some_and(|view| view.locale == semio_ui_locale::Locale::De);
+    let localized = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::localized_input(line, decimal_comma);
+    let mutation = semio_s_artifact_bim_model_coordination::editor::bim::gestures::text::commit(snapshot, &edit.element, &localized).map_err(refused)?;
     match mutation {
         Some(mutation) if !semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::accepts_on(snapshot, &mutation) => Err(refused(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::REJECTED)),
         mutation => Ok(mutation),
@@ -942,7 +947,7 @@ fn text_mutation(snapshot: &ModelSnapshot, edit: &semio_s_artifact_bim_model_sto
 
 /// 🚪️ Ends the text edit of the addressed window with `line` (empty: unchanged): one history row at most, the field closed and emptied.
 fn close_text_edit(ctx: &mut BimDispatchCtx, snapshot: &ModelSnapshot, edit: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::TextEdit, line: &str) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
-    let mutations = text_mutation(snapshot, edit, line)?.into_iter().collect();
+    let mutations = text_mutation(ctx, snapshot, edit, line)?.into_iter().collect();
     let mut transient = ctx.window_transient.clone();
     transient.preview.edit = None;
     transient.pointer_generation += 1;

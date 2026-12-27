@@ -4,5 +4,6 @@ input GltfCreatePrimitivePayloadV1 {
   mesh: Int!
   position: Int!
   primitive: GltfPrimitiveRecordV1
+  restoring: Boolean
 }
 type GltfCreatePrimitiveMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

@@ -49,6 +49,26 @@
    "en": "The manifest of this replica is folded again from the journals ({reason}). The register and the files stay as they are; nothing is published and sync is not attested until every origin was read to its head, then the missing rows are applied.",
    "de": "Das Manifest dieses Replikats wird erneut aus den Journalen gefaltet ({reason}). Register und Dateien bleiben unverändert; es wird nichts veröffentlicht und kein Sync attestiert, bis jeder Origin bis zu seinem Kopf gelesen wurde, danach werden die fehlenden Zeilen angewendet."
   },
+  "fault.rebaseline-at-risk": {
+   "en": "{reason} local file(s) hold work no journal has, and a rebaseline the replica wants to start by itself would set them back. Nothing is written or published until .cache/f/rebaseline-confirm.json (version 1, count {reason}) confirms it.",
+   "de": "{reason} lokale Datei(en) enthalten Arbeit, die kein Journal hat, und ein Rebaseline, den das Replikat von selbst starten will, würde sie zurücksetzen. Nichts wird geschrieben oder veröffentlicht, bis .cache/f/rebaseline-confirm.json (Version 1, Anzahl {reason}) es bestätigt."
+  },
+  "fault.publish-blocked": {
+   "en": "This replica publishes nothing ({reason}): `unsealed` means no seal of its binary was found in the store yet, `basis` and `register` that its view is not proven, `held` that the waiting paths are held one by one. The local files stay as they are.",
+   "de": "Dieses Replikat veröffentlicht nichts ({reason}): `unsealed` heißt, dass im Speicher noch kein Siegel seines Programms gefunden wurde, `basis` und `register`, dass seine Sicht nicht bewiesen ist, `held`, dass die wartenden Pfade einzeln zurückgehalten werden. Die lokalen Dateien bleiben unverändert."
+  },
+  "fault.unpublished-kept": {
+   "en": "{path} holds work no journal has: the file stays as it is and the put of {origin} is held ({reason}), its bytes are under .cache/f/lost.",
+   "de": "{path} enthält Arbeit, die kein Journal hat: die Datei bleibt unverändert und der Put von {origin} wird zurückgehalten ({reason}), seine Bytes liegen unter .cache/f/lost."
+  },
+  "fault.set-incomplete": {
+   "en": "{origin} is still publishing a set of files ({reason} so far): none of them is applied before the set is complete.",
+   "de": "{origin} veröffentlicht noch einen Satz von Dateien (bisher {reason}): keine davon wird angewendet, bevor der Satz vollständig ist."
+  },
+  "fault.set-stuck": {
+   "en": "The set of files {origin} began has not been completed ({reason} held): nothing of it is applied. Look at the replica of {origin}.",
+   "de": "Der von {origin} begonnene Satz von Dateien wurde nicht vollendet ({reason} zurückgehalten): nichts davon wird angewendet. Das Replikat von {origin} prüfen."
+  },
   "fault.manifest-unprovable": {
    "en": "The manifest of this replica could not be proven against the journals ({reason}).",
    "de": "Das Manifest dieses Replikats konnte nicht gegen die Journale bewiesen werden ({reason})."

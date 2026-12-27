@@ -286,7 +286,7 @@ export class DevScript extends BundleScript {
         const {readNativeCallerAuthorityV1}=await import("../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
         let started!: (child:ChildProcess)=>void;
         const ready=new Promise<ChildProcess>(resolve=>{started=resolve;});
-        nativeWork=withHandledScriptInvocationSignalV1(this.invocation,nativeStop.signal,async childInvocation=>runRunScript({root:this.root,repoRoot:this.repoRoot,invocation:childInvocation},[process.env.SEMIO_PLUGIN??"s",readNativeCallerAuthorityV1(childInvocation.capabilities).original.buildMode],async(binary,args,environment,cwd,control,mountedPlugins)=>{
+        nativeWork=withHandledScriptInvocationSignalV1(this.invocation,nativeStop.signal,async childInvocation=>runRunScript({root:this.root,repoRoot:this.repoRoot,invocation:childInvocation},[process.env.SEMIO_PLUGIN??"s",readNativeCallerAuthorityV1(childInvocation.capabilities).original.buildMode],async(binary,args,environment,cwd,control,mountedPlugins,generationBootstrap)=>{
           control.signal.throwIfAborted();
           const envelope=await issueLocalCredential(run,"developer","native");
           let child:ChildProcess;let terminal:Promise<void>|undefined;
@@ -295,7 +295,7 @@ export class DevScript extends BundleScript {
           child=await deliverCredentialEnvelopeToChild(binary,childArgs,envelope,"native",`http://127.0.0.1:${run.port}`,environment,{
             spawnChild:launch=>{const spawned=spawn(launch.executable,[...launch.args],{shell:false,env:launch.env,stdio:[...launch.stdio],cwd:launch.cwd});terminal=awaitNativeHubChildV1(spawned,control);void terminal.catch(()=>{});return spawned;},
             terminateChild:terminateOwnedChildTree,
-          },cwd);}catch(error){await terminal?.catch(()=>{});throw error;}finally{envelope.capability="";}
+          },cwd,generationBootstrap);}catch(error){await terminal?.catch(()=>{});throw error;}finally{envelope.capability="";}
           if(!terminal)throw Error("Native child terminal owner required");native=child;started(child);
           await terminal;
         })).then(()=>{});

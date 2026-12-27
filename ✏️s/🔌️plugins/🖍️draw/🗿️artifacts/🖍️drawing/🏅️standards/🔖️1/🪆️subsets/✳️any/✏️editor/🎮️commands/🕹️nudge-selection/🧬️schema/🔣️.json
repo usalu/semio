@@ -1,6 +1,9 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
-  "properties": {},
+  "properties": {
+    "hold": { "enum": ["step", "commit", "cancel"] },
+    "times": { "type": "integer", "minimum": 1 }
+  },
   "additionalProperties": false
 }

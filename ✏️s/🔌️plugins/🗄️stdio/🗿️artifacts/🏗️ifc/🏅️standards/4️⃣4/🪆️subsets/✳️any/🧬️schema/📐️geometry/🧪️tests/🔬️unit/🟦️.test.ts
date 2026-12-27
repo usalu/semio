@@ -271,9 +271,26 @@ for (const fixture of cameraContract.cases) test("finite camera contract: " + fi
   assert.ok([...payload.cameraPosition,...payload.cameraTarget].every(Number.isFinite));
   if (fixture.reason) {assert.equal(payload.meshesJson,"[]");assert.equal(payload.instancesJson,"[]");assert.ok(status.issues.some((issue: {reason: string})=>issue.reason===fixture.reason));return;}
   const center = fixture.min.map((lo,axis)=>new Decimal(lo).plus(fixture.max[axis]).div(2));
-  const extent = Decimal.max(1,...fixture.min.map((lo,axis)=>new Decimal(fixture.max[axis]).minus(lo)));
+  const size = Decimal.max(0,...fixture.min.map((lo,axis)=>new Decimal(fixture.max[axis]).minus(lo)));
+  const extent = size.isZero() ? new Decimal(1) : Decimal.max(0.1,size);
   const position = center.map((target,axis)=>{const offset=extent.times([1.5,-1.5,1.2][axis]),preferred=target.plus(offset);return Number.isFinite(preferred.toNumber())?preferred:target.minus(offset);});
   for(let axis=0;axis<3;axis++){assert.ok(Math.abs(payload.cameraTarget[axis]-center[axis].toNumber())<=Math.max(Number.MIN_VALUE,Math.abs(center[axis].toNumber())*2e-15));assert.ok(Math.abs(payload.cameraPosition[axis]-position[axis].toNumber())<=Math.max(Number.MIN_VALUE,Math.abs(position[axis].toNumber())*2e-15));}
+});
+test("small camera bounds match the shared cases and decimal oracle",()=>{
+  const cases=JSON.parse(readFileSync(new URL("../../../../../../../../📐️geometry/🧪️tests/camera-cases.json",import.meta.url),"utf8")) as {min:Point;max:Point;position:Point;target:Point}[];
+  for(const row of cases.filter(row=>row.min.some((value,axis)=>value!==row.max[axis]))){
+    const payload=geometryPayloads(cameraScene(row.min,row.max));
+    const center=row.min.map((value,axis)=>new Decimal(value).plus(row.max[axis]).div(2));
+    const size=Decimal.max(...row.min.map((value,axis)=>new Decimal(row.max[axis]).minus(value)));
+    const extent=Decimal.max(0.1,size);
+    for(let axis=0;axis<3;axis++){
+      const position=center[axis].plus(extent.times([1.5,-1.5,1.2][axis])).toNumber();
+      assert.ok(Math.abs(payload.cameraTarget[axis]-center[axis].toNumber())<1e-12);
+      assert.ok(Math.abs(payload.cameraPosition[axis]-position)<1e-12);
+      assert.ok(Math.abs(payload.cameraTarget[axis]-row.target[axis])<1e-12);
+      assert.ok(Math.abs(payload.cameraPosition[axis]-row.position[axis])<1e-12);
+    }
+  }
 });
 for (const fixture of cameraContract.invalid) test("malformed payload refuses atomically: "+fixture.name,()=>{
   const scene=cameraScene([0,0,0],[1,1,1]);scene.meshes[0].triangles=[fixture.triangle];const payload=geometryPayloads(scene),status=JSON.parse(payload.statusJson);assert.equal(payload.meshesJson,"[]");assert.equal(payload.instancesJson,"[]");assert.equal(status.status,"limited");assert.ok(status.issues.some((issue:{reason:string})=>issue.reason===fixture.reason));

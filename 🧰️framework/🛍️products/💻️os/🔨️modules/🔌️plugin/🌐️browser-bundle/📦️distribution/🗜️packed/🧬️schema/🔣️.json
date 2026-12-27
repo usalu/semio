@@ -5,7 +5,8 @@
   "$ref": "#/$defs/PackedManifestV1",
   "$defs": {
     "PackedSitePolicyV1": {
-      "const": { "manifestFile": "🧾️packed.json", "manifestSchema": "semio.web.packed-files/v1", "channel": "semio.packed-load.v1", "cachePrefix": "semio-packed/", "partBytes": 8388608, "parallelParts": 3, "attempts": 5, "retryDelayMs": 500, "stallMs": 30000, "minimumPackedBytes": 1048576, "hostFileBytes": 100000000, "hostSiteBytes": 1000000000 }
+      "const": { "manifestFile": "🧾️packed.json", "manifestSchema": "semio.web.packed-files/v1", "channel": "semio.packed-load.v1", "cachePrefix": "semio-packed/", "partBytes": 8388608, "parallelParts": 3, "attempts": 5, "retryDelayMs": 500, "stallMs": 30000,
+        "cacheReadMs": 100, "minimumPackedBytes": 1048576, "hostFileBytes": 100000000, "hostSiteBytes": 1000000000 }
     },
     "Sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
     "PackedPartV1": {

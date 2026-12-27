@@ -21,6 +21,16 @@ export function decideNativeTornReceiverV1(facts:NativeTornReceiverFactsV1):Nati
  return facts.exclusive?"retire":"defer";
 }
 
+/** 🫳️ Whether an attachment may be released so that a torn receiver can be born anew: the caller holds the exclusive image lease, so no creator of the protocol can be using it, and its backing was never published (mounted or not) or its receipt is broken and nothing is mounted from it.
+ * @see ./🧪️tests/🫳️release.json */
+export function releasesNativeTornAttachmentV1(facts:NativeTornReceiverFactsV1):boolean{return facts.backing==="file"&&facts.attached&&!facts.alternate&&facts.exclusive&&(facts.receipt==="absent"||facts.receipt==="invalid"&&!facts.mounted);}
+
+/** 🚑️ What the next start does with a receiver a creation left behind: releases such an attachment (`release` detaches politely, never forced) and decides on what is then observed. */
+export async function healNativeTornReceiverV1(observe:()=>NativeTornReceiverFactsV1,release:()=>Promise<unknown>):Promise<NativeTornReceiverVerdictV1>{
+ let facts=observe();if(releasesNativeTornAttachmentV1(facts)){await release();facts=observe();}
+ return decideNativeTornReceiverV1(facts);
+}
+
 const kind=(path:string)=>{const row=lstatSync(path,{throwIfNoEntry:false});return row===undefined?"absent":row.isSymbolicLink()?"other":row.isFile()?"file":"other";};
 /** 🔎️ Reads the facts of one receiver without following links; `validate` judges the authored receipt against the current schema, `attached` answers whether the kernel or the partition still associates the backing, and a throwing `attached` counts as attached because ownership is then not provable. */
 export function observeNativeTornReceiverV1(input:Readonly<{directory:string;image:string;receipt:string;root:string;exclusive:boolean;validate:(authored:unknown)=>boolean;attached:(image:string,root:string)=>boolean}>):NativeTornReceiverFactsV1{

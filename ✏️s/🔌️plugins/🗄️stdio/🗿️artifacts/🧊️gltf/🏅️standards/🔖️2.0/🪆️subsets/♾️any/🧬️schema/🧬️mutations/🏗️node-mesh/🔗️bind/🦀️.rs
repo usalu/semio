@@ -12,11 +12,15 @@ pub const ID: &str = "s.stdio.gltf.mutation.bind-node-mesh.v1";
 pub struct GltfBindNodeMeshPayload {
     pub node: usize,
     pub mesh: usize,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfBindNodeMeshPayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
     checked_index(payload.node, base.document.nodes.len(), "document/nodes")?;
-    checked_index(payload.mesh, base.document.meshes.len(), "document/meshes")?;
+    if !payload.restoring {
+        checked_index(payload.mesh, base.document.meshes.len(), "document/meshes")?;
+    }
     Ok(())
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -35,7 +39,7 @@ where
     }
     match base.document.nodes[p.node].mesh {
         Some(current) if current == p.mesh => Vec::new(),
-        Some(current) => vec![mutation(GltfBindNodeMeshPayload { node: p.node, mesh: current })],
+        Some(current) => vec![mutation(GltfBindNodeMeshPayload { restoring: current >= base.document.meshes.len(), node: p.node, mesh: current })],
         None => vec![crate::standards::v2_0::subsets::any::schema::mutations::unbind_node_mesh::mutation(crate::standards::v2_0::subsets::any::schema::mutations::unbind_node_mesh::GltfUnbindNodeMeshPayload { node: p.node })],
     }
 }

@@ -264,6 +264,7 @@
         "evictions": {
           "file": "evictions.jsonl"
         },
+        "losses": {"file": "losses.jsonl"},
         "relayoutLeftovers": {
           "prefix": ".relayout-",
           "staleMilliseconds": 3600000
@@ -1349,6 +1350,7 @@
       "type": "string",
       "pattern": "^[0-9]{15}-[0-9a-f]{6}\\.json$"
     },
+    "LossPass": {"type": "object", "$comment": "EN: One pass of a pruner that dropped entries, for attribution: which entry, which object it missed and whether a second look finds it, the store that was asked and the room it had. DE: Ein Durchlauf eines Ausdünners, der Einträge entfernt hat, zur Zuordnung: welcher Eintrag, welches Objekt ihm fehlte und ob ein zweiter Blick es findet, der befragte Speicher und sein Platz.", "additionalProperties": false, "required": ["version", "atMs", "pid", "pruner", "store", "freeBytes", "capBytes", "reserveBytes", "removed", "losses"], "properties": {"version": {"const": 1}, "atMs": {"type": "integer", "minimum": 0}, "pid": {"type": "integer", "minimum": 0}, "pruner": {"type": "string", "enum": ["native", "script"]}, "store": {"type": "string"}, "freeBytes": {"type": ["integer", "null"], "minimum": 0}, "capBytes": {"type": ["integer", "null"], "minimum": 0}, "reserveBytes": {"type": ["integer", "null"], "minimum": 0}, "removed": {"type": "integer", "minimum": 1}, "losses": {"type": "array", "maxItems": 16, "items": {"type": "object", "additionalProperties": false, "required": ["entry", "cause", "role", "digest", "again"], "properties": {"entry": {"type": "string"}, "cause": {"type": "string", "enum": ["unreadable", "malformed", "missing"]}, "role": {"type": ["string", "null"], "enum": ["output", "stdout", "stderr", null]}, "digest": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}, "again": {"type": "boolean"}}}}}},
     "Eviction": {
       "type": "object",
       "additionalProperties": false,

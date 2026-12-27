@@ -7,6 +7,7 @@ import { singleTreeLeaf } from "../../../🧭️PanelTabBar/🟦️.tsx";
 import { panelWidthStyleV1 } from "../../📐️panel-fit/🟦️.ts";
 // #endregion 🔌️Adapters
 
+/** 📏️ An open panel is as wide as its widest row. Planned state: `Panel` does not size itself with `panelWidthStyleV1` yet; the case that asks for it fails until that is wired (after the release, checked in a browser). */
 // #region 📏️ContentWidth
 const description = "Removes the current selection from the artifact and keeps it for pasting";
 const item = { id: "cut", label: "Cut", description, actions: [] };

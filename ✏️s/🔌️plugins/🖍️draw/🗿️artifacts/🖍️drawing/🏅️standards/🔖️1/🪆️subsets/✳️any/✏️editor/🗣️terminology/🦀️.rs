@@ -3,12 +3,18 @@
 semio_ui_locale::app_labels! {
     /// 🗣️ Complete UI label set for the drawing app; one field per label makes every locale combination compile-checked.
     pub struct DrawingPlayLabels {
+        stroke_section: native_en "Stroke", native_de "Kontur", reuse_en "Stroke", reuse_de "Kontur";
+        align_section: native_en "Align", native_de "Ausrichten", reuse_en "Align", reuse_de "Ausrichten";
+        geometry_section: native_en "Shape Data", native_de "Formdaten", reuse_en "Shape Data", reuse_de "Formdaten";
+        preferences_section: native_en "Preferences", native_de "Einstellungen", reuse_en "Preferences", reuse_de "Einstellungen";
+        catalogue_section: native_en "Catalogue", native_de "Katalog", reuse_en "Catalogue", reuse_de "Katalog";
+        artifact_section: native_en "Artifact", native_de "Dokument", reuse_en "Artifact", reuse_de "Dokument";
         transform: native_en "Transform", native_de "Transformieren", reuse_en "Transform", reuse_de "Transformieren";
         reference_point: native_en "Reference Point", native_de "Bezugspunkt", reuse_en "Reference Point", reuse_de "Bezugspunkt";
         proportion_lock: native_en "Lock Proportions", native_de "Proportionen sperren", reuse_en "Lock Proportions", reuse_de "Proportionen sperren";
         unit: native_en "Unit", native_de "Einheit", reuse_en "Unit", reuse_de "Einheit";
         small_step: native_en "Small Nudge Step", native_de "Kleiner Schubschritt", reuse_en "Small Nudge Step", reuse_de "Kleiner Schubschritt";
-        large_step: native_en "Large Nudge Step", native_de "Grosser Schubschritt", reuse_en "Large Nudge Step", reuse_de "Grosser Schubschritt";
+        large_step: native_en "Large Nudge Step", native_de "Großer Schubschritt", reuse_en "Large Nudge Step", reuse_de "Großer Schubschritt";
         reference_top_left: native_en "Top Left", native_de "Oben links", reuse_en "Top Left", reuse_de "Oben links";
         reference_top: native_en "Top", native_de "Oben", reuse_en "Top", reuse_de "Oben";
         reference_top_right: native_en "Top Right", native_de "Oben rechts", reuse_en "Top Right", reuse_de "Oben rechts";
@@ -127,6 +133,8 @@ semio_ui_locale::app_labels! {
         window_canvas: native_en "Canvas", native_de "Leinwand", reuse_en "Canvas", reuse_de "Leinwand";
         mode_edit: native_en "Edit", native_de "Bearbeiten", reuse_en "Edit", reuse_de "Bearbeiten";
         empty_state: native_en "Drop layers here", native_de "Ebenen hier ablegen", reuse_en "Drop layers here", reuse_de "Ebenen hier ablegen";
+        layer_hidden: native_en "Hidden", native_de "Ausgeblendet", reuse_en "Hidden", reuse_de "Ausgeblendet";
+        layer_locked: native_en "Locked", native_de "Gesperrt", reuse_en "Locked", reuse_de "Gesperrt";
         kind_path: native_en "Path", native_de "Pfad", reuse_en "Path", reuse_de "Pfad";
         kind_rectangle: native_en "Rectangle", native_de "Rechteck", reuse_en "Rectangle", reuse_de "Rechteck";
         kind_ellipse: native_en "Ellipse", native_de "Ellipse", reuse_en "Ellipse", reuse_de "Ellipse";
@@ -255,7 +263,11 @@ semio_ui_locale::app_labels! {
         image_reset: native_en "Reset to Original Size", native_de "Auf Originalgröße zurücksetzen", reuse_en "Reset to Original Size", reuse_de "Auf Originalgröße zurücksetzen";
         image_proportions: native_en "Restore Proportions", native_de "Seitenverhältnis wiederherstellen", reuse_en "Restore Proportions", reuse_de "Seitenverhältnis wiederherstellen";
         text_italic: native_en "Italic", native_de "Kursiv", reuse_en "Italic", reuse_de "Kursiv";
-        text_path_start_offset: native_en "Start Offset", native_de "Startversatz", reuse_en "Start Offset", reuse_de "Startversatz";
+text_weight: native_en "Weight", native_de "Schriftstärke", reuse_en "Weight", reuse_de "Schriftstärke";
+        text_weight_regular: native_en "Regular", native_de "Normal", reuse_en "Regular", reuse_de "Normal";
+        text_weight_bold: native_en "Bold", native_de "Fett", reuse_en "Bold", reuse_de "Fett";
+        font_single_face: native_en "This font has one face only: no bold, no italic. Libertinus Serif has an italic.", native_de "Diese Schrift hat nur einen Schnitt: kein Fett, kein Kursiv. Libertinus Serif hat einen Kursivschnitt.", reuse_en "This font has one face only: no bold, no italic. Libertinus Serif has an italic.", reuse_de "Diese Schrift hat nur einen Schnitt: kein Fett, kein Kursiv. Libertinus Serif hat einen Kursivschnitt.";
+                text_path_start_offset: native_en "Start Offset", native_de "Startversatz", reuse_en "Start Offset", reuse_de "Startversatz";
         text_path_side: native_en "Side of Path", native_de "Pfadseite", reuse_en "Side of Path", reuse_de "Pfadseite";
         text_path_side_left: native_en "Left", native_de "Links", reuse_en "Left", reuse_de "Links";
         text_path_side_right: native_en "Right", native_de "Rechts", reuse_en "Right", reuse_de "Rechts";
@@ -290,11 +302,11 @@ semio_ui_locale::app_labels! {
         star_inner_ratio: native_en "Inner Ratio", native_de "Innenverhältnis", reuse_en "Inner Ratio", reuse_de "Innenverhältnis";
         arc_sweep: native_en "Sweep (°)", native_de "Bogenwinkel (°)", reuse_en "Sweep (°)", reuse_de "Bogenwinkel (°)";
         spiral_turns: native_en "Turns", native_de "Windungen", reuse_en "Turns", reuse_de "Windungen";
-        brush_size: native_en "Brush Size", native_de "Pinselgrösse", reuse_en "Brush Size", reuse_de "Pinselgrösse";
+        brush_size: native_en "Brush Size", native_de "Pinselgröße", reuse_en "Brush Size", reuse_de "Pinselgröße";
         brush_smoothing: native_en "Smoothing", native_de "Glättung", reuse_en "Smoothing", reuse_de "Glättung";
         brush_thinning: native_en "Thinning Strength", native_de "Stärke der Verjüngung", reuse_en "Thinning Strength", reuse_de "Stärke der Verjüngung";
         brush_speed_thinning: native_en "Speed Thinning", native_de "Verjüngung bei Tempo", reuse_en "Speed Thinning", reuse_de "Verjüngung bei Tempo";
-        eraser_size: native_en "Eraser Size", native_de "Radierergrösse", reuse_en "Eraser Size", reuse_de "Radierergrösse";
+        eraser_size: native_en "Eraser Size", native_de "Radierergröße", reuse_en "Eraser Size", reuse_de "Radierergröße";
         guides: native_en "Guides", native_de "Hilfslinien", reuse_en "Guides", reuse_de "Hilfslinien";
         show_grid: native_en "Show Grid", native_de "Raster anzeigen", reuse_en "Show Grid", reuse_de "Raster anzeigen";
         grid_spacing: native_en "Grid Spacing", native_de "Rasterabstand", reuse_en "Grid Spacing", reuse_de "Rasterabstand";

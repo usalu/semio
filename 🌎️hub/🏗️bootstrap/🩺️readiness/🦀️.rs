@@ -55,6 +55,8 @@ pub struct HubReadinessV1 {
     pub artifact_publication: HubComponentReadinessV1,
     pub artifact_cas_sweeper: HubArtifactCasSweeperReadinessV1,
     pub artifact_authority: HubComponentReadinessV1,
+    #[serde(skip)]
+    agent_delegation_ready: bool,
     admin_assets: HubComponentReadinessV1,
     pub features: HubFeatureReadinessV1,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -64,6 +66,18 @@ pub struct HubReadinessV1 {
 }
 
 impl HubReadinessV1 {
+    /// 🔄️ Projects readiness from one active catalog while retaining the other process gates.
+    pub fn with_live_catalog(mut self, open_plan: bool, inference: bool) -> Self {
+        self.artifact_authority = HubComponentReadinessV1 { ready: true, reason: None };
+        self.blocked_by.retain(|entry| entry.gate != "artifactAuthority");
+        self.status = if self.blocked_by.is_empty() { "ready" } else { "not-ready" };
+        self.features.open_plan = open_plan;
+        self.features.open_plan_exchange = open_plan;
+        self.features.mcp_workspace = mcp_workspace_ready(self.agent_delegation_ready, open_plan);
+        self.features.inference_services = inference_readiness(inference);
+        self
+    }
+
     /// 📈️ Reports the given startup progress on an otherwise unchanged readiness body.
     pub fn with_startup(self, startup: Option<HubStartupProgressV1>) -> Self {
         Self { startup, ..self }
@@ -255,6 +269,10 @@ const fn mcp_workspace_ready(agent_delegation_ready: bool, open_plan_ready: bool
     agent_delegation_ready && open_plan_ready
 }
 
+fn inference_readiness(inference_ready: bool) -> Vec<HubInferenceServiceReadinessV1> {
+    if inference_ready { vec![HubInferenceServiceReadinessV1 { service_id: semio_hub_inference::schema::GIS_SERVICE_ID, route: semio_hub_inference::schema::GIS_SERVICE_ROUTE }] } else { Vec::new() }
+}
+
 pub fn hub_readiness(
     mode: HubMode,
     bind_scope: &'static str,
@@ -269,7 +287,7 @@ pub fn hub_readiness(
     inference_ready: bool,
     artifact_authority_reason: &'static str,
 ) -> HubReadinessV1 {
-    let inference_services = if inference_ready { vec![HubInferenceServiceReadinessV1 { service_id: semio_hub_inference::schema::GIS_SERVICE_ID, route: semio_hub_inference::schema::GIS_SERVICE_ROUTE }] } else { Vec::new() };
+    let inference_services = inference_readiness(inference_ready);
     let authentication_kind = match mode {
         HubMode::Development => "local-bootstrap-pipe-v1",
         HubMode::Production => "identity-assertion-verifier",
@@ -310,6 +328,7 @@ pub fn hub_readiness(
             default_mode: "dry-run",
         },
         artifact_authority: HubComponentReadinessV1::gate(artifact_authority_ready, artifact_authority_reason),
+        agent_delegation_ready,
         admin_assets: HubComponentReadinessV1::gate(admin_assets_ready, "admin-spa-dist-missing-run-os-hub-admin-build"),
         features: HubFeatureReadinessV1 {
             open_plan: open_plan_ready,

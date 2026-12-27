@@ -96,6 +96,12 @@ pub fn claimed_local_hub_credential(expected_class: &str) -> Option<Arc<LocalHub
     CLAIMED_LOCAL_HUB_CREDENTIAL.get().filter(|claimed| claimed.client_class == expected_class).and_then(|claimed| claimed.result.as_ref().ok()).cloned()
 }
 
+/// 🪪️ Seals a credential already decoded from the native combined bootstrap.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn claim_decoded_local_hub_credential(expected_class: &str, credential: LocalHubCredential) -> Result<Arc<LocalHubCredential>, IdentityError> {
+    claim_local_hub_credential_with(&CLAIMED_LOCAL_HUB_CREDENTIAL, expected_class, |_| Ok(credential))
+}
+
 /// 🪪️ Resolves non-secret identity from the credential already claimed at process entry.
 #[cfg(not(target_arch = "wasm32"))]
 pub async fn restore_claimed<T: DirectoryTransport>(ctx: &OperationContext, transport: T, expected_class: &str) -> Result<IdentityOutcome, IdentityError> {

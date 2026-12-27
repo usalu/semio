@@ -69,6 +69,7 @@ pub fn plugin() -> Result<Plugin<DrawApps>, PluginAssemblyError> {
         .activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_draw_drawing_model::artifact_kind().id })
         .execution(ExecutionMode::Isolated)
         .requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist draw edits to the open document".into(), optional: false })
+        .requests(CapabilityRequest { id: CapabilityId("artifact-write".into()), scope: "plugin".into(), reason: "create a new drawing beside the open one".into(), optional: true })
         .try_build()
 }
 

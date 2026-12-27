@@ -103,7 +103,7 @@ fn native_catalog_matches_every_decoded_descriptor_kind_without_guest_app_assemb
                 actual.pop();
             }
             "extra" => actual.push(actual[0].clone()),
-            "duplicate" => actual[1] = actual[0].clone(),
+            "duplicate" => if actual.len() == 1 { actual.push(actual[0].clone()); } else { actual[1] = actual[0].clone(); },
             "identity" => actual[0].id = "foreign.artifact".into(),
             "schema" => actual[0].schema = "foreign.schema".into(),
             "label" => actual[0].label = semio_ui_locale::LocalizedLabel::native("Foreign", "Fremd"),
@@ -156,6 +156,7 @@ fn native_catalog_commitment_covers_all_definition_semantics_and_codec_authoriti
         progress("begin");
         let mut changed = original.clone();
         let operation = case["operation"].as_str().unwrap();
+        if operation == "reverse" && case["path"] == serde_json::json!(["codecs"]) && codec_count < 2 { continue; }
         let mut value = &mut changed["payload"];
         for part in case["path"].as_array().unwrap() {
             value = match part {
@@ -302,7 +303,7 @@ fn las_native_receipt_binds_canonical_graph_and_independent_blake3() {
     assert_eq!(independent, graph.canonical_bytes());
     let hash = blake3::hash(&independent).to_hex().to_string();
     assert_eq!(hash, fixture["structuralCodec"]["packSchemaHash"].as_str().unwrap());
-    let receipts = semio_hub_stdio_catalog::live_native_codec_factory_receipts().unwrap();
+    let receipts = semio_hub_stdio_catalog::native_codec_owner_ids().into_iter().flat_map(|owner| semio_hub_stdio_catalog::live_native_codec_factory_receipts_for_owner(owner).unwrap()).collect::<Vec<_>>();
     let las = receipts.iter().find(|receipt| receipt.artifact_kind == "s.stdio.las").unwrap();
     assert_eq!(las.pack_schema_hash, *blake3::hash(&independent).as_bytes());
     assert_ne!(hash, fixture["structuralCodec"]["protocolSourceSha256"].as_str().unwrap());
@@ -320,7 +321,7 @@ async fn text_document_codecs_compile_their_neutral_fixture_through_the_linked_r
     }
     let fixture: serde_json::Value = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../📇️catalog/🧪️tests/🧫️fixtures/📇️native-text-codecs/🔣️.json"))).unwrap();
     assert_eq!(fixture["schema"], "semio.stdio.native-text-codecs/v1");
-    let receipts = native_codec_factory_receipts().expect("artifact-owned native codec receipts");
+    let receipts = semio_hub_stdio_catalog::native_codec_owner_ids().into_iter().flat_map(|owner| semio_hub_stdio_catalog::native_codec_factory_receipts_for_owner(owner).unwrap()).collect::<Vec<_>>();
     let cases = fixture["cases"].as_array().unwrap();
     for kind in ["s.stdio.txt", "s.stdio.tsv", "s.stdio.html"] {
         assert!(cases.iter().any(|case| case["artifactKind"] == kind), "{kind} has no neutral case");

@@ -29,6 +29,5 @@ semio-os-store-test-support = { path = "../../../../../../🛍️products/💻�
 semio-framework-value-native-owned.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-parry3d = "0.17"
 semio-framework-3d-testing-support = { path = "../../../../🧪️tests/🧰️support/📦️packages/🦀️rust" }
 semio-framework-test-fixtures = { path = "../../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }

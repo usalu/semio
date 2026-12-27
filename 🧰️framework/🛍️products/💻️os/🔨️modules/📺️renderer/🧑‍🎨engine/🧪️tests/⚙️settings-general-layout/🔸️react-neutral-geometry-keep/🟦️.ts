@@ -65,7 +65,7 @@ export function registerReactNeutralGeometryKeepTests(): void {
       expect(row, vector.controlId).not.toBeNull();
       const control = row!.querySelector<HTMLElement>("[data-slot='tree-item-control']");
       expect(control, vector.controlId).not.toBeNull();
-      expect(control!.parentElement?.style.gridTemplateColumns, vector.controlId).toBe(contract.react.gridTemplateColumns);
+      expect(control!.style.flex, vector.controlId).toBe(contract.react.valueFlex);
       expect(control!.closest<HTMLElement>("[data-slot='tree']")?.style.getPropertyValue("--tree-value-column"), vector.controlId).toBe(contract.react.valueColumn);
       const widthOwner = control!.querySelector<HTMLElement>("[data-detail-panel-control]");
       expect(widthOwner?.dataset.detailPanelControl, vector.controlId).toBe(vector.widthMode === "fill" ? contract.react.fillAttribute : contract.react.fitAttribute);

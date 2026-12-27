@@ -43,3 +43,17 @@ fn selected_assembly_remains_exact_after_owner_removal() {
         assert_eq!(plugin.artifact_definitions().len(), oracle.len());
     }
 }
+
+#[test]
+fn prepared_assembly_rejects_missing_repeated_or_mismatched_local_definitions() {
+    let registry = ContributionRegistry::new(vec![contribution("alpha")]).unwrap();
+    let plan = || AssemblyPlan::new(&registry, AssemblyOwner { plugin_id: "stdio", package_id: "semio:stdio", package_version: "0.1.0" }).unwrap();
+    let builder = || semio_plugin::PluginBuilder::<_, semio_plugin::app::NoPluginApp>::new("stdio").label(semio_plugin::LocalizedLabel::native("Authored Assembly", "Verfasste Baugruppe")).version("0.1.0").package_id("semio:stdio");
+    let alpha = (contribution("alpha").definition)().unwrap();
+    let bravo = (contribution("bravo").definition)().unwrap();
+    assert!(plan().apply_prepared(builder(), vec![]).is_err());
+    assert!(plan().apply_prepared(builder(), vec![alpha.clone(), alpha.clone()]).is_err());
+    assert!(plan().apply_prepared(builder(), vec![bravo]).is_err());
+    assert!(plan().apply_prepared(builder(), vec![ArtifactDefinition::stdio("alpha").unwrap()]).is_err());
+    assert!(plan().apply_prepared(builder(), vec![alpha]).unwrap().try_library().is_ok());
+}

@@ -13,6 +13,7 @@
     "https://semio-tech.com/schema/dev-distribution/static-site": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🧬️schema/🔣️.json",
     "https://semio.tech/os/dev/distribution/browser-components/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🔌️components/🧬️schema/🔣️.json",
     "https://semio.tech/os/dev/distribution/build-inputs/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/⚙️inputs/🧬️schema/🔣️.json",
+    "https://semio.tech/os/dev/distribution/notices/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️notices/🧬️schema/🔣️.json",
     "semio.os.dev.serve-instance.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧬️schema/🔣️.json",
     "semio.os.dev.testing.journeys.receipts.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧾️receipts/🧬️schema/🔣️.json",
     "semio.os.dev.testing.journeys.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧬️schema/🔣️.json",

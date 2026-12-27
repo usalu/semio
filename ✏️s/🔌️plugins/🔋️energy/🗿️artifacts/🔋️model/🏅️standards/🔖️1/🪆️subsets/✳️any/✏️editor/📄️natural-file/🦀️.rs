@@ -3,6 +3,7 @@
 use crate::snapshot::EnergyModelSnapshot;
 use semio_framework::Severity;
 use semio_plugin::{MediaError, NaturalFileCodec, NaturalFileNotice, NaturalFileStream, NATURAL_FILE_PORT};
+use semio_s_artifact_energy_model_import::{any::{deserialize_bytes, ImportError}, idf::IdfImportError};
 use semio_ui_locale::LocalizedLabel;
 
 /// 🪪️ The natural file declaration: IDF is what Save writes and the format the shell routes `.idf` files by.
@@ -15,6 +16,7 @@ pub const PAGED_MAXIMUM_BYTES: u32 = 64 * 1024 * 1024;
 pub const REPORT_CODE: &str = "energy.import.report";
 /// 🚫️ The fault-notice code of an XML file that is not gbXML.
 pub const NOT_GBXML_CODE: &str = "energy.import.not-gbxml";
+const NOT_UTF8_CODE: &str = "energy.import.not-utf8";
 
 /// 📣️ The notices this editor words, with the placeholders `count` and `objects`.
 pub fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
@@ -22,6 +24,10 @@ pub fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         vec![
             (REPORT_CODE, LocalizedLabel::native("Opened with {count} skipped or approximated entries: {objects}", "Geöffnet mit {count} übersprungenen oder angenäherten Einträgen: {objects}")),
             (NOT_GBXML_CODE, LocalizedLabel::native("Nothing was imported: this XML file is not a gbXML building model.", "Nichts wurde importiert: Diese XML-Datei ist kein gbXML-Gebäudemodell.")),
+            (NOT_UTF8_CODE, LocalizedLabel::native("This text file is not valid UTF-8. Save it as UTF-8 and open it again.", "Diese Textdatei ist kein gültiges UTF-8. Speichern Sie sie als UTF-8 und öffnen Sie sie erneut.")),
+            (IdfImportError::NOT_UTF8_CODE, LocalizedLabel::native("The IDF file is not valid UTF-8.", "Die IDF-Datei ist kein gültiges UTF-8.")),
+            (IdfImportError::MALFORMED_CODE, LocalizedLabel::native("The IDF file could not be read. Check the IDF syntax and object fields.", "Die IDF-Datei konnte nicht gelesen werden. Prüfen Sie die IDF-Syntax und die Objektfelder.")),
+            (IdfImportError::UNREPRESENTABLE_CODE, LocalizedLabel::native("The IDF file contains data this model cannot represent.", "Die IDF-Datei enthält Angaben, die dieses Modell nicht darstellen kann.")),
             ("energy.export.not-utf8", LocalizedLabel::native("Nothing was exported: the written text is not UTF-8.", "Nichts wurde exportiert: Der geschriebene Text ist kein UTF-8.")),
             ("energy.export.model", LocalizedLabel::native("Nothing was exported: the model cannot be read.", "Nichts wurde exportiert: Das Modell kann nicht gelesen werden.")),
             ("energy.export.refused", LocalizedLabel::native("Nothing was exported: the file cannot be written as {format}.", "Nichts wurde exportiert: Die Datei kann nicht als {format} geschrieben werden.")),
@@ -38,12 +44,25 @@ fn refused(message: impl std::fmt::Display) -> MediaError {
 
 /// 📥️ The snapshot of a file of any accepted format with the notice of what it lost.
 pub fn decode(bytes: &[u8]) -> Result<(EnergyModelSnapshot, Option<NaturalFileNotice>), MediaError> {
+    decode_with_notice(bytes).map_err(|(error, _)| error)
+}
+
+fn decode_with_notice(bytes: &[u8]) -> Result<(EnergyModelSnapshot, Option<NaturalFileNotice>), (MediaError, NaturalFileNotice)> {
     if let Ok(text) = std::str::from_utf8(bytes) {
         if text.trim_start_matches('\u{feff}').trim_start().starts_with('<') && !semio_s_artifact_energy_model_import::gbxml::is_gbxml(text) {
-            return Err(refused(NOT_GBXML_CODE));
+            return Err((refused(NOT_GBXML_CODE), NaturalFileNotice::of(NOT_GBXML_CODE)));
         }
     }
-    let imported = semio_s_artifact_energy_model_import::any::deserialize_bytes(bytes).map_err(refused)?;
+    let imported = deserialize_bytes(bytes).map_err(|error| {
+        let media = refused(&error);
+        let notice = match error {
+            ImportError::NotUtf8(_) => NaturalFileNotice::of(NOT_UTF8_CODE),
+            ImportError::Idf(error) => NaturalFileNotice::new(error.code(), Severity::Error)
+                .with("en", &error.message_en()).with("de", &error.message_de()),
+            ImportError::Text(_) => NaturalFileNotice::refusal(&media),
+        };
+        (media, notice)
+    })?;
     let notice = report_notice(&imported.notices);
     Ok((imported.value, notice))
 }
@@ -73,13 +92,13 @@ impl NaturalFileStream<EnergyModelSnapshot> for ImportStream {
     }
 
     fn finish(&mut self) -> Result<Option<EnergyModelSnapshot>, MediaError> {
-        match decode(&self.bytes) {
+        match decode_with_notice(&self.bytes) {
             Ok((snapshot, notice)) => {
                 self.notice = notice;
                 Ok(Some(snapshot))
             }
-            Err(error) => {
-                self.notice = Some(NaturalFileNotice::refusal(&error));
+            Err((error, notice)) => {
+                self.notice = Some(notice);
                 Err(error)
             }
         }

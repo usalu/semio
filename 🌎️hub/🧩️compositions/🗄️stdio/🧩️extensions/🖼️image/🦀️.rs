@@ -22,12 +22,21 @@ semio_framework_dispatch_macros::dyn_enum_close! {
 /// 🔌️ Builds the exact present artifact and app contributions.
 pub fn plugin() -> Result<Plugin<StdioImageApps>, PluginAssemblyError> {
     let mut builder = semio_plugin::PluginBuilder::<semio_plugin::NeedsLabel, StdioImageApps>::new("stdio-image").label(semio_plugin::LocalizedLabel::native("Stdio Image", "Stdio Bild")).version(env!("CARGO_PKG_VERSION")).package_id("semio:stdio-image").schema_documents("stdio", semio_s_artifact_stdio_contract::STDIO_REGISTRY_SCHEMA_DOCUMENTS).depends_on("stdio", semio_framework::tree_pin!());
-    builder = builder.host_artifact(semio_s_artifact_stdio_svg::declaration(semio_s_artifact_stdio_svg::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.host_artifact(semio_s_artifact_stdio_png::declaration(semio_s_artifact_stdio_png::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.host_artifact(semio_s_artifact_stdio_jpg::declaration(semio_s_artifact_stdio_jpg::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.host_artifact(semio_s_artifact_stdio_gif::declaration(semio_s_artifact_stdio_gif::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.host_artifact(semio_s_artifact_stdio_bmp::declaration(semio_s_artifact_stdio_bmp::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.host_artifact(semio_s_artifact_stdio_tiff::declaration(semio_s_artifact_stdio_tiff::definition()?).map_err(PluginAssemblyError::definition)?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_svg::assembly()?.into_runtime()?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_png::assembly()?.into_runtime()?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_jpg::assembly()?.into_runtime()?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_gif::assembly()?.into_runtime()?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_bmp::assembly()?.into_runtime()?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_tiff::assembly()?.into_runtime()?);
+    let mut native_factories = Vec::new();
+    native_factories.extend(semio_s_artifact_stdio_svg::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.svg.v1")));
+    native_factories.extend(semio_s_artifact_stdio_png::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.png.v1")));
+    native_factories.extend(semio_s_artifact_stdio_jpg::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.jpg.v1")));
+    native_factories.extend(semio_s_artifact_stdio_gif::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.gif.87a.v1" | "stdio.native.gif.89a.v1")));
+    native_factories.extend(semio_s_artifact_stdio_bmp::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.bmp.v1")));
+    native_factories.extend(semio_s_artifact_stdio_tiff::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.tiff.v1")));
+    for kind in semio_hub_stdio_catalog_projection::native_codec_kind_specs(native_factories)? { builder = builder.artifact_kind(kind); }
+    builder = builder.contributes_topic(semio_hub_stdio_catalog_projection::hosted_artifact_catalog_contribution_for("stdio-image", "semio:stdio-image", &[semio_s_artifact_stdio_svg::contribution(), semio_s_artifact_stdio_png::contribution(), semio_s_artifact_stdio_jpg::contribution(), semio_s_artifact_stdio_gif::contribution(), semio_s_artifact_stdio_bmp::contribution(), semio_s_artifact_stdio_tiff::contribution()])?);
     builder = builder.registered::<semio_hub_stdio_png_registration::PngEditorCreate>(semio_hub_stdio_png_registration::png_editor_registration());
     builder = builder.registered::<semio_hub_stdio_png_registration::PngViewerCreate>(semio_hub_stdio_png_registration::png_viewer_registration());
     builder = builder.registered::<semio_hub_stdio_jpg_registration::JpgAnyEditorCreate>(semio_hub_stdio_jpg_registration::jpg_any_editor_registration());
@@ -50,12 +59,14 @@ pub fn plugin() -> Result<Plugin<StdioImageApps>, PluginAssemblyError> {
     builder = builder.registered::<semio_hub_stdio_svg_registration::SvgBasicViewerCreate>(semio_hub_stdio_svg_registration::svg_basic_viewer_registration());
     builder = builder.registered::<semio_hub_stdio_svg_registration::SvgTinyEditorCreate>(semio_hub_stdio_svg_registration::svg_tiny_editor_registration());
     builder = builder.registered::<semio_hub_stdio_svg_registration::SvgTinyViewerCreate>(semio_hub_stdio_svg_registration::svg_tiny_viewer_registration());
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_svg::artifact_kind().id });
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_png::artifact_kind().id });
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_jpg::artifact_kind().id });
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_gif::artifact_kind().id });
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_bmp::artifact_kind().id });
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_tiff::artifact_kind().id });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_svg::definition()?.identity().as_str().into() });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_png::definition()?.identity().as_str().into() });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_jpg::definition()?.identity().as_str().into() });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_gif::definition()?.identity().as_str().into() });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_bmp::definition()?.identity().as_str().into() });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_tiff::definition()?.identity().as_str().into() });
     builder = builder.execution(ExecutionMode::Isolated).requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist contributed editor operations to the open document".into(), optional: false });
-    builder.try_build()
+    let mut plugin = builder.try_build()?;
+    plugin.manifest.tags = vec!["stdio".into()];
+    Ok(plugin)
 }

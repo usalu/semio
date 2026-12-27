@@ -31,6 +31,8 @@ export interface ModeDockContextValue {
   startTabDrag: (windowId: string, stackPath: WindowLayoutPath, tabIndex: number, label: string, event: React.PointerEvent<HTMLElement>) => void;
   clearPendingDrag: (pointerId: number) => void;
   closeWindow: (windowId: string) => void;
+  /** 🚪️ Whether a tab offers to close its window. */
+  closable: boolean;
   activateWindow: (windowId: string) => void;
   deactivateActiveWindow: () => void;
   maximizedStackPath: WindowLayoutPath | null;
@@ -174,19 +176,21 @@ const ModeDockTabBar = reactHostPort.forwardRef<HTMLDivElement, ModeDockTabBarPr
             </button>
           </ChromeControlHint>
         ) : null}
-        <ChromeControlHint id={`framework.modeDock.${controlPath}.tab.${tab.id}.close`} text={`${closeLabel}: ${tab.title}`} always>
-          <button
-            type="button"
-            data-slot="mode-dock-tab-close"
-            className={cn(modeDockTabActionClass, mobile && "min-h-[var(--layout-touch-min)] min-w-[var(--layout-touch-min)]")}
-            onClick={(event) => {
-              event.stopPropagation();
-              dock?.closeWindow(tab.id);
-            }}
-          >
-            <CloseIcon className="size-small" />
-          </button>
-        </ChromeControlHint>
+        {dock?.closable === false ? null : (
+          <ChromeControlHint id={`framework.modeDock.${controlPath}.tab.${tab.id}.close`} text={`${closeLabel}: ${tab.title}`} always>
+            <button
+              type="button"
+              data-slot="mode-dock-tab-close"
+              className={cn(modeDockTabActionClass, mobile && "min-h-[var(--layout-touch-min)] min-w-[var(--layout-touch-min)]")}
+              onClick={(event) => {
+                event.stopPropagation();
+                dock?.closeWindow(tab.id);
+              }}
+            >
+              <CloseIcon className="size-small" />
+            </button>
+          </ChromeControlHint>
+        )}
         <DragHandle labelId="ui.tree.drag.sort" subject={tab.title} onPointerDown={(event) => dock?.startTabDrag(tab.id, stackPath, stackIndex, tab.title, event)} onClick={(event) => event.stopPropagation()} emphasized={tabWindowActive} />
       </div>
     );
@@ -195,7 +199,8 @@ const ModeDockTabBar = reactHostPort.forwardRef<HTMLDivElement, ModeDockTabBarPr
   if (tabs.length === 0 && !modeDragActive && displayTabs.length === 0) return null;
 
   return (
-    <div ref={ref} data-slot="mode-dock-tabs" data-corner={corner} role="tablist" aria-label={tabsLabel} {...dropPlaceAttributes(modeDragActive ? "available" : undefined)} className="flex min-w-0 items-stretch justify-start overflow-x-auto overflow-y-hidden">
+    <div ref={ref} data-slot="mode-dock-tabs" data-corner={corner} {...dropPlaceAttributes(modeDragActive ? "available" : undefined)} className="relative flex min-w-0 items-stretch justify-start overflow-x-auto overflow-y-hidden">
+      {tabs.length > 0 ? <div role="tablist" aria-label={tabsLabel} aria-owns={tabs.map((tab) => modeDockTabDomId(stackPath, tab.id)).join(" ")} className="pointer-events-none absolute inset-0" /> : null}
       {displayTabs.map((tab) =>
         tab.preview === "ghost" ? (
           <div key={`ghost-${tab.id}`}>{renderGhostTab(tab)}</div>

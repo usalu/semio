@@ -10,6 +10,7 @@
         "backoffMilliseconds": [500, 1000, 2000, 4000, 8000, 15000],
         "holderProgram": "lsof",
         "holderArguments": ["-F", "pc", "+f", "--", "<mountPoint>"],
+        "foreignMountWarning": {"head": "^lsof: WARNING: can't stat\\(\\) \\S+ file system (.+)$", "continuation": ["^\\s+Output information may be incomplete\\.$", "^\\s+assuming \"dev=[0-9a-f]+\" from mount table$"]},
         "holderAcceptedStatuses": [0, 1],
         "holderMaximumBytes": 65536,
         "holderMaximumLines": 4096,

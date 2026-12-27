@@ -37,3 +37,40 @@
 - The over-cap path "admit and evict" spends the census: after its first sweep, over-cap writes are refused until the next census.
 - Client 192.168.178.169 held 462 to 500 connections. Which worker that is: not checked.
 - While jammed the event loop was busy with `lstat` (process sample), consistent with the pin walks.
+
+## Second jam, 19:05Z: a collection that did not end
+
+- Not the first cause: the cap in force is held bytes + free − 27.8 GiB, free space was 33.6 GiB, the guard's line at 19:04:15 says "fits". Not the memory governor: it throttles sealed exchanges only and there were none; its message came after the slots were full.
+- Measured: no store collection completed between 17:20:59Z and the restart (`status.json`, `ledger.json`, `evictions.jsonl` unchanged). Successful writes took up to 70 to 100 s from 19:00Z.
+- From code: an `ac`/`nx` write over the index bound awaited `collect()` with no time limit, and every later collection queues behind the running one. With the disk under the 64 GiB floor the bound equals what is held.
+- Inferred: the collection crawled in the orphan reclaim, which read and parsed the 11 MB pin file before every removed object (measured 60 to 900 ms per read).
+- After the restart the first collection took 2.5 min, 146 s of it in `blobBound` (first stat of every blob).
+- Not explained: 6.46 GiB of memory. Ruled out as sole source: unread request bodies (800 MiB sent, 132 MiB held in a probe).
+
+### Stage `~/.local/share/semio/cache-memory-stage` (between 5a4 and 6a)
+
+- A collection has 300 s. At the bound it ends, keeps what it removed (unfinished orphans stay listed), writes a `collection-cut` row and starts again after 30 s. The bound is checked between steps: it ends a crawl, not a single call that never returns.
+- A write over the bound waits at most 8 s from the first writer that waited for that collection; after that writes get 507 at once. Reads never wait for a collection.
+- A reclaim reads the pin files again only when they changed.
+- Vectors: `💾️store/🧪️tests/⏳️bounded-reserve` (crawling and never-ending collection) and `🪦️reclaim/🧪️tests/📌️pins-read-on-change`. Both fail before (2 of 3 each, third is the Python model) and pass after.
+- Passed on an overlay of live + 5a4 + first-aid + stage: reclaim, store incremental, host store 78/78, remote-cache 42/42, server 11/11, stall 7/7, snapshot 12/12, index-before-listen. Not run: typecheck, `repo land check`, Cargo, the Rust reclaim.
+- Shared with 5a4: `💾️store/🟦️.ts` only (staged on 5a4's version, `after` set). Nothing shared with first-aid or 6a.
+
+## 27 December: 401 answers
+
+- Measured (server `GET /status`, run since 23:21Z): `fleet.denied = {"no-signature": 8161}` and nothing else. No clock, expiry, replay, nonce or unknown-key refusals. No authentication window changed.
+- Measured: fleet client counters hold 20 "unauthorized" in 24 h. So the senders do not count: a client without a workspace root, or code that is not the fleet client (inferred).
+- Not found: the one frequent path. Read: unit cache wrapper and uploader, worker, scheduler, offload, graph exchange (all pass the signing transport); the `semio` backend sends token-only (not the default tool). The server records neither peer nor path.
+- Stage `~/.local/share/semio/cache-auth-stage` (on top of `common-batch-7-stage`, no shared file):
+  - the server logs 401s: path shape, header kind, top machines;
+  - `remoteCacheFetchV1` never sends a second unsigned request: told `SEMIO_REMOTE_CACHE_SIGNED=1` or after the first `Semio-Fleet` 401 it signs with the identity of the checkout it finds (cwd, then its own module), only for an endpoint that checkout's facts name; else it keeps the request, says so once, and no machine-wide hold follows;
+  - the unit cache fleet client always uses that transport.
+  - Not covered: the first unsigned request of a short process that was told nothing; callers of `fleetSignedFetchV1` or a raw `fetch`.
+
+## Memory
+
+- Measured (`memory-facts.json`, counted 00:22Z): 26 M objects, 22 M strings, 166,000 promises, 63,590 async generators (one per request body), 22,890 exceptions; 2,900 and 1.5 M strings just after an earlier start. RSS 5.4 GB at 00:28Z, 7.8 GB at 00:30Z; hard bound 6.4 GiB hit at 00:28Z.
+- Measured: the collection that began at 23:21Z was still in `blobBound` after more than 70 minutes (only `judge` and `dangling` have finished). Batch 5a7 gives it a 300 s budget.
+- Measured: 3,000 each of GET, PUT, `ac` PUT and leased HEAD against a fresh server leave no such retention.
+- Inferred: about 60,000 finished or abandoned requests stay referenced. What holds them is NOT found; no fix is staged. The sidecar has no heap snapshot route.
+- Not run: the unit cache fleet tests (no result within 560 s at this load; stopped), typecheck, `repo land check`, Cargo.

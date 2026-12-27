@@ -79,9 +79,15 @@
         "semio-framework-value",
         "semio-framework-mesh-engine",
         "semio-framework-value-derive",
-        "semio-framework-value-source-hold"
+        "semio-framework-value-source-hold",
+        "semio-framework-3d-inertia",
+        "semio-framework-3d-mesh-operations"
       ],
-      "development": []
+      "development": [
+        "semio-framework-3d-testing-support",
+        "semio-os-store-test-support",
+        "serde_json"
+      ]
     },
     {
       "name": "semio-framework-3d-rigid",
@@ -109,7 +115,8 @@
       "directory": "🥽️mesh/🧬️contract/📦️packages/🦀️rust",
       "production": [
         "semio-framework-value",
-        "semio-framework-value-derive"
+        "semio-framework-value-derive",
+        "semio-framework-diagnostic"
       ],
       "development": [
         "serde"
@@ -131,10 +138,10 @@
       "development": [
         "serde",
         "serde_json",
-        "parry3d",
         "semio-framework-3d-testing-support",
         "semio-framework-test-fixtures",
-        "semio-framework-value-native-owned"
+        "semio-framework-value-native-owned",
+        "semio-os-store-test-support"
       ]
     },
     {
@@ -154,7 +161,8 @@
       "production": [
         "semio-framework-3d-mesh-document",
         "semio-framework-value",
-        "semio-framework-value-derive"
+        "semio-framework-value-derive",
+        "semio-framework-3d-inertia"
       ],
       "development": []
     },
@@ -181,7 +189,8 @@
       ],
       "development": [
         "serde_json",
-        "semio-framework-3d-testing-support"
+        "semio-framework-3d-testing-support",
+        "semio-os-store-test-support"
       ]
     },
     {
@@ -200,7 +209,32 @@
         "serde_json",
         "parry3d",
         "semio-framework-trace",
-        "semio-framework-test-fixtures"
+        "semio-framework-test-fixtures",
+        "semio-os-store-test-support"
+      ]
+    },
+    {
+      "name": "semio-framework-3d-mesh-operations",
+      "directory": "🥽️mesh/🎛️operations/📦️packages/🦀️rust",
+      "production": [
+        "semio-framework-3d-mesh-document",
+        "semio-framework-3d-mesh-contract",
+        "semio-framework-3d-mesh-reconstruction",
+        "semio-framework-value"
+      ],
+      "development": [
+        "serde_json"
+      ]
+    },
+    {
+      "name": "semio-framework-3d-inertia",
+      "directory": "🛞️inertia/📦️packages/🦀️rust",
+      "production": [
+        "semio-framework-value",
+        "semio-framework-value-derive"
+      ],
+      "development": [
+        "parry3d"
       ]
     }
   ],

@@ -432,13 +432,29 @@ pub struct HistoryPatch {
     #[serde(default)]
     #[value(default)]
     pub edit_count: u32,
+    /// 📊️ How full the history is, in percent of the room for edits; from 80 on a host warns (`history.nearly-full`).
+    #[serde(default)]
+    #[value(default)]
+    pub history_full_percent: u32,
+    /// 👥️ A peer's change did not fit into this history and is not shown here (`history.peer-full`).
+    #[serde(default)]
+    #[value(default)]
+    pub history_peers_refused: bool,
+    /// 🔒️ The document holds more history than can be edited here (`history.read-only`).
+    #[serde(default)]
+    #[value(default)]
+    pub history_read_only: bool,
 }
 
 /// 📢️ Framework-owned EN/DE notices of the store and runtime refusals a dispatch answers outside a history-edit session [Design notes](README.md#source-notes-406).
-pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 16] = [
+pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 23] = [
     ("toolTransaction.open", "A tool is still recording — finish or cancel it first.", "Ein Werkzeug zeichnet noch auf — zuerst abschließen oder abbrechen."),
     ("toolTransaction.unknown", "The tool's recording has already ended.", "Die Aufzeichnung des Werkzeugs ist bereits beendet."),
-    ("history.full", "This document's history is full ({n} edits).", "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen)."),
+    ("history.full", "This document's history is full ({n} edits). This change was not made; saving and exporting still work.", "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen). Diese Änderung wurde nicht vorgenommen; Speichern und Exportieren funktionieren weiterhin."),
+    ("history.nearly-full", "This document's history is {n} % full. At 100 % no further changes are recorded; save or export your work.", "Der Verlauf dieses Dokuments ist zu {n} % voll. Bei 100 % werden keine weiteren Änderungen aufgezeichnet; speichere oder exportiere deine Arbeit."),
+    ("history.read-only", "This document holds more history than can be edited here. It is open read-only: you can view, save and export it.", "Dieses Dokument hat mehr Verlauf, als hier bearbeitet werden kann. Es ist schreibgeschützt geöffnet: du kannst es ansehen, speichern und exportieren."),
+    ("history.peer-full", "Someone else's change does not fit because this document's history is full. It is not shown here, so this view may be out of date; their copy still holds it.", "Eine Änderung von jemand anderem passt nicht mehr, weil der Verlauf dieses Dokuments voll ist. Sie wird hier nicht angezeigt, diese Ansicht ist daher möglicherweise veraltet; bei der anderen Person ist sie noch vorhanden."),
+    ("history.hub-full", "The shared document's history is full. Your change was not accepted and has been taken back.", "Der Verlauf des geteilten Dokuments ist voll. Deine Änderung wurde nicht angenommen und zurückgenommen."),
     ("history.edit-not-applied", "The edit was recorded, but the document does not show it.", "Die Änderung wurde gespeichert, aber das Dokument zeigt sie nicht."),
     ("history.redo-not-shown", "This change is not part of the checked-out checkpoint. Switch to its line to redo it.", "Diese Änderung gehört nicht zum ausgecheckten Prüfpunkt. Zum Wiederholen zur zugehörigen Linie wechseln."),
     ("history.replaying", "History is still replaying — wait for it or cancel it first.", "Der Verlauf wird noch neu angewendet — abwarten oder zuerst abbrechen."),
@@ -452,6 +468,9 @@ pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 16] = [
     ("history.checkout-waits-for-writer", "Checkout waits for the running analysis to finish — try again in a moment.", "Der Checkout wartet, bis die laufende Analyse beendet ist — gleich erneut versuchen."),
     ("history.checkout-unchanged", "The document already shows this checkpoint — there is nothing to check out.", "Das Dokument zeigt diesen Checkpoint bereits — es gibt nichts auszuchecken."),
     ("history.nothing-to-commit", "There is nothing to commit — make an edit first.", "Es gibt nichts festzuschreiben — zuerst etwas ändern."),
+    ("history.nothing-to-undo", "There is nothing to undo.", "Es gibt nichts rückgängig zu machen."),
+    ("history.undo-of-another-author", "Nothing of yours is left to undo: another author made the remaining changes, and only that author can undo them.", "Nichts Eigenes mehr rückgängig zu machen: Die übrigen Änderungen stammen von einem anderen Autor und lassen sich nur von diesem rückgängig machen."),
+    ("history.nothing-to-redo", "There is nothing of yours to redo.", "Es gibt nichts Eigenes zu wiederholen."),
 ];
 
 /// 🔔️ The `(en, de)` notice of a history-lane refusal `code` ([`HISTORY_NOTICE_LABELS`]); `None` for any other code.

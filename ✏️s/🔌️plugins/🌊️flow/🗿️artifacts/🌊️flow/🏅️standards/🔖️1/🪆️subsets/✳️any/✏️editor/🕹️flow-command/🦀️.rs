@@ -11,6 +11,20 @@ use crate::editor::flow::commands::{
 use crate::editor::flow::commands::node_graph_edit::canvas_items::{add_comment, add_frame, add_template};
 use crate::editor::flow::modes::generate::commands::{add_generation, remove_generation, rename_generation, select_generation, update_generation_values};
 
+#[path = "📄️page-input/🦀️.rs"]
+pub mod page_input;
+
+/// 📄️ A page request for the addressed preview window.
+pub mod set_preview_outline_page {
+    use super::*;
+    pub use super::page_input::page_offset;
+    #[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "set-preview-outline-page")]
+    pub struct SetPreviewOutlinePage { pub offset: u64, pub anchor: String }
+    /// 📄️ Publication is owned by the addressed retained command route.
+    pub fn handle(_: &SetPreviewOutlinePage, _: &semio_plugin::ArtifactView<'_, FlowSnapshot>, _: &semio_plugin::ConfigView<'_, NoConfig>, _: &mut FlowEvalSession) -> Result<semio_plugin::Emit<FlowMutation, NoConfigMutation>, semio_plugin::Fault> { Ok(semio_plugin::Emit::default()) }
+}
+
 semio_plugin::app_commands! {
     /// 🎯️ `FlowPlayApp::Command` — the SOLE dispatch surface for flow's own behavior, assembled from the
     /// `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`, the
@@ -75,5 +89,6 @@ semio_plugin::app_commands! {
         "exportGraph" as "export-graph" => export_graph::ExportGraph,
         "importGraphRequest" as "import-graph-request" => import_graph_request::ImportGraphRequest,
         "importGraph" as "import-graph" => import_graph::ImportGraph,
+        "setPreviewOutlinePage" as "set-preview-outline-page" => set_preview_outline_page::SetPreviewOutlinePage,
     }
 }

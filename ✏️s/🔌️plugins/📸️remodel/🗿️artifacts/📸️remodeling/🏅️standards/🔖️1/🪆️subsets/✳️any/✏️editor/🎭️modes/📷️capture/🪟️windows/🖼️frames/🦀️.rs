@@ -221,7 +221,7 @@ fn frames_surface(scene: &RemodelingSnapshot, cursor: &RemodelingFrameCursor, lo
             let (layers_json, records) = frames_layers_json(scene, cursor, max_edge, overlays);
             drawn = records;
             if layers_json.len() <= LAYERS_BYTES_MAX {
-                let scene_2d = Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, overlay_layers_json: None, lanes: Vec::new() };
+                let scene_2d = Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, selection_outline_json: None, overlay_layers_json: None, lanes: Vec::new() };
                 if let Some(surface) = semio_plugin::scene_surface_within_credits(REMODELING_PLAY_SURFACE_FRAMES, ContractSurfaceKind::Canvas2d, &scene_2d, semio_plugin::surface_name(locale, "Frames", "Bilder"), None)? {
                     return Ok(surface);
                 }

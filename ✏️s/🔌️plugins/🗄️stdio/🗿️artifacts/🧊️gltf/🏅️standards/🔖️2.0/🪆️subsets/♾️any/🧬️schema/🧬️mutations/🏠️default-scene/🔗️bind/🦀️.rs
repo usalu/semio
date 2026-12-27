@@ -11,10 +11,12 @@ pub const TOUCHED_PATHS: &[&str] = &["document/scene"];
 #[value(rename_all = "camelCase")]
 pub struct GltfBindDefaultScenePayload {
     pub scene: usize,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfBindDefaultScenePayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
-    if payload.scene >= base.document.scenes.len() {
+    if !payload.restoring && payload.scene >= base.document.scenes.len() {
         return Err(reject("gltf.mutation.index-out-of-range", "document/scenes", "scene must exist"));
     }
     if Some(payload.scene) == base.document.scene {
@@ -37,7 +39,7 @@ where
     }
     match base.document.scene {
         Some(current) if current == p.scene => Vec::new(),
-        Some(current) => vec![mutation(GltfBindDefaultScenePayload { scene: current })],
+        Some(current) => vec![mutation(GltfBindDefaultScenePayload { restoring: current >= base.document.scenes.len(), scene: current })],
         None => vec![crate::standards::v2_0::subsets::any::schema::mutations::unbind_default_scene::mutation(crate::standards::v2_0::subsets::any::schema::mutations::unbind_default_scene::GltfUnbindDefaultScenePayload {  })],
     }
 }

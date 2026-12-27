@@ -1,3 +1,4 @@
+import { length } from "../📏️measure/🟦️.ts";
 /** 🧪️ The playgrounds: one shared scene of placed assets, seen in three playgrounds — the section (side or front elevation), the floor plan (top view) and the 3D model — each at its own address.
  *
  * The scene is one thing: placements with a position (x ahead, z sideways), a turn, a pose or clip and a window on one timeline, a scale, a representation and a ground. Switching playgrounds keeps all of it; the tab only chooses how it is looked at. One shared clock plays the timeline (play, pause, scrub, rate, loop); every placement can also be paused, scrubbed, looped, sped up and moved on the timeline on its own.
@@ -15,11 +16,12 @@
  */
 import { DrawingScaleField } from "../🎛️viewer/📐️scale/🟦️.tsx";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { CSS_PX_PER_MM, VIEWS, formatNumber, mmPerMetre } from "@teaching/staffage";
+import { CSS_PX_PER_MM, DwgUnavailableError, VIEWS, dwgAvailability, formatNumber, mmPerMetre } from "@teaching/staffage";
 import type { Asset, CategoryId, PlanarViewpoint, Styling, View } from "@teaching/staffage";
+import { defaultQuery, evaluateState } from "../🧮️pipeline/🟦️.ts";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
-import { Bar, Button, ButtonLink, CheckField, Cell, Column, Note, Notice, NumberField, PageFrame, ProgressNotice, ScrollPane, Segmented, SelectField, Tag, TextField, cn } from "../🪟️chrome/🟦️.tsx";
+import { Bar, Button, ButtonLink, CheckField, Cell, Column, Note, Notice, NumberField, PageFrame, ProgressNotice, ScrollPane, Segmented, SelectField, TextField, cn } from "../🪟️chrome/🟦️.tsx";
 import { useSize, type PaneView } from "../🥞️levels/🟦️.tsx";
 import { RowPreview } from "../🖼️previews/🟦️.tsx";
 import { DEFAULT_AIR, type AirView } from "../🌊️flow/🌬️air/🟦️.ts";
@@ -32,19 +34,27 @@ import { BACKGROUNDS, MAX_GROUND_M, SECTION_VIEWPOINTS, TRACK_DEFAULTS, wrapYaw,
 import { addressProblems, formatAddress, navigate, playgroundFromParams, playgroundToParams, useAddress, type PlaygroundTab, PLAYGROUND_TABS } from "../🗺️routing/🟦️.ts";
 import { matches, NO_FILTERS, type Row } from "../🔎️search/🟦️.ts";
 import { useCatalog, usePlacedStyleLoading, useSelectedAssets } from "../📚️catalog/🟦️.ts";
-import { STYLES, renditionKey, stylingOf, styleName, styleReason, styleUnavailable, volumeScalesOf } from "../🎭️styles/🟦️.ts";
+import { STYLES, isStyled, renditionKey, stylingOf, styleName, styleReason, styleUnavailable } from "../🎭️styles/🟦️.ts";
 import { SpatialPlayground } from "../🧊️spatial/🚪️gate/🟦️.tsx";
 import { AssetPanel } from "./🎛️asset/🟦️.tsx";
 import { TimelinePanel } from "./🎞️timeline/🖼️panel/🟦️.tsx";
 import { clipDurationS, timelineLengthS } from "./🎞️timeline/🟦️.ts";
 import { PlanarStage, type Reaction } from "./🖼️stage/🟦️.tsx";
+import { effectiveRouteDuration, positionAt } from "./🚶️movement/🟦️.ts";
 import { snap } from "./🧱️compose/🟦️.ts";
 import { extentM, fitZoomOf, stageGeometry, GROUND_GAP_PX, MIN_HEIGHT_M, PAD_PX } from "./📐️geometry/🟦️.ts";
-import { downloadText, exportComposition } from "./📤️export/🟦️.ts";
+import { compositionRasterSize, downloadBlob, downloadText, exportComposition, exportCompositionPdf } from "./📤️export/🟦️.ts";
+import { QuickExportMenu } from "./📤️export/⚡️quick/🟦️.tsx";
+import { browserRasteriser, canRasterise, recorderMimes } from "../📤️downloads/🖼️raster/🟦️.ts";
 import { keyAction } from "./🧲️keys/🟦️.ts";
 import { useHistory } from "./📜️history/🟦️.ts";
 
 const ASSETS_PER_PAGE = 24;
+const PLANAR_FORMATS = ["svg", "png", "pdf", "dxf", "dwg", "webm", "mp4", "png-sequence"] as const;
+type PlanarFormat = (typeof PLANAR_FORMATS)[number];
+const DEFAULT_DPI = 192;
+const DEFAULT_EXPORT_FPS = 24;
+const isFrameExport = (format: PlanarFormat) => format === "webm" || format === "mp4" || format === "png-sequence";
 const DARK_VIEWS: readonly View[] = ["dark-line", "dark-solid"];
 
 /** 🎨️ The ground the figures really stand on: "paper" follows the view, so light ink never lands on cream and dark ink never on night. */
@@ -58,9 +68,58 @@ const clampM = (value: number, lengthM: number): number => Math.min(Math.max(val
 const sameComposition = (a: Playground, b: Playground): boolean => playgroundToParams(a).toString() === playgroundToParams(b).toString();
 const TAB_ICONS = { section: "layout", plan: "layout-grid", model: "box" } as const;
 
-function nextX(pg: Playground, rows: ReadonlyMap<string, Row>): number {
-  const end = Math.max(1.5, ...pg.placements.map((placement) => placement.xM + (rows.get(placement.asset)?.asset?.dimensions.widthM ?? 0.6) + 0.5));
-  return snap(end > MAX_GROUND_M - 1 ? MAX_GROUND_M / 2 : end);
+function siteOf(asset: Asset) {
+  const state = evaluateState(asset, defaultQuery(asset, null), { kind: "scale", scale: { denominator: 100 } });
+  let { minX, maxX } = state.bounds;
+  let radius = asset.dimensions.depthM / 2;
+  for (const shape of state.shapes.plan) {
+    for (const ring of shape.rings) {
+      for (const point of ring) {
+        minX = Math.min(minX, point.x);
+        maxX = Math.max(maxX, point.x);
+        radius = Math.max(radius, Math.abs(point.y));
+      }
+    }
+  }
+  return { ...state.bounds, minX, maxX, radius };
+}
+
+function footprint(row: Row | undefined) {
+  if (row?.asset?.building) return siteOf(row.asset);
+  const half = (row?.asset?.dimensions.widthM ?? row?.entry.widthM ?? 0.6) / 2;
+  return { minX: -half, maxX: half, radius: (row?.asset?.dimensions.depthM ?? 0) / 2 };
+}
+
+function nextX(pg: Playground, rows: ReadonlyMap<string, Row>, span: ReturnType<typeof footprint>): number {
+  const end = Math.max(0, ...pg.placements.map((placement) => {
+    const previous = footprint(rows.get(placement.asset));
+    return placement.xM + (placement.mirrored ? -previous.minX : previous.maxX);
+  }));
+  return snap(Math.min(MAX_GROUND_M - span.maxX, Math.max(1.5, end + 0.5 - span.minX)));
+}
+
+function PaletteRow({ row, viewpoint, add, visibility }: { readonly row: Row; readonly viewpoint: PlanarViewpoint; readonly add: (row: Row) => void; readonly visibility: (id: string, visible: boolean) => void }): ReactElement {
+  const { language, t } = useArchive();
+  const element = useRef<HTMLLIElement>(null);
+  const { entry } = row;
+  useEffect(() => {
+    const node = element.current;
+    if (!node) return;
+    const observer = typeof IntersectionObserver === "function" ? new IntersectionObserver((records) => visibility(entry.id, records.at(-1)?.isIntersecting === true)) : null;
+    if (observer) observer.observe(node);
+    else visibility(entry.id, true);
+    return () => { observer?.disconnect(); visibility(entry.id, false); };
+  }, [entry.id, visibility]);
+  const title = entry.title[language];
+  return (
+    <li ref={element} data-shared-border-cell="">
+      <button type="button" disabled={entry.category === "houses" && !row.asset} onClick={() => add(row)} title={t("playground.add", { title })} className="flex min-h-11 w-full items-center gap-double border-0 bg-transparent px-single text-left text-xs hover:bg-hover-interactive-fill">
+        <span aria-hidden="true" className="h-10 w-12 shrink-0 overflow-hidden"><RowPreview row={row} viewpoint={viewpoint} compact /></span>
+        <span className="min-w-0 flex-1 break-words font-medium">{title}</span>
+        <span className="shrink-0 font-mono text-muted-foreground">{length(entry.heightM, language)}</span>
+      </button>
+    </li>
+  );
 }
 
 /** 🔭️ The playgrounds page; the background copy is a cheap, inert preview of the local scene. */
@@ -79,6 +138,14 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const pendingScroll = useRef<{ node: HTMLElement; x: number; y: number } | null>(null);
   const attachStage = useCallback((node: HTMLDivElement | null) => { stageElement.current = node; attach(node); }, [attach]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [exportFormat, setExportFormat] = useState<PlanarFormat>("svg");
+  const [exportDpi, setExportDpi] = useState(DEFAULT_DPI);
+  const [exportFps, setExportFps] = useState(DEFAULT_EXPORT_FPS);
+  const [fromPlayhead, setFromPlayhead] = useState(true);
+  const [exportStart, setExportStart] = useState(0);
+  const [exportEnd, setExportEnd] = useState<number | null>(null);
+  const [dwg, setDwg] = useState<Awaited<ReturnType<typeof dwgAvailability>> | null>(null);
+  useEffect(() => { if (exportFormat !== "dwg" || dwg !== null) return; let live = true; void dwgAvailability().then((result) => { if (live) setDwg(result); }); return () => { live = false; }; }, [exportFormat, dwg]);
   const [air, setAir] = useState<AirView>(DEFAULT_AIR);
   const [zoom, setZoom] = useState<"fit" | number>(() => {
     const value = Number(address.params.get("pz"));
@@ -98,9 +165,20 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<CategoryId | "">("");
   const [palettePage, setPalettePage] = useState(0);
+  const [visiblePalette, setVisiblePalette] = useState<ReadonlySet<string>>(() => new Set());
+  const paletteVisibility = useCallback((id: string, visible: boolean): void => {
+    setVisiblePalette((previous) => {
+      if (previous.has(id) === visible) return previous;
+      const next = new Set(previous);
+      if (visible) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
   const [dismissed, setDismissed] = useState("");
   const [link, setLink] = useState<{ readonly href: string; readonly copied: boolean } | null>(null);
   const [job, setJob] = useState<{ readonly done: number; readonly total: number; readonly controller: AbortController } | null>(null);
+  const exportJob = useRef<AbortController | null>(null);
   const [outcome, setOutcome] = useState<{ readonly kind: "done" | "cancelled" | "error"; readonly text: string } | null>(null);
   const playful = preferences.playful && !reducedMotion;
   const byId = useMemo(() => new Map(rows.map((row) => [row.entry.id, row])), [rows]);
@@ -110,20 +188,38 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const page = Math.min(palettePage, Math.max(0, Math.ceil(palette.length / ASSETS_PER_PAGE) - 1));
   const start = page * ASSETS_PER_PAGE;
   const pageRows = palette.slice(start, start + ASSETS_PER_PAGE);
-  const requested = [...new Set([...pg.placements.map((placement) => placement.asset), ...(view.opened ? pageRows.map((row) => row.entry.id) : [])])];
-  const everything = useSelectedAssets(catalog, view.opened || view.revealed || address.route.page === "overview", requested);
+  const requested = new Set(pg.placements.map((placement) => placement.asset));
+  const paletteRequested = pageRows.filter(({ entry }) => visiblePalette.has(entry.id) && !requested.has(entry.id)).map(({ entry }) => entry.id);
+  const placedLoading = useSelectedAssets(catalog, view.opened || view.revealed || address.route.page === "overview", [...requested]);
+  const paletteLoading = useSelectedAssets(catalog, view.opened, paletteRequested);
+  const everything = {
+    busy: placedLoading.busy || paletteLoading.busy,
+    cancelled: placedLoading.cancelled || paletteLoading.cancelled,
+    done: placedLoading.done + paletteLoading.done,
+    total: placedLoading.total + paletteLoading.total,
+    cancel: () => { placedLoading.cancel(); paletteLoading.cancel(); },
+    retry: () => { placedLoading.retry(); paletteLoading.retry(); },
+  };
   const { renditions, styles: registry } = useCatalog(catalog);
   const placedEntries = useMemo(() => [...new Set(pg.placements.map((placement) => placement.asset))].flatMap((id) => (byId.get(id) === undefined ? [] : [byId.get(id)!.entry])), [pg.placements, byId]);
-  const styleLoading = usePlacedStyleLoading(catalog, placedEntries, view.opened && tab === "model" && pg.style !== "realistic");
+  const styleViewpoint = tab === "model" ? "model" : viewpoint;
+  const styleLoading = usePlacedStyleLoading(catalog, placedEntries, view.opened && isStyled(pg.view) ? pg.style : undefined);
   const stylings = useMemo(() => new Map<string, Styling>(placedEntries.flatMap((entry) => {
     const rendition = renditions[renditionKey(entry.id, pg.style)];
     const styling = stylingOf(registry, pg.style, rendition);
-    return styling === undefined || rendition?.document === undefined || !volumeScalesOf(rendition.document).includes(pg.scale) ? [] : [[entry.id, styling] as const];
-  })), [placedEntries, renditions, registry, pg.style, pg.scale]);
-  const unstyled = pg.style === "realistic" ? 0 : pg.placements.filter((placement) => assets.get(placement.asset) !== undefined && !stylings.has(placement.asset)).length;
-  const styleOffered = (style: (typeof STYLES)[number]) => (placedEntries.length === 0 ? null : styleUnavailable({ style, view: pg.view, viewpoint: "model", scale: pg.scale, listed: [...new Set(placedEntries.flatMap((entry) => entry.styles))], ...(placedEntries.every((entry) => renditions[renditionKey(entry.id, style)]?.state === "failed") ? { rendition: { state: "failed" as const } } : {}) }));
-  const timelineS = useMemo(() => timelineLengthS(pg.placements.map((placement) => ({ ...placement, clipS: readyAssets.has(placement.asset) ? clipDurationS(readyAssets.get(placement.asset)!, placement.pick) : 0 })), pg.timelineS), [pg.placements, pg.timelineS, readyAssets]);
-  const clock = useMemo(() => new StaffageClock({ fps: 30, durationS: 1, loop: true, playing: false, reducedMotion }), []);
+    return styling && styleUnavailable({ style: pg.style, view: pg.view, viewpoint: styleViewpoint, scale: pg.scale, listed: entry.styles, ...(rendition && { rendition }) }) === null ? [[entry.id, styling] as const] : [];
+  })), [placedEntries, renditions, registry, pg.style, pg.scale, pg.view, styleViewpoint]);
+  const unstyled = pg.style === "realistic" || !isStyled(pg.view) ? 0 : pg.placements.filter((placement) => assets.get(placement.asset) !== undefined && !stylings.has(placement.asset)).length;
+  const styleOffered = (style: (typeof STYLES)[number]) => {
+    const request = { style, view: pg.view, viewpoint: styleViewpoint, scale: pg.scale };
+    const reasons = placedEntries.map((entry) => {
+      const rendition = renditions[renditionKey(entry.id, style)];
+      return styleUnavailable({ ...request, listed: entry.styles, ...(rendition && { rendition }) });
+    });
+    return reasons.includes(null) ? null : reasons[0] ?? styleUnavailable({ ...request, listed: STYLES });
+  };
+  const timelineS = useMemo(() => timelineLengthS(pg.placements.map((placement) => ({ ...placement, durationS: placement.autoTiming && (placement.path?.length ?? 0) > 0 ? effectiveRouteDuration(placement, 0) : placement.durationS, clipS: readyAssets.has(placement.asset) ? clipDurationS(readyAssets.get(placement.asset)!, placement.pick) : 0 })), pg.timelineS), [pg.placements, pg.timelineS, readyAssets]);
+  const clock = useMemo(() => new StaffageClock({ fps: 30, durationS: 1, loop: true, playing: false, reducedMotion, drawBudgetMs: 5 }), []);
   useEffect(() => clock.setDuration(timelineS), [clock, timelineS]);
   useEffect(() => {
     if (view.opened && !reducedMotion) clock.play();
@@ -133,10 +229,25 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const history = useHistory(current, useCallback((next: Playground) => store.dispatch({ type: "playground-replaced", playground: next }), [store]));
   const say = (text: string): void => setMessage(text);
   const k = mmPerMetre({ denominator: pg.scale });
-  const { acrossM, downM } = extentM(viewpoint, pg);
-  const tallestM = Math.max(MIN_HEIGHT_M, ...pg.placements.map((placement) => byId.get(placement.asset)?.asset?.dimensions.heightM ?? 0));
+  const { ground, tallestM, belowM } = useMemo(() => {
+    let tallestM = MIN_HEIGHT_M, belowM = 0, lengthM = pg.lengthM, depthM = pg.depthM;
+    for (const placement of pg.placements) {
+      const asset = readyAssets.get(placement.asset);
+      if (!asset?.building) {
+        tallestM = Math.max(tallestM, asset?.dimensions.heightM ?? 0);
+        continue;
+      }
+      const site = siteOf(asset);
+      tallestM = Math.max(tallestM, site.maxY);
+      belowM = Math.max(belowM, -site.minY);
+      lengthM = Math.max(lengthM, placement.xM + (placement.mirrored ? -site.minX : site.maxX));
+      depthM = Math.max(depthM, 2 * (Math.abs(placement.zM) + site.radius));
+    }
+    return { ground: { ...pg, lengthM, depthM }, tallestM, belowM };
+  }, [pg, readyAssets]);
+  const { acrossM, downM } = extentM(viewpoint, ground);
   const heightForFit = size.height - GROUND_GAP_PX + PAD_PX;
-  const zoomFit = Math.min(fitZoomOf(size.width, acrossM, k, CSS_PX_PER_MM), fitZoomOf(heightForFit, viewpoint === "plan" ? downM : tallestM, k, CSS_PX_PER_MM));
+  const zoomFit = Math.min(fitZoomOf(size.width, acrossM, k, CSS_PX_PER_MM), fitZoomOf(heightForFit, viewpoint === "plan" ? downM : tallestM + belowM, k, CSS_PX_PER_MM));
   const zoomValue = zoom === "fit" ? zoomFit : zoom;
   const currentZoom = useRef(zoomValue);
   currentZoom.current = zoomValue;
@@ -212,7 +323,7 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   }, [tab, view.opened]);
   const pxPerMm = CSS_PX_PER_MM * zoomValue;
   const metrePx = k * pxPerMm;
-  const sizes = { pxPerMm, metrePx, ...stageGeometry(viewpoint, pg, tallestM, metrePx) };
+  const sizes = { pxPerMm, metrePx, ...stageGeometry(viewpoint, ground, tallestM, metrePx, belowM) };
   const surface = effectiveBackground(pg.view, pg.background);
   const mismatch = (DARK_VIEWS.includes(pg.view) && pg.background === "light") || (!DARK_VIEWS.includes(pg.view) && pg.background === "dark");
   const linked = view.opened && address.route.page === "playground" ? playgroundFromParams(address.params) : null;
@@ -232,8 +343,9 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const config = (patch: Partial<Pick<Playground, "scale" | "view" | "viewpoint" | "camera" | "style" | "background" | "lengthM" | "depthM" | "timelineS">>): void => act({ type: "playground-configured", patch }, t("playground.said.configured"));
   const react = (id: string): void => setReaction((previous) => ({ id, token: (previous?.token ?? 0) + 1 }));
   const add = (row: Row): void => {
-    const placement: Placement = { id: newId(), asset: row.entry.id, xM: nextX(pg, byId), pick: null, offsetS: 0, mirrored: false, zM: 0, yawDeg: 0, ...TRACK_DEFAULTS };
-    const patch = fitGround(pg, placement.xM + (row.asset?.dimensions.widthM ?? row.entry.widthM) / 2 + 0.5, [row.asset?.dimensions.depthM ?? 0]);
+    const span = footprint(row);
+    const placement: Placement = { id: newId(), asset: row.entry.id, xM: nextX(pg, byId, span), pick: null, offsetS: 0, mirrored: false, zM: 0, yawDeg: 0, ...TRACK_DEFAULTS };
+    const patch = fitGround(pg, placement.xM + span.maxX + 0.5, [span.radius * 2]);
     if (patch !== null) config(patch);
     act({ type: "placement-added", placement }, t("playground.said.added", { title: row.entry.title[language] }));
     setSelected(placement.id);
@@ -284,7 +396,12 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   };
   const onDrop = (placement: Placement, position: { readonly xM?: number; readonly zM?: number }): void => {
     const title = titleOf(placement.asset);
-    change(placement.id, position, position.xM !== undefined && position.zM !== undefined ? t("playground.said.droppedPlan", { title, x: formatNumber(position.xM, 2, language), z: formatNumber(position.zM, 2, language) }) : position.xM !== undefined ? t("playground.said.dropped", { title, x: formatNumber(position.xM, 2, language) }) : t("playground.said.lateral", { title, z: formatNumber(position.zM ?? 0, 2, language) }));
+    const current = positionAt(placement, clock.state.frame / clock.state.fps, timelineS);
+    const points = [placement, ...(placement.path ?? [])];
+    const dx = position.xM === undefined ? 0 : Math.min(pg.lengthM - Math.max(...points.map((point) => point.xM)), Math.max(-Math.min(...points.map((point) => point.xM)), position.xM - current.xM));
+    const dz = position.zM === undefined ? 0 : Math.min(pg.depthM / 2 - Math.max(...points.map((point) => point.zM)), Math.max(-pg.depthM / 2 - Math.min(...points.map((point) => point.zM)), position.zM - current.zM));
+    const moved = placement.path?.length ? { xM: placement.xM + dx, zM: placement.zM + dz, path: placement.path.map((point) => ({ xM: point.xM + dx, zM: point.zM + dz })) } : position;
+    change(placement.id, moved, position.xM !== undefined && position.zM !== undefined ? t("playground.said.droppedPlan", { title, x: formatNumber(position.xM, 2, language), z: formatNumber(position.zM, 2, language) }) : position.xM !== undefined ? t("playground.said.dropped", { title, x: formatNumber(position.xM, 2, language) }) : t("playground.said.lateral", { title, z: formatNumber(position.zM ?? 0, 2, language) }));
     react(placement.id);
   };
   const copyLink = async (): Promise<void> => {
@@ -296,24 +413,69 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
       setLink({ href, copied: false });
     }
   };
-  const runExport = async (): Promise<void> => {
+  const unavailableFormat = (format: PlanarFormat, rasterising?: boolean): string | undefined => {
+    if ((format === "dxf" || format === "dwg") && pg.view === "thermal") return t("playground.export.cadThermal");
+    if ((format === "png" || isFrameExport(format)) && !(rasterising ?? canRasterise())) return t("playground.export.rasterUnavailable");
+    if (format === "webm" && recorderMimes("webm").length === 0) return t("playground.export.webmUnavailable");
+    if (format === "dwg" && dwg && !dwg.available) return dwg.reason[language];
+  };
+  const unplaceable = pg.placements.filter((placement) => assets.get(placement.asset) === undefined);
+  const canExport = tab !== "model" && pg.placements.length > 0 && unplaceable.length === 0 && job === null;
+  const formatOptions = PLANAR_FORMATS.map((value) => ({ value, label: value === "png-sequence" ? t("detail.format.png-sequence") : value === "webm" ? "WebM" : value.toUpperCase() }));
+  const quickFormats = () => {
+    const rasterising = canRasterise();
+    return formatOptions.map(({ value, label }) => ({ label, unavailable: unavailableFormat(value, rasterising), run: () => void runExport(value, true) }));
+  };
+  const runExport = async (format: PlanarFormat, quick = false): Promise<void> => {
+    if (exportJob.current !== null || !canExport) return;
     const controller = new AbortController();
+    exportJob.current = controller;
     setOutcome(null);
     setJob({ done: 0, total: pg.placements.length, controller });
     try {
-      const svg = await exportComposition({ placements: pg.placements, assets: readyAssets, scale: pg.scale, view: pg.view, viewpoint, background: surface, lengthM: pg.lengthM, depthM: pg.depthM, language, timeS: clock.state.frame / clock.state.fps, timelineS, title: t("playground.title") }, { signal: controller.signal, progress: (done, total) => setJob({ done, total, controller }) });
-      const filename = `staffage-playground_${viewpoint}_${pg.view}_1-${pg.scale}.svg`;
-      downloadText(filename, svg);
-      setOutcome({ kind: "done", text: t("playground.export.done", { filename, kb: Math.max(1, Math.round(svg.length / 1024)) }) });
+      const composition = { placements: pg.placements, assets: readyAssets, scale: pg.scale, view: pg.view, style: pg.style, stylings, viewpoint, background: surface, lengthM: ground.lengthM, depthM: ground.depthM, language, timeS: clock.state.frame / clock.state.fps, timelineS, title: t("playground.title") };
+      const control = { signal: controller.signal, progress: (done: number, total: number) => { if (exportJob.current === controller) setJob({ done, total, controller }); } };
+      const filename = `staffage-playground_${viewpoint}_${pg.view}_1-${pg.scale}.${format === "png-sequence" ? "zip" : format}`;
+      let size: number;
+      const pixelsPerMm = Math.min(1200, Math.max(36, quick ? DEFAULT_DPI : exportDpi)) / 25.4;
+      if (isFrameExport(format)) {
+        const { exportPlanarAnimation } = await import("./📤️export/🎞️animation/🟦️.ts");
+        const result = await exportPlanarAnimation(composition, format, { fps: quick ? DEFAULT_EXPORT_FPS : Math.max(1, Math.min(120, Math.round(exportFps))), pixelsPerMm, startS: quick ? 0 : fromPlayhead ? composition.timeS : exportStart, endS: quick ? timelineS : exportEnd ?? timelineS, control });
+        controller.signal.throwIfAborted();
+        size = result.blob.size;
+        downloadBlob(filename, result.blob);
+      } else if (format === "pdf") {
+        const blob = await exportCompositionPdf(composition, control);
+        controller.signal.throwIfAborted();
+        size = blob.size;
+        downloadBlob(filename, blob);
+      } else if (format === "dxf" || format === "dwg") {
+        const { exportPlanarCad } = await import("./📤️export/📐️cad/🟦️.ts");
+        const blob = await exportPlanarCad(composition, format, control);
+        controller.signal.throwIfAborted();
+        size = blob.size;
+        downloadBlob(filename, blob);
+      } else {
+        const svg = await exportComposition(composition, control);
+        size = new TextEncoder().encode(svg).length;
+        if (format === "png") {
+          const dimensions = compositionRasterSize(svg, pixelsPerMm);
+          const bytes = await browserRasteriser(svg, dimensions.widthPx, dimensions.heightPx, controller.signal);
+          controller.signal.throwIfAborted();
+          size = bytes.length;
+          downloadBlob(filename, new Blob([bytes as BlobPart], { type: "image/png" }));
+        } else downloadText(filename, svg);
+      }
+      setOutcome({ kind: "done", text: t("playground.export.done", { filename, kb: Math.max(1, Math.round(size / 1024)) }) });
     } catch (error) {
-      setOutcome(controller.signal.aborted ? { kind: "cancelled", text: t("playground.export.cancelled") } : { kind: "error", text: t("playground.export.failed", { reason: error instanceof Error ? error.message : String(error) }) });
+      setOutcome(controller.signal.aborted ? { kind: "cancelled", text: t("playground.export.cancelled") } : { kind: "error", text: t("playground.export.failed", { reason: error instanceof DwgUnavailableError ? error.reason[language] : error instanceof Error ? error.message : String(error) }) });
     } finally {
+      exportJob.current = null;
       setJob(null);
     }
   };
-  useEffect(() => () => job?.controller.abort(), []);
+  useEffect(() => () => exportJob.current?.abort(), []);
   const interactive = view.opened;
-  const unplaceable = pg.placements.filter((placement) => assets.get(placement.asset) === undefined);
   const catalogBusy = everything.busy || snapshot.manifestState === "loading" || Object.values(snapshot.categories).some((category) => category.state === "loading");
   const tabLink = (next: PlaygroundTab): string => formatAddress({ page: "playground", tab: next }, new URLSearchParams(next === "model" || zoom === "fit" ? "" : { pz: String(Number((zoom as number).toFixed(3))) }));
   return (
@@ -322,12 +484,47 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
       wide
       title={t("playground.title")}
       {...(interactive ? { resultsLabel: t("playground.title") } : {})}
+      actions={interactive ? (
+        <span className="flex flex-wrap">
+          <Button grouped icon="link" onClick={() => void copyLink()}>{t("playground.copyLink")}</Button>
+          <Button grouped icon="file-image" title={t(tab === "model" ? "playground.exportNote3d" : "playground.exportNote", { scale: pg.scale })} variant="primary" disabled={!canExport} onClick={() => void runExport("svg", true)}>{t("playground.exportSvg")}</Button>
+          {tab === "model" ? null : <QuickExportMenu label={t("playground.export.quickFormats")} disabled={!canExport} actions={quickFormats} />}
+        </span>
+      ) : undefined}
       tools={interactive ? (
         <Column>
+          {link === null ? null : link.copied ? <Cell role="status"><span className="text-xs">{t("playground.copied")}</span></Cell> : (
+            <>
+              <Notice kind="unsupported" compact title={t("playground.copyFailed.title")} />
+              <Bar><TextField readOnly label={t("playground.copyFailed.field")} value={link.href} onChange={() => undefined} inputRef={(element) => element?.select()} /></Bar>
+            </>
+          )}
+          {job === null ? null : <ProgressNotice label={t("playground.export.progress")} done={job.done} total={job.total} cancelLabel={t("action.cancel")} onCancel={() => job.controller.abort()} />}
+          {outcome === null ? null : <Notice kind={outcome.kind === "error" ? "error" : "info"} compact title={outcome.text} />}
+          {tab === "model" ? null : <details data-shared-border-cell="">
+            <summary className="cursor-pointer px-double py-single text-sm font-medium">{t("playground.export.options")}</summary>
+            <Bar wrap>
+              <SelectField label={t("playground.export.format")} value={exportFormat} onChange={setExportFormat} options={formatOptions} />
+              {["png", "webm", "mp4", "png-sequence"].includes(exportFormat) ? <NumberField label={t("playground.export.resolution")} unit="dpi" value={exportDpi} min={36} max={1200} step={1} onChange={(value) => value !== null && setExportDpi(value)} /> : null}
+              {["webm", "mp4", "png-sequence"].includes(exportFormat) ? <>
+                <NumberField label={language === "de" ? "Bildrate" : "Frame rate"} unit="fps" value={exportFps} min={1} max={120} step={1} onChange={(value) => value !== null && setExportFps(value)} />
+                <CheckField label={language === "de" ? "Ab Abspielposition" : "From playhead"} checked={fromPlayhead} onChange={setFromPlayhead} />
+                {!fromPlayhead ? <NumberField label={language === "de" ? "Beginn" : "Start"} unit="s" value={exportStart} min={0} max={timelineS} step={0.1} onChange={(value) => value !== null && setExportStart(value)} /> : null}
+                <NumberField label={language === "de" ? "Ende" : "End"} unit="s" value={exportEnd ?? timelineS} min={0} max={timelineS} step={0.1} onChange={setExportEnd} />
+              </> : null}
+              <Button grouped disabled={!canExport || unavailableFormat(exportFormat) !== undefined || (exportFormat === "dwg" && dwg === null)} onClick={() => void runExport(exportFormat)}>{t("playground.export.run")}</Button>
+            </Bar>
+            {exportFormat === "png" ? <Note>{t("playground.export.rasterLimit")}</Note> : null}
+            {(exportFormat === "webm" || exportFormat === "mp4") ? <Note>{language === "de" ? "Video wird mit der Bildrate aufgenommen; Transparenz und exakte Bildabstände hängen vom Browser ab. MP4 ohne Browser-Encoder kann große Dateien erzeugen." : "Video is recorded at the selected frame rate; transparency and exact frame timing depend on the browser. MP4 without a browser encoder can produce large files."}</Note> : null}
+            {["png", "webm", "mp4", "png-sequence"].includes(exportFormat) && !canRasterise() ? <Notice kind="unsupported" compact title={t("playground.export.noCanvas")} /> : null}
+            {exportFormat === "webm" && recorderMimes("webm").length === 0 ? <Notice kind="unsupported" compact title={language === "de" ? "Dieses Videoformat wird von diesem Browser nicht unterstützt." : "This browser cannot record this video format."} /> : null}
+            {exportFormat === "dwg" && dwg !== null && !dwg.available ? <Notice kind="unavailable" compact title={t("detail.export.unavailableTitle")}>{dwg.reason[language]}</Notice> : null}
+            {(exportFormat === "dwg" || exportFormat === "dxf") && pg.view === "thermal" ? <Notice kind="unavailable" compact title={t("playground.export.cadThermal")} /> : null}
+          </details>}
           <p role="status" aria-live="polite" className="sr-only">{message}</p>
           <Bar below="never" wrap as="nav" aria-label={t("playground.tabs")}>
             {PLAYGROUND_TABS.map((next) => (
-              <ButtonLink key={next} grouped href={tabLink(next)} icon={TAB_ICONS[next]} variant={tab === next ? "primary" : "default"} aria-current={tab === next ? "page" : undefined} data-tab={next}>{t(`playground.tab.${next}`)}</ButtonLink>
+              <ButtonLink key={next} grouped href={tabLink(next)} icon={TAB_ICONS[next]} variant={tab === next ? "primary" : "default"} aria-current={tab === next ? "page" : undefined} data-tab={next} {...(next === "model" && tab !== next && { preloadKey: "model:playground" })}>{t(`playground.tab.${next}`)}</ButtonLink>
             ))}
           </Bar>
           <details data-shared-border-cell="">
@@ -337,13 +534,11 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
               <DrawingScaleField inline scale={pg.scale} onChange={(scale) => config({ scale })} />
               {tab === "section" ? <ViewpointSelector inline value={pg.viewpoint} language={language} choices={SECTION_VIEWPOINTS} onChange={(choice) => isViewpoint(choice) && (SECTION_VIEWPOINTS as readonly string[]).includes(choice) && config({ viewpoint: choice as SectionViewpoint })} /> : null}
               <SelectField label={t("playground.view")} value={pg.view} onChange={(next: View) => config({ view: next })} options={VIEWS.map((v) => ({ value: v, label: t(`playground.view.${v}`) }))} />
-              {tab === "model" ? (
-                <Segmented inline label={t("style.label")} value={pg.style} onChange={(style) => config({ style })} options={STYLES.map((candidate) => {
-                  const why = styleOffered(candidate);
-                  const name = styleName(t, candidate);
-                  return { value: candidate, label: name, title: name, ...(why === null ? {} : { unavailable: styleReason(t, name, pg.scale, why) }) };
-                })} />
-              ) : null}
+              <Segmented inline label={t("style.label")} value={pg.style} onChange={(style) => config({ style })} options={STYLES.map((candidate) => {
+                const why = styleOffered(candidate);
+                const name = styleName(t, candidate);
+                return { value: candidate, label: name, title: name, ...(why === null ? {} : { unavailable: styleReason(t, name, pg.scale, why) }) };
+              })} />
               <Segmented className="max-w-full" label={t("playground.background")} value={pg.background} onChange={(background) => config({ background })} options={BACKGROUNDS.map((b) => ({ value: b, label: t(`playground.background.${b}`) }))} />
               <NumberField label={t("playground.length")} unit="m" value={pg.lengthM} min={4} max={MAX_GROUND_M} step={1} onChange={(lengthM) => lengthM !== null && lengthM >= 4 && lengthM <= MAX_GROUND_M && config({ lengthM })} className="lg:max-w-40" />
               <NumberField label={t("playground.depth")} unit="m" value={pg.depthM} min={2} max={MAX_GROUND_M} step={1} onChange={(depthM) => depthM !== null && depthM >= 2 && depthM <= MAX_GROUND_M && config({ depthM })} className="lg:max-w-40" />
@@ -378,21 +573,21 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
         </Notice>
       ) : null}
       {view.opened ? addressProblems(address.params, "playground", tab).map((problem) => <Notice key={problem.en} kind="info" compact title={problem[language]} />) : null}
-      {interactive && tab === "model" && styleLoading.busy ? <ProgressNotice label={t("style.loadingProgress")} done={styleLoading.done} total={styleLoading.total} cancelLabel={t("action.cancel")} onCancel={styleLoading.cancel} /> : null}
-      {interactive && tab === "model" && styleLoading.cancelled ? <Button onClick={styleLoading.retry} icon="rotate-cw">{t("action.retry")}</Button> : null}
-      {interactive && tab === "model" && unstyled > 0 && !styleLoading.busy ? <Notice kind="info" compact title={t("playground.styleFallback", { count: unstyled, name: styleName(t, pg.style), scale: pg.scale })} /> : null}
+      {interactive && styleLoading.busy ? <ProgressNotice label={t("style.loadingProgress")} done={styleLoading.done} total={styleLoading.total} cancelLabel={t("action.cancel")} onCancel={styleLoading.cancel} /> : null}
+      {interactive && styleLoading.cancelled ? <Button onClick={styleLoading.retry} icon="rotate-cw">{t("action.retry")}</Button> : null}
+      {interactive && unstyled > 0 && !styleLoading.busy && !styleLoading.cancelled ? <Notice kind="info" compact title={t("playground.styleFallback", { count: unstyled, name: styleName(t, pg.style), scale: pg.scale })} /> : null}
       {!mirrorAllowed && pg.placements.some((placement) => placement.mirrored) ? <Notice kind="info" compact title={t("playground.mirroredIgnored", { count: pg.placements.filter((placement) => placement.mirrored).length })} /> : null}
       {mismatch && interactive && tab !== "model" ? <Notice kind="info" compact title={t("playground.contrast.title")}>{t("playground.contrast.body")}</Notice> : null}
       <Bar below="never" className={interactive ? "staffage-playground-workspace" : "items-stretch"}>
         <Column className="min-w-0 flex-1">
           {tab === "model" && interactive ? (
             <div className="relative" data-surface={surface} data-stage="model">
-              <SpatialPlayground placements={pg.placements} assets={readyAssets} scale={pg.scale} view={pg.view} style={pg.style} stylings={stylings} camera={pg.camera} surface={SURFACE_COLOUR[surface]} language={language} clock={clock} timelineS={timelineS} air={thermal ? air : null} flowTheme={flowTheme} reducedMotion={reducedMotion} onSelect={setSelected} onCamera={(camera) => camera !== pg.camera && config({ camera })} />
+              <SpatialPlayground placements={pg.placements} assets={readyAssets} scale={pg.scale} view={pg.view} style={pg.style} stylings={stylings} camera={pg.camera} surface={SURFACE_COLOUR[surface]} language={language} clock={clock} timelineS={timelineS} air={thermal ? air : null} flowTheme={flowTheme} reducedMotion={reducedMotion} selected={selected} onSelect={setSelected} onDuplicate={duplicate} onRemove={remove} onCamera={(camera) => camera !== pg.camera && config({ camera })} />
             </div>
           ) : (
             <div ref={attachStage} data-shared-border-cell="" data-border-probe-art="" data-staffage-scroll-parent="" className={cn("relative min-h-40", SURFACE[surface])} data-surface={surface} data-stage={tab}>
               <ScrollPane role="region" aria-label={t(`playground.tab.${tab}`)} tabIndex={interactive ? undefined : -1} className="absolute inset-0 overflow-auto overscroll-contain touch-none">
-                <PlanarStage cancelDrag={cancelDrag} pg={pg} viewpoint={viewpoint} byId={byId} sizes={sizes} interactive={interactive} selected={selected} reaction={reaction} playful={playful} clock={interactive ? clock : ambient} timelineS={timelineS} air={interactive && thermal ? air : null} flowTheme={flowTheme} onSelect={setSelected} onKey={onKey} onDrop={onDrop} />
+                <PlanarStage cancelDrag={cancelDrag} pg={ground} viewpoint={viewpoint} byId={byId} stylings={stylings} sizes={sizes} interactive={interactive} selected={selected} reaction={reaction} playful={playful} clock={interactive ? clock : ambient} timelineS={timelineS} air={interactive && thermal ? air : null} flowTheme={flowTheme} onSelect={setSelected} onDuplicate={duplicate} onRemove={remove} onKey={onKey} onDrop={onDrop} onPath={(placement, path) => change(placement.id, { path }, language === "de" ? "Wegpunkt geändert" : "Waypoint changed")} />
               </ScrollPane>
               {pg.placements.length === 0 ? (
                 <div className="pointer-events-none absolute inset-x-0 top-0 p-double"><div data-empty-plan=""><Notice kind="empty" plain title={t("playground.empty.title")}>{t(tab === "plan" ? "playground.empty.bodyPlan" : "playground.empty.body")}</Notice></div></div>
@@ -407,15 +602,7 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
             <ScrollPane key={category + ":" + search + ":" + page} role="region" aria-label={t("playground.palette")} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {palette.length === 0 ? <Notice kind="empty" compact title={t(everything.busy || snapshot.manifestState === "loading" ? "state.loading.title" : "playground.paletteEmpty")} /> : (
                 <Column as="ul" className="m-0 list-none p-0">
-                  {pageRows.map(row => (
-                    <li key={row.entry.id} data-shared-border-cell="">
-                      <button type="button" onClick={() => add(row)} aria-label={t("playground.add", { title: row.entry.title[language] })} className="flex min-h-11 w-full items-center gap-double border-0 bg-transparent px-single text-left text-xs hover:bg-hover-interactive-fill">
-                        <span aria-hidden="true" className="h-10 w-12 shrink-0 overflow-hidden"><RowPreview row={row} viewpoint={viewpoint} compact /></span>
-                        <span className="min-w-0 flex-1 break-words font-medium">{row.entry.title[language]}</span>
-                        <span className="shrink-0 font-mono text-muted-foreground">{formatNumber(row.entry.heightM, 2, language)} m</span>
-                      </button>
-                    </li>
-                  ))}
+                  {pageRows.map((row) => <PaletteRow key={row.entry.id} row={row} viewpoint={viewpoint} add={add} visibility={paletteVisibility} />)}
                 </Column>
               )}
             </ScrollPane>
@@ -433,7 +620,7 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
       {interactive && everything.cancelled ? (
         <Notice kind="info" compact title={t("state.cancelled.title")} actions={<Button onClick={everything.retry} icon="rotate-cw">{t("action.retry")}</Button>} />
       ) : null}
-      {interactive && !everything.busy && !everything.cancelled && requested.some((id) => byId.get(id)?.status === "failed") ? <Notice kind="error" compact title={t("state.failed.short")} actions={<Button onClick={everything.retry} icon="rotate-cw">{t("action.retry")}</Button>} /> : null}
+      {interactive && !everything.busy && !everything.cancelled && [...requested, ...paletteRequested].some((id) => byId.get(id)?.status === "failed") ? <Notice kind="error" compact title={t("state.failed.short")} actions={<Button onClick={everything.retry} icon="rotate-cw">{t("action.retry")}</Button>} /> : null}
       {unplaceable.length > 0 ? <Notice kind={catalogBusy ? "loading" : "unavailable"} compact title={t("playground.unavailable.title", { count: unplaceable.length })}>{t("playground.unavailable.body")}</Notice> : null}
       {interactive ? (
         <>
@@ -461,22 +648,7 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
             <Button grouped icon="trash-2" disabled={pg.placements.length === 0} onClick={() => act({ type: "playground-cleared" }, t("playground.said.cleared"))}>{t("playground.clear")}</Button>
           </Bar>
           <TimelinePanel placements={pg.placements} assets={assets} titleOf={titleOf} timelineS={timelineS} chosenS={pg.timelineS} clock={clock} selected={selected} onSelect={setSelected} onChange={change} onTimeline={(next) => config({ timelineS: next })} />
-          {selectedPlacement !== null ? <AssetPanel placement={selectedPlacement} asset={assets.get(selectedPlacement.asset)} title={titleOf(selectedPlacement.asset)} clock={clock} timelineS={timelineS} mirrorAllowed={mirrorAllowed} change={(patch, text) => change(selectedPlacement.id, patch, text)} duplicate={() => duplicate(selectedPlacement.id)} remove={() => remove(selectedPlacement.id)} /> : null}
-          <Column as="section" aria-label={t("playground.share")}>
-            <Bar below="tablet">
-              <Button grouped className="flex-1" icon="link" onClick={() => void copyLink()}>{t("playground.copyLink")}</Button>
-              <Button grouped className="flex-1" icon="file-image" variant="primary" disabled={tab === "model" || pg.placements.length === 0 || job !== null} onClick={() => void runExport()}>{t("playground.exportSvg")}</Button>
-              <Cell className="py-single"><Tag>{t(tab === "model" ? "playground.exportNote3d" : "playground.exportNote", { scale: pg.scale })}</Tag></Cell>
-            </Bar>
-            {link === null ? null : link.copied ? <Cell role="status"><span className="text-xs">{t("playground.copied")}</span></Cell> : (
-              <>
-                <Notice kind="unsupported" compact title={t("playground.copyFailed.title")} />
-                <Bar><TextField readOnly label={t("playground.copyFailed.field")} value={link.href} onChange={() => undefined} inputRef={(element) => element?.select()} /></Bar>
-              </>
-            )}
-            {job === null ? null : <ProgressNotice label={t("playground.export.progress")} done={job.done} total={job.total} cancelLabel={t("action.cancel")} onCancel={() => job.controller.abort()} />}
-            {outcome === null ? null : <Notice kind={outcome.kind === "error" ? "error" : "info"} compact title={outcome.text} />}
-          </Column>
+          {selectedPlacement !== null ? <AssetPanel placement={selectedPlacement} asset={assets.get(selectedPlacement.asset)} title={titleOf(selectedPlacement.asset)} clock={clock} timelineS={timelineS} lengthM={pg.lengthM} depthM={pg.depthM} mirrorAllowed={mirrorAllowed} change={(patch, text) => change(selectedPlacement.id, patch, text)} duplicate={() => duplicate(selectedPlacement.id)} remove={() => remove(selectedPlacement.id)} /> : null}
         </>
       ) : null}
     </PageFrame>

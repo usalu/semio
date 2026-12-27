@@ -13,12 +13,15 @@ import * as library from "@teaching/staffage";
 import { SVG_NAMESPACE, developFlow, modelScene, shownFlow, transportOf, withPngText, writeDxf, writePdf, writeSvg, writeZip } from "@teaching/staffage";
 import type { ExportFormat as SchemaExportFormat } from "@teaching/staffage";
 import type { Asset, DrawingScene, EvaluationQuery, JobControl, ModelScene, Slug, StyleId, Text, View } from "@teaching/staffage";
+import type { ModelExportRange } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { VIEWPOINT_PHRASES } from "../🔭️viewpoints/🟦️.ts";
 import { ensureViewpoint } from "../🧮️pipeline/🦥️lazy/🟦️.ts";
 import { allViews, depictionOptions, evaluateState, frameOf, queryAt, sceneOf, sceneWithAir, structureOf, thermalOf } from "../🧮️pipeline/🟦️.ts";
 import type { DepictionRequest, SceneFrame } from "../🧮️pipeline/🟦️.ts";
 import { browserRasteriser, browserRecorder, canRasterise, recorderMimes } from "./🖼️raster/🟦️.ts";
 import type { Rasteriser, Recorder } from "./🖼️raster/🟦️.ts";
+import type { SpatialExport, SpatialExportOptions } from "../🧊️spatial/📤️exports/🟦️.ts";
+import type { ModelGeometryQuality } from "../../../../🔨️modules/📤️export/🗿️model/🎚️quality/🟦️.ts";
 
 /** 🗂️ The formats the archive exports: the schema's `ExportFormat` without `component`, which is the embed snippet and no file. */
 export type ExportFormat = Exclude<SchemaExportFormat, "component">;
@@ -40,6 +43,8 @@ export type ExportOptions = DepictionRequest & {
   readonly pixelsPerMm?: number;
   readonly pose?: Slug;
   readonly clip?: Slug;
+  readonly animation?: ModelExportRange;
+  readonly geometryQuality?: ModelGeometryQuality;
 };
 
 /** 🧰️ Replaceable host capabilities (tests, workers, native shells). */
@@ -124,7 +129,7 @@ function timeTag(seconds: number): string {
 export const spatialFilename = (asset: Asset, format: SpatialExportFormat, what: { readonly pose?: Slug; readonly clip?: Slug }, scale: number, view: View, style: StyleId): string => {
   switch (format) {
     case "glb":
-      return library.glbName(asset.id, what.pose!, style);
+      return what.clip === undefined ? library.glbName(asset.id, what.pose!, style) : library.glbClipName(asset.id, what.clip, style);
     case "fbx":
       return library.fbxName(asset.id, what.clip!, scale, view, style);
     case "model":
@@ -223,11 +228,12 @@ async function* renderFrames(scenes: readonly DrawingScene[], frame: SceneFrame,
   }
 }
 
-function clipDuration(asset: Asset, query: EvaluationQuery, options: ExportOptions): number | null {
+/** ⏳️ Returns the export timeline duration, or null when the depiction has no timeline. */
+export function frameExportDuration(asset: Asset, query: EvaluationQuery, options: ExportOptions): number | null {
   if (options.durationS !== undefined) return options.durationS;
   if (query.kind === "clip") return asset.clips.find((clip) => clip.id === query.clip)?.durationS ?? null;
   if (query.kind === "transition") return query.durationS;
-  return null;
+  return (depictionOptions(options).flow?.length ?? 0) > 0 ? POSE_PLAY_S : null;
 }
 
 /** 🧠️ Exports one figure (or its clip) in `format`; shares the memoised evaluator with every on-screen figure. */
@@ -281,7 +287,7 @@ export async function exportFigure(asset: Asset, query: EvaluationQuery, options
 
     const rasterise = host?.rasterise ?? (canRasterise() ? browserRasteriser : null);
     if (rasterise === null) return { status: "unavailable", format, reason: NO_CANVAS };
-    const durationS = clipDuration(asset, query, options) ?? (query.kind === "pose" && airy ? POSE_PLAY_S : null);
+    const durationS = frameExportDuration(asset, query, options);
     if (query.kind === "pose" && durationS === null) return { status: "unavailable", format, reason: NO_CLIP };
     const fps = options.fps ?? DEFAULT_FPS;
     const count = Math.max(1, Math.round((durationS ?? 0) * fps));
@@ -319,6 +325,7 @@ export async function exportFigure(asset: Asset, query: EvaluationQuery, options
     return done(format, exportFilename(asset, query, options, format), recorded.bytes, { frames: count, fps, widthPx: even.widthPx, heightPx: even.heightPx, codec: recorded.mime, alpha: false, metadataEmbedded: false, notes });
   } catch (error) {
     if (isAbort(error)) return { status: "cancelled", format };
+    if (error instanceof Error && error.name === "RangeError" && options.animation !== undefined) return { status: "unavailable", format, reason: { en: "The clip interval, sample rate or track sample count is outside the export limits.", de: "Das Clipintervall, die Abtastrate oder die Anzahl der Spurwerte liegt ausserhalb der Exportgrenzen." } };
     if ((error instanceof Error && error.name === "ModelRequestError" && "reason" in error)) return { status: "unavailable", format, reason: (error as Error & { reason: Text }).reason };
     throw error;
   }
@@ -326,13 +333,37 @@ export async function exportFigure(asset: Asset, query: EvaluationQuery, options
 
 /** 📁️ One 3D download: the pose of a GLB, the clip of an FBX, the pose or clip of a model JSON (each named by the options, else by the current query, else the asset's default), or the bundle of every model; made by the lazily loaded pipeline. */
 async function exportSpatialFigure(asset: Asset, query: EvaluationQuery, options: ExportOptions, format: SpatialExportFormat, control: JobControl | undefined): Promise<ExportResult> {
-  const { exportSpatial } = await import("../🧊️spatial/📤️exports/🟦️.ts");
   const pose = options.pose ?? (query.kind === "pose" ? query.pose : asset.presentation.defaultPose);
   const clip = options.clip ?? (query.kind === "clip" ? query.clip : asset.presentation.defaultClip);
+  const defaultClip = asset.clips.find((candidate) => candidate.id === clip) ?? asset.clips[0];
+  const animation = options.animation ?? (format === "glb" && !asset.poses.some((candidate) => candidate.key !== true) && defaultClip !== undefined ? { startS: 0, endS: defaultClip.durationS, fps: defaultClip.fps } : undefined);
   const request = { style: options.style, ...(options.styling === undefined ? {} : { styling: options.styling }), scale: options.scale.denominator, view: options.view, ...(options.environment === undefined ? {} : { environment: options.environment }), ...(options.thermalQuantity === undefined ? {} : { thermalQuantity: options.thermalQuantity }), ...(options.forceQuantity === undefined ? {} : { forceQuantity: options.forceQuantity }), ...(options.range === undefined ? {} : { range: options.range }), ...(options.theme === undefined ? {} : { theme: options.theme }) };
-  const which = format === "glb" ? { pose } : format === "fbx" ? { clip } : format === "model" ? (options.clip !== undefined || (options.pose === undefined && query.kind === "clip") ? { clip } : { pose }) : {};
-  const made = await exportSpatial(asset, format, { ...request, ...which, ...(query.kind === "clip" && query.space !== undefined ? { clipSpace: query.space } : {}) }, { ...(control?.signal === undefined ? {} : { signal: control.signal }), progress: (d, t, l) => control?.progress?.(Math.round((d / Math.max(t, 1)) * 100), 100, l) });
+  const which = format === "glb" ? (animation === undefined ? { pose } : { clip: options.clip ?? defaultClip?.id ?? clip }) : format === "fbx" ? { clip } : format === "model" ? (options.clip !== undefined || (options.pose === undefined && query.kind === "clip") ? { clip } : { pose }) : {};
+  const spatialOptions: SpatialExportOptions = { ...request, ...which, ...(animation === undefined ? {} : { animation }), ...(options.geometryQuality === undefined ? {} : { geometryQuality: options.geometryQuality }), ...(query.kind === "clip" && query.space !== undefined ? { clipSpace: query.space } : {}) };
+  const job: JobControl = { ...(control?.signal === undefined ? {} : { signal: control.signal }), progress: (d, t, l) => control?.progress?.(Math.round((d / Math.max(t, 1)) * 100), 100, l) };
+  const made = typeof Worker === "undefined" ? await (await import("../🧊️spatial/📤️exports/🟦️.ts")).exportSpatial(asset, format, spatialOptions, job) : await spatialInWorker(asset, format, spatialOptions, job);
   return { status: "done", format, filename: made.filename, mime: made.mime, bytes: made.bytes, blob: new Blob([made.bytes as BlobPart], { type: made.mime }), details: { metadataEmbedded: format !== "fbx", notes: made.notes } };
+}
+
+/** 🧵️ Keeps spatial modelling and encoding off the UI thread; aborting terminates the worker. */
+export function spatialInWorker(asset: Asset, format: SpatialExportFormat, options: SpatialExportOptions, control: JobControl = {}): Promise<SpatialExport> {
+  return new Promise((resolve, reject) => {
+    if (control.signal?.aborted) { reject(control.signal.reason ?? new DOMException("Aborted", "AbortError")); return; }
+    let worker: Worker;
+    try { worker = new Worker(new URL("../🧊️spatial/📤️exports/🧵️worker/🟦️.ts", import.meta.url), { type: "module" }); } catch (error) { reject(error); return; }
+    const finish = (): void => { control.signal?.removeEventListener("abort", abort); worker.terminate(); };
+    const abort = (): void => { finish(); reject(control.signal?.reason ?? new DOMException("Aborted", "AbortError")); };
+    control.signal?.addEventListener("abort", abort, { once: true });
+    worker.onmessage = (event: MessageEvent<{ type: "progress"; done: number; total: number; label: Text } | { type: "done"; result: SpatialExport } | { type: "error"; name: string; message: string; reason?: Text }>): void => {
+      const message = event.data;
+      if (message.type === "progress") { control.progress?.(message.done, message.total, message.label); return; }
+      finish();
+      if (message.type === "error") reject(Object.assign(new Error(message.message), { name: message.name, ...(message.reason === undefined ? {} : { reason: message.reason }) }));
+      else resolve(message.result);
+    };
+    worker.onerror = (event) => { finish(); reject(new Error(event.message)); };
+    try { worker.postMessage({ asset, format, options }); } catch (error) { finish(); reject(error); }
+  });
 }
 
 /** 💾️ Hands a finished export to the browser as a download. */

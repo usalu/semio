@@ -2,16 +2,13 @@
 import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
 import { ACTOR_BYTE_PAGE_BYTES } from "@semio-tech/framework/actor/page";
 import { SHARD_COMMAND_MAXIMUM_PAGES } from "@semio-tech/framework/actor/shard-client/wire";
-import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import { SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS } from "../../../🏛️ShellHost/🎚️shell-model/🟦️.tsx";
 import { localizedLabelTextV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 
 const COMMAND_HEADER_BYTES = 32;
 /** 📐️ The largest archive a document is saved with: a larger one could not be opened again, because opening hands it to the program in one command. */
 export const SAVED_DOCUMENT_MAXIMUM_BYTES_V1 = Math.min(DOCUMENT_ARCHIVE_MAXIMUM_BYTES, SHARD_COMMAND_MAXIMUM_PAGES * ACTOR_BYTE_PAGE_BYTES - COMMAND_HEADER_BYTES);
-
-/** 🧩️ The largest member document a program loads again (the store's member envelope bound). */
-export const SAVED_MEMBER_MAXIMUM_BYTES_V1 = 1_048_576;
 
 /** 🚫️ Why an archive would not open again: the whole `document` or one `member` of it is above its limit. */
 export type ArchiveExcessV1 = Readonly<{ part: "document" | "member"; bytes: number; maximumBytes: number }>;
@@ -20,7 +17,7 @@ function measureArchiveV1(archive: DocumentArchivePack, maximumBytes: number): R
   const content = archive.members.reduce((sum, member) => sum + member.envelope_pack.length, archive.parent_pack.length + archive.parent_spr.length);
   if (content > maximumBytes) return { excess: { part: "document", bytes: content, maximumBytes }, bytes: null };
   const member = archive.members.reduce((largest, entry) => Math.max(largest, entry.envelope_pack.length), 0);
-  if (member > SAVED_MEMBER_MAXIMUM_BYTES_V1) return { excess: { part: "member", bytes: member, maximumBytes: SAVED_MEMBER_MAXIMUM_BYTES_V1 }, bytes: null };
+  if (member > DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES) return { excess: { part: "member", bytes: member, maximumBytes: DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES }, bytes: null };
   const bytes = encodeDocumentArchiveBytes(archive);
   return bytes.length > maximumBytes ? { excess: { part: "document", bytes: bytes.length, maximumBytes }, bytes: null } : { excess: null, bytes };
 }

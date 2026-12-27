@@ -3,36 +3,63 @@
     "snapshot": true,
     "child": false,
     "request": true,
+    "invoked": false,
     "role": "parent"
   },
   {
     "snapshot": false,
     "child": false,
     "request": true,
+    "invoked": false,
     "role": "ordinary"
   },
   {
     "snapshot": false,
     "child": true,
     "request": true,
+    "invoked": false,
     "role": "bound"
   },
   {
     "snapshot": true,
     "child": true,
     "request": true,
+    "invoked": false,
     "role": "bound"
   },
   {
     "snapshot": true,
     "child": false,
     "request": false,
+    "invoked": false,
     "role": "ordinary"
   },
   {
     "snapshot": false,
     "child": true,
     "request": false,
+    "invoked": false,
     "role": "ordinary"
+  },
+  {
+    "snapshot": true,
+    "child": false,
+    "request": true,
+    "invoked": true,
+    "role": "ordinary"
+  },
+  {
+    "snapshot": false,
+    "child": false,
+    "request": true,
+    "invoked": true,
+    "role": "ordinary"
+  },
+  {
+    "snapshot": true,
+    "child": true,
+    "request": true,
+    "invoked": true,
+    "role": "bound"
   }
 ]

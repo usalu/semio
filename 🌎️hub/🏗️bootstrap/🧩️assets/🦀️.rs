@@ -57,7 +57,8 @@ pub async fn get_extension_asset(Path((extension_id, rest)): Path<(String, Strin
 /// 📇️ `GET /trusted-catalog/plugin-modules`: every plugin module of the current catalog generation. As
 /// public as the catalog it indexes: a module is the trusted code a shell loads, never document data.
 pub async fn get_trusted_plugin_module_index(State(state): State<HubState>) -> Response {
-    let Some(catalog) = state.verified_catalog.as_ref() else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
+    let state = state.capture_current_catalog();
+    let Some(catalog) = state.catalog_generation().verified_catalog.as_ref() else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
     match serde_json::to_vec(&catalog.plugin_module_index()) {
         Ok(bytes) => (StatusCode::OK, [(axum::http::header::CONTENT_TYPE, "application/json"), (axum::http::header::CACHE_CONTROL, "no-store")], bytes).into_response(),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
@@ -66,7 +67,8 @@ pub async fn get_trusted_plugin_module_index(State(state): State<HubState>) -> R
 
 /// 🧩️ `GET /trusted-catalog/plugin-modules/{bundleSha256}`: one plugin module manifest by its content address.
 pub async fn get_trusted_plugin_module_manifest(Path(bundle_sha256): Path<String>, State(state): State<HubState>) -> Response {
-    let Some(module) = state.verified_catalog.as_ref().and_then(|catalog| catalog.plugin_module(&bundle_sha256)) else { return StatusCode::NOT_FOUND.into_response() };
+    let state = state.capture_current_catalog();
+    let Some(module) = state.catalog_generation().verified_catalog.as_ref().and_then(|catalog| catalog.plugin_module(&bundle_sha256)) else { return StatusCode::NOT_FOUND.into_response() };
     (StatusCode::OK, [(axum::http::header::CONTENT_TYPE, "application/json"), (axum::http::header::CACHE_CONTROL, TRUSTED_PLUGIN_MODULE_CACHE_CONTROL)], module.manifest_bytes().to_vec()).into_response()
 }
 
@@ -75,7 +77,8 @@ pub async fn get_trusted_plugin_module_manifest(Path(bundle_sha256): Path<String
 /// bytes flow from the first chunk, the declared `Content-Length` is completed only by bytes that verified, and a file
 /// changed on disk after verification ends in a broken body, never in its last bytes. A client that goes away stops the read.
 pub async fn get_trusted_plugin_module_file(Path((bundle_sha256, path)): Path<(String, String)>, State(state): State<HubState>) -> Response {
-    let Some(asset) = state.verified_catalog.as_ref().and_then(|catalog| catalog.plugin_module(&bundle_sha256)).and_then(|module| module.file(&path)) else { return StatusCode::NOT_FOUND.into_response() };
+    let state = state.capture_current_catalog();
+    let Some(asset) = state.catalog_generation().verified_catalog.as_ref().and_then(|catalog| catalog.plugin_module(&bundle_sha256)).and_then(|module| module.file(&path)) else { return StatusCode::NOT_FOUND.into_response() };
     let Ok(stream) = asset.stream() else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
     let length = stream.byte_length();
     let body = axum::body::Body::from_stream(futures::stream::unfold(stream, |mut stream| async move {

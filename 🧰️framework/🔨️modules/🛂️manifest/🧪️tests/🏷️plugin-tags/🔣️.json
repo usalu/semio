@@ -1,0 +1,139 @@
+{
+  "manifests": [
+    {
+      "pluginId": "s.zeta",
+      "tags": [
+        "transport",
+        "geometry"
+      ]
+    },
+    {
+      "pluginId": "s.shooting",
+      "tags": [
+        "geometry"
+      ]
+    },
+    {
+      "pluginId": "s.shooting",
+      "tags": [
+        "geometry"
+      ]
+    },
+    {
+      "pluginId": "s.unclassified"
+    },
+    {
+      "pluginId": "s.𐀀",
+      "tags": [
+        "geometry"
+      ]
+    },
+    {
+      "pluginId": "s.",
+      "tags": [
+        "geometry"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "tag": "geometry",
+      "ids": [
+        "s.shooting",
+        "s.zeta",
+        "s.",
+        "s.𐀀"
+      ]
+    },
+    {
+      "tag": "transport",
+      "ids": [
+        "s.zeta"
+      ]
+    },
+    {
+      "tag": "Geometry",
+      "ids": []
+    },
+    {
+      "tag": "geo",
+      "ids": []
+    }
+  ],
+  "admission": [
+    {
+      "value": [],
+      "accepted": true
+    },
+    {
+      "value": [
+        "map",
+        "gis-3d"
+      ],
+      "accepted": true
+    },
+    {
+      "value": [
+        "map",
+        "map"
+      ],
+      "accepted": false
+    },
+    {
+      "value": [
+        "MAP"
+      ],
+      "accepted": false
+    },
+    {
+      "value": [
+        "gis--3d"
+      ],
+      "accepted": false
+    },
+    {
+      "value": [
+        "-map"
+      ],
+      "accepted": false
+    },
+    {
+      "value": [
+        "map-"
+      ],
+      "accepted": false
+    },
+    {
+      "value": [
+        "über"
+      ],
+      "accepted": false
+    },
+    {
+      "value": [
+        "gis\n"
+      ],
+      "accepted": false
+    },
+    {
+      "value": [
+        ""
+      ],
+      "accepted": false
+    },
+    {
+      "value": [
+        1
+      ],
+      "accepted": false
+    },
+    {
+      "value": "map",
+      "accepted": false
+    },
+    {
+      "value": null,
+      "accepted": false
+    }
+  ]
+}

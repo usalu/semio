@@ -1401,6 +1401,133 @@
           "retryAfterSeconds": 2
         }
       ]
+    },
+    {
+      "name": "writes that never end hold at most their share: a read still runs at once and writes are refused when their part of the queue is full",
+      "ceiling": 4,
+      "policy": {
+        "waitMilliseconds": 2000,
+        "queuePercentOfCeiling": 100,
+        "peerContentionPercentOfCeiling": 100
+      },
+      "random": [
+        0
+      ],
+      "events": [
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "w1",
+          "peer": "p1",
+          "write": true
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "w2",
+          "peer": "p1",
+          "write": true
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "w3",
+          "peer": "p1",
+          "write": true
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "w4",
+          "peer": "p2",
+          "write": true
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "w5",
+          "peer": "p2",
+          "write": true
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "w6",
+          "peer": "p2",
+          "write": true
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "w7",
+          "peer": "p2",
+          "write": true
+        },
+        {
+          "at": 1,
+          "op": "enter",
+          "id": "r1",
+          "peer": "p3"
+        },
+        {
+          "at": 3000,
+          "op": "advance"
+        }
+      ],
+      "expected": [
+        {
+          "id": "w1",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "w2",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "w3",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "w7",
+          "at": 0,
+          "admitted": false,
+          "reason": "queue",
+          "retryAfterSeconds": 1
+        },
+        {
+          "id": "r1",
+          "at": 1,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "w4",
+          "at": 2000,
+          "admitted": false,
+          "reason": "ceiling",
+          "retryAfterSeconds": 1
+        },
+        {
+          "id": "w5",
+          "at": 2000,
+          "admitted": false,
+          "reason": "ceiling",
+          "retryAfterSeconds": 1
+        },
+        {
+          "id": "w6",
+          "at": 2000,
+          "admitted": false,
+          "reason": "ceiling",
+          "retryAfterSeconds": 1
+        }
+      ]
     }
   ]
 }

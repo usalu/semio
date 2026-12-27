@@ -1,11 +1,12 @@
 /** 🚀️ The first page code of a static site: checks what the browser offers, fetches the split program with visible progress and a retry, then starts the application. */
-import { STATIC_SITE_PARTS_CACHE, readStaticSitePartV1, staticSitePartCacheV1, type StaticSiteManifest } from "../🛰️routes/🟦️.ts";
+import { STATIC_SITE_PARTS_CACHE, openStaticSitePartCacheV1, readStaticSitePartV1, staticSitePartCacheV1, type StaticSiteManifest } from "../🛰️routes/🟦️.ts";
 import texts from "./🔣️.json" with { type: "json" };
 import { showBootFailureV1 } from "./🚨️failure/🟦️.ts";
 
 type Key = keyof typeof texts.en;
 type Language = keyof typeof texts;
 type Panel = Readonly<{ root: HTMLElement; bar: HTMLProgressElement; say(value: string): void }>;
+const STORAGE_PROBE_MS = 10_000;
 
 /** 🗣️ The first supported language of the browser; none is preferred, so an unsupported one reads every language. */
 export function staticBootText(languages: readonly string[], key: Key): string {
@@ -45,13 +46,22 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
   }
 
   /** 🔬️ The first missing requirement of this browser: stack switching, the gzip decoder and writable storage. */
-  async function missing(): Promise<"unsupported" | "storage" | undefined> {
+  async function missing(): Promise<"unsupported" | "storage" | "storageBusy" | undefined> {
     const wasm = WebAssembly as unknown as { Suspending?: unknown; promising?: unknown };
     if (typeof wasm.Suspending !== "function" || typeof wasm.promising !== "function" || typeof DecompressionStream === "undefined") return "unsupported";
     try {
-      await new Promise<void>((resolve, reject) => { const request = indexedDB.open("semio-probe"); request.onsuccess = () => { request.result.close(); resolve(); }; request.onerror = () => reject(request.error); });
+      return await new Promise<"storage" | "storageBusy" | undefined>(resolve => {
+        const request = indexedDB.open("semio-probe");
+        const finish = (problem?: "storage" | "storageBusy"): void => {
+          clearTimeout(timer);
+          resolve(problem);
+        };
+        const timer = setTimeout(() => finish("storageBusy"), STORAGE_PROBE_MS);
+        request.onblocked = () => finish("storageBusy");
+        request.onerror = () => finish("storage");
+        request.onsuccess = () => { request.result.close(); finish(); };
+      });
     } catch { return "storage"; }
-    return undefined;
   }
 
   /** 📥️ Fetches every part that is not yet cached and reports the bytes as they arrive. */
@@ -61,7 +71,7 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
     const first = parts[0];
     if (!first) return;
     const cacheName = staticSitePartCacheV1(first.path).name;
-    const cache = await globalThis.caches?.open(cacheName).catch(() => undefined);
+    const cache = await openStaticSitePartCacheV1(globalThis, cacheName);
     if (cacheName === STATIC_SITE_PARTS_CACHE) {
       const wanted = new Set(parts.map(row => row.path));
       for (const request of (await cache?.keys().catch(() => [])) ?? []) {
@@ -97,21 +107,23 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
   }
 
   /** 👥️ Says when another tab holds the same site, without covering the application. */
-  async function announceSecondTab(): Promise<void> {
+  async function announceSecondTab(document: Document): Promise<void> {
     const locks = navigator.locks;
     if (!locks) return;
     const name = "semio-static-site";
-    const state = await locks.query().catch(() => undefined);
-    const others = state?.held?.some(lock => lock.name === name);
-    void locks.request(name, { mode: "shared" }, () => new Promise<never>(() => undefined)).catch(() => undefined);
-    if (!others) return;
-    const notice = document.createElement("div");
-    notice.id = "semio-second-tab";
-    notice.setAttribute("role", "alert");
-    notice.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483646;display:flex;gap:12px;align-items:center;justify-content:center;font:14px system-ui,sans-serif;background:Canvas;color:CanvasText;color-scheme:light dark;border:1px solid CanvasText;padding:8px 12px";
-    notice.textContent = text("second");
-    button(notice, text("dismiss"), () => notice.remove());
-    document.body.append(notice);
+    await locks.request(name, { mode: "shared" }, async () => {
+      const state = await locks.query().catch(() => undefined);
+      if ((state?.held?.filter(lock => lock.name === name).length ?? 0) > 1) {
+        const notice = document.createElement("div");
+        notice.id = "semio-second-tab";
+        notice.setAttribute("role", "alert");
+        notice.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483646;display:flex;gap:12px;align-items:center;justify-content:center;font:14px system-ui,sans-serif;background:Canvas;color:CanvasText;color-scheme:light dark;border:1px solid CanvasText;padding:8px 12px";
+        notice.textContent = text("second");
+        button(notice, text("dismiss"), () => notice.remove());
+        document.body.append(notice);
+      }
+      await new Promise<never>(() => undefined);
+    });
   }
 
   async function load(view: Panel): Promise<void> {
@@ -144,7 +156,7 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
         clearInterval(tick);
       }
       view.root.remove();
-      await announceSecondTab();
+      void announceSecondTab(view.root.ownerDocument).catch(() => undefined);
     } catch (error) {
       console.error(error);
       showBootFailureV1(view.root, error, { text, saved: document.documentElement.hasAttribute("data-semio-os-saved"), reload: () => location.reload(), storage: { setItem: (key, value) => sessionStorage.setItem(key, value) }, copy: (value) => navigator.clipboard.writeText(value) });
@@ -152,8 +164,15 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
   }
 
   return (async () => {
-    const view = panel(), lack = await missing();
-    if (lack) { view.bar.remove(); return view.say(text(lack)); }
+    const view = panel();
+    view.say(text("start"));
+    const lack = await missing();
+    if (lack) {
+      view.bar.remove();
+      view.say(text(lack));
+      if (lack !== "unsupported") button(view.root, text("retry"), () => location.reload()).focus();
+      return;
+    }
     const begin = () => {
       void Promise.resolve().then(() => navigator.storage?.persist?.()).catch(() => undefined);
       return load(view);

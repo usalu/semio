@@ -24,6 +24,10 @@ impl Dropped {
     pub fn key(self) -> &'static str {
         match self { Self::Image => "image", Self::Block => "block", Self::Entity => "entity", Self::LineType => "line-type", Self::Gradient => "gradient", Self::Pattern => "pattern", Self::Clip => "clip", Self::Mask => "mask", Self::Annotation => "annotation", Self::Font => "font", Self::ColorSpace => "color-space", Self::HiddenText => "hidden-text", Self::Tilted => "tilted-geometry", Self::Overflow => "too-many-objects" }
     }
+    /// 🏷️ The notice code of the warning that this kind was left out.
+    pub fn code(self) -> &'static str {
+        match self { Self::Image => "drawing.import.dropped-image", Self::Block => "drawing.import.dropped-block", Self::Entity => "drawing.import.dropped-entity", Self::LineType => "drawing.import.dropped-line-type", Self::Gradient => "drawing.import.dropped-gradient", Self::Pattern => "drawing.import.dropped-pattern", Self::Clip => "drawing.import.dropped-clip", Self::Mask => "drawing.import.dropped-mask", Self::Annotation => "drawing.import.dropped-annotation", Self::Font => "drawing.import.dropped-font", Self::ColorSpace => "drawing.import.dropped-color-space", Self::HiddenText => "drawing.import.dropped-hidden-text", Self::Tilted => "drawing.import.dropped-tilted-geometry", Self::Overflow => "drawing.import.dropped-too-many-objects" }
+    }
     fn label(self, german: bool) -> &'static str {
         let (en, de) = match self {
             Self::Image => ("images", "Bilder"), Self::Block => ("block references", "Blockreferenzen"), Self::Entity => ("unsupported entities", "nicht unterstützte Elemente"),
@@ -58,7 +62,7 @@ impl Losses {
     }
     /// ⚠️ One warning per dropped kind.
     pub fn diagnostics(&self) -> Vec<Diagnostic> {
-        self.0.iter().map(|(kind, count)| Diagnostic { code: FaultCode::new("draw.import.dropped"), severity: Severity::Warning, span: Default::default(), message: format!("{} ×{count}", kind.key()), expected: None, scope: FaultScope::default() }).collect()
+        self.0.iter().map(|(kind, count)| Diagnostic { code: FaultCode::new(kind.code()), severity: Severity::Warning, span: Default::default(), message: format!("{} ×{count}", kind.key()), expected: None, scope: FaultScope::default() }).collect()
     }
 }
 

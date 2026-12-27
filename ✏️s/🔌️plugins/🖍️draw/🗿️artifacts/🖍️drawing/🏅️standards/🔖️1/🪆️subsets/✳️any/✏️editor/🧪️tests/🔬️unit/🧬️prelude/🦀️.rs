@@ -99,6 +99,7 @@ pub(super) use semio_s_artifact_draw_drawing_editor_interaction::panels::layers:
 pub(super) use semio_s_artifact_draw_drawing_editor_tool::{DrawingGesturePreview, DrawingSession, canvas_commit_draft, canvas_double_click, canvas_draft_backspace, canvas_escape, canvas_pointer_move, canvas_pointer_up};
 pub(super) use semio_s_artifact_draw_drawing_editor::image_job::DrawingImageCommandJobFactory;
 pub(super) use semio_s_artifact_draw_drawing_editor::import_job::DrawingImportCommandJobFactory;
+pub(super) use semio_s_artifact_draw_drawing_editor_commands::toggle_layer_locked;
 pub(super) use semio_s_artifact_draw_drawing_editor_commands::{add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, edit_fill, edit_path, edit_selection, engagement_input, engagement_submit, export_document, import_image, import_document, load_document_json, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, set_selected_opacity, replace_document, toggle_layer_visible};
 pub(super) use semio_s_artifact_draw_drawing_editor_tool as canvas_pointer_down;
 pub(super) use semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas as canvas_window;

@@ -79,6 +79,7 @@
     "./pixels/editing": "./🔲️pixels/✍️editing/🟦️.ts",
     "./pixels/image/decode": "./🔲️pixels/🖼️image/📥️decode/🟦️.ts",
     "./pixels/image/decode/schema": "./🔲️pixels/🖼️image/📥️decode/🧬️schema/🟦️.ts",
+    "./pixels/image/metadata": "./🔲️pixels/🖼️image/🧼️metadata/🟦️.ts",
     "./pixels/png/encode": "./🔲️pixels/📷️png/✍️encode/🟦️.ts",
     "./pixels/sampling/affine": "./🔲️pixels/🎨️sampling/↗️affine/🟦️.ts",
     "./pixels/sampling/affine/testing/oracles": "./🔲️pixels/🎨️sampling/↗️affine/🧪️testing/🔭️oracles/🟦️.ts",

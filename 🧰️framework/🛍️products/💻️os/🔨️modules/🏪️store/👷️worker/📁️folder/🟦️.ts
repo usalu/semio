@@ -10,8 +10,9 @@ import { executionTargetHex, ownedArrayBuffer } from "../📥️execution-target
 import { folderCanonicalBootstrapMirrorHeaders, folderCanonicalBootstrapMirrorUrl } from "../🌉️wire-bridge/🟦️.ts";
 import { seedConfigFacet } from "../🗂️config-lane/🟦️.ts";
 import { equalByteArrays } from "../📮️hub-outbox/🟦️.ts";
-import { folderRequest, folderWorkUnacknowledged, resumeBlockedFolderArchive } from "./✍️write/🟦️.ts";
-import { setStatus } from "../🚦️document-status/🟦️.ts";
+import { archiveFailure, archiveRequest, folderWorkUnacknowledged, resumeBlockedFolderArchive } from "./✍️write/🟦️.ts";
+import { browserArchiveLaneV1 } from "../../🌐️browser-store/🛤️archive-lane/🟦️.ts";
+import { setStatus, type ArchiveBinding } from "../🚦️document-status/🟦️.ts";
 import { browserDocumentKeyV1, isBrowserFolderPathV1 } from "./🌐️browser/🟦️.ts";
 import { sharedBrowserFolderV1 } from "./🌐️browser/🗄️indexed-db/🟦️.ts";
 
@@ -72,10 +73,10 @@ export async function publishFolderCanonicalBootstrapMirror(state: ArtifactState
  * before, announces `documentArchiveAbsent` once; a later empty answer only forgets the archive the folder held. Any answer
  * is ignored if a write landed while that read was in flight. The first archive read is announced even when edits are already
  * pending: nothing was read before them, so nothing diverged, and the program has to merge it before anything is written. */
-export async function pollFolderOnce(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>): Promise<void> {
+export async function pollFolderOnce(state: ArtifactState, binding: ArchiveBinding): Promise<void> {
   try {
     const held = state.folderArchive;
-    const response = await folderRequest(state, binding);
+    const response = await archiveRequest(state, binding);
     if (response.status === 204 || response.status === 404) {
       if (state.folderArchive !== held) return;
       if (!state.folderBootstrapped) emitEvent(state, { kind: "documentArchiveAbsent" });
@@ -88,12 +89,12 @@ export async function pollFolderOnce(state: ArtifactState, binding: Extract<Pers
             seedConfigFacet(state, null);
 return;
     }
-    if (!response.ok) throw new Error(`folder backbone read failed (${response.status})`);
+    if (!response.ok) throw archiveFailure("folder backbone read failed", response);
     const archive = new Uint8Array(await response.arrayBuffer());
     if (state.folderArchive !== held) return;
     decodeDocumentArchiveBytes(archive);
     const echo = state.folderArchive !== null && equalByteArrays(state.folderArchive, archive);
-    if (!echo && state.folderBootstrapped && state.facetBacklog.length === 0 && folderWorkUnacknowledged(state)) {
+    if (!echo && state.folderBootstrapped && state.facetBacklog.length === 0 && (binding.kind !== "browser" || state.folderArchive !== null) && folderWorkUnacknowledged(state)) {
       setStatus(state, { writeFailure: { code: "external-divergence" } });
       return;
     }
@@ -107,7 +108,7 @@ return;
 } catch (error) {
     if (state.docAbort.signal.aborted) return;
     console.error("[backbone-worker] folder poll failed", state.config.documentId, error);
-    setStatus(state, { writeFailure: { code: "folder-unreadable" } });
+    setStatus(state, { writeFailure: { code: (error as { saveFailureCode?: string }).saveFailureCode ?? "folder-unreadable" } });
   }
 }
 
@@ -145,8 +146,12 @@ export function installStreamMuxEndpoint(endpoint: StreamMuxEndpointV1 | null): 
  * channel (every notice revalidates, and so does a fresh open — notices may have been missed while it was down; a resumed
  * open replays exactly the missed ones) and the slow sanity poll ({@link startSanityPolling}), which only works while no
  * stream is open. A notice's credit returns only when its revalidation settled, so a slow read is backpressure, not a queue. */
-export function watchFolder(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>): void {
+export function watchFolder(state: ArtifactState, binding: ArchiveBinding): void {
   void state.revalidateFolder();
+  if (binding.kind === "browser") {
+    browserArchiveLaneV1().watch(binding.key ?? state.config.documentId, () => void state.revalidateFolder(), state.docAbort.signal);
+    return;
+  }
   startSanityPolling(state);
   if (isBrowserFolderPathV1(binding.path)) {
     const stop = sharedBrowserFolderV1().watch(browserDocumentKeyV1(binding.path, state.config.documentId), () => void state.revalidateFolder());

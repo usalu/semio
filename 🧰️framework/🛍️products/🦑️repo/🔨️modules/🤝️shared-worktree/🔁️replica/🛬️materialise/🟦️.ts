@@ -10,7 +10,7 @@ import {appendConflictEventV1,holdsConflictsV1,openConflictsV1,type ConflictChoi
 import {createStagedPutsV1,stagedPutStampV1} from "../📥️staged-put/🟦️.ts";
 import {mergeBytesLimitV1,mergeTextV1} from "../🔀️merge/🟦️.ts";
 import {admitEntryScriptV1,entryGuardedV1} from "../🥾️entry/🟦️.ts";
-import {ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,REBASELINE_POLICY_V1,rebaselineEditVerdictV1,STALE_BASE_POLICY_V1,baseGuardVerdictV1,keptClashVerdictV1,lineageRelationV1,type EchoRecordV1} from "../../🎣️tiers/🟦️.ts";
+import {ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,REBASELINE_POLICY_V1,rebaselineEditVerdictV1,STALE_BASE_POLICY_V1,baseGuardVerdictV1,droppedLinesV1,keptClashVerdictV1,lineageRelationV1,type EchoRecordV1} from "../../🎣️tiers/🟦️.ts";
 import {absorbLooseV1} from "../🪨️loose-drain/🟦️.ts";
 import {looseObjectIdV1} from "../🧷️packgate/🪨️loose/🟦️.ts";
 import {packPartsV1} from "../🧷️packgate/🟦️.ts";
@@ -22,7 +22,7 @@ import {existsSync,readFileSync,type Stats} from "node:fs";
 import {appendFile,chmod,copyFile,lstat,mkdir,open,readFile,readdir,readlink,rename,rm,rmdir,symlink,unlink,writeFile} from "node:fs/promises";
 import {dirname,join,sep} from "node:path";
 import {caseRenamePlanV1,renameCaseV1} from "../🔠️case-guard/🟦️.ts";
-import {baseIsHeldV1,histories,replacedByHeadV1,absolute,ancestryOf,capable,code,echoHeld,echoRecords,echoRestores,gone,noteOnce,plain,racy,renameEpermTarget,resolved,respell,setFile,sharingCode,shortSha,sleep,stales,storeReachableV1,throttled,token,type ReplicaV1,type StateEntry,unicode,unsafePath,variantOf,verifiedDirectories} from "../🟦️.ts";
+import {baseIsHeldV1,fullContents,histories,replacedByHeadV1,absolute,ancestryOf,capable,code,echoHeld,echoRecords,echoRestores,gone,noteOnce,plain,racy,renameEpermTarget,resolved,respell,setFile,sharingCode,shortSha,sleep,stales,storeReachableV1,throttled,token,type ReplicaV1,type StateEntry,unicode,unsafePath,variantOf,verifiedDirectories} from "../🟦️.ts";
 
 const durabilities=new WeakMap<ReplicaV1,DurabilityV1>(),tornLedgers=new WeakMap<ReplicaV1,TornLedgerV1>();
 
@@ -173,6 +173,19 @@ export async function replacesLocalV1(replica:ReplicaV1,target:string,here:Stats
 }
 
 /** 🛡️ Whether the inbound put was written by an author who never saw the version this replica applied (schema `LineageRelationCase`, row 4 of `BaseGuardCase`): the chain the journal and the manifest recorded for the path puts the applied version after the base of the put, or the put names no base over an applied version. The history of the path must hold the put; a reassertion is a deliberate republish and never a stale writer. */
+async function noteDroppedLines(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1,known:StateEntry|undefined,here:Stats):Promise<void>{
+ if(entry.operation!=="put"||known?.operation!=="put"||known.sha256===undefined||known.sha256===entry.sha256||path.startsWith(".git/")||path.startsWith(".cache/")||path.endsWith("Cargo.lock"))return;
+ const id=replica.book.find(path),list=id===undefined?[]:histories.get(replica)?.get(id)??[],item=list.find(each=>each.hlc===entry.hlc),applied=shortSha(known.sha256)!;
+ if(item===undefined||item.base!==undefined&&item.base!==null||parseHlcV1(known.hlc).originId===parseHlcV1(entry.hlc).originId)return;
+ const chain=list.map(each=>each.sha256),before=chain[chain.indexOf(applied)-1],target=absolute(replica.settings.worktree,path);
+ if(before===undefined||before===null||(await hashFileV1(target)).sha256!==known.sha256)return;
+ const read=async(sha:string)=>{const file=blobPathV1(replica.settings.storeRoot,sha);try{return(await lstat(file)).size<=2*1024*1024?await readFile(file,"utf8"):undefined;}catch{return undefined;}};
+ const [older,head,incoming]=await Promise.all([read(fullContents.get(before)??before),read(known.sha256),read(entry.sha256!)]);
+ if(older===undefined||head===undefined||incoming===undefined||droppedLinesV1(older,head,incoming)===0)return;
+ await keepLost(replica,path,target,here,entry.hlc,entry);
+ appendConflictEventV1(replica.settings.worktree,{event:"conflict-detected",path,hlc:entry.hlc,sha256:entry.sha256!,base:null,local:known.sha256,reason:"dropped-lines",held:false,lost:lostEventPathV1(entry.hlc,path),atMs:replica.settings.now()});
+}
+
 export function staleWriterV1(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1,known:StateEntry|undefined):boolean{
  if(entry.operation!=="put"||known?.operation!=="put"||known.sha256===undefined||known.sha256===entry.sha256)return false;
  const id=replica.book.find(path),list=id===undefined?[]:histories.get(replica)?.get(id)??[],item=list.find(each=>each.hlc===entry.hlc);
@@ -550,6 +563,7 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
   }
  }
  if(!same&&!restoring&&here!==undefined&&await heldAncestorV1(replica,path,entry,target,here,known,signal))return "kept";
+ if(!same&&!restoring&&!lose&&here?.isFile()===true)await noteDroppedLines(replica,path,entry,known,here);
  if(!same&&!restoring&&!lose&&here?.isFile()===true&&staleWriterV1(replica,path,entry,known)){const outcome=await openConflictV1(replica,path,entry,known,"stale-base",here);if(outcome!==undefined)return outcome;}
  if(lose&&(entry.operation!=="put"||known?.operation==="put"&&known.sha256===entry.sha256))return keepNewer(replica,path,entry,here!);
  if(here===undefined&&entry.operation==="put"&&known?.operation==="put"){

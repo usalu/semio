@@ -148,8 +148,8 @@
   "source": "<svg xmlns=\"http://www.w3.org/2000/svg\"><image x=\"1\" y=\"2\" width=\"20\" height=\"20\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/><image width=\"2\" height=\"1\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></svg>",
   "outline": [
    "svg group SVG",
-   "svg.0 image image m=1 0 0 1 1 7 image=20x10:svg.0",
-   "svg.1 image image image=2x1:svg.0"
+   "svg.0 image image m=1 0 0 1 1 7 image=20x10:image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54",
+   "svg.1 image image image=2x1:image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54"
   ],
   "dropped": {},
   "samples": [
@@ -380,7 +380,7 @@
  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\"><svg x=\"1\" y=\"2\" width=\"20\" height=\"10\" viewBox=\"1 0 1 1\" preserveAspectRatio=\"none\"><image width=\"2\" height=\"1\" preserveAspectRatio=\"none\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></svg></svg>",
  "outline": [
   "svg group SVG",
-  "svg.0 image svg m=1 0 0 1 1 2 image=20x10:svg.0.0 crop=1,0,1,1"
+  "svg.0 image svg m=1 0 0 1 1 2 image=20x10:image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54 crop=1,0,1,1"
  ],
  "dropped": {},
  "samples": [
@@ -429,7 +429,7 @@
   "outline": [
    "svg group SVG",
    "svg.0 group g",
-   "svg.0.2 path path fill=pattern(4x2@1,0,0,1,1,1):svg.0.2.fill stroke=pattern(4x2@1,0,0,1,1,1):svg.0.2.fill:#000000ff/2 d=M 0 0 L 10 0 L 10 10 Z"
+   "svg.0.2 path path fill=pattern(4x2@1,0,0,1,1,1):image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54 stroke=pattern(4x2@1,0,0,1,1,1):image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54:#000000ff/2 d=M 0 0 L 10 0 L 10 10 Z"
   ],
   "dropped": {},
   "samples": [
@@ -452,7 +452,7 @@
   "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"20\" height=\"20\"><rect id=\"a\" x=\"5\" y=\"5\" width=\"10\" height=\"10\" fill=\"url(#p)\"/><defs><pattern id=\"p\" patternContentUnits=\"objectBoundingBox\" width=\"1\" height=\"1\"><use xlink:href=\"#i\" transform=\"scale(0.5 1)\"/></pattern><image id=\"i\" width=\"2\" height=\"1\" xlink:href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></defs></svg>",
   "outline": [
    "svg group SVG",
-   "svg.0 path a fill=pattern(10x10@1,0,0,1,5,5):svg.0.fill d=M 5 5 L 15 5 L 15 15 L 5 15 Z"
+   "svg.0 path a fill=pattern(10x10@1,0,0,1,5,5):image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54 d=M 5 5 L 15 5 L 15 15 L 5 15 Z"
   ],
   "dropped": {},
   "samples": [
@@ -522,7 +522,7 @@
   "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"20\" height=\"20\"><filter id=\"b\"><feGaussianBlur stdDeviation=\"2\"/></filter><image width=\"2\" height=\"1\" filter=\"url(#b)\" xlink:href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></svg>",
   "outline": [
    "svg group SVG",
-   "svg.1 image image blur=2 image=2x1:svg.1"
+   "svg.1 image image blur=2 image=2x1:image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54"
   ],
   "dropped": {},
   "samples": [

@@ -7,6 +7,6 @@
   "properties": {
     "path": { "type": "string", "pattern": "^(\\d+(/\\d+)*)?$" },
     "action": { "enum": ["add", "addGroup", "remove", "mode", "question", "operator", "value", "repair", "clear"] },
-    "value": { "type": ["string", "number", "boolean"] }
+    "value": { "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }] }
   }
 }

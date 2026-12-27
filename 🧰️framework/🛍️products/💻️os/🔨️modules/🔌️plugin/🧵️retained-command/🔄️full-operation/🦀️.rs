@@ -293,6 +293,14 @@ mod publication_failure_tests{
         for (source,code) in [(store::VcsError::EditNotApplied{edit_id:"e".into()},"history.edit-not-applied"),(store::VcsError::RedoNotShown{edit_id:"e".into()},"history.redo-not-shown"),(store::VcsError::TransactionOpen{transaction_id:"t".into()},"toolTransaction.open"),(store::VcsError::UnknownTransaction("t".into()),"toolTransaction.unknown"),(store::VcsError::HistoryFull{capacity:2},"history.full"),(store::VcsError::TooLarge{rows:3,capacity:2},"mutation.too-large")]{let owner=OriginalPublicationFailure::new(source,Default::default(),None);assert_eq!(owner.domain_code(),code);let mut custody=PublicationFailureCustody{original:Some(owner),..Default::default()};let(mut caller,mut decoder)=fixture();drain(&mut custody,&mut caller,&mut decoder);finish(caller,decoder);assert!(custody.terminal_is_empty());}
     }
     #[test]
+    fn rejected_publication_preserves_the_original_code_and_notice_through_custody(){
+        use semio_framework_job::OriginalDomainFailure;
+        let source=store::VcsError::Rejected{policy:semio_os_kernel::MergePolicy::Vigilant,messages:vec![semio_os_kernel::MutationMessage::error("mutation.target-mismatch","Every aperture point must lie in the original host surface plane.")]};
+        let owner=OriginalPublicationFailure::new(source,Default::default(),None);
+        assert_eq!(owner.domain_code(),"mutation.target-mismatch");assert_eq!(owner.domain_message(),"Every aperture point must lie in the original host surface plane.");
+        let mut custody=PublicationFailureCustody{original:Some(owner),..Default::default()};let(mut caller,mut decoder)=fixture();let funded=quote(&custody);step(&mut caller,&mut decoder,&mut custody,RetainedCloneGrant{maximum_items:0,..funded}).unwrap();assert!(!custody.terminal_is_empty());drain(&mut custody,&mut caller,&mut decoder);finish(caller,decoder);assert!(custody.terminal_is_empty());
+    }
+    #[test]
     fn worker_continuation_fault_carries_its_cause(){
         let failure=semio_framework_job::OriginalTurnFailure::from(ValueError::invariant("operand has no solid"));
         let fault=worker_continuation_fault(Some(&failure));
@@ -466,7 +474,7 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
  pub fn completion_holders(&self)->String{
   let count=self.completion.as_ref().map(|completion|completion.inner.strong_count());
   let retiring=self.completion_retirement.as_ref();let retiring_strong=retiring.and_then(|owner|owner.original()).map(|completion|completion.inner.strong_count());
-  format!("last_exit=[{}] worker=[{}] retiring_strong={retiring_strong:?} retiring_untouched={:?} retiring_demand={:?} completion_strong={count:?} own={} retiring_own={} job_request={} refused_job={} refused_pending={} session={} producer_retirement={} foreign_aliases={}",self.last_retire_exit(),worker_step_diagnostic(self.meta.instance_id,self.operation.operation.0),retiring.map(|owner|owner.original_is_untouched()),retiring.map(|owner|owner.next_demand(0).ok()),self.completion.is_some(),self.completion_retirement.is_some(),self.producer_request.is_some(),self.session_rejected.as_ref().is_some_and(|source|source.job().is_some()),self.session_rejected.as_ref().is_some_and(|source|source.admission_pending()),self.session.is_some(),self.producer_request_retirement.is_some(),count.map_or(0,|count|count.saturating_sub(1)))
+  format!("last_exit=[{}] worker=[{}] retiring_strong={retiring_strong:?} retiring_untouched={:?} retiring_demand={:?} completion_strong={count:?} own={} retiring_own={} job_request={} refused_job={} refused_pending={} session={} producer_retirement={} foreign_aliases={} admission_phases={:?}",self.last_retire_exit(),worker_step_diagnostic(self.meta.instance_id,self.operation.operation.0),retiring.map(|owner|owner.original_is_untouched()),retiring.map(|owner|owner.next_demand(0).ok()),self.completion.is_some(),self.completion_retirement.is_some(),self.producer_request.is_some(),self.session_rejected.as_ref().is_some_and(|source|source.job().is_some()),self.session_rejected.as_ref().is_some_and(|source|source.admission_pending()),self.session.is_some(),self.producer_request_retirement.is_some(),count.map_or(0,|count|count.saturating_sub(1)),self.session_rejected.as_ref().map(|source|source.admission_phases()))
  }
  /// 🔎️ Names the first owner that still keeps this operation from retiring, in the exact order [`Self::retirement_step`] closes them, so a retiring operation that answers silent empty progress is typed in the diagnostics.
  pub fn retirement_blocker(&self)->&'static str{

@@ -4,6 +4,10 @@
     use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
 async fn drive_test_archive_load(app: &mut VcsArtifactApp<TestApp, TestMembers>, operation: u64, archive: protocol::DocumentArchivePack, cx: &mut semio_framework_job::StepContext<'_>) -> protocol::DocumentArchiveLoadStatus {
         semio_plugin_testing_laws::artifact_app_laws::admit_document_archive_load(app, operation, archive, cx).expect("the runtime admits the archive");
+        settle_test_archive_load(app, operation, cx).await
+    }
+
+    async fn settle_test_archive_load(app: &mut VcsArtifactApp<TestApp, TestMembers>, operation: u64, cx: &mut semio_framework_job::StepContext<'_>) -> protocol::DocumentArchiveLoadStatus {
         let (fresh_fuel, fresh_grant) = (semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0);
         let mut settled = None;
         for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
@@ -67,6 +71,27 @@ async fn drive_test_archive_load(app: &mut VcsArtifactApp<TestApp, TestMembers>,
         let restored: TestSnapshot = <TestSnapshot as ArtifactPack>::decode_pack(&child.document_pack_bytes().await.expect("child pack")).expect("decode child");
         assert_eq!(restored.count, 7, "the reloaded child lost its own edit history");
         assert_eq!(child.owner_ref().map(|owner| (owner.parent.artifact_id, owner.slot, owner.child_id)), Some((document.clone(), "slot".to_string(), "child-1".to_string())), "the reloaded child is owned by the reloaded document");
+        drain_and_close_composed_fixture(&mut reloaded, mounted_policy,cx);
+
+        let mut copied = contract_composed_app_raw(mounted_policy, &mut identity).await;
+        let copy_id = copied.stores.store.envelope().id.clone();
+        assert_ne!(copy_id, document);
+        artifact_app_laws::admit_document_archive_copy(&mut copied, 23, archive.clone(), cx).expect("admit archive copy");
+        let status = settle_test_archive_load(&mut copied, 23, cx).await;
+        assert_eq!(status.state, protocol::DocumentArchiveLoadState::Ready, "{:?}", semio_framework_diagnostic::decode_fault_bytes(&status.fault));
+        assert_eq!(copied.stores.store.envelope().id, copy_id);
+        assert_eq!(app.stores.store.envelope().id, document);
+        let restored = copied.child_store("slot", "child-1").await.expect("copied child");
+        let restored_pack = restored.document_pack_bytes().await.expect("copied child pack");
+        assert_eq!(<TestSnapshot as ArtifactPack>::decode_pack(&restored_pack).expect("decode copied child").count, 7);
+        assert_eq!(restored.owner_ref().expect("copied child owner").parent.artifact_id, copy_id);
+        let saved_copy = PluginApp::document_archive(&copied).await.expect("save the independent copy");
+        drain_and_close_composed_fixture(&mut copied, mounted_policy,cx);
+        let mut reopened_copy = contract_composed_app_raw(mounted_policy, &mut identity).await;
+        let status = drive_test_archive_load(&mut reopened_copy, 24, saved_copy, cx).await;
+        assert_eq!(status.state, protocol::DocumentArchiveLoadState::Ready, "{:?}", semio_framework_diagnostic::decode_fault_bytes(&status.fault));
+        assert_eq!(reopened_copy.stores.store.envelope().id, copy_id);
+        drain_and_close_composed_fixture(&mut reopened_copy, mounted_policy,cx);
 
         let mut halved = contract_composed_app_raw(mounted_policy, &mut identity).await;
         let mut parent_alone = archive;
@@ -78,7 +103,6 @@ async fn drive_test_archive_load(app: &mut VcsArtifactApp<TestApp, TestMembers>,
         assert!(halved.stores.test_snapshot().await.slot.is_empty() && halved.child_store("slot", "child-1").await.is_none(), "a refused load leaves the open document as it was");
 
         drain_and_close_composed_fixture(&mut halved, mounted_policy,cx);
-        drain_and_close_composed_fixture(&mut reloaded, mounted_policy,cx);
         drain_and_close_composed_fixture(&mut app, mounted_policy,cx);
 
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result

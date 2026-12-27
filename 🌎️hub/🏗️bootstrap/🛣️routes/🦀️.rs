@@ -25,6 +25,7 @@ use semio_hub_document_routes::artifact_creation::{get_space_artifact_creation_c
 use semio_hub_session_routes::session_agent::{get_session_me, post_session_sign_out, post_auth_session, post_auth_credential, post_agent_delegation, get_agent_delegations, post_agent_delegation_revoke, post_agent_session};
 use semio_hub_document_routes::admin::{admin_operation, cancel_admin_operation, admin_operation_audit, admin_intents, admin_overview, admin_observability, admin_spaces, admin_space, admin_users, admin_connections, admin_documents, admin_events};
 use semio_hub_document_routes::assets::{list_extensions, get_extension_asset, get_trusted_plugin_module_index, get_trusted_plugin_module_manifest, get_trusted_plugin_module_file, get_admin_root, get_admin_asset};
+pub use semio_hub_document_routes::inference::captured_inference_catalog_authority;
 use semio_hub_document_routes::inference::{post_inference_gis_map_job, post_inference_gis_map_job_reconcile, get_inference_gis_map_job_events, post_inference_gis_map_job_cancel, post_inference_gis_map_job_approval, post_inference_gis_map_approval_undo};
 use semio_hub_route_models::inference::INFERENCE_REQUEST_MAX_BYTES;
 use db::storage::PayloadStorage as _;

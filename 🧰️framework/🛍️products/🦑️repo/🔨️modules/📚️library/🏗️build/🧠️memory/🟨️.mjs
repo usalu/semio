@@ -323,6 +323,12 @@ export function graphParentManagedBytesV1(environment=process.env,policy=P){
  return Math.max(policy.minimumBudgetMegabytes,megabytes)*MEGABYTE;
 }
 
+/** 🎫️ Refreshes the recycle threshold only from the same currently live funded reservation. */
+export function graphCurrentRecycleBudgetV1(environment,initialBytes){
+ try{const allocation=graphMemoryAllocationV1(environment);if(allocation.qualified&&allocation.reservedMegabytes>0)return Math.min(graphParentManagedBytesV1(environment),allocation.parentMegabytes*MEGABYTE);}catch{}
+ return initialBytes;
+}
+
 /**
  * 🧹️ The collector of the graph parent: JavaScriptCore keeps what the parent allocated for many projects until a collection runs, and the physical footprint (macOS `phys_footprint`) holds all of it, so after every `collectEveryProjects` finished projects it reads the managed bytes (constant time) and runs one full collection when they passed the trigger (`collectAboveMegabytes`, then `collectGrowthMegabytes` above what survived the last collection, never twice within `collectMinimumIntervalMilliseconds`, and after a collection that took C milliseconds not before C * (100 - collectDutyPercent) / collectDutyPercent milliseconds have passed, so forced collections of a heap that takes seconds to walk never take more than `collectDutyPercent` of the wall time); the trigger never follows the resident set, which a collection does not lower. `finish` collects at the end of a wave and answers what the wave held (peak and surviving managed bytes, collections), `afterProjectSettled` and `settle` let the event loop turn first so the collection no longer sees the stack of the call that ended the wave, `headroomBytes` is what the budget leaves.
  * @param {{ports?:{sample:()=>number;collect:()=>void};policy?:typeof GRAPH_MEMORY_POLICY_V1;budgetBytes?:number;now?:()=>number}} [options]

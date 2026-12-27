@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "pluginId": "stdio-office",
+  "packageId": "semio:stdio-office",
+  "version": "0.1.0",
+  "nativeCodecs": [
+    {
+      "artifactKind": "s.stdio.csv",
+      "artifactSchema": "stdio.csv",
+      "packSchemaHash": "a5b7db2820045d52235b1443d8f75fd4fb1dc1029408e501d2132ae7e7912623",
+      "factoryId": "stdio.native.csv.v1",
+      "extension": "csv",
+      "protocolSourceSha256": "727db1f2208f12f119c7066ecb2a499f79ad1701420b11ab69ed942aab941b13"
+    },
+    {
+      "artifactKind": "s.stdio.tsv",
+      "artifactSchema": "stdio.tsv",
+      "packSchemaHash": "3fedd28ec78d3577df922b3bddf0d4c11fc82e796e4e8d08fd2206377beaaa65",
+      "factoryId": "stdio.native.tsv.v1",
+      "extension": "tsv",
+      "protocolSourceSha256": "7692b1e4f162744e632330a42270ac6f89ac6fe0438f4961cb265bdcb81266e7"
+    },
+    {
+      "artifactKind": "s.stdio.xlsx",
+      "artifactSchema": "stdio.xlsx",
+      "packSchemaHash": "b81858b598a8d0bdcbcc36b48291e9d3a3f638adf4cac479e5ebce714c9a1a17",
+      "factoryId": "stdio.native.xlsx.v1",
+      "extension": "xlsx",
+      "protocolSourceSha256": "b81858b598a8d0bdcbcc36b48291e9d3a3f638adf4cac479e5ebce714c9a1a17"
+    }
+  ],
+  "openTargets": [],
+  "publication": "committed",
+  "hubBundle": "withheld",
+  "componentAdmission": {
+    "status": "absent",
+    "limitBytes": 1073741824
+  }
+}

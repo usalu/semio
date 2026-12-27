@@ -7,6 +7,11 @@ pub const MAX_TEXT_LINE_HEIGHT: f64 = 16.0;
 /// ↔️ Largest authored magnitude of letter spacing and box width in layer units.
 pub const MAX_TEXT_EXTENT: f64 = 1e6;
 
+/// ⚖️ Weight of a text without authored weight.
+pub const DEFAULT_TEXT_WEIGHT: u16 = 400;
+/// ⚖️ Weight of bold text.
+pub const BOLD_TEXT_WEIGHT: u16 = 700;
+
 /// ↔️ Horizontal placement of every line against the text origin or inside the text box.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner=semio_framework_pack_json)]
@@ -50,6 +55,9 @@ pub struct DrawingTextTypography {
     #[value(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(any(test, feature = "testkit"), serde(skip_serializing_if = "Option::is_none"))]
     pub italic: Option<bool>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(skip_serializing_if = "Option::is_none"))]
+    pub weight: Option<u16>,
 }
 
 impl DrawingTextTypography {
@@ -65,11 +73,15 @@ impl DrawingTextTypography {
     pub fn italic_or_default(&self) -> bool {
         self.italic.unwrap_or(false)
     }
+    pub fn weight_or_default(&self) -> u16 {
+        self.weight.unwrap_or(DEFAULT_TEXT_WEIGHT)
+    }
     /// ✅️ Whether every authored member lies in its admitted range.
     pub fn valid(&self) -> bool {
         self.box_width.is_none_or(|width| width > 0.0 && width <= MAX_TEXT_EXTENT)
             && self.line_height.is_none_or(|height| height > 0.0 && height <= MAX_TEXT_LINE_HEIGHT)
             && self.letter_spacing.is_none_or(|spacing| spacing.abs() <= MAX_TEXT_EXTENT)
+            && self.weight.is_none_or(|weight| (1..=1000).contains(&weight))
     }
     /// 🧽️ The stored form: defaults are absent and an all-default facet is no facet.
     pub fn canonical(self) -> Option<Self> {
@@ -79,6 +91,7 @@ impl DrawingTextTypography {
             line_height: self.line_height.filter(|height| *height != DEFAULT_TEXT_LINE_HEIGHT),
             letter_spacing: self.letter_spacing.filter(|spacing| *spacing != 0.0),
             italic: self.italic.filter(|italic| *italic),
+            weight: self.weight.filter(|weight| *weight != DEFAULT_TEXT_WEIGHT),
         };
         (value != Self::default()).then_some(value)
     }

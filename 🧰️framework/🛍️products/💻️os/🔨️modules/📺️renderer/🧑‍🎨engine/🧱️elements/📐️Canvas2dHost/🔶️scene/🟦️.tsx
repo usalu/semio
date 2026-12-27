@@ -1,4 +1,6 @@
 /** 🔶️ The scene phase of Canvas2dHost. */
+import { currentSignsV1, onCameraAskedV1 } from "../../📚️DocumentLibrary/🧭️session/🟦️.ts";
+import { documentSwitchesV1 } from "../../🏛️ShellHost/🔀️document-switch/🟦️.ts";
 import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "../../⚛️react-port/🟦️.ts";
 import { CanvasOriginalPortContext } from "../📦️original-port/🟦️.ts";
@@ -169,6 +171,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
       );
       sessionRef.current = session;
       demandingSessionRef.current = null;
+      session.followDrawings(windowInstanceId ?? node.surfaceId ?? "canvas");
       return session;
     };
   }, [dispatch, hasPointerActions, publishCanvasPresenceView, schedulePresenceCamera, shellScope, windowInstanceId]);
@@ -313,5 +316,17 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
     layersCacheRef.current = { json, layers };
     return layers;
   }, []);
+  useEffect(() => currentSignsV1().present(), []);
+  useEffect(() => onCameraAskedV1(() => {
+    if (cameraRef.current) void dispatch("setCamera", { camera: cameraRef.current }, "tick");
+  }), [dispatch]);
+  useEffect(() => {
+    let covered = documentSwitchesV1.current() !== null;
+    return documentSwitchesV1.subscribe(() => {
+      const now = documentSwitchesV1.current() !== null;
+      if (covered && !now && cameraRef.current) void dispatch("setCamera", { camera: cameraRef.current }, "tick");
+      covered = now;
+    });
+  }, [dispatch]);
   return { sessionRef, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu };
 }

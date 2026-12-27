@@ -28,7 +28,7 @@ pub fn validate(payload: &GltfReparentNodePayload, base: &GltfSnapshot) -> Resul
             return Err(reject("gltf.mutation.node-cycle", "document/nodes", "relationship closes a cycle"));
         }
         if seen.insert(node) {
-            pending.extend(base.document.nodes[node].children.iter().copied());
+            pending.extend(base.document.nodes.get(node).into_iter().flat_map(|record| record.children.iter().copied()));
         }
     }
     let length = base.document.nodes[payload.parent].children.iter().filter(|child| **child != payload.child).count();
@@ -82,13 +82,13 @@ where
     for (parent, node) in base.document.nodes.iter().enumerate() {
         if let Some(position) = node.children.iter().position(|candidate| *candidate == child) {
             if parent != p.parent || parent_changed {
-                rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_child::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_child::GltfBindNodeChildPayload { parent, child, position }));
+                rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_child::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_node_child::GltfBindNodeChildPayload { restoring: false, parent, child, position }));
             }
         }
     }
     for (scene, entry) in base.document.scenes.iter().enumerate() {
         if let Some(position) = entry.nodes.iter().position(|candidate| *candidate == child) {
-            rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_scene_root_node::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_scene_root_node::GltfBindSceneRootNodePayload { scene, node: child, position }));
+            rows.push(crate::standards::v2_0::subsets::any::schema::mutations::bind_scene_root_node::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_scene_root_node::GltfBindSceneRootNodePayload { restoring: false, scene, node: child, position }));
         }
     }
     rows.reverse();

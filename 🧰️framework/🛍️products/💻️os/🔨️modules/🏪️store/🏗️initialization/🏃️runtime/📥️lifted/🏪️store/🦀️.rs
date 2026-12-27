@@ -427,7 +427,7 @@ impl<P> ArtifactStoreInitializationRuntime<P> {
     }
 
     pub fn seed_mutation(&mut self, id: MutationId) -> Result<(), String> {
-        self.dag.as_mut().ok_or_else(|| "artifact store initialization causal owner was already detached".to_string())?.seed_applied(id).map_err(|error| error.to_string())
+        self.dag.as_mut().ok_or_else(|| "artifact store initialization causal owner was already detached".to_string())?.seed_applied(id).or_else(|rejected| if rejected.error == semio_os_spr::MutationDagError::Capacity { Ok(()) } else { Err(rejected.to_string()) })
     }
 
     pub fn observe_sequence(&mut self, sequence: i32) {

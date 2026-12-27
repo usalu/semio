@@ -162,12 +162,7 @@ pub mod editor {
                 #[path = "../../../🎮️commands/🔣️set-spec-json/🧪️tests/🔬️unit/🦀️.rs"]
                 pub mod tests;
             }
-            #[path = "."]
-            pub mod submit {
-                #[cfg(test)]
-                #[path = "../../../🎮️commands/✅️submit/🧪️tests/🦀️.rs"]
-                pub mod tests;
-            }
+            pub mod submit {}
             #[path = "."]
             pub mod set_try_value {
                 #[cfg(test)]
@@ -199,9 +194,6 @@ pub mod editor {
                     #[path = "."]
                     pub mod try_wizard {
                         pub use semio_s_artifact_forms_forms_tests_2::editor::forms::modes::blueprint::windows::try_wizard::*;
-                        #[cfg(test)]
-                        #[path = "../../../🎭️modes/📝️blueprint/🪟️windows/▶️try/🧪️tests/🔬️unit/🦀️.rs"]
-                        pub mod tests;
                     }
                 }
             }
@@ -218,9 +210,6 @@ pub mod editor {
             #[path = "."]
             pub mod document {
                 pub use semio_s_artifact_forms_forms_tests_2::editor::forms::panels::document::*;
-                #[cfg(test)]
-                #[path = "../../../📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs"]
-                pub mod tests;
             }
             #[path = "."]
             pub mod inspection {

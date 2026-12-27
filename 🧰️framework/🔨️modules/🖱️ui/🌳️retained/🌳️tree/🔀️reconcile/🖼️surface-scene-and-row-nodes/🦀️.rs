@@ -33,6 +33,7 @@ pub fn handoff_verified_canvas2d_lane_digest(node: &mut UiComponentSceneNode, la
     match lane {
         ui_scene::Canvas2dSceneLane::Layers => { let prior = std::mem::replace(&mut scene.layers_json, source.take()?); *source = Some(prior); }
         ui_scene::Canvas2dSceneLane::ToolRunTrace => std::mem::swap(&mut scene.tool_run_trace, source),
+        ui_scene::Canvas2dSceneLane::SelectionOutline => std::mem::swap(&mut scene.selection_outline_json, source),
         ui_scene::Canvas2dSceneLane::RasterSources | ui_scene::Canvas2dSceneLane::OverlayLayers => return None,
     }
     Some(semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })
@@ -118,6 +119,8 @@ pub fn handoff_verified_world3d_lane_digest(node: &mut UiComponentSceneNode, lan
         Lane::Attractions => &mut scene.attractions_json,
         Lane::TargetVolumes => &mut scene.target_volumes_json,
         Lane::References => &mut scene.references_json,
+        Lane::DrawingPlanes => &mut scene.drawing_planes_json,
+        Lane::SelectionOutline => &mut scene.selection_outline_json,
         Lane::BrushPreview => &mut scene.brush_preview_json,
         Lane::Interaction => &mut scene.interaction_json,
         Lane::EngagementPreview => &mut scene.engagement_preview_json,
@@ -126,6 +129,7 @@ pub fn handoff_verified_world3d_lane_digest(node: &mut UiComponentSceneNode, lan
         Lane::Presentation => &mut scene.presentation_json,
         Lane::Chunking => &mut scene.chunking_json,
         Lane::Environment => &mut scene.environment_json,
+        Lane::Rig => &mut scene.rig_json,
         Lane::Frame => &mut scene.frame_json,
         Lane::Fit => &mut scene.fit_json,
         Lane::Terrain => &mut scene.terrain_json,

@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use semio_hub_inference::command::CanonicalInferenceCommandV1;
 use semio_hub_inference_binding::{ComposedMapCommitBindingV1, MapBindingRefusalV1};
 use std::future::Future;
-use semio_hub_inference_runtime_contract::{GIS_MAP_COMMITTER_CAPACITY, GisMapApprovalCheckpointPublisherV1, GisMapApprovalCommitErrorV1, GisMapApprovalCommitRequestV1, GisMapApprovalCommitterV1, GisMapApprovalIngressAuthorityV1, GisMapApprovalReceiptV1, GisMapApprovalRequestTokenV1, GisMapApprovalUndoCommitReceiptV1, GisMapApprovalUndoCommitRequestV1, GisMapAssemblyV1, GisMapClosingStoresV1, GisMapCommitHostV1, GisMapCommitIdentityV1, GisMapCommitOperationV1, GisMapDocumentStoresV1, GisMapDocumentWriteLeaseV1, GisMapJournalReceiptV1, GisMapParentSnapshotV1, GisMapRecoveryOwnerV1, InferenceMapBaseV1, approval_actor, approval_mutation_id, document_key, gis_map_storage_refusal, inference_budget, parse_frontier_chain_hash, record_identity_mismatch};
+use semio_hub_inference_runtime_contract::{InferenceCatalogAuthorityV1, GIS_MAP_COMMITTER_CAPACITY, GisMapApprovalCheckpointPublisherV1, GisMapApprovalCommitErrorV1, GisMapApprovalCommitRequestV1, GisMapApprovalCommitterV1, GisMapApprovalCommitterFamilyV1, GisMapApprovalIngressAuthorityV1, GisMapApprovalReceiptV1, GisMapApprovalRequestTokenV1, GisMapApprovalUndoCommitReceiptV1, GisMapApprovalUndoCommitRequestV1, GisMapAssemblyV1, GisMapClosingStoresV1, GisMapCommitHostV1, GisMapCommitIdentityV1, GisMapCommitOperationV1, GisMapDocumentStoresV1, GisMapDocumentWriteLeaseV1, GisMapJournalReceiptV1, GisMapParentSnapshotV1, GisMapRecoveryOwnerV1, InferenceMapBaseV1, approval_actor, approval_mutation_id, document_key, gis_map_storage_refusal, inference_budget, parse_frontier_chain_hash, record_identity_mismatch};
 use std::collections::HashMap;
 use semio_hub_inference::wal::{InferenceDocumentFenceV1, InferenceWalVerifierV1};
 use semio_hub_inference_ledger::{InferenceJobLedgerV1, InferenceReaderV1};
@@ -285,7 +285,7 @@ impl<B: ComposedMapCommitBindingV1> GisMapAssemblyOwnerV1<B> {
         self.mounted.take().map(Some).ok_or(GisMapApprovalCommitErrorV1::Storage)
     }
 
-    fn take_terminal_step(&mut self, request: &mut GisMapDurableRequestV1, handle: &db::ArtifactHandle, rejected_document: Option<&str>) -> Result<Option<GisMapReturnedStoresV1<B>>, GisMapApprovalCommitErrorV1> {
+    fn take_terminal_step(&mut self, request: &mut GisMapDurableRequestV1, handle: &db::ArtifactHandle, _rejected_document: Option<&str>) -> Result<Option<GisMapReturnedStoresV1<B>>, GisMapApprovalCommitErrorV1> {
         if self.terminal_stores.is_some() { return GisMapReturnedStoresV1::finish_step(&mut self.terminal_stores, request, handle); }
         let terminal = self.terminal.get_or_insert_with(GisMapTerminalHandoffV1::new);
         if !terminal.posted {
@@ -311,9 +311,6 @@ impl<B: ComposedMapCommitBindingV1> GisMapAssemblyOwnerV1<B> {
             return Ok(None);
         }
         let owners = terminal.output.take().ok_or(GisMapApprovalCommitErrorV1::Storage)?;
-        if let Some(key) = rejected_document {
-            eprintln!("[WARN] inference runtime: fixed-three assembly refused before the journal for {key} — {:?}", owners.failure);
-        }
         let diagnostic = match owners.failure {
             DurableOwnedThreeStoreMapAssemblyFailureV1::Cancelled => None,
             DurableOwnedThreeStoreMapAssemblyFailureV1::Admission { reason, .. } | DurableOwnedThreeStoreMapAssemblyFailureV1::Preparation { reason, .. } => Some(DurableOwnedGroupDecisionError::Codec(reason)),
@@ -610,6 +607,24 @@ pub struct RetainedGisMapApprovalCommitterV1<B: ComposedMapCommitBindingV1> {
     mounting: Arc<std::sync::atomic::AtomicUsize>,
 }
 
+/// 🏠️ Process-owned durable state without a catalogue-bound publisher.
+pub struct RetainedGisMapApprovalCommitterFamilyV1<B: ComposedMapCommitBindingV1> {
+    pub database: Arc<db::Database>,
+    pub(crate) verifier: Arc<InferenceWalVerifierV1>,
+    pub ledger: Arc<InferenceJobLedgerV1>,
+    durable_source_policy: Option<(GisMapDurableSourcePolicyV1, fn() -> Option<u64>)>,
+    pub documents: Arc<tokio::sync::Mutex<HashMap<String, RetainedGisMapDocumentStateV1<B>>>>,
+    next_operation: Arc<AtomicU64>,
+    pub maintenance: Arc<Mutex<std::collections::HashSet<String>>>,
+    pub cleanup_jobs: Arc<Mutex<HashMap<String, u16>>>,
+    pub(crate) closing: Arc<AtomicBool>,
+    pub parked_prepared: Arc<Mutex<HashMap<String, GisMapPreparedApprovalV1>>>,
+    pub parked_requests: Arc<Mutex<HashMap<String, GisMapAbandonedRequestV1>>>,
+    pub(crate) state_epoch: Arc<tokio::sync::watch::Sender<u64>>,
+    /// 🏗️ Documents whose member Stores are being replayed outside the document map; they count against its capacity.
+    mounting: Arc<std::sync::atomic::AtomicUsize>,
+}
+
 impl<B: ComposedMapCommitBindingV1> Clone for RetainedGisMapApprovalCommitterV1<B> {
     fn clone(&self) -> Self {
         Self {
@@ -872,8 +887,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 let task = GisMapAbandonedRequestTaskV1 { committer, maintenance_key, owner: Some(owner) };
                 runtime.spawn(async move {
                     let owner = task.owner.as_ref().expect("abandoned request task retains its exact owner").clone();
-                    task.committer.drive_abandoned_request(&owner.key, owner.identity, owner.request).await;
-                    task.complete();
+                    if task.committer.drive_abandoned_request(&owner.key, owner.identity, owner.request, None).await { task.complete(); }
                 });
             }
             Err(_) => {
@@ -882,18 +896,18 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
         }
     }
 
-    pub fn resume_parked_requests(&self) {
+    pub fn resume_parked_requests(&self, catalog: Arc<dyn InferenceCatalogAuthorityV1>) {
         let Ok(runtime) = tokio::runtime::Handle::try_current() else { return };
         let parked = {
             let mut owners = self.parked_requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             owners.drain().map(|(_, owner)| (Self::abandoned_request_maintenance_key(&owner), owner)).collect::<Vec<_>>()
         };
         for (maintenance_key, owner) in parked {
+            let catalog = catalog.clone();
             let task = GisMapAbandonedRequestTaskV1 { committer: self.clone(), maintenance_key, owner: Some(owner) };
             runtime.spawn(async move {
                 let owner = task.owner.as_ref().expect("resumed abandoned request task retains its exact owner").clone();
-                task.committer.drive_abandoned_request(&owner.key, owner.identity, owner.request).await;
-                task.complete();
+                if task.committer.drive_abandoned_request(&owner.key, owner.identity, owner.request, Some(catalog)).await { task.complete(); }
             });
         }
     }
@@ -912,8 +926,8 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 let task = GisMapPreparedApprovalTaskV1 { committer, maintenance_key, owner: Some(prepared) };
                 runtime.spawn(async move {
                     let prepared = task.owner.as_ref().expect("prepared approval task retains its exact owner").clone();
-                    task.committer.drive_abandoned_prepared(prepared).await;
-                    task.complete();
+                    let catalog = prepared.ingress.catalog_authority();
+                    if task.committer.drive_abandoned_prepared(prepared, catalog).await { task.complete(); }
                 });
             }
             Err(_) => {
@@ -924,7 +938,9 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                     space_id: &prepared.scope.space_id,
                     document_id: &prepared.scope.document_id,
                 };
-                if self.ledger.abandon_prepared_approval(&reader, &prepared.job_id, &prepared.mutation_id, &prepared.command_hash, &prepared.proposal_hash).is_ok() {
+                let authority = prepared.ingress.catalog_authority();
+                let lease = authority.try_retain();
+                if lease.is_ok() && self.ledger.abandon_prepared_approval(&reader, &prepared.job_id, &prepared.mutation_id, &prepared.command_hash, &prepared.proposal_hash).is_ok() {
                     self.maintenance.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&maintenance_key);
                     self.release_cleanup_job(&prepared.job_id);
                     self.announce_state_change();
@@ -935,23 +951,23 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
         }
     }
 
-    pub fn resume_parked_prepared(&self) {
+    pub fn resume_parked_prepared(&self, catalog: Arc<dyn InferenceCatalogAuthorityV1>) {
         let Ok(runtime) = tokio::runtime::Handle::try_current() else { return };
         let parked = {
             let mut owners = self.parked_prepared.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             owners.drain().map(|(job_id, owner)| (format!("prepared:{job_id}"), owner)).collect::<Vec<_>>()
         };
         for (maintenance_key, prepared) in parked {
+            let catalog = catalog.clone();
             let task = GisMapPreparedApprovalTaskV1 { committer: self.clone(), maintenance_key, owner: Some(prepared) };
             runtime.spawn(async move {
                 let prepared = task.owner.as_ref().expect("resumed prepared approval task retains its exact owner").clone();
-                task.committer.drive_abandoned_prepared(prepared).await;
-                task.complete();
+                if task.committer.drive_abandoned_prepared(prepared, catalog).await { task.complete(); }
             });
         }
     }
 
-    async fn drive_abandoned_prepared(&self, prepared: GisMapPreparedApprovalV1) {
+    async fn drive_abandoned_prepared(&self, prepared: GisMapPreparedApprovalV1, catalog: Arc<dyn InferenceCatalogAuthorityV1>) -> bool {
         let mut retry_delay = std::time::Duration::from_millis(1);
         loop {
             let reader = InferenceReaderV1 {
@@ -961,9 +977,10 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 space_id: &prepared.scope.space_id,
                 document_id: &prepared.scope.document_id,
             };
-            if self.ledger.abandon_prepared_approval(&reader, &prepared.job_id, &prepared.mutation_id, &prepared.command_hash, &prepared.proposal_hash).is_ok() {
-                return;
-            }
+            let Ok(lease) = catalog.retain().await else { return false };
+            let abandoned = self.ledger.abandon_prepared_approval(&reader, &prepared.job_id, &prepared.mutation_id, &prepared.command_hash, &prepared.proposal_hash).is_ok();
+            drop(lease);
+            if abandoned { return true; }
             tokio::time::sleep(retry_delay).await;
             retry_delay = retry_delay.saturating_mul(2).min(std::time::Duration::from_secs(1));
         }
@@ -1376,8 +1393,35 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
     }
 }
 
+impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
+    /// 🏠️ Converts the initial retained committer into publisher-free process custody.
+    pub fn into_process_family(self) -> RetainedGisMapApprovalCommitterFamilyV1<B> {
+        RetainedGisMapApprovalCommitterFamilyV1 { database: self.database, verifier: self.verifier, ledger: self.ledger, durable_source_policy: self.durable_source_policy, documents: self.documents, next_operation: self.next_operation, maintenance: self.maintenance, cleanup_jobs: self.cleanup_jobs, closing: self.closing, parked_prepared: self.parked_prepared, parked_requests: self.parked_requests, state_epoch: self.state_epoch, mounting: self.mounting }
+    }
+}
+
+impl<B: ComposedMapCommitBindingV1> GisMapApprovalCommitterFamilyV1 for RetainedGisMapApprovalCommitterFamilyV1<B> {
+    fn try_quiescent(&self) -> Result<bool, GisMapApprovalCommitErrorV1> {
+        let Ok(documents) = self.documents.try_lock() else { return Ok(false) };
+        let Ok(maintenance) = self.maintenance.try_lock() else { return Ok(false) };
+        let Ok(cleanup_jobs) = self.cleanup_jobs.try_lock() else { return Ok(false) };
+        let Ok(prepared) = self.parked_prepared.try_lock() else { return Ok(false) };
+        let Ok(requests) = self.parked_requests.try_lock() else { return Ok(false) };
+        if !documents.is_empty() || !maintenance.is_empty() || !cleanup_jobs.is_empty() || !prepared.is_empty() || !requests.is_empty() || self.closing.load(Ordering::Acquire) || self.mounting.load(Ordering::Acquire) != 0 { return Ok(false); }
+        self.ledger.try_quiescent().map_err(|error| gis_map_storage_refusal(&error))
+    }
+
+    fn ledger(&self) -> Arc<InferenceJobLedgerV1> { self.ledger.clone() }
+
+    fn bind(&self, publisher: Arc<dyn GisMapApprovalCheckpointPublisherV1>) -> Arc<dyn GisMapApprovalCommitterV1> {
+        Arc::new(RetainedGisMapApprovalCommitterV1 { publisher, database: self.database.clone(), verifier: self.verifier.clone(), ledger: self.ledger.clone(), durable_source_policy: self.durable_source_policy, documents: self.documents.clone(), next_operation: self.next_operation.clone(), maintenance: self.maintenance.clone(), cleanup_jobs: self.cleanup_jobs.clone(), closing: self.closing.clone(), parked_prepared: self.parked_prepared.clone(), parked_requests: self.parked_requests.clone(), state_epoch: self.state_epoch.clone(), mounting: self.mounting.clone() })
+    }
+}
+
 impl<B: ComposedMapCommitBindingV1> GisMapApprovalCommitterV1 for RetainedGisMapApprovalCommitterV1<B> {
     fn commit<'a>(&'a self, request: GisMapApprovalCommitRequestV1<'a>) -> std::pin::Pin<Box<dyn Future<Output = Result<GisMapApprovalReceiptV1, GisMapApprovalCommitErrorV1>> + Send + 'a>> {
+        let authority = request.ingress.catalog_authority();
+        let _admission = match authority.try_retain() { Ok(lease) => lease, Err(_) => return Box::pin(async { Err(GisMapApprovalCommitErrorV1::Unavailable) }) };
         if let Err(error) = self.validate_prepared_request(&request) {
             return Box::pin(async move { Err(error) });
         }
@@ -1408,6 +1452,8 @@ impl<B: ComposedMapCommitBindingV1> GisMapApprovalCommitterV1 for RetainedGisMap
     }
 
     fn undo<'a>(&'a self, request: GisMapApprovalUndoCommitRequestV1<'a>) -> std::pin::Pin<Box<dyn Future<Output = Result<GisMapApprovalUndoCommitReceiptV1, GisMapApprovalCommitErrorV1>> + Send + 'a>> {
+        let authority = request.ingress.catalog_authority();
+        let _admission = match authority.try_retain() { Ok(lease) => lease, Err(_) => return Box::pin(async { Err(GisMapApprovalCommitErrorV1::Unavailable) }) };
         let preflight = match Self::preflight_undo(&request) {
             Ok(preflight) => preflight,
             Err(error) => return Box::pin(async move { Err(error) }),
@@ -1419,8 +1465,12 @@ impl<B: ComposedMapCommitBindingV1> GisMapApprovalCommitterV1 for RetainedGisMap
         Box::pin(self.commit_undo_retained(request, owner, preflight))
     }
 
-    fn close<'a>(&'a self) -> std::pin::Pin<Box<dyn Future<Output = Result<(), GisMapApprovalCommitErrorV1>> + Send + 'a>> {
-        Box::pin(RetainedGisMapApprovalCommitterV1::close(self))
+    fn close<'a>(&'a self, catalog: Arc<dyn InferenceCatalogAuthorityV1>) -> std::pin::Pin<Box<dyn Future<Output = Result<(), GisMapApprovalCommitErrorV1>> + Send + 'a>> {
+        Box::pin(RetainedGisMapApprovalCommitterV1::close(self, catalog))
+    }
+
+    fn drain_idle<'a>(&'a self, catalog: Arc<dyn InferenceCatalogAuthorityV1>) -> std::pin::Pin<Box<dyn Future<Output = Result<(), GisMapApprovalCommitErrorV1>> + Send + 'a>> {
+        Box::pin(RetainedGisMapApprovalCommitterV1::drain_idle(self, catalog))
     }
 
     fn document_clock<'a>(&'a self, scope: &'a DocumentScope) -> std::pin::Pin<Box<dyn Future<Output = Option<protocol::HybridLogicalTimestamp>> + Send + 'a>> {

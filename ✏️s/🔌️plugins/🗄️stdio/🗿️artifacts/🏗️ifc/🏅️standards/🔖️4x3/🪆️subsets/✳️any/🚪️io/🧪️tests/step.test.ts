@@ -1,23 +1,30 @@
 import {describe, test, expect} from "bun:test";
 import {readFile} from "node:fs/promises";
-import {createHash} from "node:crypto";
 import {parseIfc4x3Step, writeIfc4x3Step, ifcReal} from "../step.ts";
+import {pinnedTextHash} from "./pinned-text-hash.ts";
 
 const fixture = () => readFile(new URL("triangulated.ifc", import.meta.url), "utf8");
 const envelope = (data: string) => `ISO-10303-21;HEADER;FILE_DESCRIPTION(('test'),'2;1');FILE_NAME('a','',(''),(''),'','','');FILE_SCHEMA(('IFC4X3_ADD2'));ENDSEC;DATA;${data}ENDSEC;END-ISO-10303-21;`;
 
 describe("IFC4x3 STEP exchange", () => {
+  test("opens and rewrites the empty document template", async () => {
+    const text = await readFile(new URL("../../✏️editor/blank.ifc", import.meta.url), "utf8");
+    const snapshot = await parseIfc4x3Step(text);
+    expect(snapshot.entities).toEqual([]);
+    expect(snapshot.header.fileName[0]).toEqual({kind: "string", value: "model.ifc"});
+    expect(await parseIfc4x3Step(await writeIfc4x3Step(snapshot))).toEqual(snapshot);
+  });
   test.each(["alignment", "structural"])("roundtrips complete official %s example without graph loss", async name => {
-    const bytes = await readFile(new URL(name + ".ifc", import.meta.url));
+    const source = new URL(name + ".ifc", import.meta.url);
     const provenance = JSON.parse(await readFile(new URL(name + ".provenance.json", import.meta.url), "utf8"));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe(provenance.sha256);
-    const control={batchSize:4096},snapshot = await parseIfc4x3Step(bytes.toString("utf8"),control);
+    expect(await pinnedTextHash(source, provenance.sourceLineEndings)).toBe(provenance.sha256);
+    const control={batchSize:4096},snapshot = await parseIfc4x3Step(await readFile(source,"utf8"),control);
     expect(snapshot.entities.length).toBe(provenance.entities);
     expect(await parseIfc4x3Step(await writeIfc4x3Step(snapshot,control),control)).toEqual(snapshot);
   });
   test("pins official source bytes and roundtrips every typed graph value", async () => {
     const text = await fixture();
-    expect(createHash("sha256").update(text).digest("hex")).toBe("935acf08d1f1c93035c9f2454928f8ff7ba89378f60e6560fcc07c82f7eb8fd1");
+    expect(await pinnedTextHash(new URL("triangulated.ifc", import.meta.url))).toBe("935acf08d1f1c93035c9f2454928f8ff7ba89378f60e6560fcc07c82f7eb8fd1");
     const snapshot = await parseIfc4x3Step(text);
     expect(await parseIfc4x3Step(await writeIfc4x3Step(snapshot))).toEqual(snapshot);
     expect(snapshot.entities.find(entity => entity.id === 1021n)?.name).toBe("IFCTRIANGULATEDFACESET");

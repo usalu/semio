@@ -8,7 +8,7 @@
   ],
   "apps": [
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 6,
       "variant": "PptxEditor",
       "role": "editor",
@@ -21,7 +21,7 @@
       }
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 7,
       "variant": "PptxViewer",
       "role": "viewer",
@@ -31,7 +31,7 @@
       "laws": null
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 8,
       "variant": "PptxStrictEditor",
       "role": "editor",
@@ -44,7 +44,7 @@
       }
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 9,
       "variant": "PptxStrictViewer",
       "role": "viewer",
@@ -54,7 +54,7 @@
       "laws": null
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 10,
       "variant": "PptxTransitionalEditor",
       "role": "editor",
@@ -67,7 +67,7 @@
       }
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "order": 11,
       "variant": "PptxTransitionalViewer",
       "role": "viewer",
@@ -89,7 +89,7 @@
   ],
   "playgrounds": [
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "variant": "stdio-pptx",
       "app": "s.stdio.pptx@ecma-376/*#editor",
       "aliases": [
@@ -101,7 +101,7 @@
       }
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "variant": "stdio-pptx-strict",
       "app": "s.stdio.pptx@ecma-376/strict#editor",
       "aliases": [
@@ -113,7 +113,7 @@
       }
     },
     {
-      "owner": "stdio-office",
+      "owner": "stdio-documents",
       "variant": "stdio-pptx-transitional",
       "app": "s.stdio.pptx@ecma-376/transitional#editor",
       "aliases": [
@@ -168,8 +168,10 @@
       "prefix": ""
     }
   ],
+  "runtimeHost": "stdio-documents",
   "nativeFactories": [
     {
+      "owner": "stdio-documents",
       "factoryId": "stdio.native.pptx.v1",
       "definitionPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📽️pptx/📜️artifact-definition.json",
       "protocolPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📽️pptx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio"

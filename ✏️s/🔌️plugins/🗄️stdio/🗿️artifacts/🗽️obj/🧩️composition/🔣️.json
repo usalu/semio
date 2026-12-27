@@ -65,8 +65,10 @@
       "prefix": ""
     }
   ],
+  "runtimeHost": "stdio-mesh",
   "nativeFactories": [
     {
+      "owner": "stdio-mesh",
       "factoryId": "stdio.native.obj.v1",
       "definitionPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/📜️artifact-definition.json",
       "protocolPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio"

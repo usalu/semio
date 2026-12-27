@@ -35,7 +35,8 @@ use inference_runtime::*;
 mod routes;
 use routes::*;
 
-pub use inference_runtime::{HubInferenceRuntimeV1, commit_prepared_approval, compare_frozen_identity};
+pub use inference_runtime::{HubInferenceProcessOwnerV1, HubInferenceRuntimeV1, commit_prepared_approval, compare_frozen_identity};
 #[cfg(feature="integration-fixtures")]
 pub use checkpoint_test_gate::InferenceCheckpointTestGateV1;
-pub use routes::{InferenceApprovalRouteContextV1, InferenceRouteContextV1, approve_gis_map_job, cancel_gis_map_job, gis_map_inference_preview, read_gis_map_job_events, reconcile_gis_map_job, submit_gis_map_job, undo_gis_map_approval};
+pub use semio_hub_inference_runtime_contract::{InferenceCatalogAuthorityV1, InferenceCatalogLeaseV1, InferenceRunAdmissionPauseV1};
+pub use routes::{ InferenceApprovalRouteContextV1, InferenceRouteContextV1, approve_gis_map_job, cancel_gis_map_job, gis_map_inference_preview, read_gis_map_job_events, reconcile_gis_map_job, submit_gis_map_job, undo_gis_map_approval};

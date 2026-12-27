@@ -6,11 +6,14 @@ use semio_hub_stdio_catalog::NativeCodecFactoryReceipt;
 use std::collections::BTreeSet;
 
 /// 🚪 Exact identity of the statically linked provider admitted by this boundary.
-pub const NATIVE_OPENABLE_PROVIDER_SET_V1_ID: &str = "stdio+gis+vcs/native-codecs/v1";
+pub const NATIVE_OPENABLE_PROVIDER_SET_V1_ID: &str = "hub/native-codecs/v1";
 /// 🧮 Counts the current complete schema-qualified stdio, GIS and VCS factory closure.
 pub fn native_openable_provider_receipt_count() -> Result<usize, AuthorityError> {
-    Ok(semio_hub_stdio_catalog::live_native_codec_factory_receipts().map_err(provider_error)?.len()
-        + semio_hub_gis::native_codecs::native_codec_factory_receipts().map_err(provider_error)?.len()
+    let mut count = 0;
+    for owner in semio_hub_stdio_catalog::native_codec_owner_ids() {
+        count += semio_hub_stdio_catalog::live_native_codec_factory_receipts_for_owner(owner).map_err(provider_error)?.len();
+    }
+    Ok(count + semio_hub_gis::native_codecs::native_codec_factory_receipts().map_err(provider_error)?.len()
         + semio_hub_vcs::native_codecs::native_codec_factory_receipts().map_err(provider_error)?.len())
 }
 const NATIVE_VCS_PROVIDER_RECEIPTS: usize = 1;
@@ -29,7 +32,7 @@ pub struct NativeCodecProviderSetV1 {
 impl NativeCodecProviderSetV1 {
     /// 🧷️ Selects only compiled-in providers; a package outside this table has no native codec authority.
     pub const fn linked() -> Self {
-        Self { entries: &[NativeCodecProviderEntryV1 { plugin_id: "stdio", package_id: "semio:stdio", preview: preview_stdio_bindings }, NativeCodecProviderEntryV1 { plugin_id: "gis", package_id: "semio:gis", preview: preview_gis_bindings }, NativeCodecProviderEntryV1 { plugin_id: "vcs", package_id: "semio:vcs", preview: preview_vcs_bindings }] }
+        Self { entries: &[NativeCodecProviderEntryV1 { plugin_id: "gis", package_id: "semio:gis", preview: preview_gis_bindings }, NativeCodecProviderEntryV1 { plugin_id: "vcs", package_id: "semio:vcs", preview: preview_vcs_bindings }] }
     }
 
     /// 🔎️ Answers the compiled bindings of one package. Three outcomes, not two: an exact
@@ -40,6 +43,14 @@ impl NativeCodecProviderSetV1 {
     /// identity rather than an unlinked package.
     pub fn preview(&self, plugin_id: &str, package_id: &str, version: &str, context: &OperationContext<'_>) -> Result<Vec<NativeCodecBinding>, AuthorityError> {
         context.checkpoint()?;
+        let owners = semio_hub_stdio_catalog::native_codec_owner_ids();
+        if owners.contains(&plugin_id) {
+            if package_id != format!("semio:{plugin_id}") { return Err(provider_error("compiled native provider identity is owned by a different package")); }
+            return Ok(NativeOpenableCatalogProviderV1::linked(plugin_id, version)?.into_bindings());
+        }
+        if owners.iter().any(|owner| package_id == format!("semio:{owner}")) {
+            return Err(provider_error("compiled native provider identity is owned by a different package"));
+        }
         let mut matches = self.entries.iter().filter(|entry| entry.plugin_id == plugin_id && entry.package_id == package_id);
         let Some(selected) = matches.next() else {
             if self.entries.iter().any(|entry| entry.plugin_id == plugin_id || entry.package_id == package_id) {
@@ -63,9 +74,12 @@ impl NativeCodecProviderSourceV1 for NativeCodecProviderSetV1 {
         if descriptor.package_id != package.package_id || descriptor.manifest.plugin_id != package.plugin_id || descriptor.manifest.version != package.version {
             return Err(provider_error("decoded descriptor has a different native package identity"));
         }
-        if package.plugin_id == "stdio" {
-            semio_hub_stdio_catalog::validate_native_codec_artifact_kinds(&descriptor.manifest.artifact_kinds).map_err(provider_error)?;
-            semio_hub_stdio_catalog::validate_native_artifact_catalog_contributions(&descriptor.manifest.topic_contributions).map_err(provider_error)?;
+        if semio_hub_stdio_catalog::native_codec_owner_ids().contains(&package.plugin_id) {
+            semio_hub_stdio_catalog::validate_native_codec_artifact_kinds_for_owner(package.plugin_id, &descriptor.manifest.artifact_kinds).map_err(provider_error)?;
+            semio_hub_stdio_catalog::validate_native_artifact_catalog_contributions_for_owner(package.plugin_id, &descriptor.manifest.topic_contributions).map_err(provider_error)?;
+            if package.plugin_id != "stdio" {
+                semio_hub_stdio_catalog::validate_native_artifact_catalog_dependency(&descriptor.manifest.dependencies).map_err(provider_error)?;
+            }
         } else if matches!(package.plugin_id, "gis" | "vcs") {
             semio_hub_stdio_catalog::validate_native_artifact_catalog_dependency(&descriptor.manifest.dependencies).map_err(provider_error)?;
             semio_hub_stdio_catalog::validate_native_artifact_catalog_contributions(&descriptor.manifest.topic_contributions).map_err(provider_error)?;
@@ -75,10 +89,6 @@ impl NativeCodecProviderSourceV1 for NativeCodecProviderSetV1 {
         }
         self.preview(package.plugin_id, package.package_id, package.version, context)
     }
-}
-
-fn preview_stdio_bindings(version: &str, _context: &OperationContext<'_>) -> Result<Vec<NativeCodecBinding>, AuthorityError> {
-    Ok(NativeOpenableCatalogProviderV1::linked(version)?.into_bindings())
 }
 
 fn preview_gis_bindings(version: &str, context: &OperationContext<'_>) -> Result<Vec<NativeCodecBinding>, AuthorityError> {
@@ -148,8 +158,12 @@ pub struct NativeOpenableCatalogProviderV1 {
 
 impl NativeOpenableCatalogProviderV1 {
     /// 🧬 Revalidates and consumes the complete static receipt closure atomically.
-    pub fn linked(version: &str) -> Result<Self, AuthorityError> {
-        Self::from_receipts(version, semio_hub_stdio_catalog::native_codec_factory_receipts().map_err(provider_error)?)
+    pub fn linked(owner: &str, version: &str) -> Result<Self, AuthorityError> {
+        if !semio_hub_stdio_catalog::native_codec_owner_ids().contains(&owner) { return Err(provider_error("unknown stdio native provider")); }
+        let package_id = format!("semio:{owner}");
+        let package = NativeCodecProviderPackageV1 { plugin_id: owner, package_id: &package_id, version };
+        let expected = semio_hub_stdio_catalog::live_native_codec_factory_receipts_for_owner(owner).map_err(provider_error)?;
+        Self::from_receipts(package, &expected, semio_hub_stdio_catalog::native_codec_factory_receipts_for_owner(owner).map_err(provider_error)?)
     }
 
     /// 🪢 Releases the complete vector only to the trusted catalog loader.
@@ -157,12 +171,21 @@ impl NativeOpenableCatalogProviderV1 {
         self.bindings
     }
 
-    fn from_receipts(version: &str, receipts: Vec<NativeCodecFactoryReceipt>) -> Result<Self, AuthorityError> {
-        let expected = semio_hub_stdio_catalog::live_native_codec_factory_receipts().map_err(provider_error)?;
+    fn from_receipts(package: NativeCodecProviderPackageV1<'_>, expected: &[NativeCodecFactoryReceipt], receipts: Vec<NativeCodecFactoryReceipt>) -> Result<Self, AuthorityError> {
         let expected_factories = expected.iter().map(|receipt| receipt.factory_id.clone()).collect::<BTreeSet<_>>();
         let expected_descriptors = expected.iter().map(|receipt| receipt.descriptor_codec_id.clone()).collect::<BTreeSet<_>>();
         let expected_pairs = expected.iter().map(|receipt| (receipt.artifact_kind.clone(), receipt.schema.clone())).collect::<BTreeSet<_>>();
-        if receipts.len() != expected.len() || expected_factories.len() != expected.len() || expected_descriptors.len() != expected.len() || expected_pairs.len() != expected.len() {
+        if package.plugin_id.len() > 256
+            || package.plugin_id.split('-').any(|part| part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit()))
+            || package.package_id != format!("semio:{}", package.plugin_id)
+            || package.version.is_empty()
+            || expected.is_empty()
+            || receipts.len() != expected.len()
+            || expected_factories.len() != expected.len()
+            || expected_descriptors.len() != expected.len()
+            || expected_pairs.len() != expected.len()
+            || expected.iter().any(|receipt| receipt.plugin_id != package.plugin_id || receipt.package_id != package.package_id || receipt.package_version != package.version)
+        {
             return Err(provider_error(format!("provider closure has {} receipts outside its compiled kind/schema roster", receipts.len())));
         }
         let mut factories = BTreeSet::new();
@@ -174,15 +197,15 @@ impl NativeOpenableCatalogProviderV1 {
             if receipt.descriptor_codec_id != owner.descriptor_codec_id || receipt.runtime_capability_id != owner.runtime_capability_id || receipt.artifact_kind != owner.artifact_kind || receipt.schema != owner.schema || receipt.extension != owner.extension || receipt.pack_schema_hash != owner.pack_schema_hash {
                 return Err(provider_error(format!("receipt {} differs from its exact compiled kind/schema owner", receipt.factory_id)));
             }
-            if receipt.plugin_id != "stdio"
-                || receipt.package_id != "semio:stdio"
-                || receipt.package_version != version
+            if receipt.plugin_id != package.plugin_id
+                || receipt.package_id != package.package_id
+                || receipt.package_version != package.version
                 || receipt.pack_schema_hash == [0; 32]
                 || !factories.insert(receipt.factory_id.clone())
                 || !descriptor_codecs.insert(receipt.descriptor_codec_id.clone())
                 || !artifact_schemas.insert((receipt.artifact_kind.clone(), receipt.schema.clone()))
             {
-                return Err(provider_error(format!("receipt {} is not a unique exact stdio authority", receipt.factory_id)));
+                return Err(provider_error(format!("receipt {} is not a unique exact package authority", receipt.factory_id)));
             }
             let codec = receipt.instantiate().map_err(provider_error)?;
             if codec.schema != receipt.schema || codec.extension != receipt.extension || codec.pack_schema_hash != receipt.pack_schema_hash {

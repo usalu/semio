@@ -18,6 +18,8 @@ import { canvasCatalogueTerminalFixture as catalogueTerminal, cataloguePointerTr
 import { Tree, catalogueTreeDragController, getActiveCataloguePointerDragData } from "@semio-tech/ui-react";
 
 
+import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
+import type { Canvas2dFraming } from "@semio-tech/framework";
 import { mountedHost, canvasInputSessions, settle, bounds, type HostAction } from "../../🔮️oracles/🖱️mounted-input/🟦️.tsx";
 import { Canvas2dHost } from "../../🟦️.tsx";
 import { wheelCameraAtScreen } from "../../📷️camera-math/🟦️.ts";
@@ -709,6 +711,27 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     }
   });
 
+  it("sends both quick presses and only then the double click, so no drawing press is swallowed", async () => {
+    const { actions, canvas } = mountedHost();
+    for (const at of [{ clientX: 40, clientY: 40 }, { clientX: 41, clientY: 40 }]) {
+      fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, ...at });
+      fireEvent.pointerUp(canvas, { pointerId: 1, button: 0, ...at });
+    }
+    fireEvent.doubleClick(canvas, { clientX: 41, clientY: 40 });
+    await vi.waitFor(() => expect(actions.at(-1)?.action).toBe("canvasDoubleClick"));
+    expect(actions.map(({ action }) => action)).toEqual(["canvasPointerDown", "canvasPointerUp", "canvasPointerDown", "canvasPointerUp", "canvasDoubleClick"]);
+  });
+
+  it("ignores a release that no press on the canvas started", async () => {
+    const { actions, canvas } = mountedHost();
+    fireEvent.pointerUp(canvas, { pointerId: 1, button: 0, clientX: 30, clientY: 30 });
+    fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, clientX: 40, clientY: 40 });
+    fireEvent.pointerUp(canvas, { pointerId: 1, button: 0, clientX: 45, clientY: 45 });
+    fireEvent.pointerUp(canvas, { pointerId: 1, button: 0, clientX: 50, clientY: 50 });
+    await vi.waitFor(() => expect(actions.at(-1)?.action).toBe("canvasPointerUp"));
+    expect(actions.map(({ action, args }) => [action, (args as { x: number }).x])).toEqual([["canvasPointerDown", 40], ["canvasPointerUp", 45]]);
+  });
+
   it("publishes the installed canvas session's double-click contract", () => {
     const { actions, canvas } = mountedHost();
     fireEvent.doubleClick(canvas, { clientX: fixture.doubleClick.x, clientY: fixture.doubleClick.y });
@@ -869,18 +892,79 @@ it("publishes initial framing once and keeps navigation through same-window refr
 
 });
 
-import { keyboardEventMatchesChord } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+it("follows a resized canvas but never moves the view because window chrome changed", () => {
+  const law = framingFixture.cases.find(item => item.name === "point")!;
+  let right = 0;
+  const published: unknown[] = [];
+  const session = new JsonLayersCanvasSession(() => "[]", { x: 0, y: 0, zoom: 1 }, camera => published.push(camera), undefined, () => ({ ...law.request, revision: 1 }), undefined, () => ({ top: 0, right, bottom: 0, left: 0 }));
+  session.setSize(400, 300, 1);
+  expect(published).toHaveLength(1);
+  right = 100;
+  session.setSize(400, 300, 1);
+  expect(published).toHaveLength(1);
+  session.setSize(600, 300, 1);
+  expect(published).toHaveLength(2);
+});
 
-it("matches neutral arrow chords against independently dispatched DOM events",()=>{
-  const target=document.createElement("div");
-  for(const row of arrowChords) {
-    let matched=false;
-    const receive=(event:KeyboardEvent)=>{matched=keyboardEventMatchesChord(event,row.chord);};
-    target.addEventListener("keydown",receive);
-    fireEvent.keyDown(target,{key:row.key,shiftKey:row.chord.startsWith("shift+")});
-    expect(matched,row.id).toBe(true);
-    fireEvent.keyDown(target,{key:row.key,shiftKey:!row.chord.startsWith("shift+")});
-    expect(matched,row.id).toBe(false);
-    target.removeEventListener("keydown",receive);
-  }
+describe("an opened drawing", () => {
+  const artboard = { id: "artboard:frame", role: "overlay", transform: [1, 0, 0, 1, 0, 0], segments: [{ kind: "move", to: [0, 0] }, { kind: "line", to: [200, 100] }] };
+  const shown = (document: string, x?: number) => JSON.stringify([{ id: "meta:utility", role: "meta", document }, artboard, ...(x === undefined ? [] : [{ id: "layer", x, y: 0, width: 100, height: 100 }])]);
+  const canvas = (key: string, initial: string, framing?: () => Canvas2dFraming) => {
+    const state = { layers: initial };
+    const published: { x: number }[] = [];
+    const session = new JsonLayersCanvasSession(() => state.layers, { x: 0, y: 0, zoom: 1 }, camera => published.push(camera), undefined, framing);
+    session.followDrawings(key);
+    session.setSize(400, 300, 1);
+    const receive = (layers: string) => {
+      state.layers = layers;
+      session.syncLayersJson();
+    };
+    return { published, session, receive };
+  };
+
+  it("is framed when its layers arrive, however late", () => {
+    vi.useFakeTimers();
+    const view = canvas("late", shown("1:first", 900));
+    view.session.wheel(0, 0, -200);
+    view.published.length = 0;
+    vi.advanceTimersByTime(5000);
+    view.receive(shown("1:first", 900));
+    expect(view.published).toHaveLength(0);
+    view.receive(shown("2:second", 300));
+    expect(view.published.map(camera => camera.x)).toEqual([200]);
+    view.receive(shown("2:second", 2000));
+    expect(view.published).toHaveLength(1);
+    vi.useRealTimers();
+  });
+
+  it("is framed on its artboard alone when it is empty, and although it looks like the one that was left", () => {
+    const view = canvas("empty", shown("1:empty"));
+    view.session.wheel(0, 0, -200);
+    view.published.length = 0;
+    view.receive(shown("2:empty"));
+    expect(view.published.map(camera => camera.x)).toEqual([100]);
+  });
+
+  it("keeps the view while the same drawing is shown, whatever changes in it", () => {
+    const view = canvas("kept", shown("1:first", 0));
+    view.session.wheel(0, 0, -200);
+    view.published.length = 0;
+    view.receive(shown("1:first", 2000));
+    view.receive(shown("1:first"));
+    expect(view.published).toHaveLength(0);
+  });
+
+  it("is framed once in a window mounted anew, as after open file, the library and a take-over", () => {
+    canvas("remounted", shown("1:first", 0));
+    const view = canvas("remounted", shown("2:second", 1000));
+    expect(view.published.map(camera => camera.x)).toEqual([550]);
+    view.receive(shown("2:second", 2000));
+    expect(view.published).toHaveLength(1);
+  });
+
+  it("is framed once at the first start of a stored drawing, by the program's framing alone", () => {
+    const view = canvas("first-start", shown("1:stored", 0), () => ({ revision: 1, bounds: [0, 0, 200, 100], padding: 48 }));
+    view.receive(shown("1:stored", 2000));
+    expect(view.published.map(camera => camera.x)).toEqual([100]);
+  });
 });

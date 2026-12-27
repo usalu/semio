@@ -1,0 +1,7 @@
+# JPEG and WebP browser gate
+
+`site/raster-bitmap-export-gate.ts` exports `verifyRasterBitmapExports(browser, origin)`. It owns a fresh context without the acceptance harness, opens the File menu, imports a 96 × 80 opaque nonconstant PNG through the real file chooser, and observes browser downloads for WebP and JPEG. Sharp validates the file formats and dimensions, compares all lossless WebP RGBA bytes to the independent fixture, and bounds JPEG's mean RGB error to 12 with opaque decoded alpha. JPEG uses its product default quality and background. This checks a lossy image for fidelity rather than requiring exact bytes.
+
+The commands are source-advertised by `✏️editor/🔌️app-assembly/🦀️.rs` (JPEG) and `✏️editor/🎮️commands/📤️export-formats/🦀️.rs` (WebP, expressly lossless). The File menu and chooser/download handling follow the adjacent archive gate. That helper's utility functions are private; this isolated gate uses the existing shared `readDownload` and copies the small menu/event contract without modifying the archive helper or central runner.
+
+Final light check: `SEMIO_LANGUAGE=en repo tools exec --light bun -- -e ...` imported the module and confirmed its export (run `20261226T184754665Z-54701-pq2jy9`, exit 0). The browser case has not been run against the candidate, so menu rendering, staged action handling, tolerance, and rendered pixel results remain to be verified there.

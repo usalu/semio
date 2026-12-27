@@ -77,12 +77,17 @@ export function mediaContentTypeV1(head: Uint8Array): string | undefined {
   return header >= 0 && header < MEDIA_PDF_HEADER_WINDOW_V1 ? "application/pdf" : undefined;
 }
 
+/** 📏️ Applies the port’s picture limit only to the formats its original-picture path supports. */
+export function mediaFileMaximumBytesV1(port: MediaPortV1, mimeType: string): number {
+  return (PICTURE_MEDIA_TYPES_V1.includes(mimeType) ? port.pictureMaximumBytes : undefined) ?? port.maximumBytes;
+}
+
 /** 🚏️ Where one file goes: its content decides the type, the declared type only when the content is unknown. */
 export function routeMediaFileV1(ports: readonly MediaPortV1[], file: Readonly<{ declaredType: string; size: number; head: Uint8Array }>): MediaFileRouteV1 {
   const mimeType = mediaContentTypeV1(file.head) ?? file.declaredType;
   const port = ports.find((entry) => entry.mimeTypes.includes(mimeType));
   if (port === undefined) return { kind: "unrouted", mimeType };
-  const limit = (PICTURE_MEDIA_TYPES_V1.includes(mimeType) ? port.pictureMaximumBytes : undefined) ?? port.maximumBytes;
+  const limit = mediaFileMaximumBytesV1(port, mimeType);
   return { kind: file.size > limit ? "too-large" : "import", mimeType, port };
 }
 
